@@ -23,10 +23,11 @@
   function create(o) {
     const { ap, net, teach, math, CF } = o, codice = o.codice, sapere = o.sapere, autore = o.autore, lingua = o.lingua, prog = o.progettista, store = o.storage, rng = o.rng || Math.random, now = o.now || Date.now;
     const K = o.candidates || 10, TOP = o.top || 4;
-    let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null };
+    let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null, study: {}, learnedCat: {} };
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
+    S.study = S.study || {}; S.learnedCat = S.learnedCat || {};
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
 
@@ -73,6 +74,22 @@
       return { sc: sc + 0.05 * Math.min(1, ex / 6), why };
     }
 
+    /* ---------- 3b. studiare il catalogo principale (ogni ciclo, a rotazione su tutto il catalogo) ---------- */
+    function studyCatalog() {
+      S.study = S.study || {}; S.learnedCat = S.learnedCat || {};
+      let cat = []; try { cat = (o.catalog && o.catalog()) || []; } catch (e) {}
+      cat = cat.filter(p => Array.isArray(p) && Array.isArray(p[4]) && p[4].length >= 3);
+      if (!cat.length) return null;
+      // 360°: il meno studiato per primo (parità: a caso), così il giro copre tutto il catalogo
+      const min = Math.min.apply(null, cat.map(p => S.study[p[0]] || 0)), pool = cat.filter(p => (S.study[p[0]] || 0) === min);
+      const p = pool[Math.floor(rng() * pool.length)]; S.study[p[0]] = (S.study[p[0]] || 0) + 1;
+      // impara dall'enigma già approvato (una volta sola) e da altri due a caso: sono esempi positivi
+      const learnIds = [p].concat(cat.sort(() => rng() - 0.5).slice(0, 2));
+      let learned = 0; if (autore && autore.learn) for (const q of learnIds) { if (S.learnedCat[q[0]]) continue; try { autore.learn(q[2], q[4], 1, 0.5); S.learnedCat[q[0]] = 1; learned++; } catch (e) {} }
+      let nb = []; try { if (net && net.id(p[2]) >= 0) nb = net.neighbors(p[2], 40).map(x => x.word); } catch (e) {}
+      return { p, nb, learned, total: cat.length, studied: Object.keys(S.study).length };
+    }
+
     /* ---------- 4. un ciclo di pensiero ---------- */
     async function cycle() {
       S.cycles++; const ob = observe(), st = ob.st;
@@ -81,8 +98,17 @@
       const done = Object.keys(ap.state.done);
       const ctx = { recent: (ap.state.recent || []).slice(-6), anchors: done.slice(-40) };
       const pool = await ap.candidates(K * 3);
+      const stud = studyCatalog(); let seeded = [];
+      if (stud) {
+        if (ap.candidatesFrom && stud.nb.length) { try { seeded = await ap.candidatesFrom(stud.nb); } catch (e) {} }
+        think('studio', 'Studio il catalogo: «' + stud.p[2] + '» (' + stud.studied + '/' + stud.total + ' enigmi già studiati)' + (stud.learned ? ', imparo da ' + stud.learned + ' enigmi approvati' : '') + '. ' + (seeded.length ? 'Parole vicine ancora libere: ' + seeded.slice(0, 5).map(c => c.w).join(', ') + '.' : 'Nessuna parola vicina libera, passo oltre.'));
+        for (const c of seeded.slice(0, 3)) { c.fromCat = stud.p[2]; if (!pool.some(x => x.w === c.w)) pool.push(c); }
+      }
       if (!pool.length) { think('stallo', 'Non trovo candidati nuovi nel dizionario.'); save(); return { made: null }; }
-      const ranked = pool.map(c => Object.assign(c, scoreCandidate(c, strat, ctx))).sort((a, b) => b.sc - a.sc).slice(0, TOP);
+      let ranked = pool.map(c => Object.assign(c, scoreCandidate(c, strat, ctx), c.fromCat ? { why: 'ispirata a «' + c.fromCat + '» del catalogo' } : {})).sort((a, b) => b.sc - a.sc);
+      const top = ranked.slice(0, TOP), insp = ranked.find(c => c.fromCat);
+      if (insp && !top.includes(insp)) top[top.length - 1] = insp; // almeno un candidato ispirato al catalogo entra sempre in gara
+      ranked = top;
       think('piano', 'Strategia «' + strat + '»: ' + STRATS[strat] + '. Valuto ' + ranked.length + ' candidati su ' + pool.length + ': ' + ranked.map(c => c.w + ' (' + c.why + ')').join('; ') + '.');
       const tried = [];
       for (const c of ranked) {

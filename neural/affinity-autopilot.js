@@ -127,6 +127,13 @@
       if (!b.v.ok) { reject(w, 0, b.v.checks); return { made: null, reason: 'bocciato da ' + b.v.checks.filter(c => !c.ok).map(c => c.bot).join(', '), target: w, checks: b.v.checks }; }
       return { made: commit(b.p) };
     }
+    /** candidati scelti tra parole date (es. vicine a un enigma del catalogo), con gli stessi filtri di candidates() */
+    async function candidatesFrom(words) {
+      const idx = await loadIndex(); if (!idx._m) { const m = new Map(); for (const r of idx) m.set(lc(r[0]), r); try { Object.defineProperty(idx, '_m', { value: m }); } catch (e) {} }
+      const out = [], seen = new Set();
+      for (const w of words || []) { const lw = lc(w), r = idx._m && idx._m.get(lw); if (!r || seen.has(lw) || state.done[lw] || state.blacklist.includes(lw) || existing.has(lw) || state.queue.some(q => q.target === lw)) continue; if (net && net.id(lw) < 0) continue; seen.add(lw); out.push({ w: lw, rich: r[1], rank: r[3] == null ? 999999 : r[3] }); }
+      return out;
+    }
     const peek = () => state.queue[0] || null;
     const norm = s => fold(s);
     function matches(p, guess) {
@@ -157,7 +164,7 @@
       const tick = async () => { if (busy || (typeof document !== 'undefined' && document.hidden)) return; busy = true; try { await step(); } catch (e) { if (opt.onError) opt.onError(e); } busy = false; };
       const t = setInterval(tick, every); setTimeout(tick, opt.firstMs || 4000); return () => clearInterval(t);
     }
-    return { step, candidates, build, commit, reject, entries, rateClue, replaceClue, setMaxRisk: v => { maxRisk = v; }, getMaxRisk: () => maxRisk, peek, report, matches, stats, exportState, start, loadIndex, verify, get state() { return state; }, reset() { state = { v: 1, queue: [], done: {}, blacklist: [], recent: [], feedback: [], types: {}, stats: { made: 0, rejected: 0, played: 0, solved: 0, skipped: 0, clueCounts: [] }, daily: { day: today(), count: 0 } }; save(); } };
+    return { step, candidates, candidatesFrom, build, commit, reject, entries, rateClue, replaceClue, setMaxRisk: v => { maxRisk = v; }, getMaxRisk: () => maxRisk, peek, report, matches, stats, exportState, start, loadIndex, verify, get state() { return state; }, reset() { state = { v: 1, queue: [], done: {}, blacklist: [], recent: [], feedback: [], types: {}, stats: { made: 0, rejected: 0, played: 0, solved: 0, skipped: 0, clueCounts: [] }, daily: { day: today(), count: 0 } }; save(); } };
   }
   return { create, version: '0.2.0' };
 });
