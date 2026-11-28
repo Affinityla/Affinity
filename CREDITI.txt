@@ -58,3 +58,4 @@ v1.27 · Tolte le frasi preimpostate della chat: risposte brevi e solo da ricord
 v1.28 · Tolti il messaggio di benvenuto e i suggerimenti fissi dalla chat di Aehtra.
 v1.29 (28/11): indizi enigmi — senso scelto in base alla rete (scartati rissa=gabbiano, miseria=pianta), categorie WordNet e parole vicine più severe, coda vecchia ripulita; età di Aehtra letta anche da date tipo 27/11/26.
 v1.30 (28/11): livello 18 — estratto di 8 pagine di «Cuore» (De Amicis, 1889, pubblico dominio), 1003 frasi pulite dall'OCR. Non caricato: Pinocchio (la trascrizione Wikisource dichiara CC BY-SA 4.0).
+v1.31 (28/11): livello 19 — 11.340 frasi da 111 romanzi e novelle italiani 1850-1920 (CLiGS textbox, github.com/cligs/textbox: testi di pubblico dominio, marcatura CC BY 4.0, Schöch/Betz/Henny-Krahmer et al.).
