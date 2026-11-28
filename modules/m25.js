@@ -315,33 +315,66 @@ function pick(sit,seen){
 }
 let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null};
 function vote(k,v){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;wr(D)}
-const FR='<defs><radialGradient id="g{n}" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2a2060"/><stop offset="1" stop-color="#0d0a24"/></radialGradient></defs>';
-const EMB={
- NOVA:'<circle cx="50" cy="50" r="46" fill="url(#g{n})" stroke="var(--c)" stroke-width="1.6"/><g class="rot"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--c)" stroke-width="1" stroke-dasharray="1.5 7" opacity=".8"/></g><circle class="pl" cx="50" cy="50" r="30" fill="none" stroke="var(--c)" stroke-width="1.5"/><path d="M50 18 L56 44 L82 50 L56 56 L50 82 L44 56 L18 50 L44 44 Z" fill="var(--c)"/><circle cx="50" cy="50" r="5" fill="#0d0a24"/>',
- ATLAS:'<polygon points="50,3 90,26 90,74 50,97 10,74 10,26" fill="url(#g{n})" stroke="var(--c)" stroke-width="1.6"/><g class="rot"><circle cx="50" cy="50" r="33" fill="none" stroke="var(--c)" stroke-width="1" stroke-dasharray="3 5" opacity=".7"/></g><circle class="pl" cx="50" cy="50" r="26" fill="none" stroke="var(--c)" stroke-width="1.5"/><circle cx="50" cy="50" r="24" fill="none" stroke="var(--c)" stroke-width="1.4"/><ellipse cx="50" cy="50" rx="10" ry="24" fill="none" stroke="var(--c)" stroke-width="1.2"/><path d="M26 50H74M50 26V74" stroke="var(--c)" stroke-width="1.2"/><path d="M50 36 L55 50 L50 64 L45 50Z" fill="var(--c)"/>',
- LOKI:'<polygon points="50,2 98,50 50,98 2,50" fill="url(#g{n})" stroke="var(--c)" stroke-width="1.6"/><g class="rot"><polygon points="50,12 88,50 50,88 12,50" fill="none" stroke="var(--c)" stroke-width="1" stroke-dasharray="2 6" opacity=".8"/></g><polygon class="pl" points="50,22 78,50 50,78 22,50" fill="none" stroke="var(--c)" stroke-width="1.5"/><polygon points="50,26 74,50 50,74 26,50" fill="none" stroke="var(--c)" stroke-width="1.4"/><path d="M50 30 L66 50 L50 56Z" fill="var(--c)"/><path d="M50 44 L34 50 L50 70Z" fill="var(--c)" opacity=".55"/><path d="M20 38H34M66 62H80" stroke="var(--c)" stroke-width="1.5"/>'
-};
+const SK={NOVA:['#efdac8','#c7a58c'],ATLAS:['#cfae8c','#9d7c60'],LOKI:['#ddc3b2','#b8998a']};
+const BD={NOVA:'#2b1f5c',ATLAS:'#12264a',LOKI:'#2a0b26'};
+function hand(x,y,sk,flip){const d=flip?-1:1;return '<ellipse cx="'+x+'" cy="'+y+'" rx="7" ry="8" fill="'+sk+'"/><path d="M'+(x-5*d)+' '+(y-6)+' l'+(-1*d)+' -6 M'+(x-1*d)+' '+(y-8)+' l0 -7 M'+(x+3*d)+' '+(y-8)+' l'+(1*d)+' -7 M'+(x+6*d)+' '+(y-5)+' l'+(3*d)+' -5" stroke="'+sk+'" stroke-width="2.8" stroke-linecap="round"/>'}
+function fig(n){
+  const sk=SK[n][0],sd=SK[n][1],bd=BD[n],c='var(--c)';
+  const defs='<defs><linearGradient id="sk'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+sk+'"/><stop offset="1" stop-color="'+sd+'"/></linearGradient><linearGradient id="bd'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+bd+'"/><stop offset="1" stop-color="#0b0820"/></linearGradient></defs>';
+  const S='url(#sk'+n+')',B='url(#bd'+n+')';
+  let back='',front='',chest='',eyes='',mouth='',extra='';
+  if(n==='NOVA'){
+    back='<ellipse cx="60" cy="24" rx="27" ry="7" fill="none" stroke="'+c+'" stroke-width="2" opacity=".9"/><path d="M37 60 Q33 28 60 26 Q87 28 83 60 L86 98 Q72 90 60 92 Q48 90 34 98 Z" fill="#1a1236" stroke="'+c+'" stroke-width=".8"/>';
+    front='<path d="M40 54 Q43 34 60 32 Q78 34 80 54 Q71 41 58 43 Q47 43 40 54Z" fill="#1a1236" stroke="'+c+'" stroke-width=".8"/>';
+    chest='<path d="M42 92 L60 114 L78 92" fill="none" stroke="'+c+'" stroke-width="1.8"/><path d="M60 108 L63 117 L72 120 L63 123 L60 132 L57 123 L48 120 L57 117Z" fill="'+c+'"/>';
+    eyes='<rect class="ey" x="48" y="55" width="8" height="2.6" rx="1.3" fill="'+c+'"/><rect class="ey" x="64" y="55" width="8" height="2.6" rx="1.3" fill="'+c+'"/>';
+    mouth='<ellipse class="mo" cx="60" cy="72" rx="4.6" ry="1.5" fill="#5a2230"/>';
+  }else if(n==='ATLAS'){
+    back='<path d="M38 56 Q38 30 60 29 Q82 30 82 56 L80 62 L40 62Z" fill="#14213d"/>';
+    front='<path d="M39 52 Q42 33 60 31 Q78 33 81 52 Q72 42 60 42 Q48 42 39 52Z" fill="#14213d" stroke="'+c+'" stroke-width=".7"/><rect x="39" y="52" width="42" height="9" rx="4.5" fill="'+c+'" opacity=".9"/><rect x="43" y="55" width="34" height="2" rx="1" fill="#fff" opacity=".7"/>';
+    chest='<polygon points="12,98 22,90 34,96 32,108 18,110" fill="#0b1a35" stroke="'+c+'" stroke-width="1.4"/><polygon points="108,98 98,90 86,96 88,108 102,110" fill="#0b1a35" stroke="'+c+'" stroke-width="1.4"/><circle cx="60" cy="116" r="9" fill="none" stroke="'+c+'" stroke-width="1.5"/><path d="M60 108 L63 116 L60 124 L57 116Z M51 116 H69" fill="'+c+'" stroke="'+c+'" stroke-width="1"/>';
+    mouth='<ellipse class="mo" cx="60" cy="73" rx="4.8" ry="1.5" fill="#4a2a26"/>';
+  }else{
+    back='<path d="M31 70 Q28 20 60 16 Q92 20 89 70 L100 100 L20 100Z" fill="#3b0f33" stroke="'+c+'" stroke-width=".9"/>';
+    front='<path d="M60 38 Q42 38 41 58 Q42 72 55 78 L60 78Z" fill="#f2eaf5" stroke="'+c+'" stroke-width="1.2"/><path d="M47 54 L55 56" stroke="#2a0b26" stroke-width="2.4" stroke-linecap="round"/><path d="M33 62 Q33 24 60 22 Q87 24 87 62" fill="none" stroke="'+c+'" stroke-width="1.6"/>';
+    chest='<path d="M30 100 L60 130 M90 100 L60 130" stroke="'+c+'" stroke-width="1.6" fill="none"/><path d="M60 112 l6 8 -6 8 -6 -8z" fill="'+c+'" opacity=".85"/>';
+    eyes='<rect class="ey" x="65" y="55" width="9" height="2.8" rx="1.4" fill="'+c+'"/>';
+    mouth='<path class="mo" d="M53 72 Q61 76 69 70" fill="none" stroke="#5a1f40" stroke-width="2.2" stroke-linecap="round"/>';
+  }
+  const body='<path d="M8 150 L14 114 Q20 96 44 91 L76 91 Q100 96 106 114 L112 150Z" fill="'+B+'" stroke="'+c+'" stroke-width="1" opacity=".98"/>';
+  const arms='<path d="M26 106 L8 124" stroke="'+B+'" stroke-width="13" stroke-linecap="round"/><path d="M8 124 L15 98" stroke="'+B+'" stroke-width="12" stroke-linecap="round"/>'+hand(16,92,S,0)+
+    '<path d="M94 106 L112 124" stroke="'+B+'" stroke-width="13" stroke-linecap="round"/><g class="fa"><path d="M112 124 L105 96" stroke="'+B+'" stroke-width="12" stroke-linecap="round"/>'+hand(104,90,S,1)+'</g>';
+  const head='<rect x="52" y="76" width="16" height="18" rx="5" fill="'+S+'"/><ellipse cx="60" cy="58" rx="20" ry="24" fill="'+S+'"/>';
+  return '<svg viewBox="-6 0 132 150">'+defs+'<g class="bob">'+back+body+chest+arms+head+eyes+mouth+front+'</g></svg>';
+}
 let hideT=null,typeT=null;
 (function(){const st=document.createElement('style');st.textContent=`
-#affChat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9998;display:flex;align-items:flex-start;gap:8px;max-width:84vw;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}
-#affChat.L{left:6px;flex-direction:row;transform:translateX(-130%)}
-#affChat.R{right:6px;flex-direction:row-reverse;transform:translateX(130%)}
+#affChat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:9998;display:flex;align-items:flex-start;gap:4px;max-width:92vw;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .35s}
+#affChat.L{left:-4px;flex-direction:row;transform:translateX(-115%)}
+#affChat.R{right:-4px;flex-direction:row-reverse;transform:translateX(115%)}
 #affChat.in{transform:translateX(0)}
 #affChat.out{opacity:0}
-#affChat .av{flex:none;width:58px;height:58px;position:relative;pointer-events:auto;filter:drop-shadow(0 0 10px var(--c))}
-#affChat .av svg{width:100%;height:100%;display:block;overflow:visible}
-#affChat .av .rot{transform-origin:50px 50px;animation:affrot 14s linear infinite}
-#affChat.talk .av .rot{animation-duration:3.5s}
-#affChat .av .pl{transform-origin:50px 50px;opacity:.0}
-#affChat.talk .av .pl{animation:affpl .9s ease-out infinite}
-@keyframes affrot{to{transform:rotate(360deg)}}
-@keyframes affpl{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.25);opacity:0}}
-#affChat .av .n{position:absolute;left:-6px;right:-6px;bottom:-14px;text-align:center;font:700 9px/1 system-ui;letter-spacing:.14em;color:var(--c);text-shadow:0 1px 3px #000}
-#affChat .bu{position:relative;margin-top:4px;padding:9px 12px;border-radius:16px;background:rgba(24,18,56,.94);border:1px solid var(--c);color:#f4f0ff;font-size:.95rem;line-height:1.4;pointer-events:auto;min-width:80px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-#affChat .bu .v{display:none;margin-top:4px;text-align:right}
-#affChat.done .bu .v{display:block}
-#affChat .bu .v button{background:none;border:0;font-size:1rem;opacity:.75;padding:2px 8px;cursor:pointer}
-#affChat .cur{display:inline-block;width:6px;height:1em;vertical-align:-2px;background:var(--c);margin-left:2px;animation:affc .5s infinite alternate}
+#affChat .fg{flex:none;width:96px;height:120px;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent);filter:drop-shadow(0 0 9px var(--c))}
+#affChat.R .fg svg{transform:scaleX(-1)}
+#affChat .fg svg{width:100%;height:100%;display:block;overflow:visible}
+#affChat .bob{animation:affbob 2.6s ease-in-out infinite}
+@keyframes affbob{50%{transform:translateY(2.5px)}}
+#affChat .fa{transform-origin:112px 124px}
+#affChat.talk .fa{animation:affwave .55s ease-in-out infinite alternate}
+@keyframes affwave{from{transform:rotate(-10deg)}to{transform:rotate(14deg)}}
+#affChat .mo{transform-origin:60px 73px;transform-box:view-box}
+#affChat.talk .mo{animation:affmo .24s ease-in-out infinite alternate}
+@keyframes affmo{from{transform:scaleY(1)}to{transform:scaleY(3.4)}}
+#affChat .ey{transform-origin:60px 56px;animation:affbl 4.5s infinite}
+@keyframes affbl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#affChat .tt{position:relative;margin-top:16px;padding:2px 6px;max-width:210px;font-size:1rem;line-height:1.4;color:#fff;text-shadow:0 1px 6px #000,0 0 12px #000,0 0 3px var(--c)}
+#affChat.R .tt{text-align:right}
+#affChat .tt::before{content:'';position:absolute;inset:-16px -22px;z-index:-1;background:radial-gradient(closest-side,rgba(8,6,26,.7),rgba(8,6,26,0))}
+#affChat .nm{display:block;font:700 9px/1 system-ui;letter-spacing:.16em;color:var(--c);margin-bottom:3px}
+#affChat .v{display:none;margin-top:2px;pointer-events:auto}
+#affChat.done .v{display:block}
+#affChat .v button{background:none;border:0;font-size:.95rem;opacity:.65;padding:2px 7px;cursor:pointer}
+#affChat .cur{display:inline-block;width:5px;height:.95em;vertical-align:-2px;background:var(--c);margin-left:2px;animation:affc .5s infinite alternate}
 #affChat.done .cur{display:none}
 @keyframes affc{to{opacity:0}}
 `;document.head.appendChild(st)})();
@@ -349,18 +382,17 @@ function show(p){
   clearTimeout(hideT);clearInterval(typeT);if(box){box.remove();box=null}
   const c=CH[p.n],side=Math.random()<.5?'L':'R';
   box=document.createElement('div');box.id='affChat';box.className=side;box.style.setProperty('--c',c.c);
-  const av=document.createElement('div');av.className='av';
-  av.innerHTML='<svg viewBox="0 0 100 100">'+EMB[p.n].replace(/\{n\}/g,p.n)+'</svg><span class="n">'+p.n+'</span>';
-  av.querySelector('svg').insertAdjacentHTML('afterbegin',FR.replace(/\{n\}/g,p.n));
-  const bu=document.createElement('div');bu.className='bu';
+  const fg=document.createElement('div');fg.className='fg';fg.innerHTML=fig(p.n);
+  const tt=document.createElement('div');tt.className='tt';
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=p.n;
   const tx=document.createElement('span'),cur=document.createElement('i');cur.className='cur';
   const v=document.createElement('div');v.className='v';
   const mk=(t,val)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{vote(p.k,val);v.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>';hideT=setTimeout(close,1200)};return b};
-  v.append(mk('👍',1),mk('👎',-2));bu.append(tx,cur,v);box.append(av,bu);document.body.appendChild(box);
-  const close=()=>{if(!box)return;box.classList.add('out');const b=box;setTimeout(()=>{if(b.parentNode)b.remove();if(box===b)box=null},320)};
+  v.append(mk('👍',1),mk('👎',-2));tt.append(nm,tx,cur,v);box.append(fg,tt);document.body.appendChild(box);
+  const close=()=>{if(!box)return;box.classList.add('out');const b=box;setTimeout(()=>{if(b.parentNode)b.remove();if(box===b)box=null},360)};
   void box.offsetWidth;box.classList.add('in','talk');
   let n=0;const full=p.t;
-  setTimeout(()=>{typeT=setInterval(()=>{n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);box.classList.remove('talk');box.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},420);
+  setTimeout(()=>{typeT=setInterval(()=>{n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);box.classList.remove('talk');box.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},480);
   last.seen.add(p.k);
 }
 function scoreOf(row){const sp=row.querySelector('span');return parseFloat(String(sp&&sp.textContent||'').replace(',','.'))||0}
