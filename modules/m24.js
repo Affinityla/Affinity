@@ -369,18 +369,20 @@ const tabs={
        el('div',{class:'row'},el('div',{class:'w'},'Osservazioni dalle partite (punteggio ≥ 85)'),el('b',null,String(bridge&&bridge.observed?bridge.observed():0))),
        ...(ap?[el('div',{class:'row'},el('div',{class:'w'},'Enigmi della rete',el('br'),el('small',null,'creati '+ap.stats().made+' · bocciati dai bot '+ap.stats().rejected+' · giocati '+ap.stats().played)),el('b',null,String(ap.stats().queue)+' in coda'))]:[]),
        el('p',{class:'note'},'Come funziona: un encoder addestrato su WordNet e geografia porta le parole in uno spazio dove le parole collegate stanno vicine; ogni parola può poi imparare un piccolo vettore dalle tue partite e dalle tue conferme. Tutto resta sul tuo telefono. Non è un modello linguistico e non “capisce”: stima somiglianze. Nei test su collegamenti nascosti trova la parola giusta tra le prime 10 nel 47% dei casi per parole viste, 21% per parole mai viste.'),
-       el('button',{class:'pri',style:'margin:10px 8px 0 0',onclick:exportData},'Esporta dati per Claude (n. '+(()=>{try{return (parseInt(ST().getItem('affinity-feedback-num')||'4',10)||4)+1}catch(e){return 5}})()+')'),
+       el('button',{class:'pri',style:'margin:10px 8px 0 0',onclick:()=>exportData(false)},'Esporta dati per Claude, leggero (n. '+(()=>{try{return (parseInt(ST().getItem('affinity-feedback-num')||'4',10)||4)+1}catch(e){return 5}})()+')'),
+       el('button',{style:'margin:10px 8px 0 0',onclick:()=>exportData(true)},'Backup completo della rete'),
        el('button',{onclick:()=>{if(confirm('Cancellare tutto ciò che la rete ha imparato da te? (Il modello di base resta.)')){n.reset();saveLists({confirmed:[],rejected:[]});draw()}}},'Azzera apprendimento personale'));};
    draw();window.__affNeuRefresh=draw;
  }}
 };
-async function exportData(){
+async function exportData(full){
   try{
     const n=await ensureNet();
-    const NK='affinity-feedback-num';let num=4;try{num=parseInt(ST().getItem(NK)||'4',10)||4}catch(e){}num++;const rd=(k)=>{try{return JSON.parse(ST().getItem(k)||'[]')}catch(e){return[]}};
-     const data={app:'AFFINITY-neural-export',formato:1,numero:num,versione:'0.88',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),chat:(()=>{try{const d=window.__affDir;return d&&d.chatReport?d.chatReport():null}catch(e){return null}})(),stato:n.exportState()};
-     const done=()=>{try{ST().setItem(NK,String(num))}catch(e){}try{refreshStats()}catch(e){}};
-    const file=new File([JSON.stringify(data)],'affinity-feedback-rete-'+String(num).padStart(3,'0')+'.json',{type:'application/json'});
+    const NK='affinity-feedback-num';let num=4;try{num=parseInt(ST().getItem(NK)||'4',10)||4}catch(e){}if(!full)num++;const rd=(k)=>{try{return JSON.parse(ST().getItem(k)||'[]')}catch(e){return[]}};
+     const data={app:'AFFINITY-neural-export',formato:1,numero:num,versione:'0.88',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),chat:(()=>{try{const d=window.__affDir;return d&&d.chatReport?d.chatReport():null}catch(e){return null}})()};
+     if(full){data.stato=n.exportState()}else{try{const es=n.exportState();data.stato={leggero:true,savedAt:es&&es.savedAt,v:es&&es.v}}catch(e){}}
+     const done=()=>{try{if(!full)ST().setItem(NK,String(num))}catch(e){}try{refreshStats()}catch(e){}};
+    const file=new File([JSON.stringify(data)],full?'affinity-backup-rete-completo.json':'affinity-feedback-rete-'+String(num).padStart(3,'0')+'.json',{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});done();return}catch(e){if(e&&e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done();
   }catch(e){alert('Esportazione non riuscita: '+e.message)}
