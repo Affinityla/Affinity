@@ -380,8 +380,25 @@ function pick(sit,seen){
     for(let i=0;i<10;i++){const c=compose(order[i%3],sit,w);if(c&&!rc.includes(c.k)&&!bad.includes(c.k))return c}
   }
   const f=pickFixed(sit,seen);return f}
+/* 1.37 — Aehtra è la regista: i personaggi le PROPONGONO frasi, lei sceglie chi parla e cosa dice, e riceve i voti */
+async function viaAehtra(sit,seen){
+  const base=pick(sit,seen),d=window.__affDir;
+  if(!d||!d.commenta)return base;
+  try{
+    const D=rd(),w=last&&last.w,rc=D.rc||[],bad=D.bad||[],W=D.w||{},cands=[],ks=new Set();
+    const add=c=>{if(!c||!c.t||ks.has(c.k)||bad.includes(c.k))return;ks.add(c.k);cands.push(Object.assign({},c,{wt:W[c.k]||0,bonus:(aff[sit]||NAMES).indexOf(c.n)===0?.4:0}))};
+    add(base);
+    for(let i=0;i<3;i++){const f=pickFixed(sit,seen);if(f)add(f)}
+    for(let i=0;i<6;i++){const c=compose(NAMES[i%NAMES.length],sit,w);if(c&&!rc.includes(c.k))add(c)}
+    const L=learned(D,sit);if(L.length){const x=L[Math.floor(Math.random()*L.length)];add({n:x.n,sit,t:x.t,k:x.k})}
+    const r=await Promise.race([d.commenta(sit,w,cands),new Promise(res=>setTimeout(()=>res(null),1500))]);
+    if(r){const c=cands.find(x=>x.k===r.k);return {n:r.n,sit:r.sit,t:r.t,k:r.k,via:'Aehtra'}}
+  }catch(e){}
+  return base;
+}
+async function say(sit){const p=await viaAehtra(sit,last.seen);if(p)show(p)}
 let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null};
-function vote(k,v,p){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;
+function vote(k,v,p){try{const d=window.__affDir;if(d&&d.votaPersonaggio)d.votaPersonaggio(k,v,p)}catch(e){}const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;
   if(p&&k.startsWith('g|')){D.L=D.L||[];D.bad=D.bad||[];
     if(v>0&&!D.L.some(x=>x.k===k)){D.L.push({k,n:p.n,sit:p.sit,t:p.t});D.L=D.L.slice(-90)}
     if(v<0){D.bad.push(k);D.bad=D.bad.slice(-200);D.L=D.L.filter(x=>x.k!==k)}}
@@ -544,7 +561,7 @@ function show(p){
   const me=box;void me.offsetWidth;me.classList.add('in','talk');
   let n=0;const full=p.t;
   setTimeout(()=>{typeT=setInterval(()=>{if(box!==me){clearInterval(typeT);return}n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);me.classList.remove('talk');me.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},1250);
-  last.seen.add(p.k);try{const D=rd();D.rc=(D.rc||[]).concat(p.k).slice(-60);wr(D)}catch(e){}
+  try{const d=window.__affDir;if(d&&d.detto)d.detto(p,p.sit)}catch(e){}last.seen.add(p.k);try{const D=rd();D.rc=(D.rc||[]).concat(p.k).slice(-60);wr(D)}catch(e){}
 }
 function scoreOf(row){const sp=row.querySelector('span');return parseFloat(String(sp&&sp.textContent||'').replace(',','.'))||0}
 function tick(){
@@ -553,7 +570,7 @@ function tick(){
     if(last.id!==R.id){last={id:R.id,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null,words:new Set()};if(box){box.remove();box=null}}
     const g=document.getElementById('guesses');if(!g)return;
     const rows=[...g.querySelectorAll('.guess')];
-    if(R.end&&last.ended!==R.end){last.ended=R.end;const p=pick(R.end==='solved'?'risolto':'perso',last.seen);if(p)show(p);return}
+    if(R.end&&last.ended!==R.end){last.ended=R.end;say(R.end==='solved'?'risolto':'perso');return}
     if(R.end)return;
     let fresh=null,mx=last.best;
     for(const r of rows){const w=((r.firstElementChild&&r.firstElementChild.textContent)||'').trim().toLowerCase();if(!w||last.words.has(w))continue;last.words.add(w);fresh={w,s:scoreOf(r)}}
@@ -564,10 +581,10 @@ function tick(){
     if(last.flat>=3){sit='fermo';last.flat=0}
     if(last.n===1&&sit==='freddo')sit='inizio';
     if(sit==='tiepido'||sit==='freddo'){if(last.n-last.lastShown<2)return}
-    last.lastShown=last.n;const p=pick(sit,last.seen);if(p)show(p);
+    last.lastShown=last.n;say(sit);
   }catch(e){}
 }
 const g0=()=>document.getElementById('guesses');
 let t=0;const iv=setInterval(()=>{const g=g0();if(g){clearInterval(iv);new MutationObserver(()=>setTimeout(tick,30)).observe(g,{childList:true,subtree:true});const rs=document.getElementById('result');if(rs)new MutationObserver(()=>setTimeout(tick,30)).observe(rs,{childList:true,attributes:true})}else if(++t>200)clearInterval(iv)},150);
-window.AffinityChars={say:s=>{const p=pick(s,last.seen);if(p)show(p)},names:()=>NAMES.slice(),learned:()=>(rd().L||[]).length,weights:()=>rd().w||{}};
+window.AffinityChars={say:s=>{say(s)},names:()=>NAMES.slice(),learned:()=>(rd().L||[]).length,weights:()=>rd().w||{}};
 }catch(e){console.error('chars',e)}})();

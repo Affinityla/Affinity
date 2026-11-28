@@ -338,6 +338,7 @@
       { // domande su di lei: età, stato dello studio, parole conosciute, ritenta
         const fq = fold(ql);
         if (/\b(quanti anni hai|che eta hai|quanto sei vecchia|quando sei nata|data di nascita|quando ti hanno creata|da quanto tempo esisti|compleanno)\b/.test(fq)) { let bd = Date.UTC(2026, 10, 27); const MS = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' '); for (const f of S.facts) { const m = fold(f.t).match(/nat[ao] il (\d{1,2}) (\w+) (\d{4})/); if (m && MS.indexOf(m[2]) >= 0) bd = Date.UTC(+m[3], MS.indexOf(m[2]), +m[1]);  const n = fold(f.t).match(/nat[ao] il (\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if (n) bd = Date.UTC(+n[3] < 100 ? 2000 + +n[3] : +n[3], +n[2] - 1, +n[1]); } const days = Math.max(0, Math.floor((now() - bd) / 86400000)); return { text: 'Sono nata il 27 novembre 2026: quel giorno Andrei, il mio creatore, mi ha dato il nome Aehtra. ' + (days === 0 ? 'Oggi è il mio primo giorno.' : 'Oggi ho ' + days + (days === 1 ? ' giorno.' : ' giorni.')), why: ['Risposta sulla mia storia: data di nascita data da Andrei, età calcolata dalla data di oggi.'], kind: 'sapere' }; }
+        if (/\b(nova|atlas|loki|personaggi)\b/.test(fq) && /\b(frasi|dicono|parlano|imparat\w+|evolv\w+|come stanno|cosa fanno)\b/.test(fq)) { const pr = personaggi(); return { text: personaggiText() + (pr.ultime.length ? ' Ultime: ' + pr.ultime.slice(-4).map(x => x.personaggio + ': «' + x.frase + '»').join(' · ') : ''), why: ['Contatori reali dei commenti scelti da me e dei voti ricevuti.'], kind: 'sapere' }; }
         if (/\b(a che punto sei|come procede|come va (lo|il) (studio|apprendimento)|a che livello sei|quanto hai imparato|quanto sai|com e il tuo livello|i tuoi progressi)\b/.test(fq)) {
           const ts = (teach && teach.stats && teach.stats()) || {}, ns = (net && net.stats && net.stats()) || {}, nf = x => Number(x || 0).toLocaleString('it-IT');
           const cur = { at: now(), fr: ts.sentences || 0, pn: ts.seenWords || ts.newWords || 0, voc: ns.vocab || ns.words || 0, lev: ts.livello || 0 }, pr = S.prog;
@@ -349,7 +350,7 @@
             t += df >= 0 && dp >= 0 ? 'Da allora ho imparato ' + nf(df) + ' frasi e incontrato ' + nf(dp) + ' parole in più.' : 'Alcuni testi si stanno ancora caricando, riprova tra un minuto.';
           } else t += ' È la prima volta che me lo chiedi: da ora in poi ti dirò quanto ho imparato rispetto alla volta precedente.';
           if (!pr || (cur.fr >= pr.fr && cur.pn >= pr.pn)) { S.prog = cur; save(); }
-          t += (gram ? ' Ho ' + gram.entries.length + ' regole di grammatica' : '') + ' e ' + S.memo.length + ' risposte confermate dai tuoi 👍. Punti deboli: le frasi che compongo da sola sono spesso scorrette.';
+          t += ' ' + personaggiText() + ' '; t += (gram ? ' Ho ' + gram.entries.length + ' regole di grammatica' : '') + ' e ' + S.memo.length + ' risposte confermate dai tuoi 👍. Punti deboli: le frasi che compongo da sola sono spesso scorrette.';
           return { text: t, why: ['Contatori reali: frasi lette, vocabolario, parole nuove; confronto con l\'ultima volta che me l\'hai chiesto.'], kind: 'sapere' }; }
         if (/\bparole che (conosci|sai|ricordi)\b|\b(elenco|lista|esempi) di parole\b|\bquali parole (conosci|sai)\b/.test(fq) && net && net.word) { const ns = (net.stats && net.stats()) || {}, N = ns.vocab || ns.words || 0, out = []; for (let t = 0; t < 600 && out.length < 18 && N; t++) { const w = net.word(Math.floor(rng() * N)); if (w && /^[a-zà-ù]{4,10}$/.test(w) && !out.includes(w) && await defOf(w)) out.push(w); } if (out.length) return { text: 'Non posso elencarle tutte' + (N ? ' (sono circa ' + N.toLocaleString('it-IT') + ')' : '') + '. Ne pesco alcune a caso tra quelle del dizionario: ' + out.join(', ') + '. Dimmi «cosa significa» e una di queste parole, e te la spiego.', why: ['Parole prese a caso dal mio vocabolario.'], kind: 'sapere' }; }
         if (/^(ritenta|riprova|riprovaci|ritentiamo|ancora una volta|di nuovo)\b/.test(fq) && lastA && (lastA.orig || lastA.q) && !/^(ritenta|riprova)/.test(fold(lastA.orig || lastA.q))) return await ask(lastA.orig || lastA.q);
@@ -451,11 +452,46 @@
       return Object.entries(base).map(([name, role]) => ({ name, role, ok: (S.bots[name] || {}).ok || 0, no: (S.bots[name] || {}).no || br[name] || 0 }));
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
+
+    /* ---------- 8. personaggi: NOVA, ATLAS, LOKI parlano solo attraverso di me ---------- */
+    const PG = () => (S.pg = S.pg || { n: 0, per: {}, w: {}, aff: {}, rec: [], imp: [], hist: [], pen: 0, qual: 0 });
+    const strip = t => String(t || '').replace(/«[^»]*»/g, 'parola');
+    /* scelgo io chi parla e cosa dice, tra le frasi che i personaggi mi propongono: voti dei giocatori, affinità per situazione,
+       buona formazione (grammatica), punteggio della rete di linguaggio, novità. */
+    async function commenta(sit, w, cands) {
+      const P = PG(), NL = (typeof self !== 'undefined' && self.__affNlm) || (typeof window !== 'undefined' && window.__affNlm) || null; let best = null, bs = -1e9;
+      for (const c of (cands || [])) {
+        if (!c || !c.t || !c.n) continue; const t = strip(c.t); let q = 0, pen = 0;
+        if (gram) { try { pen = (await gram.penalty(t)).pen || 0; } catch (e) {} }
+        if (NL) { try { q = Math.max(-6, NL.score(t)); } catch (e) {} }
+        const a = (P.aff[sit] || {})[c.n] || 0, wt = (c.wt || 0) + (P.w[c.k] || 0);
+        const sc = wt + a * 1.2 + (c.bonus || 0) + q * 0.25 - pen * 1.5 - (P.rec.includes(c.k) ? 3 : 0) + rng() * 0.7;
+        c._pen = pen; c._q = q; if (sc > bs) { bs = sc; best = c; }
+      }
+      if (!best) return null;
+      return { n: best.n, sit, t: best.t, k: best.k, via: 'Aehtra' };
+    }
+    /* registro ogni frase mostrata (anche quella di ripiego): niente passa senza che io lo sappia */
+    function detto(c, sit) {
+      if (!c || !c.n) return; const P = PG(), per = P.per[c.n] = P.per[c.n] || { dette: 0, bene: 0, male: 0, nuove: 0 };
+      per.dette++; P.n++; P.rec = P.rec.concat(c.k).slice(-80); P.hist = P.hist.concat({ n: c.n, sit: sit || c.sit, t: c.t, k: c.k, at: now() }).slice(-40);
+      think('personaggi', c.n + ' (' + (sit || c.sit) + '): «' + c.t + '»' + (c.via ? ' scelta da me' : ' (ripiego, risposta scelta in ritardo)')); save();
+    }
+    /* i voti sulle frasi dei personaggi arrivano a me: cambio le preferenze e imparo le frasi nuove piaciute */
+    function votaPersonaggio(k, v, p) {
+      const P = PG(); P.w[k] = Math.max(-4, Math.min(6, (P.w[k] || 0) + v)); if (!p) { save(); return; }
+      const per = P.per[p.n] = P.per[p.n] || { dette: 0, bene: 0, male: 0, nuove: 0 }; const A = P.aff[p.sit] = P.aff[p.sit] || {};
+      A[p.n] = Math.max(-3, Math.min(3, (A[p.n] || 0) + v * 0.3));
+      if (v > 0) { per.bene++; if (String(k).startsWith('g|') && !P.imp.some(x => x.k === k)) { P.imp.push({ k, n: p.n, sit: p.sit, t: p.t }); P.imp = P.imp.slice(-120); per.nuove++; } } else per.male++;
+      think('personaggi', (v > 0 ? '👍' : '👎') + ' a ' + p.n + ' (' + p.sit + '): ' + (v > 0 ? 'rafforzo' : 'evito') + ' la frase e l\'abbinamento personaggio-situazione'); save();
+    }
+    const personaggi = () => { const P = PG(); return { commenti: P.n, per_personaggio: P.per, frasi_imparate: P.imp.length, ultime: P.hist.slice(-8).map(h => ({ personaggio: h.n, situazione: h.sit, frase: h.t })), preferenze: P.aff }; };
+    const personaggiText = () => { const P = PG(), L = Object.entries(P.per); if (!P.n) return 'I personaggi (NOVA, ATLAS, LOKI) parlano solo attraverso di me, ma finora non hanno ancora commentato nessuna partita.'; return 'NOVA, ATLAS e LOKI parlano solo attraverso di me: ho scelto ' + P.n + ' loro frasi. ' + L.map(([n, x]) => n + ' ' + x.dette + ' frasi (👍 ' + x.bene + ', 👎 ' + x.male + ')').join('; ') + '. Ho imparato ' + P.imp.length + ' frasi nuove che vi sono piaciute.'; };
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
-      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, ricordi_personali: S.facts.map(f => f.t), proprietario: { impostato: ownerSet(), sbloccata: isOwner(), frasi_ascoltate: S.heard.length, idee_per_enigmi: S.idee.slice(-20) }, domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+      const G = D.gram || {}; return { personaggi: personaggi(), grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, ricordi_personali: S.facts.map(f => f.t), proprietario: { impostato: ownerSet(), sbloccata: isOwner(), frasi_ascoltate: S.heard.length, idee_per_enigmi: S.idee.slice(-20) }, domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
-    return { ownerSet, isOwner, cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+    return { ownerSet, isOwner, cycle, start, ask, rate, report, chatReport, commenta, detto, votaPersonaggio, personaggi, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
   }
   return { create, version: '0.1.0' };
 });

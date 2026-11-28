@@ -65,3 +65,4 @@ v1.34 (28/11): livello 21 — 20.000 frasi Tatoeba (CC BY 2.0 FR) non ancora let
 v1.35 (28/11): livello 22 — altre 2.000 frasi Tatoeba (CC BY 2.0 FR) con parole nuove; «a che punto sei» ora confronta frasi e parole con l'ultima volta che è stato chiesto.
 v1.35b: il contatore «parole» di «a che punto sei» conta le parole diverse incontrate nei testi.
 v1.36 (28/11): rete neurale linguistica propria (affinity-nlm): perceptron a più strati addestrato con Adam sulle frasi lette (perplessità 8.000 → 36), pesi int8 (3,8 MB); compone le frasi al posto dei trigrammi. Addestrata da zero con le fonti già elencate; nessun modello esterno.
+v1.37 — NOVA, ATLAS e LOKI parlano solo attraverso Aehtra (Direttore): scelta del personaggio e della frase, voti, frasi imparate e rapporti nel suo stato e nell'export. Nessuna nuova fonte di dati.
