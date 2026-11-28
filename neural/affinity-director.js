@@ -239,9 +239,9 @@
       // autoconoscenza: come posso usare ciò che ho imparato
       if (cost && /\b(costruisci|costruiscimi|formula|fammi|scrivimi|scrivi|dimmi|crea|componi)\b.*\bfrase\b|\bfrase (corretta|sensata|con senso)\b|\bcome (si )?costruisc\w+ una frase\b/.test(ql) && !/\bcome (si )?costruisc\w+ una frase\b/.test(ql)) {
         const sm = ql.match(/\bfrase(?:\s+(?:corretta|sensata|con senso))?\s+(?:sullo|sulla|sull'|sul|su|con|di)\s*([a-zàèéìòù]+)/), seed = sm ? sm[1] : null;
-        let pool = cost; if (seed) { const st = fold(seed), pre = st.length > 4 ? st.slice(0, st.length - 1) : st; pool = cost.filter(r => fold(r[0]).split(/[^a-z]+/).some(w => w === st || (pre.length >= 4 && w.startsWith(pre)))); }
+        let pool = cost; if (seed) { const st = fold(seed), pre = st.slice(0, -1), AL = { a: 'ae', o: 'oi', e: 'ei', i: 'ioe' }; pool = cost.filter(r => fold(r[0]).split(/[^a-z]+/).some(w => w === st || (st.length > 3 && w.length === st.length && w.startsWith(pre) && (AL[st[st.length - 1]] || '').includes(w[w.length - 1])))); }
         if (pool.length) { const r = pool[Math.floor(rng() * pool.length)], d = [];
-          if (r[1] === 'tr' || r[1] === 'int') { d.push('soggetto: ' + (r[2] || 'sottinteso') + ' (chi fa l\'azione)', 'predicato: ' + r[3] + ' (che cosa accade)'); if (r[4]) d.push('complemento oggetto: ' + r[4]); if (r[5]) d.push('complemento: ' + r[5]); }
+          if (r[7]) d.push(r[7]); else if (r[1] === 'tr' || r[1] === 'int') { d.push('soggetto: ' + (r[2] || 'sottinteso') + ' (chi fa l\'azione)', 'predicato: ' + r[3] + ' (che cosa accade)'); if (r[4]) { d.push('complemento oggetto: ' + r[4]); const base = r[0].replace(/[.?!]$/, ''), ix = base.indexOf(r[4]); const rest = ix >= 0 ? base.slice(ix + r[4].length).trim() : ''; if (rest) d.push('altro complemento (luogo, tempo o modo): ' + rest); } if (r[5]) d.push('complemento: ' + r[5]); }
           else if (r[1] === 'cong') d.push('reggente: «' + r[5] + '»', 'subordinata: soggetto «' + r[2] + '», predicato «' + r[3] + '» (congiuntivo), oggetto «' + r[4] + '»');
           else if (r[1] === 'dom') d.push('domanda con «' + r[6] + '»: predicato «' + r[3] + '», oggetto «' + r[4] + '»');
           else d.push('imperativo: «' + r[3] + '», oggetto «' + r[4] + '»');

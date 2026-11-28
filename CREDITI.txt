@@ -48,3 +48,4 @@ Nota 1.18b: le regole di LanguageTool (LGPL) e la libreria GF (LGPL) sono state 
 v1.19 · Livello 16: 2500 frasi italiane originali, generate con regole grammaticali scritte per Aehtra (nessuna fonte esterna).
 Nota: il corpus Mitads (aggregato di OpenSubtitles, TED, Wikiquote e altre fonti) NON è stato caricato perché le licenze delle fonti non sono libere per uso commerciale.
 v1.20 · Grammatica di Aehtra ampliata a 63 voci (frase minima, valenza, coerenza di senso, complementi, passivo, pronomi, tempi composti, connettivi) e 3500 modelli di frasi costruite con struttura (soggetto, predicato, complementi): tutto testo originale scritto per Aehtra.
+v1.21 · Livello 17: 3000 frasi originali ampliate (essere + aggettivo, verbi modali, coordinate, causali, relative, temporali, natura) e costruttore con 8700 modelli analizzati: tutto testo scritto per Aehtra, nessuna fonte esterna.
