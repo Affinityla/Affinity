@@ -148,6 +148,7 @@ export class Utenti extends DurableObject {
 
 
 const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice"];
+const gUrl = (env, m) => String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + m + ":generateContent" : "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
 const ANGOLI = ["domande semplici da principiante", "domande curiose e insolite", "domande pratiche di tutti i giorni", "domande da bambino curioso", "domande più tecniche", "errori comuni e come evitarli", "confronti tra due cose", "perché succedono le cose"];
 async function salvaLezioni(env, arr, arg) {
   const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -165,24 +166,26 @@ async function generaLezioni(env, quale) {
   const arg = ARGOMENTI[Math.floor(Math.random() * ARGOMENTI.length)], ang = ANGOLI[Math.floor(Math.random() * ANGOLI.length)];
   const p = "Scrivi 10 coppie domanda-risposta in italiano su: " + arg + " (" + ang + "). Le domande sono quelle che farebbe un giocatore a un'assistente curiosa di nome Aehtra. Le risposte sono corrette, semplici, di 1-3 frasi complete. Rispondi SOLO con un array JSON: [{\"q\":\"...\",\"a\":\"...\"}]. Niente altro testo.";
   if (quale === "gemini") {
-    if (!env.GEMINI_API_KEY) return false;
+    if (!env.GEMINI_API_KEY) return "gemini: chiave mancante";
     try {
-      const g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + (env.GEMINI_MODEL || "gemini-2.5-flash") + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: p }] }], generationConfig: { maxOutputTokens: 3000, temperature: 0.9, responseMimeType: "application/json" } }) });
-      if (!g.ok) return false;
+      const g = await fetch(gUrl(env, env.GEMINI_MODEL || "gemini-2.5-flash"), { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: p }] }], generationConfig: { maxOutputTokens: 3000, temperature: 0.9, responseMimeType: "application/json" } }) });
+      if (!g.ok) return "gemini " + g.status + ": " + (await g.text()).slice(0, 160);
       const d = await g.json(); const parts = (((d.candidates || [])[0] || {}).content || {}).parts || [];
       const arr = estraiJson(parts.map(x => x.text || "").join(""));
-      return arr ? await salvaLezioni(env, arr, arg) : false;
-    } catch (e) { return false; }
+      return arr ? ((await salvaLezioni(env, arr, arg)) || "gemini: nessuna coppia valida") : "gemini: risposta non JSON";
+    } catch (e) { return "gemini: " + String((e && e.message) || e).slice(0, 120); }
   }
-  if (!env.AI) return false;
+  if (!env.AI) return "qwen: AI non collegata";
+  const er = [];
   for (const m of ["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"]) {
     try {
       const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 1800 });
       const arr = estraiJson(o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content)));
       if (arr && await salvaLezioni(env, arr, arg)) return true;
-    } catch (e) {}
+      er.push(m.split("/").pop() + ": risposta non JSON");
+    } catch (e) { er.push(m.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 100)); }
   }
-  return false;
+  return "qwen: " + er.join(" | ");
 }
 export default {
   async scheduled(ev, env, ctx) {
@@ -213,7 +216,7 @@ export default {
       const sys = "Sei il Maestro di Aehtra, una piccola rete neurale italiana dentro un gioco di associazioni di parole (AFFINITY). Rispondi SEMPRE in italiano, con frasi semplici, corte e complete (massimo 3 frasi), in modo che Aehtra possa imparare dal tuo testo. Per domande di informatica spiega in modo chiaro e corretto. Niente elenchi, niente markdown.";
       if (!env.ANTHROPIC_API_KEY && env.GEMINI_API_KEY) {
         try {
-          const g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + (env.GEMINI_MODEL || "gemini-2.5-flash") + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: q }] }], generationConfig: { maxOutputTokens: 400 } }) });
+          const g = await fetch(gUrl(env, env.GEMINI_MODEL || "gemini-2.5-flash"), { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: q }] }], generationConfig: { maxOutputTokens: 400 } }) });
           if (g.ok) { const d = await g.json(); const a = (((d.candidates || [])[0] || {}).content || {}).parts; const t = a ? a.map(x => x.text || "").join("").trim() : ""; if (t) return J({ a: t }); }
         } catch (e) {}
         if (!env.AI) return J({ errore: "gemini" });
@@ -250,6 +253,12 @@ export default {
         const d = await r.json(); const a = ((d.content || []).find(x => x.type === "text") || {}).text || "";
         return J({ a: a.trim() });
       } catch (e) { return J({ errore: "rete" }); }
+    }
+    if (u.pathname === "/api/lezioni" && req.method === "GET" && u.searchParams.get("prova") === "1") {
+      if (Date.now() - (globalThis.__pv || 0) < 45000) return J({ attendi: true });
+      globalThis.__pv = Date.now();
+      const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen");
+      return J({ gemini: r1, qwen: r2, chiaveGemini: env.GEMINI_API_KEY ? String(env.GEMINI_API_KEY).slice(0, 3) + "…" : null, tipoChiave: String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "vertex" : "studio" });
     }
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
       if (u.searchParams.get("genera") === TOKEN) { const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen"); return J({ gemini: r1, qwen: r2 }); }
