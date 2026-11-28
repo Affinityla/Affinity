@@ -14,9 +14,13 @@ const M={
  bump(k){const s=M.stats();s.tot++;s[k]=(s[k]||0)+1;wr(KS,s)},
  pct(){const s=M.stats();return s.tot?Math.round(100*(s.auto+s.mem)/s.tot):0},
  recall(q){const a=toks(q);if(!a.length)return null;let best=null,bs=0;for(const e of rd(K,[])){const b=toks(e.q);if(!b.length)continue;const I=a.filter(x=>b.includes(x)).length,sc=I/(a.length+b.length-I);if(sc>bs){bs=sc;best=e}}return (bs>=.5&&(a.length<2||best&&toks(best.q).filter(x=>a.includes(x)).length>=2))?best:null},
- save(q,a){const L=rd(K,[]);L.push({q,a,t:Date.now()});wr(K,L.slice(-400));try{S.flush&&S.flush()}catch(e){}},
+ save(q,a){const L=rd(K,[]);L.push({q,a,t:Date.now()});wr(K,L.slice(-1500));try{S.flush&&S.flush()}catch(e){}},
  async ask(q){try{const r=await fetch('/api/maestro',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})});const j=await r.json();if(j.off)return{off:1};if(j.limite)return{limite:1};if(j.a){M.save(q,j.a);return{a:j.a}}return{errore:1,det:j.det||String(j.errore||'')}}catch(e){return{errore:1,det:'rete: '+(e&&e.message)}}},
  count(){return rd(K,[]).length}
 };
+M.pending=()=>rd('affinity-maestro-pend',[]);
+M.clearPending=n=>{const p=rd('affinity-maestro-pend',[]);wr('affinity-maestro-pend',p.slice(n))};
+M.lezioni=async()=>{try{const da=+(S.getItem('affinity-maestro-lez')||0);const r=await fetch('/api/lezioni?da='+da);const j=await r.json();if(!j.lezioni||!j.lezioni.length)return 0;const L=rd(K,[]),P=rd('affinity-maestro-pend',[]);for(const x of j.lezioni){L.push({q:x.q,a:x.a,t:Date.now(),l:1});P.push(x.a)}wr(K,L.slice(-1500));wr('affinity-maestro-pend',P.slice(-300));S.setItem('affinity-maestro-lez',String(j.n));return j.lezioni.length}catch(e){return 0}};
 window.__affMaestro=M;
+setTimeout(()=>{if(M.isOn())M.lezioni()},8000);setInterval(()=>{if(M.isOn())M.lezioni()},1800000);
 })();

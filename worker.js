@@ -7,6 +7,20 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 
 export class Raccolta extends DurableObject {
   async fetch(req) {
+    const pth = new URL(req.url).pathname;
+    if (pth === "/api/lezioni") {
+      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const m = await this.ctx.storage.list({ prefix: "l:", start: "l:" + String(da + 1).padStart(7, "0"), limit: 200 });
+      const out = []; let ult = da;
+      for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
+      return Response.json({ n: ult, lezioni: out });
+    }
+    if (pth === "/api/lezioni-add") {
+      const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
+      for (const it of items) { n++; await this.ctx.storage.put("l:" + String(n).padStart(7, "0"), it); }
+      await this.ctx.storage.put("lN", n);
+      return Response.json({ n });
+    }
     if (req.method === "POST") {
       const b = await req.text();
       let j; try { j = JSON.parse(b); } catch (e) { return new Response("json", { status: 400 }); }
@@ -131,7 +145,27 @@ export class Utenti extends DurableObject {
   }
 }
 
+
+const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice"];
+async function generaLezioni(env) {
+  if (!env.AI) return;
+  const arg = ARGOMENTI[Math.floor(Math.random() * ARGOMENTI.length)];
+  const p = "Scrivi 8 coppie domanda-risposta in italiano su: " + arg + ". Le domande sono quelle che farebbe un giocatore a un'assistente curiosa di nome Aehtra. Le risposte sono corrette, semplici, di 1-3 frasi complete. Rispondi SOLO con un array JSON: [{\"q\":\"...\",\"a\":\"...\"}]. Niente altro testo.";
+  for (const m of ["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"]) {
+    try {
+      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 1500 });
+      let t = String(o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content)) || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+      const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) continue;
+      const arr = JSON.parse(t.slice(i, k + 1)).filter(x => x && typeof x.q === "string" && typeof x.a === "string" && x.q.length > 5 && x.a.length > 15).slice(0, 10).map(x => ({ q: x.q.slice(0, 200), a: x.a.slice(0, 500), arg }));
+      if (!arr.length) continue;
+      const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      await st.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(arr) }));
+      return;
+    } catch (e) {}
+  }
+}
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(generaLezioni(env)); },
   async fetch(req, env) {
     const u = new URL(req.url);
     if (u.pathname === "/api/fb") {
@@ -181,6 +215,10 @@ export default {
         const d = await r.json(); const a = ((d.content || []).find(x => x.type === "text") || {}).text || "";
         return J({ a: a.trim() });
       } catch (e) { return J({ errore: "rete" }); }
+    }
+    if (u.pathname === "/api/lezioni" && req.method === "GET") {
+      if (u.searchParams.get("genera") === TOKEN) { await generaLezioni(env); }
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
     if (u.pathname.startsWith("/api/acc/")) {
