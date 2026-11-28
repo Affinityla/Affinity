@@ -23,11 +23,12 @@
   function create(o) {
     const { ap, net, teach, math, CF } = o, codice = o.codice, sapere = o.sapere, autore = o.autore, lingua = o.lingua, prog = o.progettista, store = o.storage, rng = o.rng || Math.random, now = o.now || Date.now;
     const K = o.candidates || 10, TOP = o.top || 4;
-    let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null, study: {}, learnedCat: {} };
+    let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null, study: {}, learnedCat: {}, dial: { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } } };
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
     S.study = S.study || {}; S.learnedCat = S.learnedCat || {};
+    S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } };
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
 
@@ -156,12 +157,38 @@
     }
     const T0 = t => (String(t).toLowerCase().match(/[a-zà-ù0-9-]{3,}/g) || []);
     /* ---------- 6a. dialogo: rispondere a chi parla CON me, non solo a chi cerca una parola ---------- */
-    let lastKind = null, askCount = 0;
+    let lastKind = null, askCount = 0, lastA = null, pendingBad = null;
+    const normQ = t => (fold(t).match(/[a-z0-9]{2,}/g) || []);
+    const jac = (a, b) => { const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); };
+    function noteStyle(q) { const st = S.dial.style, w = (q.match(/\S+/g) || []).length; st.n++; st.w += w; if (q === q.toLowerCase()) st.low++; if (!/[.,;:!?]/.test(q)) st.nop++; if (st.n > 60) { st.n = 30; st.w /= 2; st.low /= 2; st.nop /= 2; } }
+    const styleOf = () => { const st = S.dial.style, avg = st.n ? st.w / st.n : 6; return { avg, terse: st.n >= 3 && avg <= 4.5, casual: st.n >= 3 && st.low / st.n > .8, long: st.n >= 3 && avg >= 10 }; };
+    function adaptReply(r) { // adatta la lunghezza della risposta al modo in cui scrive chi parla
+      const sy = styleOf(); if (!r || r.kind !== 'dialogo' || !r.text) return r;
+      if (sy.terse) { const ss = r.text.match(/[^.!?]+[.!?]+(?:\s|$)/g); if (ss && ss.length > 2) { const keep = []; let tot = 0; for (const x of ss) { if (keep.length && tot + x.length > 260) break; keep.push(x); tot += x.length; if (keep.length >= 2) break; } r.text = keep.join('').trim(); r.why = (r.why || []).concat('Scrivi messaggi brevi: accorcio le risposte.'); } }
+      else if (sy.casual && !/ciao|ehi/i.test(r.text.slice(0, 6))) r.why = (r.why || []).concat('Scrivi in modo informale: rispondo dandoti del tu.');
+      return r;
+    }
+    /** giudizio esplicito (tasti 👍/👎) o implicito sull'ultima risposta */
+    function rate(good, why) {
+      if (!lastA) return null; const k = lastA.kind || 'altro', D = S.dial;
+      if (good) { D.kindGood[k] = (D.kindGood[k] || 0) + 1; pendingBad = null; const key = fold(lastA.orig || lastA.q); D.bad = D.bad.filter(b => b.k !== key); save(); return { ok: true }; }
+      D.kindBad[k] = (D.kindBad[k] || 0) + 1; pendingBad = { q: lastA.orig || lastA.q, kind: k };
+      const key = fold(pendingBad.q); if (!D.bad.some(b => b.k === key)) D.bad.push({ k: key, t: normQ(pendingBad.q), kind: k }); D.bad = D.bad.slice(-80);
+      think('errore', 'Risposta sbagliata (' + k + ') a «' + pendingBad.q + '»' + (why ? ': ' + why : '') + '. La prossima domanda diversa sullo stesso tema mi dirà come sistemarla.'); save(); return { ok: true, learned: false };
+    }
+    function reroute(q) { // se una domanda simile ha già avuto una soluzione imparata, la uso; se aveva dato una risposta sbagliata, chiedo di precisare
+      const t = normQ(q), D = S.dial; let best = null, bs = 0;
+      for (const k in D.map) { const sc = jac(t, normQ(k)); if (sc > bs) { bs = sc; best = k; } }
+      if (best && bs >= 0.75) return { q: D.map[best], via: 'map', from: best };
+      for (const b of D.bad) if (jac(t, b.t) >= 0.75) return { bad: b };
+      return null;
+    }
     const pickOne = a => a[Math.floor(rng() * a.length)];
     function shortest(arr) { return (arr || []).slice().sort((a, b) => a.length - b.length)[0]; }
     function chat(q, ql) {
       const f = fold(ql).trim(), ts = teach ? teach.stats() : {}, lvl = Math.min(12, ts.livello || 0), rich = lvl >= 5;
       const pieces = (ts.tat || []).length, sents = ts.sentences || 0;
+      if (/\b(non (ti ho chiesto|hai capito|capisci|c'entra)|fuori tema|che c'entra)\b/.test(f) && lastA) { const was = lastA.orig || lastA.q; rate(false, 'me lo hai detto tu'); return { text: 'Hai ragione: alla tua domanda «' + was + '» avevo risposto fuori tema. L\'ho segnato come errore e lo ricorderò. Riscrivila con altre parole e se la risposta ti va bene la collego a questa, così la prossima volta capisco subito.', why: ['Errore registrato: mi serve per correggere la risposta a domande simili.'], kind: 'dialogo' }; }
       const sampleSpeak = () => { try { const r = teach && teach.speak(null, {}); return r && r.text; } catch (e) { return null; } };
       const ret = (text, why, kind) => { lastKind = kind; return { text, why: why || [], kind }; };
       if (/^(ciao|salve|buongiorno|buonasera|ehi|hey|hola)\b/.test(f)) return ret(pickOne(['Ciao! Sono la rete di AFFINITY. Chiedimi il significato di una parola, un legame tra due parole o un calcolo.', 'Salve! Con piacere: di cosa vuoi parlare?']) + (rich ? ' Ogni giorno imparo a formulare frasi un po\' più lunghe, quindi correggimi se sbaglio.' : ''), ['Saluto: risposta di dialogo.'], 'dialogo');
@@ -192,7 +219,19 @@
     async function ask(q) {
       q = String(q || '').trim(); if (!q) return { text: 'Scrivimi una domanda.', why: [], kind: 'vuota' };
       const why = [], ql = lc(q).replace(/[?!.]+$/, '');
-      askCount++; { const c = chat(q, ql); if (c) return c; }
+      askCount++; noteStyle(q);
+      const orig = q; let rr = reroute(q), prefix = null;
+      if (rr && rr.via === 'map') { prefix = 'Ricordo che questa domanda mi era riuscita male: la leggo come «' + rr.q + '». '; q = rr.q; }
+      else if (rr && rr.bad && !/^(ciao|grazie)/.test(fold(q))) { lastA = { q: orig, orig, kind: 'chiarimento' }; return adaptReply({ text: 'Su una domanda come questa mi hai già detto che sbagliavo. Dimmela con altre parole (una parola sola va benissimo, ad esempio «cosa significa …») e imparo come rispondere.', why: ['Domanda simile a una che avevo sbagliato: preferisco chiedere che rispondere a caso.'], kind: 'dialogo' }); }
+      const ql2 = lc(q).replace(/[?!.]+$/, '');
+      { const c = chat(q, ql2); if (c) { lastA = { q, orig, kind: c.kind }; return adaptReply(c); } }
+      const res = await ask2(q, ql2, why);
+      lastA = { q, orig, kind: res.kind || 'altro' };
+      if (pendingBad && res.kind && res.kind !== 'ignoto' && jac(normQ(orig), normQ(pendingBad.q)) < 0.75) { S.dial.map[fold(pendingBad.q)] = orig; const ks = Object.keys(S.dial.map); if (ks.length > 80) delete S.dial.map[ks[0]]; think('apprendimento', 'Ho collegato «' + pendingBad.q + '» a «' + orig + '»: se mi rifai la prima, uso la seconda.'); pendingBad = null; save(); }
+      if (prefix) res.text = prefix + res.text;
+      return adaptReply(res);
+    }
+    async function ask2(q, ql, why) {
       // autoconoscenza: come posso usare ciò che ho imparato
       if (sapere && /\b(come (?:puoi|potresti|usi|funzion\w*|ti serv\w*)|a cosa (?:ti )?serv\w*|cosa sai fare|che cos[a']? sei|usare|limiti)\b/.test(ql)) {
         const qs = new Set(T0(ql)); let best = null, bs = 0;
@@ -214,7 +253,7 @@
       let m = ql.match(/(?:che\s+)?(?:legame|rapporto|affinit[àa]|differenza|relazione)\s+(?:c'è\s+)?(?:tra|fra)\s+([a-zàèéìòù]+)\s+e\s+([a-zàèéìòù]+)/) || ql.match(/^(?:confronta|analizza)\s+([a-zàèéìòù]+)\s+(?:e|con)\s+([a-zàèéìòù]+)/);
       if (m) return await relate(m[1], m[2]);
       // definizione
-      m = ql.match(/(?:cosa|che cosa|che)\s+(?:significa|vuol dire|è|sono)\s+(?:un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:definisci|spiegami|dimmi|parlami|chi è|cos'è|cos’è)(?:\s+qualcosa)?\s+(?:di\s+|su\s+|sul\s+|sulla\s+|sull'|un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:significato di)\s+([a-zàèéìòù]+)/);
+      m = ql.match(/(?:cosa|che cosa|che)\s+(?:significa|vuol dire|è|sono)\s+(?:un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:definisci|spiegami|dimmi|parlami|chi è|cos'è|cos’è)(?:\s+qualcosa)?\s+(?:(?:di|su|sul|sulla|sullo|sui|sulle|del|della|dello|dei|delle|degli)\s+|sull'|dell'|un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:significato di)\s+([a-zàèéìòù]+)/);
       if (m) return await about(m[1]);
       // parole vicine
       m = ql.match(/(?:parole|cose)\s+(?:vicine|simili|come|legate)\s+(?:a|ad|di)\s+([a-zàèéìòù]+)/) || ql.match(/^(?:associa|cosa ti ricorda|ricorda)\s+([a-zàèéìòù]+)/) || ql.match(/^(?:vicino a|simile a)\s+([a-zàèéìòù]+)/);
@@ -272,7 +311,7 @@
       return Object.entries(base).map(([name, role]) => ({ name, role, ok: (S.bots[name] || {}).ok || 0, no: (S.bots[name] || {}).no || br[name] || 0 }));
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
-    return { cycle, start, ask, report, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+    return { cycle, start, ask, rate, report, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
   }
   return { create, version: '0.1.0' };
 });

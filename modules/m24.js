@@ -28,7 +28,7 @@ function ensureAP(){
     const r=await fetch('diz/index.json',{method:'HEAD'}).catch(()=>null);
     if(!r||!r.ok)throw Error('dizionario non installato');
     const n=await ensureNet(),P=await ensurePuz();
-    window.__affPuz=P;
+    window.__affPuz=P;complexityBot(P);
     await loadScript('affinity-clueforge.js');await loadScript('affinity-autopilot.js');
     const CF=window.AffinityClueForge,ex=new Set(gamePuzzles().map(p=>String(p[2]).toLowerCase()));
     try{const wj=await fetch(BASE+'affinity-wordnet-it.json?v='+VER).then(r=>r.json());CF.setWordnet(wj)}catch(e){}
@@ -188,8 +188,8 @@ const tabs={
    b.replaceChildren(el('p',{class:'note'},'Apro la memoria…'));
    let D;try{D=await ensureAsker()}catch(e){b.replaceChildren(el('p',{class:'note'},'Non riesco ad aprire la rete: '+e.message));return}
    const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Chiedi qualcosa alla rete…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
-   const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);m.scrollIntoView({block:'end'})};
-   const send=async q=>{q=(q||inp.value).trim();if(!q)return;inp.value='';add('me',q);try{const r=await D.ask(q);add('ai',r.text,r.why)}catch(e){add('ai','Errore: '+e.message)}};
+   const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);m.scrollIntoView({block:'end'});return m};
+   const send=async q=>{q=(q||inp.value).trim();if(!q)return;inp.value='';add('me',q);try{const r=await D.ask(q);const m=add('ai',r.text,r.why);if(r.kind!=='vuota'){const vb=el('div',{style:'margin-top:6px;display:flex;gap:8px;align-items:center;font-size:.8rem;opacity:.85'},el('span',null,'Risposta giusta?'));const mk=(t,g)=>el('button',{style:'background:none;border:1px solid #586a9b;border-radius:10px;padding:2px 10px;color:inherit',onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: la prossima volta imparo da come me la riformuli.'))}},t);vb.append(mk('👍',true),mk('👎',false));m.append(vb)}}catch(e){add('ai','Errore: '+e.message)}};
    inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
    const sug=el('div',{class:'sug'},...['quanto fa dodici per sette','radice quadrata di 169','cosa significa roma','che legame c\'è tra francia e parigi','parole vicine a castello','è primo 97'].map(q=>el('button',{onclick:()=>send(q)},q)));
    add('ai','Ciao! So fare conti esatti, dire cosa significa una parola, trovare legami e parole vicine. Non «capisco» come una persona: uso il dizionario, la rete neurale e le frasi che ha letto, e ti mostro sempre come arrivo alla risposta.');
@@ -411,6 +411,35 @@ function show(k){
   body.style.padding='';body.style.display='';body.style.overflow='';
   const b=new Proxy(body,{get(t,p){if(p==='replaceChildren')return(...a)=>{if(live())t.replaceChildren(...a)};if(p==='style')return live()?t.style:{};const v=t[p];return typeof v==='function'?v.bind(t):v},set(t,p,v){if(live())t[p]=v;return true}});
   Promise.resolve(tabs[k].render(b)).catch(e=>b.replaceChildren(el('p',{class:'note'},'Errore: '+e.message)));
+}
+/* ---- bot della complessità: misura ogni enigma e sceglie a caso, ma tra quelli adatti all'abilità del giocatore ---- */
+const CXK='affinity-cx-v1';
+function cxLoad(){try{return JSON.parse(ST().getItem(CXK)||'{}')||{}}catch(e){return{}}}
+function cxSave(m){try{ST().setItem(CXK,JSON.stringify(m))}catch(e){}}
+const DLAB={easy:.15,normal:.4,hard:.6,expert:.8,legendary:.9,mythic:.95,impossible:1};
+function abilityNow(){ // 0 (principiante) … 1 (esperto), dalle ultime partite e dal livello adattivo
+  let tier=1;try{const x=JSON.parse(ST().getItem('affinity-adaptive-v15')||'{}');if(Number.isInteger(x.tier))tier=x.tier}catch(e){}
+  let r=.5;try{const h=JSON.parse(ST().getItem('affinity-hint-history')||'[]').filter(x=>x&&x.outcome).slice(-10);if(h.length>=3)r=h.reduce((s,x)=>s+(x.outcome==='solved'?((x.hintsShown||1)<=2&&(x.attempts||9)<=4?1:.5):0),0)/h.length}catch(e){}
+  return Math.max(0,Math.min(1,.6*[.25,.5,.75][tier]+.4*r));
+}
+window.affinityAbility=abilityNow;
+window.affinityAdaptiveRank=function(cands){
+  try{const cx=cxLoad(),a=abilityNow();
+    // ordine casuale PESATO: la vicinanza alla difficoltà adatta aumenta la probabilità, ma ogni enigma può uscire
+    return cands.map(p=>{const c=cx[p[0]]?cx[p[0]][0]:(DLAB[p[3]]??.4),w=Math.exp(-Math.pow((c-a)/.25,2))+.08;return{p,k:Math.pow(Math.random(),1/w)}}).sort((x,y)=>y.k-x.k).map(x=>x.p);
+  }catch(e){return cands}
+};
+function complexityBot(P){
+  if(window.__affCxRun)return;window.__affCxRun=true;
+  const tick=()=>{try{
+    const m=cxLoad(),todo=gamePuzzles().filter(q=>!m[q[0]]||m[q[0]][1]!==1);
+    if(!todo.length){window.__affCxDone=Object.keys(m).length;return}
+    for(const q of todo.slice(0,25)){let c=DLAB[q[3]]??.4;
+      try{const r=P.assess(q[2],q[4]);const risk=Math.min(1,(r.risk||0)/.55),rk=Math.min(1,Math.log10((r.rank||1)+1)/3.5),len=Math.min(1,(q[4][0]||'').length/130);c=Math.max(0,Math.min(1,.5*risk+.35*rk+.15*(1-len)))}catch(e){}
+      m[q[0]]=[+c.toFixed(3),1]}
+    cxSave(m);setTimeout(tick,1500);
+  }catch(e){}};
+  setTimeout(tick,3000);
 }
 window.AffinityNeuralUI={open,ensureNet,ensurePuz,tabs};
 /* ---- ingresso nella home ---- */
