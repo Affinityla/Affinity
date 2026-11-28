@@ -317,16 +317,46 @@ let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new S
 function vote(k,v){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;wr(D)}
 const SK={NOVA:['#f3e0cf','#c9a58c'],ATLAS:['#d6b390','#9c7a5e'],LOKI:['#e2c8b7','#b99a8b']};
 const BD={NOVA:'#2b1f5c',ATLAS:'#12264a',LOKI:'#2a0b26'};
-function hand(x,y,sk,sd,d){
-  let o='<ellipse cx="'+x+'" cy="'+y+'" rx="6.6" ry="7.4" fill="'+sk+'"/>';
-  const fx=[[-5,-5.5,-1.4,-8.5],[-1.7,-7.4,-.4,-10.5],[1.8,-7.4,.5,-10],[5,-5,1.8,-7.5]];
-  for(const a of fx)o+='<path d="M'+(x+a[0]*d)+' '+(y+a[1])+' l'+(a[2]*d)+' '+a[3]+'" stroke="'+sk+'" stroke-width="3" stroke-linecap="round"/>';
-  o+='<path d="M'+(x-6*d)+' '+(y+2)+' q'+(-4*d)+' -4 '+(-3*d)+' -8" stroke="'+sk+'" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
-  o+='<path d="M'+(x-3*d)+' '+(y+4)+' q'+(3*d)+' 3 '+(6*d)+' 0" stroke="'+sd+'" stroke-width=".8" fill="none" opacity=".6"/>';
-  return o;
+function hand(x,y,sk,sd,rot,kind){
+  let o='<g transform="rotate('+(rot||0)+' '+x+' '+y+')">';
+  if(kind==='fist'){
+    o+='<ellipse cx="'+x+'" cy="'+y+'" rx="6.6" ry="6" fill="'+sk+'"/><path d="M'+(x-4)+' '+(y-4)+' v4 M'+x+' '+(y-5)+' v5 M'+(x+4)+' '+(y-4)+' v4" stroke="'+sd+'" stroke-width=".8" opacity=".7"/><path d="M'+(x-6)+' '+(y+1)+' q-3 -3 -1 -6" stroke="'+sk+'" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
+  }else if(kind==='point'){
+    o+='<ellipse cx="'+x+'" cy="'+(y+2)+'" rx="6" ry="5.6" fill="'+sk+'"/><path d="M'+(x+1)+' '+(y-1)+' l0 -13" stroke="'+sk+'" stroke-width="3.3" stroke-linecap="round"/><circle cx="'+(x-3.5)+'" cy="'+(y-1)+'" r="2.3" fill="'+sk+'"/><circle cx="'+(x+4.5)+'" cy="'+(y-.5)+'" r="2.2" fill="'+sk+'"/><path d="M'+(x-6)+' '+(y+3)+' q-4 -2 -3 -6" stroke="'+sk+'" stroke-width="3" stroke-linecap="round" fill="none"/>';
+  }else{
+    o+='<ellipse cx="'+x+'" cy="'+y+'" rx="6.6" ry="7.4" fill="'+sk+'"/>';
+    const fx=[[-5,-5.5,-1.4,-8.5],[-1.7,-7.4,-.4,-10.5],[1.8,-7.4,.5,-10],[5,-5,1.8,-7.5]];
+    for(const a of fx)o+='<path d="M'+(x+a[0])+' '+(y+a[1])+' l'+a[2]+' '+a[3]+'" stroke="'+sk+'" stroke-width="3" stroke-linecap="round"/>';
+    o+='<path d="M'+(x-6)+' '+(y+2)+' q-4 -4 -3 -8" stroke="'+sk+'" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M'+(x-3)+' '+(y+4)+' q3 3 6 0" stroke="'+sd+'" stroke-width=".8" fill="none" opacity=".6"/>';
+  }
+  return o+'</g>';
 }
+const ARM={ // [gomito x,y, mano x,y, rotazione, tipo, classe animata]   (braccio destro; il sinistro è lo specchio)
+  down:[112,128,110,146,0,'open',''],
+  wave:[112,124,105,92,0,'open','fa'],
+  card:[112,124,105,94,0,'open',''],
+  point:[110,110,128,98,78,'point','fp'],
+  chin:[100,130,73,94,-48,'open',''],
+  chest:[102,130,68,114,-72,'open',''],
+  fist:[112,122,106,84,0,'fist','fa'],
+  cross:[98,130,52,116,-80,'open','']
+};
+function arm(type,sk,sd,B,c,left){
+  const A=ARM[type]||ARM.down,ex=A[0],ey=A[1],hx=A[2],hy=A[3],hr=A[4],hk=A[5],cl=A[6];
+  const px=ex+(hx-ex)*.9,py=ey+(hy-ey)*.9,c1x=ex+(hx-ex)*.6,c1y=ey+(hy-ey)*.6,c2x=ex+(hx-ex)*.78,c2y=ey+(hy-ey)*.78;
+  const g='<path d="M94 106 L'+ex+' '+ey+'" stroke="'+B+'" stroke-width="13" stroke-linecap="round"/>'+
+   '<g'+(cl?' class="'+cl+'" style="transform-origin:'+ex+'px '+ey+'px"':'')+'><path d="M'+ex+' '+ey+' L'+px+' '+py+'" stroke="'+B+'" stroke-width="12" stroke-linecap="round"/>'+
+   '<path d="M'+c1x+' '+c1y+' L'+c2x+' '+c2y+'" stroke="'+c+'" stroke-width="13.4" opacity=".9"/>'+hand(hx,hy,sk,sd,hr,hk)+
+   (type==='card'?'<g transform="rotate(16 '+hx+' '+(hy-12)+')"><rect x="'+(hx-7.5)+'" y="'+(hy-33)+'" width="15" height="21" rx="2.2" fill="#f4ecf6" stroke="'+c+'" stroke-width="1.1"/><path d="M'+hx+' '+(hy-27)+' l3.4 5 -3.4 5 -3.4 -5z" fill="'+c+'"/></g>':'')+'</g>';
+  return left?'<g transform="translate(120 0) scale(-1 1)">'+g+'</g>':g;
+}
+const POSE={
+ NOVA:{inizio:['down','wave'],freddo:['chest','down'],tiepido:['down','wave'],caldo:['down','point'],bollente:['fist','down'],progresso:['down','fist'],fermo:['chin','down'],risolto:['down','fist'],perso:['chest','down']},
+ ATLAS:{inizio:['cross','cross'],freddo:['chin','down'],tiepido:['down','point'],caldo:['point','down'],bollente:['down','point'],progresso:['down','point'],fermo:['cross','cross'],risolto:['down','chest'],perso:['cross','cross']},
+ LOKI:{inizio:['card','wave'],freddo:['card','chin'],tiepido:['card','down'],caldo:['card','point'],bollente:['card','fist'],progresso:['card','point'],fermo:['card','chin'],risolto:['card','fist'],perso:['card','chest']}
+};
 function eye(x,ir){return '<g class="ey"><ellipse cx="'+x+'" cy="56" rx="5" ry="2.9" fill="#f6f1ea"/><circle cx="'+x+'" cy="56" r="2.4" fill="'+ir+'"/><circle cx="'+x+'" cy="56" r="1.1" fill="#0b0820"/><circle cx="'+(x+.8)+'" cy="55.2" r=".6" fill="#fff"/><path d="M'+(x-5.4)+' 56.2 Q'+x+' 51.6 '+(x+5.4)+' 56.2" stroke="#1a1236" stroke-width="1.15" fill="none" stroke-linecap="round"/></g>'}
-function fig(n){
+function fig(n,sit){
   const sk=SK[n][0],sd=SK[n][1],bd=BD[n],c='var(--c)';
   const defs='<defs><radialGradient id="fc'+n+'" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="'+sk+'"/><stop offset="1" stop-color="'+sd+'"/></radialGradient><linearGradient id="bd'+n+'" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="'+bd+'"/><stop offset="1" stop-color="#0b0820"/></linearGradient><linearGradient id="rm'+n+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="'+c+'" stop-opacity=".55"/><stop offset=".25" stop-color="'+c+'" stop-opacity="0"/></linearGradient></defs>';
   const S='url(#fc'+n+')',B='url(#bd'+n+')';
@@ -359,15 +389,14 @@ function fig(n){
     brows='<path d="M64 48 Q70 44 76 48" stroke="#2a0b26" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
     eyes=eye(69,c);
     chest='<path d="M26 100 L60 134 M94 100 L60 134" stroke="'+c+'" stroke-width="1.6" fill="none"/><path d="M60 100 V150" stroke="'+c+'" stroke-width="1" opacity=".6"/><path d="M60 110 l7 9 -7 9 -7 -9z" fill="'+c+'" opacity=".9"/><path d="M52 98 Q60 108 68 98" stroke="'+c+'" stroke-width="1.2" fill="none"/><path d="M30 122 Q40 128 38 150 M90 122 Q80 128 82 150" stroke="#000" stroke-width="2" opacity=".3" fill="none"/>';
-    extra='<g transform="rotate(-16 14 78)"><rect x="6" y="62" width="15" height="21" rx="2.2" fill="#f4ecf6" stroke="'+c+'" stroke-width="1.1"/><path d="M13.5 68 l3.4 5 -3.4 5 -3.4 -5z" fill="'+c+'"/></g>';
+    extra='';
     mouthCol='#7a2750';
   }
   const mouth='<g class="mo"><ellipse cx="60" cy="72.5" rx="4.6" ry="1.2" fill="#2e0e1a"/></g><path d="M54.4 71.8 Q57 70.2 60 71.2 Q63 70.2 65.6 71.8" stroke="'+mouthCol+'" stroke-width="1.5" fill="none" stroke-linecap="round"/><path class="ml" d="M55.6 73.2 Q60 75.8 64.4 73.2" stroke="'+mouthCol+'" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+(n==='LOKI'?'<path d="M65.5 71.6 q2.6 -.2 3.6 -2.4" stroke="'+mouthCol+'" stroke-width="1.3" fill="none" stroke-linecap="round"/>':'');
   const nose='<path d="M60 58 L58.2 67 Q60 69 61.8 67" stroke="'+sd+'" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".85"/><ellipse cx="53" cy="64" rx="4" ry="2.4" fill="#fff" opacity=".12"/><ellipse cx="67" cy="64" rx="4" ry="2.4" fill="#fff" opacity=".12"/>';
   const body='<path d="M6 150 L13 114 Q19 95 44 90 L76 90 Q101 95 107 114 L114 150Z" fill="'+B+'" stroke="'+c+'" stroke-width="1"/><path d="M6 150 L13 114 Q19 95 44 90 L50 90 Q30 100 26 150Z" fill="url(#rm'+n+')"/>';
-  const cuff=(x1,y1,x2,y2)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="13.6" stroke-linecap="butt" opacity=".9"/>';
-  const arms='<path d="M26 106 L8 124" stroke="'+B+'" stroke-width="13" stroke-linecap="round"/><path d="M8 124 L15 98" stroke="'+B+'" stroke-width="12" stroke-linecap="round"/>'+cuff(13.4,106,15,99.5)+hand(16,92,S,sd,1)+
-    '<path d="M94 106 L112 124" stroke="'+B+'" stroke-width="13" stroke-linecap="round"/><g class="fa"><path d="M112 124 L105 96" stroke="'+B+'" stroke-width="12" stroke-linecap="round"/>'+cuff(106.6,104,105.2,98)+hand(104,90,S,sd,-1)+'</g>';
+  const ps=(POSE[n]&&POSE[n][sit])||POSE[n].inizio;
+  const arms=arm(ps[0],S,sd,B,c,true)+arm(ps[1],S,sd,B,c,false);
   const head='<rect x="52" y="76" width="16" height="20" rx="5" fill="'+S+'"/><ellipse cx="60" cy="88" rx="9" ry="4" fill="#000" opacity=".22"/>'+ears+'<path d="'+HEAD+'" fill="'+S+'"/><path d="M41 62 Q44 76 60 83 Q76 76 79 62 Q70 80 60 80 Q50 80 41 62Z" fill="#000" opacity=".08"/>';
   return '<svg viewBox="-14 -2 148 154">'+defs+'<g class="orb">'+orb+'</g><g class="bob">'+back+body+chest+hairF+arms+head+nose+brows+eyes+mouth+front+extra+'</g></svg>';
 }
@@ -378,12 +407,14 @@ let hideT=null,typeT=null;
 #affChat.R{right:-4px;flex-direction:row-reverse;transform:translateX(115%)}
 #affChat.in{transform:translateX(0)}
 #affChat.out{opacity:0}
-#affChat .fg{flex:none;width:112px;height:116px;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent);filter:drop-shadow(0 0 9px var(--c))}
+#affChat .fg{flex:none;width:112px;height:116px;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);filter:drop-shadow(0 0 9px var(--c))}
 #affChat.R .fg svg{transform:scaleX(-1)}
 #affChat .fg svg{width:100%;height:100%;display:block;overflow:visible}
 #affChat .bob{animation:affbob 2.6s ease-in-out infinite}
 @keyframes affbob{50%{transform:translateY(2.5px)}}
 @keyframes affrot{to{transform:rotate(360deg)}}
+#affChat.talk .fp{animation:affpt .5s ease-in-out infinite alternate}
+@keyframes affpt{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
 #affChat .orb{transform-origin:60px 60px;animation:affrot 16s linear infinite}
 #affChat .ho{transform-origin:104px 66px;animation:affrot 5s linear infinite}
 #affChat .sc{animation:affsc 2.4s ease-in-out infinite alternate}
@@ -413,7 +444,7 @@ function show(p){
   clearTimeout(hideT);clearInterval(typeT);if(box){box.remove();box=null}
   const c=CH[p.n],side=Math.random()<.5?'L':'R';
   box=document.createElement('div');box.id='affChat';box.className=side;box.style.setProperty('--c',c.c);
-  const fg=document.createElement('div');fg.className='fg';fg.innerHTML=fig(p.n);
+  const fg=document.createElement('div');fg.className='fg';fg.innerHTML=fig(p.n,p.sit);
   const tt=document.createElement('div');tt.className='tt';
   const nm=document.createElement('span');nm.className='nm';nm.textContent=p.n;
   const tx=document.createElement('span'),cur=document.createElement('i');cur.className='cur';
@@ -421,9 +452,9 @@ function show(p){
   const mk=(t,val)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{vote(p.k,val);v.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>';hideT=setTimeout(close,1200)};return b};
   v.append(mk('👍',1),mk('👎',-2));tt.append(nm,tx,cur,v);box.append(fg,tt);document.body.appendChild(box);
   const close=()=>{if(!box)return;box.classList.add('out');const b=box;setTimeout(()=>{if(b.parentNode)b.remove();if(box===b)box=null},360)};
-  void box.offsetWidth;box.classList.add('in','talk');
+  const me=box;void me.offsetWidth;me.classList.add('in','talk');
   let n=0;const full=p.t;
-  setTimeout(()=>{typeT=setInterval(()=>{n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);box.classList.remove('talk');box.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},480);
+  setTimeout(()=>{typeT=setInterval(()=>{if(box!==me){clearInterval(typeT);return}n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);me.classList.remove('talk');me.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},480);
   last.seen.add(p.k);
 }
 function scoreOf(row){const sp=row.querySelector('span');return parseFloat(String(sp&&sp.textContent||'').replace(',','.'))||0}
