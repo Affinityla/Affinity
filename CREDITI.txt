@@ -57,3 +57,4 @@ v1.26 · Codice di recupero per la parola segreta del creatore.
 v1.27 · Tolte le frasi preimpostate della chat: risposte brevi e solo da ricordi e regole.
 v1.28 · Tolti il messaggio di benvenuto e i suggerimenti fissi dalla chat di Aehtra.
 v1.29 (28/11): indizi enigmi — senso scelto in base alla rete (scartati rissa=gabbiano, miseria=pianta), categorie WordNet e parole vicine più severe, coda vecchia ripulita; età di Aehtra letta anche da date tipo 27/11/26.
+v1.30 (28/11): livello 18 — estratto di 8 pagine di «Cuore» (De Amicis, 1889, pubblico dominio), 1003 frasi pulite dall'OCR. Non caricato: Pinocchio (la trascrizione Wikisource dichiara CC BY-SA 4.0).
