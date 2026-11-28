@@ -41,3 +41,5 @@ Frasi di esempio (v0.93, «neural/affinity-tatoeba.*.json»): estratte da Tatoeb
 
 MultiWordNet (italiano), Università di Trento / FBK — licenza CC BY 3.0 — relazioni "tipo di" in italiano.
 Princeton WordNet 3.0 — licenza Princeton (libera, uso commerciale consentito) — struttura delle relazioni tra significati.
+
+Frasi per imparare la sintassi (v1.16): UD Italian-MarkIT, Paccosi, Palmero Aprosio, Tonelli (CC BY 4.0, https://github.com/UniversalDependencies/UD_Italian-MarkIT); OpenAssistant oasst1, messaggi in italiano (Apache-2.0, LAION/OpenAssistant). Selezionate e pulite («neural/affinity-tatoeba.14.json» e «.15.json»).
