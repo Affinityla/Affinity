@@ -315,11 +315,6 @@ function pick(sit,seen){
 }
 let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null};
 function vote(k,v){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;wr(D)}
-const AVP={ // quale illustrazione usare per ogni situazione
- NOVA:{inizio:'A',tiepido:'A',risolto:'A',freddo:'C',fermo:'C',perso:'C',caldo:'B',bollente:'B',progresso:'B'},
- ATLAS:{inizio:'A',fermo:'A',risolto:'A',freddo:'C',perso:'C',tiepido:'B',caldo:'B',bollente:'B',progresso:'B'},
- LOKI:{inizio:'A',tiepido:'A',fermo:'A',freddo:'C',perso:'C',caldo:'B',bollente:'B',progresso:'B',risolto:'B'}
-};
 const SK={NOVA:['#f3e0cf','#c9a58c'],ATLAS:['#d6b390','#9c7a5e'],LOKI:['#e2c8b7','#b99a8b']};
 const BD={NOVA:'#2b1f5c',ATLAS:'#12264a',LOKI:'#2a0b26'};
 function hand(x,y,sk,sd,rot,kind){
@@ -412,10 +407,7 @@ let hideT=null,typeT=null;
 #affChat.R{right:-4px;flex-direction:row-reverse;transform:translateX(115%)}
 #affChat.in{transform:translateX(0)}
 #affChat.out{opacity:0}
-#affChat .fg{flex:none;width:132px;filter:drop-shadow(0 0 10px var(--c))}
-#affChat .fg img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-#affChat.talk .fg img{animation:affpu .7s ease-in-out infinite alternate}
-@keyframes affpu{from{transform:scale(1)}to{transform:scale(1.025)}}
+#affChat .fg{flex:none;width:112px;height:116px;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);filter:drop-shadow(0 0 9px var(--c))}
 #affChat.R .fg svg{transform:scaleX(-1)}
 #affChat .fg svg{width:100%;height:100%;display:block;overflow:visible}
 #affChat .bob{animation:affbob 2.6s ease-in-out infinite}
@@ -452,7 +444,7 @@ function show(p){
   clearTimeout(hideT);clearInterval(typeT);if(box){box.remove();box=null}
   const c=CH[p.n],side=Math.random()<.5?'L':'R';
   box=document.createElement('div');box.id='affChat';box.className=side;box.style.setProperty('--c',c.c);
-  const fg=document.createElement('div');fg.className='fg';const pz=(AVP[p.n]||AVP.NOVA)[p.sit]||'A',im=new Image();im.alt=p.n;im.decoding='async';im.src='neural/av-'+p.n+'-'+pz+'.webp?v='+(window.__AFFINITY_NEURAL_VER||'1');im.onerror=()=>{fg.innerHTML=fig(p.n,p.sit)};fg.appendChild(im);
+  const fg=document.createElement('div');fg.className='fg';fg.innerHTML=fig(p.n,p.sit);
   const tt=document.createElement('div');tt.className='tt';
   const nm=document.createElement('span');nm.className='nm';nm.textContent=p.n;
   const tx=document.createElement('span'),cur=document.createElement('i');cur.className='cur';
