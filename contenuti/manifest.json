@@ -1,0 +1,15 @@
+{
+ "versione": "e2af92785c",
+ "file": [
+  {
+   "nome": "nlm.bin",
+   "sha256": "d0247e82c9e2f111fa30773c1d2d11e7c8a2500074191f93524ea48526aa2895",
+   "size": 3764992
+  },
+  {
+   "nome": "nlm.json",
+   "sha256": "9ee379fef48d7d97f4e389d09e8d22241b7d4cb909ff866c4a648717c4d332d8",
+   "size": 85154
+  }
+ ]
+}
