@@ -62,7 +62,7 @@
       for (const [k, c] of pair) { if (c < (opt.minPair || 3)) continue; const [a, b] = k.split('|'); const pmi = Math.log((c * total) / ((uni.get(a) || 1) * (uni.get(b) || 1))); if (pmi > 2.5) cand.push([a, b, c, pmi]); }
       cand.sort((x, y) => y[3] * Math.log(1 + y[2]) - x[3] * Math.log(1 + x[2]));
       let obs = 0; if (net && !opt.dryRun) for (const [a, b, c] of cand.slice(0, cap.pairsPerRun)) { if (net.observe(a, b, 1, 0.1)) obs++; }
-      prune(); S.st.sentences += ok; S.st.texts++; S.st.observed += obs; S.st.pairs += cand.length; S.st.last = Date.now(); S.st.newWords = (S.st.newWords || 0) + newW;
+      if (opt.manual) S.st.manual = (S.st.manual || 0) + ok; prune(); S.st.sentences += ok; S.st.texts++; S.st.observed += obs; S.st.pairs += cand.length; S.st.last = Date.now(); S.st.newWords = (S.st.newWords || 0) + newW;
       if (!opt.noSave) save();
       return { newWords: newW, sentences: ok, pairsFound: cand.length, observed: obs, topPairs: cand.slice(0, 8).map(x => x[0] + '–' + x[1]) };
     }
@@ -157,6 +157,7 @@
         return { done: n, observed: obs, total: done.length, livello: S.st.livello || 0 };
       } catch (_) { return { done: 0 }; }
     }
+    const knows = x => { x = String(x || '').trim(); for (const w of toks(x)) if (HO(S.ex, w) && S.ex[w].includes(x)) return true; return false; };
     const examples = w => (HO(S.ex, lc(w)) ? S.ex[lc(w)] : []).slice();
     function save() { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (_) { } }
     function load() { try { const x = JSON.parse(store.getItem(KEY) || 'null'); if (x && x.v === 1) S = x; } catch (_) { } return S.st; }
@@ -165,7 +166,7 @@
     const exportState = () => JSON.parse(JSON.stringify({ ex: S.ex, st: S.st }));
     if (store) load();
     const importFull = b => { if (!b || b.v !== 1) return false; S = b; return true; };
-    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, examples, learnTatoeba, stats, reset, save, exportState, splitSentences, version: '0.2.0' };
+    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, knows, examples, learnTatoeba, stats, reset, save, exportState, splitSentences, version: '0.2.0' };
   }
   return { create };
 });

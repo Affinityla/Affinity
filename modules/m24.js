@@ -378,7 +378,7 @@ async function exportData(){
   try{
     const n=await ensureNet();
     const NK='affinity-feedback-num';let num=4;try{num=parseInt(ST().getItem(NK)||'4',10)||4}catch(e){}num++;const rd=(k)=>{try{return JSON.parse(ST().getItem(k)||'[]')}catch(e){return[]}};
-     const data={app:'AFFINITY-neural-export',formato:1,numero:num,versione:'0.88',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),stato:n.exportState()};
+     const data={app:'AFFINITY-neural-export',formato:1,numero:num,versione:'0.88',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),chat:(()=>{try{const d=window.__affDir;return d&&d.chatReport?d.chatReport():null}catch(e){return null}})(),stato:n.exportState()};
      const done=()=>{try{ST().setItem(NK,String(num))}catch(e){}try{refreshStats()}catch(e){}};
     const file=new File([JSON.stringify(data)],'affinity-feedback-rete-'+String(num).padStart(3,'0')+'.json',{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});done();return}catch(e){if(e&&e.name==='AbortError')return}}

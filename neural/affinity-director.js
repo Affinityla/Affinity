@@ -28,7 +28,7 @@
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
     S.study = S.study || {}; S.learnedCat = S.learnedCat || {};
-    S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } };
+    S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } }; S.dial.gens = S.dial.gens || []; S.dial.cnt = S.dial.cnt || { ask: 0, gen: 0, genNew: 0, genGood: 0, genBad: 0, fixes: 0, clar: 0 };
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
 
@@ -173,6 +173,7 @@
       if (!lastA) return null; const k = lastA.kind || 'altro', D = S.dial;
       // la rete generativa impara: una frase composta da lei, o una risposta riuscita, rafforza (👍) o indebolisce (👎) i suoi trigrammi
       try { if (teach && teach.feedback) { const sents = lastA.gen ? [lastA.gen] : (good && lastA.text ? (lastA.text.match(/[^.!?«»]{25,}[.!?]/g) || []).slice(0, 3) : []); for (const x of sents) teach.feedback(x.trim(), !!good); if (sents.length) think('apprendimento', (good ? 'Rafforzo' : 'Indebolisco') + ' ' + sents.length + ' frase/i del mio modello generativo dopo il tuo giudizio.'); } } catch (e) {}
+      if (lastA.gen) { const g = D.gens.slice().reverse().find(x => x.text === lastA.gen && x.v == null); if (g) { g.v = good ? 'bene' : 'male'; D.cnt[good ? 'genGood' : 'genBad']++; } }
       if (good) { D.kindGood[k] = (D.kindGood[k] || 0) + 1; pendingBad = null; const key = fold(lastA.orig || lastA.q); D.bad = D.bad.filter(b => b.k !== key); save(); return { ok: true }; }
       D.kindBad[k] = (D.kindBad[k] || 0) + 1; pendingBad = { q: lastA.orig || lastA.q, kind: k };
       const key = fold(pendingBad.q); if (!D.bad.some(b => b.k === key)) D.bad.push({ k: key, t: normQ(pendingBad.q), kind: k }); D.bad = D.bad.slice(-80);
@@ -228,8 +229,9 @@
       const ql2 = lc(q).replace(/[?!.]+$/, '');
       { const c = chat(q, ql2); if (c) { lastA = { q, orig, kind: c.kind, text: c.text }; return adaptReply(c); } }
       const res = await ask2(q, ql2, why);
-      lastA = { q, orig, kind: res.kind || 'altro', text: res.text, gen: res.gen };
-      if (pendingBad && res.kind && res.kind !== 'ignoto' && jac(normQ(orig), normQ(pendingBad.q)) < 0.75) { S.dial.map[fold(pendingBad.q)] = orig; const ks = Object.keys(S.dial.map); if (ks.length > 80) delete S.dial.map[ks[0]]; think('apprendimento', 'Ho collegato «' + pendingBad.q + '» a «' + orig + '»: se mi rifai la prima, uso la seconda.'); pendingBad = null; save(); }
+      lastA = { q, orig, kind: res.kind || 'altro', text: res.text, gen: res.gen }; S.dial.cnt.ask++;
+      if (res.gen) { try { const nw = !(teach && teach.knows && teach.knows(res.gen)); S.dial.cnt.gen++; if (nw) S.dial.cnt.genNew++; S.dial.gens.push({ t: Date.now(), q: orig, text: res.gen, nuova: nw, v: null }); S.dial.gens = S.dial.gens.slice(-40); save(); } catch (e) {} }
+      if (pendingBad && res.kind && res.kind !== 'ignoto' && jac(normQ(orig), normQ(pendingBad.q)) < 0.75) { S.dial.map[fold(pendingBad.q)] = orig; S.dial.cnt.fixes++; const ks = Object.keys(S.dial.map); if (ks.length > 80) delete S.dial.map[ks[0]]; think('apprendimento', 'Ho collegato «' + pendingBad.q + '» a «' + orig + '»: se mi rifai la prima, uso la seconda.'); pendingBad = null; save(); }
       if (prefix) res.text = prefix + res.text;
       return adaptReply(res);
     }
@@ -316,7 +318,11 @@
       return Object.entries(base).map(([name, role]) => ({ name, role, ok: (S.bots[name] || {}).ok || 0, no: (S.bots[name] || {}).no || br[name] || 0 }));
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
-    return { cycle, start, ask, rate, report, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+    function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
+      return { livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+        domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
+        impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
+    return { cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
   }
   return { create, version: '0.1.0' };
 });
