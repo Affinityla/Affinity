@@ -56,13 +56,13 @@
   const GEO_TXT = /\b(regione chiamata|sigla [A-Z]{2}|targhe|capoluogo|stato (in|dell|del|nel)|capitale|comuni|abitanti|chilometri|confina|(si trova|situat[ao]|sorge)\s+(in|nel|nella|nell'|a)\s+(europa|africa|asia|america|oceania|italia|[a-z]+ (centrale|settentrionale|meridionale|orientale|occidentale))|nell'italia|in europa)\b/i;
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
-    if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
+    if (type === 'incrocio' || type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
     if (GEO_TXT.test(text)) return false;
     if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;
     if (/\b(capitale|confina con|si estende per|chilometri quadrati|abitanti|si trova (in|nel|nella|nell')\s+(europa|africa|asia|america|oceania|italia|regione))\b/i.test(text) || (type === 'ambito' && /geografia/i.test(text))) return false; // luoghi sospesi (0.99.4)   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
     if (type === 'fatto' && (/\d/.test(text) || /^(Include i comuni|Il territorio comprende|Si estende per)/i.test(text))) return false;   // (0.6.1) niente numeri né elenchi di paesini (feedback n.6)
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
-    if (type === 'categoria') { const h = lc(text.replace(/^Rientra nella categoria\s*/i, '').replace(/[«»]/g, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
+    if (type === 'categoria') { const h = lc(text.replace(/^Rientra nella categoria\s*/i, '').replace(/[«»]/g, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; if (o.net && o.net.sim && h && !h.includes(' ') && !((o.net.sim(target, h) || 0) >= 0.35)) return false; }
     if (type === 'esempio') {
       const m = text.match(/«(.*)»/s), sent = (m ? m[1] : text).trim();
       if (!sent.includes('____')) return false;

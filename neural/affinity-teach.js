@@ -102,7 +102,7 @@
     /** compone una frase che contiene la parola data (estende avanti e indietro da un trigramma che la contiene) */
     function speak(seed, opt) {
       opt = opt || {}; seed = seed ? lc(seed) : null; const keys = S.st.sentences || Object.keys(S.tri).length ? [1] : []; if (!keys.length) return null;
-      const lvl = Math.max(0, Math.min(12, S.st.livello || 0)), target = Math.min(20, 6 + lvl * 1.6), CONN = /^(che|perché|quando|mentre|anche|ma|però|dove|come|poiché|se|quindi|così|ma)$/;
+      const lvl = Math.max(0, Math.min(12, S.st.livello || 0)), target = Math.min(12, 6 + lvl * 1.6), CONN = /^(che|perché|quando|mentre|anche|ma|però|dove|come|poiché|se|quindi|così|ma)$/;
       let best = null, hits = null;
       if (seed) { hits = triIndex().byw.get(seed) || []; if (!hits.length) return null; } // una sola scansione per chiamata (prima era una per tentativo: lento su telefono)
       for (let tries = 0; tries < (opt.tries || 8 + lvl * 2); tries++) {
