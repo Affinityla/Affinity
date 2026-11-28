@@ -414,7 +414,7 @@ async function exportData(full){
 async function buildSyncData(){
   const n=await ensureNet();const rd=(k)=>{try{return JSON.parse(ST().getItem(k)||'[]')}catch(e){return[]}};
   let num=4;try{num=parseInt(ST().getItem('affinity-feedback-num')||'4',10)||4}catch(e){}
-  const data={app:'AFFINITY-neural-sync',formato:1,numero:num,versione:window.__affVer||'1.41',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),chat:(()=>{try{const d=window.__affDir;return d&&d.chatReport?d.chatReport():null}catch(e){return null}})()};
+  const data={maestro_qa:(()=>{try{return JSON.parse(window.AffinityStorage.getItem('affinity-maestro-qa')||'[]').slice(-200)}catch(e){return[]}})(),app:'AFFINITY-neural-sync',formato:1,numero:num,versione:window.__affVer||'1.41',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),chat:(()=>{try{const d=window.__affDir;return d&&d.chatReport?d.chatReport():null}catch(e){return null}})()};
   try{const es=n.exportState();data.stato={leggero:true,savedAt:es&&es.savedAt,v:es&&es.v}}catch(e){}
   return data;
 }
