@@ -49,13 +49,15 @@
     return { head, rest };
   }
   /** Controllo qualità di un indizio (0.88). Scarta frasi rotte, nomi propri, categorie vaghe e testi già bocciati dai giocatori. */
-  const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione', 'seguito', 'individuo', 'carattere', 'complesso', 'persona', 'azione', 'atto', 'sostanza', 'stato', 'effetto', 'insieme', 'unione', 'massaia']);
+  const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione', 'seguito', 'individuo', 'carattere', 'complesso', 'persona', 'azione', 'atto', 'sostanza', 'stato', 'effetto', 'insieme', 'unione', 'massaia', 'ciò', 'tempo', 'procedimento', 'registrazione', 'primo', 'interesse', 'responsabilità', 'affabilità', 'trisavolo', 'esecutore', 'screzio', 'umano', 'fatto', 'attività', 'mezzo', 'rapporto', 'stato', 'sistema', 'processo', 'concetto', 'idea', 'luogo', 'momento', 'ambito', 'settore']);
   // REGOLA LESSICALE (Andrei, 28/11): un indizio è una frase da enigma, non una voce di schedario. Mai etichette («Categoria:», «Definizione:»,
   // «Più in dettaglio:», «Un altro modo per dirlo:»…) e mai frasi da statistica («Spesso compare con…», «Tra le sue parole vicine…»).
   const META_LABEL = /^(categoria|definizione|più in dettaglio|un altro modo|il suo contrario|appartiene all'ambito|spesso compare|tra le sue parole|pensa a|in un altro uso|completa la frase|sta all'incrocio|è ciò che hanno|se unisci|lo associ)/i;
+  const GEO_TXT = /\b(regione chiamata|sigla [A-Z]{2}|targhe|capoluogo|stato (in|dell|del|nel)|capitale|comuni|abitanti|chilometri|confina|(si trova|situat[ao]|sorge)\s+(in|nel|nella|nell'|a)\s+(europa|africa|asia|america|oceania|italia|[a-z]+ (centrale|settentrionale|meridionale|orientale|occidentale))|nell'italia|in europa)\b/i;
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
     if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
+    if (GEO_TXT.test(text)) return false;
     if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;
     if (/\b(capitale|confina con|si estende per|chilometri quadrati|abitanti|si trova (in|nel|nella|nell')\s+(europa|africa|asia|america|oceania|italia|regione))\b/i.test(text) || (type === 'ambito' && /geografia/i.test(text))) return false; // luoghi sospesi (0.99.4)   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
     if (type === 'fatto' && (/\d/.test(text) || /^(Include i comuni|Il territorio comprende|Si estende per)/i.test(text))) return false;   // (0.6.1) niente numeri né elenchi di paesini (feedback n.6)
@@ -101,13 +103,13 @@
       add('esempio', 'Completa la frase: «' + m.replace(/[.!?]+$/, '') + '»', 2, 'senso1.esempio');
     }
     // iperonimo
-    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
+    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3 || (o.net && !((o.net.sim(target, lc(h)) || 0) >= 0.35))) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
     // (0.8) tipo di, da WordNet italiano (MultiWordNet CC BY 3.0 + WordNet 3.0): solo se la rete conferma il legame
     { const w = WN && WN[lc(target)]; if (w && w.h) for (const h of w.h.slice(0, 2)) { if (o.net && !((o.net.sim(target, h) || 0) >= 0.3)) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'wordnet.iperonimo'); } }
     // definizione spezzata e intera
     const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
     // (0.4.1) la testa della definizione fa da categoria solo se è una parola sola e concreta; «Più in dettaglio» è tolto (ripeteva la definizione)
-    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5) add('categoria', 'Rientra nella categoria «' + lf(sp.head) + '».', 3, 'senso1.testa');
+    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5 && (!o.net || (o.net.sim(target, lc(sp.head)) || 0) >= 0.35)) add('categoria', 'Rientra nella categoria «' + lf(sp.head) + '».', 3, 'senso1.testa');
     // (0.6.0) «Più in dettaglio» tolto: ripeteva la definizione e non è una frase da enigma
     add('definizione', cap(s0.gloss), 5, 'senso1.glossa');
     // fatti strutturati (confini, sigle, capoluoghi…): {t: testo, r: rivelazione 1-5}
@@ -129,14 +131,14 @@
         for (const x of o.net.neighbors(target, 40)) {
           const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || dup.has(w) || leaks(w, target, accepted)) continue;
           const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
-          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.3)) continue; seenL.add(st); nb.push(w);
+          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.5)) continue; seenL.add(st); nb.push(w);
         }
         if (nb.length >= 4) {
           const A = nb[0]; let B = null;
           for (const w of nb.slice(1)) { const sm = o.net.sim(A, w); if (sm != null && sm >= 0.15 && sm < 0.4) { B = w; break; } }
           const rest = nb.filter(w => w !== A && w !== B);
           const h = (target.length * 7 + target.charCodeAt(0)) % 3;
-          if (B) add('incrocio', ['Sta a metà strada tra «' + A + '» e «' + B + '».', 'Mette insieme due idee: «' + A + '» e «' + B + '».', 'Se pensi a «' + A + '» e a «' + B + '», ci sei vicino.'][h], 3, 'rete.incrocio');
+          if (false && B) add('incrocio', ['Sta a metà strada tra «' + A + '» e «' + B + '».', 'Mette insieme due idee: «' + A + '» e «' + B + '».', 'Se pensi a «' + A + '» e a «' + B + '», ci sei vicino.'][h], 3, 'rete.incrocio');
           if (rest.length >= 3) add('vicini', ['Richiama l\'idea di «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Fa pensare a «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Evoca «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».'][h], 3.5, 'rete.vicini');
         }
       } catch (e) {}
@@ -209,7 +211,7 @@
     const list = (Array.isArray(entries) ? entries : [entries]).filter(e => e && lc(e.w) === lc(target) && (e.p === 'noun' || e.p === 'adj') && !(e.s || []).every(s => (s.t || []).includes('form-of')));
     // (0.7.0) luoghi (città, stati, fiumi…) sospesi: gli indizi dal dizionario erano troppo poveri (elenchi di paesini, nomi che rivelano altri luoghi)
     const GEO = e => (e.facts || []).some(f => /confina|capitale|sigla|comuni|si trova (in|nel)|abitanti|chilometri/i.test(String(f && f.t))) || (e.s || []).some(x => (x.topics || []).some(t => /geograf|toponom|comun|region|provinc|stati|idrograf|orograf/i.test(String(t)))) || (e.s && e.s[0] && /^(città|comune|capoluogo|stato|provincia|regione|isola|fiume|monte|lago|località|villaggio|frazione|territorio)\b/i.test(String((e.s[0].g || [])[0] || e.s[0].gloss || '')));
-    if (list.length && list.every(GEO)) return { ok: false, reason: 'luoghi sospesi: indizi da migliorare', candidates: [] };
+    if (list.length && list.some(GEO)) return { ok: false, reason: 'luoghi sospesi: indizi da migliorare', candidates: [] };
     let best = null, reason = 'nessuna voce utilizzabile';
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
