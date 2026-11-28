@@ -310,13 +310,82 @@ const CH={
 };
 const NAMES=Object.keys(CH);
 const aff={'freddo':['NOVA','ATLAS','LOKI'],'tiepido':['ATLAS','NOVA','LOKI'],'caldo':['NOVA','ATLAS','LOKI'],'bollente':['LOKI','NOVA','ATLAS'],'progresso':['ATLAS','NOVA','LOKI'],'fermo':['LOKI','ATLAS','NOVA'],'inizio':['NOVA','LOKI','ATLAS'],'risolto':['NOVA','LOKI','ATLAS'],'perso':['LOKI','NOVA','ATLAS']};
-function pick(sit,seen){
+function pickFixed(sit,seen){
   const D=rd(),w=D.w||{};let best=null,bs=-1e9;
   for(const n of NAMES)CH[n].t[sit].forEach((p,i)=>{const k=n+'|'+sit+'|'+i,bonus=(aff[sit]||NAMES).indexOf(n)===0?.6:0;const s=(w[k]||0)+bonus+Math.random()*.7-(seen.has(k)?3:0);if(s>bs){bs=s;best={n,sit,i,k,t:p}}});
   return best;
 }
+/* ---------- frasi che crescono: generatore + apprendimento dai 👍 ---------- */
+const GC={
+ NOVA:{
+  core:{
+   inizio:['Respira, scegli una parola e fidati dell’istinto.','Ogni parola è una porta: scegli la tua.','«{w}»? Parti con calma, il cammino è lungo ma bello.','Comincia da ciò che ti viene in mente per primo.'],
+   freddo:['«{w}» è lontana, ma ora sai dove non cercare.','Qui l’eco è debole: cambia direzione.','Nessun legame con «{w}». Allarga lo sguardo.','Un passo falso insegna più di mille certezze.'],
+   tiepido:['«{w}» tocca appena il tema: stringi il campo.','C’è un filo, sottile ma vero.','Senti un tepore? Seguilo.','Non sei lontano, ma neppure vicino.'],
+   caldo:['«{w}» brilla! Il filo è quello giusto.','Lo senti? Qui c’è qualcosa di vero.','Stai girando intorno alla risposta.','Il tepore diventa calore: continua così.'],
+   bollente:['«{w}» è quasi lei! Ancora un passo.','Il calore è fortissimo: la risposta è qui accanto.','Chiudi gli occhi e dì la parola che ti sfiora.','Sei sulla soglia: aprila.'],
+   progresso:['«{w}» ti ha fatto salire: bella intuizione.','Vedi? Il filo si stringe.','Un salto vero in avanti, brava la tua mente.','La mappa si illumina davanti a te.'],
+   fermo:['Stai girando a vuoto: cambia punto di vista.','Quando il passo si ferma, serve un'+'’idea diversa.','Prova una parola lontana da «{w}».','Anche le stelle cambiano rotta, sai?'],
+   risolto:['Il filo era tuo fin dall’inizio.','Bellissimo. La parola ti ha riconosciuto.','Hai ascoltato l’indizio giusto.','Un altro legame nasce tra noi.'],
+   perso:['Non temere: la parola ti aspetta alla prossima.','Anche il buio fa parte del cammino.','Hai cercato bene. Torneremo.','La risposta resta, il coraggio pure.']},
+  op:{pos:['Oh,','Meraviglioso:','Che bello,','Senti…'],neg:['Piano,','Tranquillo:','Ascolta,','Mmh,']},
+  co:['Fidati.','Io ci credo.','Respira.','Sono con te.']},
+ ATLAS:{
+  core:{
+   inizio:['Analisi avviata. Primo dato richiesto.','Partiamo dai fondamentali: scegli un termine.','Registro il tentativo «{w}». Procedi.','Protocollo pronto. Inserisci la prima ipotesi.'],
+   freddo:['«{w}»: correlazione trascurabile.','Dato scartato. Esplora un altro cluster.','Distanza semantica elevata da «{w}».','Esito negativo. Cambia categoria.'],
+   tiepido:['«{w}»: segnale debole ma presente.','Correlazione parziale rilevata.','Margine di miglioramento significativo.','Vicinanza moderata. Restringi.'],
+   caldo:['«{w}»: correlazione alta. Persisti.','La traiettoria è corretta.','Dati incoraggianti: sei nel cluster giusto.','Segnale forte, ma manca la precisione.'],
+   bollente:['«{w}»: quasi coincidente col bersaglio.','Probabilità di successo molto alta.','Un solo scarto semantico ti separa.','Convergenza quasi completa.'],
+   progresso:['«{w}» migliora il tuo punteggio. Ottima mossa.','Trend in crescita: continua.','Hai guadagnato terreno in modo netto.','Il modello conferma il progresso.'],
+   fermo:['Stallo rilevato: tre tentativi senza guadagno.','Serve una variabile nuova, non una variante di «{w}».','Cambio di strategia consigliato.','Rendimento nullo: ripensa l’approccio.'],
+   risolto:['Obiettivo raggiunto. Efficienza accettabile.','Risolto. Aggiorno le statistiche.','Esito positivo: la procedura ha funzionato.','Conferma: risposta esatta.'],
+   perso:['Esito negativo. Registro l’errore per la prossima.','Obiettivo mancato: analizzo cosa è andato storto.','Sessione chiusa senza soluzione.','Dato acquisito: la prossima volta andrà meglio.']},
+  op:{pos:['Rilevo:','Interessante:','Ottimo.','Confermo:'],neg:['Nota:','Attenzione:','Rilevo:','Dato:']},
+  co:['Procedi.','Fine analisi.','Continua.','Vediamo il prossimo dato.']},
+ LOKI:{
+  core:{
+   inizio:['Scommetti che non indovini subito? Io sì.','Forza, stupiscimi. O almeno provaci.','«{w}»? Audace. Sbagliata, ma audace.','Si apre il sipario: fai il tuo numero.'],
+   freddo:['«{w}»? Sei in Antartide, sappilo.','Neanche col binocolo ti avvicini.','Gelida come la mia pazienza.','Ahah, no. Ma continua, mi diverto.'],
+   tiepido:['«{w}» è tiepida come il tè dimenticato.','Quasi, ma quasi non basta.','Né freddo né caldo: noia pura.','Uhm, un briciolo di senso. Un briciolo.'],
+   caldo:['«{w}» scotta! Ma non fare il gradasso.','Oh, hai annusato qualcosa!','Caldo, caldo… ora non rovinare tutto.','Ci sei vicino, furbetto.'],
+   bollente:['«{w}» è bollente! Ti sto per perdonare.','Dai che ce l’hai sulla punta della lingua!','Brucia! Dillo, dillo, dillo!','Un altro sforzo e mi tocca fare i complimenti.'],
+   progresso:['Wow, «{w}» è un’idea! Chi ti ha aiutato?','Colpo di genio o di fortuna?','Salita notevole, devo ammetterlo.','Okay, okay, stai migliorando.'],
+   fermo:['Ancora lì? Mi stai facendo sbadigliare.','Stessa zona, stessa faccia: cambia qualcosa!','«{w}» e basta? Che fantasia.','Il mistero ti sta prendendo in giro.'],
+   risolto:['Va bene, bravo. Solo per stavolta.','Ce l’hai fatta. Non montarti la testa.','Hmpf, risolto. Ero quasi convinto di no.','Bel colpo. Lo dirò una volta sola.'],
+   perso:['Il mistero vince ancora, ahah.','Persa! La rivincita ti aspetta.','Non fare quella faccia: la prossima è tua. Forse.','Che peccato… no, mi diverto troppo.']},
+  op:{pos:['Ehi,','Guarda guarda:','Ooh,','Ah!'],neg:['Ahah,','Mmm,','Ehm,','Dai,']},
+  co:['Ahah.','Prego.','Su, su.','Non dire che non ti avevo avvisato.']}
+};
+const POSG={inizio:1,caldo:1,bollente:1,progresso:1,risolto:1};
+const H=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)};
+function compose(n,sit,w){
+  const g=GC[n];let cores=g.core[sit]||[];if(!w)cores=cores.filter(c=>c.indexOf('{w}')<0);if(!cores.length)return null;
+  let t=cores[Math.floor(Math.random()*cores.length)];const r=Math.random();
+  const ops=g.op[POSG[sit]?'pos':'neg'];
+  if(r<.4)t=ops[Math.floor(Math.random()*ops.length)]+' '+t.charAt(0).toLowerCase()+t.slice(1);
+  else if(r<.62)t=t+' '+g.co[Math.floor(Math.random()*g.co.length)];
+  if(w)t=t.replace(/\{w\}/g,w);else t=t.replace(/\{w\}/g,'');
+  return {n,sit,t,k:'g|'+n+'|'+sit+'|'+H(t)};
+}
+function learned(D,sit){return (D.L||[]).filter(x=>x.sit===sit&&!(D.bad||[]).includes(x.k))}
+
+function pick(sit,seen){
+  const D=rd(),rc=D.rc||[],bad=D.bad||[];const w=last&&last.w;
+  const pg=Math.min(.78,.4+(D.n||0)*.02);
+  if(Math.random()<pg){
+    const L=learned(D,sit).filter(x=>!rc.includes(x.k));
+    if(L.length&&Math.random()<.35){const x=L[Math.floor(Math.random()*L.length)];return {n:x.n,sit,t:x.t,k:x.k}}
+    const order=(aff[sit]||NAMES).slice();if(Math.random()<.45)order.sort(()=>Math.random()-.5);
+    for(let i=0;i<10;i++){const c=compose(order[i%3],sit,w);if(c&&!rc.includes(c.k)&&!bad.includes(c.k))return c}
+  }
+  const f=pickFixed(sit,seen);return f}
 let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null};
-function vote(k,v){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;wr(D)}
+function vote(k,v,p){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;
+  if(p&&k.startsWith('g|')){D.L=D.L||[];D.bad=D.bad||[];
+    if(v>0&&!D.L.some(x=>x.k===k)){D.L.push({k,n:p.n,sit:p.sit,t:p.t});D.L=D.L.slice(-90)}
+    if(v<0){D.bad.push(k);D.bad=D.bad.slice(-200);D.L=D.L.filter(x=>x.k!==k)}}
+  wr(D)}
 const AVP={
  NOVA:{inizio:'A',tiepido:'A',risolto:'A',freddo:'C',fermo:'C',perso:'C',caldo:'B',bollente:'B',progresso:'B'},
  ATLAS:{inizio:'A',fermo:'A',risolto:'A',freddo:'C',perso:'C',tiepido:'B',caldo:'B',bollente:'B',progresso:'B'},
@@ -409,13 +478,23 @@ function fig(n,sit){
 }
 let hideT=null,typeT=null;
 (function(){const st=document.createElement('style');st.textContent=`
-#affChat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:9998;display:flex;align-items:flex-start;gap:4px;max-width:92vw;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .35s}
-#affChat.L{left:-4px;flex-direction:row;transform:translateX(-115%)}
-#affChat.R{right:-4px;flex-direction:row-reverse;transform:translateX(115%)}
-#affChat.in{transform:translateX(0)}
+#affChat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:9998;display:flex;align-items:flex-start;gap:0;max-width:92vw;pointer-events:none;transition:opacity .35s;--d:-1}#affChat.R{--d:1}
+#affChat.L{left:0;flex-direction:row}
+#affChat.R{right:0;flex-direction:row-reverse}
+#affChat .fg{transform:translateX(calc(var(--d)*100%))}
+#affChat.in .fg{animation:affpull 1.05s cubic-bezier(.3,.9,.3,1) forwards}
+#affChat .hd{position:absolute;top:var(--y);width:24px;height:20px;opacity:0;z-index:2;color:var(--c)}
+#affChat.L .hd{left:-3px}#affChat.R .hd{right:-3px;transform:scaleX(-1)}
+#affChat .hd svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px var(--c))}
+#affChat.in .hd{animation:afftug 1.05s ease-out forwards}
+#affChat.in .hd.h2{animation-delay:.12s}
+#affChat .tt{opacity:0;transition:opacity .4s .75s}#affChat.in .tt{opacity:1}
+@keyframes affpull{0%{transform:translateX(calc(var(--d)*100%))}22%{transform:translateX(calc(var(--d)*100%))}40%{transform:translateX(calc(var(--d)*72%)) rotate(calc(var(--d)*-5deg))}52%{transform:translateX(calc(var(--d)*80%)) rotate(0)}72%{transform:translateX(calc(var(--d)*38%)) rotate(calc(var(--d)*-3deg))}100%{transform:translateX(calc(var(--d)*20%)) rotate(0)}}
+@keyframes afftug{0%{opacity:0;transform:translateX(calc(var(--d)*-12px))}18%,70%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(calc(var(--d)*-10px))}}
+#affChat.R .hd{--s:-1}
 #affChat.out{opacity:0}
-#affChat .fg{flex:none;width:150px;filter:drop-shadow(0 0 10px var(--c))}
-#affChat .fg img{display:block;width:100%;height:auto;-webkit-mask-image:radial-gradient(ellipse 62% 64% at 50% 46%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 62% 64% at 50% 46%,#000 58%,transparent 100%)}
+#affChat .fg{flex:none;width:130px;height:84px;overflow:hidden;filter:drop-shadow(0 0 10px var(--c));-webkit-mask-image:radial-gradient(ellipse 52% 68% at 50% 26%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 52% 68% at 50% 26%,#000 55%,transparent 100%)}
+#affChat .fg img{display:block;width:100%;height:auto;margin-top:-4px}
 #affChat.talk .fg img{animation:affpu .7s ease-in-out infinite alternate}
 @keyframes affpu{from{transform:scale(1)}to{transform:scale(1.02)}}
 #affChat.R .fg svg{transform:scaleX(-1)}
@@ -439,7 +518,7 @@ let hideT=null,typeT=null;
 @keyframes affmo{from{transform:scaleY(1)}to{transform:scaleY(3.4)}}
 #affChat .ey{transform-origin:60px 56px;animation:affbl 4.5s infinite}
 @keyframes affbl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-#affChat .tt{position:relative;margin-top:16px;padding:2px 6px;max-width:190px;font-size:1rem;line-height:1.4;color:#fff;text-shadow:0 1px 6px #000,0 0 12px #000,0 0 3px var(--c)}
+#affChat .tt{position:relative;margin-top:10px;margin-left:-14px;margin-right:-14px;padding:2px 6px;max-width:190px;font-size:1rem;line-height:1.4;color:#fff;text-shadow:0 1px 6px #000,0 0 12px #000,0 0 3px var(--c)}
 #affChat.R .tt{text-align:right}
 #affChat .tt::before{content:'';position:absolute;inset:-16px -22px;z-index:-1;background:radial-gradient(closest-side,rgba(8,6,26,.7),rgba(8,6,26,0))}
 #affChat .nm{display:block;font:700 9px/1 system-ui;letter-spacing:.16em;color:var(--c);margin-bottom:3px}
@@ -459,13 +538,13 @@ function show(p){
   const nm=document.createElement('span');nm.className='nm';nm.textContent=p.n;
   const tx=document.createElement('span'),cur=document.createElement('i');cur.className='cur';
   const v=document.createElement('div');v.className='v';
-  const mk=(t,val)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{vote(p.k,val);v.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>';hideT=setTimeout(close,1200)};return b};
-  v.append(mk('👍',1),mk('👎',-2));tt.append(nm,tx,cur,v);box.append(fg,tt);document.body.appendChild(box);
+  const mk=(t,val)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{vote(p.k,val,p);v.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>';hideT=setTimeout(close,1200)};return b};
+  v.append(mk('👍',1),mk('👎',-2));tt.append(nm,tx,cur,v);const hand=y=>{const h=document.createElement('span');h.className='hd'+(y>50?' h2':'');h.style.setProperty('--y',y+'px');h.innerHTML='<svg viewBox="0 0 24 20"><path d="M1 7c0-2 2-3 4-3h4c1-2 4-2 5 0 1-1 4-1 5 1 2-1 4 0 4 2v4c0 4-3 7-7 7H8c-4 0-7-3-7-7z" fill="#1b1740" stroke="currentColor" stroke-width="1.6"/><path d="M9 5v5M14 5v5M19 7v4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';return h};box.append(hand(46),hand(66),fg,tt);document.body.appendChild(box);
   const close=()=>{if(!box)return;box.classList.add('out');const b=box;setTimeout(()=>{if(b.parentNode)b.remove();if(box===b)box=null},360)};
   const me=box;void me.offsetWidth;me.classList.add('in','talk');
   let n=0;const full=p.t;
-  setTimeout(()=>{typeT=setInterval(()=>{if(box!==me){clearInterval(typeT);return}n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);me.classList.remove('talk');me.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},480);
-  last.seen.add(p.k);
+  setTimeout(()=>{typeT=setInterval(()=>{if(box!==me){clearInterval(typeT);return}n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);me.classList.remove('talk');me.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},1250);
+  last.seen.add(p.k);try{const D=rd();D.rc=(D.rc||[]).concat(p.k).slice(-60);wr(D)}catch(e){}
 }
 function scoreOf(row){const sp=row.querySelector('span');return parseFloat(String(sp&&sp.textContent||'').replace(',','.'))||0}
 function tick(){
@@ -479,7 +558,7 @@ function tick(){
     let fresh=null,mx=last.best;
     for(const r of rows){const w=((r.firstElementChild&&r.firstElementChild.textContent)||'').trim().toLowerCase();if(!w||last.words.has(w))continue;last.words.add(w);fresh={w,s:scoreOf(r)}}
     if(!fresh)return;
-    last.n++;const s=fresh.s,prev=last.best;let sit=s>=70?'bollente':s>=40?'caldo':s>=15?'tiepido':'freddo';
+    last.n++;last.w=fresh.w;const s=fresh.s,prev=last.best;let sit=s>=70?'bollente':s>=40?'caldo':s>=15?'tiepido':'freddo';
     if(s>prev+12&&prev>0)sit='progresso';
     if(s>last.best){last.best=s;last.flat=0}else last.flat++;
     if(last.flat>=3){sit='fermo';last.flat=0}
@@ -490,5 +569,5 @@ function tick(){
 }
 const g0=()=>document.getElementById('guesses');
 let t=0;const iv=setInterval(()=>{const g=g0();if(g){clearInterval(iv);new MutationObserver(()=>setTimeout(tick,30)).observe(g,{childList:true,subtree:true});const rs=document.getElementById('result');if(rs)new MutationObserver(()=>setTimeout(tick,30)).observe(rs,{childList:true,attributes:true})}else if(++t>200)clearInterval(iv)},150);
-window.AffinityChars={say:s=>{const p=pick(s,last.seen);if(p)show(p)},names:()=>NAMES.slice(),weights:()=>rd().w||{}};
+window.AffinityChars={say:s=>{const p=pick(s,last.seen);if(p)show(p)},names:()=>NAMES.slice(),learned:()=>(rd().L||[]).length,weights:()=>rd().w||{}};
 }catch(e){console.error('chars',e)}})();

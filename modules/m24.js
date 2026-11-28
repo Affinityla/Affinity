@@ -38,6 +38,7 @@ function ensureAP(){
     const rep=ap.report;ap.report=(id,out)=>{const p=ap.state.queue.find(q=>q.id===id);const r=rep(id,out);try{dir&&dir.onReport(p,out)}catch(e){}return r};
     const PX=await ensureProg(n);dir=window.AffinityDirector.create({ap,net:n,teach:T,math:window.AffinityMath,CF,codice:PX.codice,progettista:PX.progettista,sapere:PX.sapere,autore:PX.autore,lingua:PX.lingua,storage:ST()});
     dir.start({everyMs:15000,firstMs:6000});
+    window.__affAp=ap;window.__affNetItems=()=>{try{return ap.state.queue.filter(q=>q&&Array.isArray(q.p)&&q.p.length===6&&Array.isArray(q.p[4])&&q.p[4].length>=3).map((q,i)=>({status:'approved',p:q.p,createdAt:q.madeAt||0,sequence:i+1,source:'rete neurale',evidence:(q.used||[]).map(u=>({type:u&&u.type})).filter(e=>e.type)}))}catch(e){return[]}};
     return ap;
   })().catch(e=>{apError=e;apLoading=null;throw e});
   return apLoading;

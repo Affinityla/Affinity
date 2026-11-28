@@ -41,5 +41,3 @@ Frasi di esempio (v0.93, «neural/affinity-tatoeba.*.json»): estratte da Tatoeb
 
 MultiWordNet (italiano), Università di Trento / FBK — licenza CC BY 3.0 — relazioni "tipo di" in italiano.
 Princeton WordNet 3.0 — licenza Princeton (libera, uso commerciale consentito) — struttura delle relazioni tra significati.
-
-Grafiche UI (cornici, badge, coppe, trofei, riconoscimenti): generate con OpenAI, soggette ai relativi termini d uso.
