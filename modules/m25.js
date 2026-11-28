@@ -315,14 +315,46 @@ function pick(sit,seen){
 }
 let box=null,cur=null,seenW=new Set(),last={id:null,best:0,n:0,flat:0,seen:new Set(),lastShown:-9,ended:null};
 function vote(k,v){const D=rd();D.w=D.w||{};D.w[k]=Math.max(-4,Math.min(6,(D.w[k]||0)+v));D.n=(D.n||0)+1;wr(D)}
+let hideT=null,typeT=null;
+(function(){const st=document.createElement('style');st.textContent=`
+#affChat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9998;display:flex;align-items:flex-start;gap:8px;max-width:84vw;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}
+#affChat.L{left:6px;flex-direction:row;transform:translateX(-130%)}
+#affChat.R{right:6px;flex-direction:row-reverse;transform:translateX(130%)}
+#affChat.in{transform:translateX(0)}
+#affChat.out{opacity:0}
+#affChat .av{flex:none;width:54px;height:54px;border-radius:50%;position:relative;box-shadow:0 0 18px var(--c),inset 0 -6px 10px rgba(0,0,0,.25);background:radial-gradient(circle at 35% 30%,#fff8,var(--c) 60%);pointer-events:auto}
+#affChat .av.sq{border-radius:16px}
+#affChat .av .e{position:absolute;top:19px;width:7px;height:9px;border-radius:50%;background:#1a1236}
+#affChat .av .e.a{left:15px}#affChat .av .e.b{right:15px}
+#affChat .av .m{position:absolute;left:50%;bottom:11px;width:16px;height:6px;margin-left:-8px;border-radius:0 0 10px 10px;background:#1a1236}
+#affChat.talk .av .m{animation:affm .22s infinite alternate}
+@keyframes affm{from{height:3px}to{height:11px;border-radius:50%}}
+#affChat .av .n{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font:700 9px/1 system-ui;letter-spacing:.08em;color:var(--c);text-shadow:0 1px 3px #000}
+#affChat .bu{position:relative;margin-top:4px;padding:9px 12px;border-radius:16px;background:rgba(24,18,56,.94);border:1px solid var(--c);color:#f4f0ff;font-size:.95rem;line-height:1.4;pointer-events:auto;min-width:80px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#affChat .bu .v{display:none;margin-top:4px;text-align:right}
+#affChat.done .bu .v{display:block}
+#affChat .bu .v button{background:none;border:0;font-size:1rem;opacity:.75;padding:2px 8px;cursor:pointer}
+#affChat .cur{display:inline-block;width:6px;height:1em;vertical-align:-2px;background:var(--c);margin-left:2px;animation:affc .5s infinite alternate}
+#affChat.done .cur{display:none}
+@keyframes affc{to{opacity:0}}
+`;document.head.appendChild(st)})();
 function show(p){
-  if(!box){box=document.createElement('div');box.id='affChat';const g=document.getElementById('guesses');if(!g||!g.parentNode)return;g.parentNode.insertBefore(box,g)}
-  const c=CH[p.n];box.innerHTML='';box.style.cssText='margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(30,24,64,.75);border:1px solid '+c.c+'66;font-size:.95rem;line-height:1.45;color:#f0ecff';
-  const h=document.createElement('div');h.style.cssText='font-weight:700;font-size:.78rem;letter-spacing:.08em;color:'+c.c;h.textContent=c.i+' '+p.n;
-  const m=document.createElement('div');m.textContent=p.t;
-  const r=document.createElement('div');r.style.cssText='margin-top:4px;text-align:right';
-  const mk=(t,v)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='background:none;border:0;font-size:1rem;opacity:.7;padding:2px 8px;cursor:pointer';b.onclick=()=>{vote(p.k,v);b.parentNode.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>'};return b};
-  r.append(mk('👍',1),mk('👎',-2));box.append(h,m,r);last.seen.add(p.k);
+  clearTimeout(hideT);clearInterval(typeT);if(box){box.remove();box=null}
+  const c=CH[p.n],side=Math.random()<.5?'L':'R';
+  box=document.createElement('div');box.id='affChat';box.className=side;box.style.setProperty('--c',c.c);
+  const av=document.createElement('div');av.className='av'+(p.n==='ATLAS'?' sq':'');
+  av.innerHTML='<i class="e a"></i><i class="e b"></i><i class="m"></i><span class="n">'+c.i+' '+p.n+'</span>';
+  if(p.n==='LOKI')av.style.transform='rotate(-8deg)';
+  const bu=document.createElement('div');bu.className='bu';
+  const tx=document.createElement('span'),cur=document.createElement('i');cur.className='cur';
+  const v=document.createElement('div');v.className='v';
+  const mk=(t,val)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{vote(p.k,val);v.innerHTML='<span style="font-size:.75rem;opacity:.6">grazie</span>';hideT=setTimeout(close,1200)};return b};
+  v.append(mk('👍',1),mk('👎',-2));bu.append(tx,cur,v);box.append(av,bu);document.body.appendChild(box);
+  const close=()=>{if(!box)return;box.classList.add('out');const b=box;setTimeout(()=>{if(b.parentNode)b.remove();if(box===b)box=null},320)};
+  void box.offsetWidth;box.classList.add('in','talk');
+  let n=0;const full=p.t;
+  setTimeout(()=>{typeT=setInterval(()=>{n++;tx.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typeT);box.classList.remove('talk');box.classList.add('done');hideT=setTimeout(close,Math.max(6000,full.length*90))}},32)},420);
+  last.seen.add(p.k);
 }
 function scoreOf(row){const sp=row.querySelector('span');return parseFloat(String(sp&&sp.textContent||'').replace(',','.'))||0}
 function tick(){
@@ -347,5 +379,5 @@ function tick(){
 }
 const g0=()=>document.getElementById('guesses');
 let t=0;const iv=setInterval(()=>{const g=g0();if(g){clearInterval(iv);new MutationObserver(()=>setTimeout(tick,30)).observe(g,{childList:true,subtree:true});const rs=document.getElementById('result');if(rs)new MutationObserver(()=>setTimeout(tick,30)).observe(rs,{childList:true,attributes:true})}else if(++t>200)clearInterval(iv)},150);
-window.AffinityChars={names:()=>NAMES.slice(),weights:()=>rd().w||{}};
+window.AffinityChars={say:s=>{const p=pick(s,last.seen);if(p)show(p)},names:()=>NAMES.slice(),weights:()=>rd().w||{}};
 }catch(e){console.error('chars',e)}})();

@@ -30,6 +30,7 @@ function ensureAP(){
     const n=await ensureNet(),P=await ensurePuz();
     await loadScript('affinity-clueforge.js');await loadScript('affinity-autopilot.js');
     const CF=window.AffinityClueForge,ex=new Set(gamePuzzles().map(p=>String(p[2]).toLowerCase()));
+    try{const wj=await fetch(BASE+'affinity-wordnet-it.json?v='+VER).then(r=>r.json());CF.setWordnet(wj)}catch(e){}
     const T=await ensureTeach().catch(()=>null);
     const PX0=await ensureProg(n);
     ap=window.AffinityAutopilot.create({autore:PX0.autore,net:n,puzzles:P,forge:CF.forge,CF,storage:ST(),base:'diz/',existingTargets:ex,examples:T?(w=>T.examples(w)):null});

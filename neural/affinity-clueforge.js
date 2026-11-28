@@ -72,6 +72,7 @@
     return true;
   }
   /** raccoglie gli indizi candidati: {type, text, reveal (1 oscuro … 5 quasi risposta), src} */
+  let WN = null; const setWordnet = m => { WN = m || null; };
   function candidates(entry, target, o) {
     o = o || {};
     const accepted = o.accepted || [];
@@ -99,6 +100,8 @@
     }
     // iperonimo
     for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
+    // (0.8) tipo di, da WordNet italiano (MultiWordNet CC BY 3.0 + WordNet 3.0): solo se la rete conferma il legame
+    { const w = WN && WN[lc(target)]; if (w && w.h) for (const h of w.h.slice(0, 2)) { if (o.net && !((o.net.sim(target, h) || 0) >= 0.3)) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'wordnet.iperonimo'); } }
     // definizione spezzata e intera
     const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
     // (0.4.1) la testa della definizione fa da categoria solo se è una parola sola e concreta; «Più in dettaglio» è tolto (ripeteva la definizione)
@@ -188,6 +191,8 @@
     const uniq = []; const seen = new Set();
     for (const c of candidates(e, target, o)) { const k = lc(c.text); if (!seen.has(k)) { seen.add(k); uniq.push(c); } }
     if (uniq.filter(c => !/^rete\./.test(c.src)).length < 3) return { ok: false, reason: 'servono almeno 3 indizi dal dizionario, oltre a quelli della rete', candidates: uniq };
+    // coerenza: ogni parola tra «» deve restare legata al bersaglio, altrimenti l'indizio non restringe nulla
+    if (o.net && o.net.sim) for (let i = uniq.length - 1; i >= 0; i--) { const u = uniq[i]; if (!/^(categoria|contrario|sinonimi)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))); if (ks.some(k => !k.includes(' ') && !((o.net.sim(target, k) || 0) >= 0.15))) uniq.splice(i, 1); }
     const typeCount = new Set(uniq.map(c => c.type)).size;
     if (uniq.length < 5 || typeCount < 3) return { ok: false, reason: 'materiale insufficiente (' + uniq.length + ' indizi, ' + typeCount + ' tipi)', candidates: uniq };
     const best = select(target, uniq, o);
@@ -207,5 +212,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.7.0' };
+  return { forge, setWordnet, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.8.0' };
 });
