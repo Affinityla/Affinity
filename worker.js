@@ -1,5 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 const TOKEN = "9EY4DA-hObtHiWN_nQqaxq24olHfLHMU";
+const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
+const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+const enc = (s) => new TextEncoder().encode(s);
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+
 export class Raccolta extends DurableObject {
   async fetch(req) {
     if (req.method === "POST") {
@@ -13,6 +18,119 @@ export class Raccolta extends DurableObject {
     return Response.json(Object.fromEntries(m));
   }
 }
+
+async function pbkdf(pw, salt) {
+  const k = await crypto.subtle.importKey("raw", enc(pw), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, k, 256));
+}
+const pulisciNome = (n) => String(n || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);
+const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n);
+const okMail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
+
+export class Utenti extends DurableObject {
+  async sessione(req) {
+    const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+    if (!/^[a-f0-9]{64}$/.test(t)) return null;
+    const s = await this.ctx.storage.get("s:" + t);
+    if (!s) return null;
+    const u = await this.ctx.storage.get("u:" + s.id);
+    return u ? { t, id: s.id, u } : null;
+  }
+  async nuovaSessione(id) {
+    const t = hex(crypto.getRandomValues(new Uint8Array(32)));
+    await this.ctx.storage.put("s:" + t, { id, at: Date.now() });
+    return t;
+  }
+  async nuovoCodice() {
+    const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    for (let i = 0; i < 20; i++) {
+      const r = crypto.getRandomValues(new Uint8Array(8)); let c = "AFF-";
+      for (let k = 0; k < 8; k++) { c += A[r[k] % A.length]; if (k === 3) c += "-"; }
+      if (!(await this.ctx.storage.get("c:" + c))) return c;
+    }
+    return "AFF-" + hex(crypto.getRandomValues(new Uint8Array(6))).toUpperCase();
+  }
+  async conCodice(u) { if (!u.codice) { u.codice = await this.nuovoCodice(); await this.ctx.storage.put("u:" + u.id, u); await this.ctx.storage.put("c:" + u.codice, u.id); } return u; }
+  pub(u) { return { id: u.id, codice: u.codice, email: u.email, nick: u.nick, nome: u.nome, provider: u.provider || "email" }; }
+  async tentativi(chiave) {
+    const f = (await this.ctx.storage.get("f:" + chiave)) || { n: 0, t: Date.now() };
+    if (Date.now() - f.t > 600000) { f.n = 0; f.t = Date.now(); }
+    return f;
+  }
+  async fetch(req) {
+    const u = new URL(req.url), p = u.pathname.replace("/api/acc/", ""), st = this.ctx.storage;
+    if (p === "nick" && req.method === "GET") {
+      const n = (u.searchParams.get("n") || "").toLowerCase();
+      if (!okNick(n)) return J({ libero: false, motivo: "3-16 caratteri: lettere, numeri, _ e ." });
+      return J({ libero: !(await st.get("n:" + n)) });
+    }
+    if (req.method !== "POST" && req.method !== "GET") return J({ errore: "metodo" }, 405);
+    let b = {};
+    if (req.method === "POST") { try { b = JSON.parse(await req.text()); } catch (e) { return J({ errore: "json" }, 400); } }
+    if (p === "registra") {
+      const email = String(b.email || "").trim().toLowerCase(), nick = String(b.nick || "").trim().toLowerCase(), nome = pulisciNome(b.nome), pw = String(b.password || "");
+      if (!okMail(email)) return J({ errore: "Email non valida." }, 400);
+      if (pw.length < 8 || pw.length > 100) return J({ errore: "La password deve avere almeno 8 caratteri." }, 400);
+      if (!okNick(nick)) return J({ errore: "Nickname: 3-16 caratteri, solo lettere, numeri, _ e ." }, 400);
+      if (nome.length < 1) return J({ errore: "Scegli un nome." }, 400);
+      if (await st.get("e:" + email)) return J({ errore: "Questa email è già registrata." }, 409);
+      if (await st.get("n:" + nick)) return J({ errore: "Nickname già preso, scegline un altro." }, 409);
+      const id = hex(crypto.getRandomValues(new Uint8Array(8))), salt = crypto.getRandomValues(new Uint8Array(16));
+      const rec = { id, codice: await this.nuovoCodice(), email, nick, nome, salt: hex(salt), hash: await pbkdf(pw, salt), creato: new Date().toISOString(), provider: "email" };
+      await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
+      return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), salvataggio: null });
+    }
+    if (p === "entra") {
+      const chi = String(b.chi || "").trim().toLowerCase(), pw = String(b.password || "");
+      const f = await this.tentativi(chi);
+      if (f.n >= 8) return J({ errore: "Troppi tentativi: riprova tra 10 minuti." }, 429);
+      const id = (await st.get("e:" + chi)) || (await st.get("n:" + chi));
+      const rec = id && (await st.get("u:" + id));
+      const salt = rec && rec.salt ? Uint8Array.from(rec.salt.match(/../g).map((x) => parseInt(x, 16))) : null;
+      if (!rec || !salt || (await pbkdf(pw, salt)) !== rec.hash) { f.n++; await st.put("f:" + chi, f); return J({ errore: "Email/nickname o password errati." }, 401); }
+      await st.delete("f:" + chi);
+      return J({ token: await this.nuovaSessione(rec.id), profilo: this.pub(rec), salvataggio: (await st.get("d:" + rec.id)) || null });
+    }
+    if (p === "google") {
+      if (!GOOGLE_CLIENT_ID) return J({ errore: "Accesso con Google non ancora attivo." }, 501);
+      const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(String(b.credential || "")));
+      const g = r.ok ? await r.json() : null;
+      if (!g || g.aud !== GOOGLE_CLIENT_ID || g.email_verified !== "true" || !g.email) return J({ errore: "Accesso Google non valido." }, 401);
+      const email = g.email.toLowerCase(); let id = await st.get("e:" + email), nuovo = false, rec;
+      if (!id) {
+        id = hex(crypto.getRandomValues(new Uint8Array(8))); nuovo = true;
+        let nick = (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 12) || "giocatore"); if (nick.length < 3) nick += "000";
+        while (await st.get("n:" + nick)) nick = nick.slice(0, 12) + Math.floor(Math.random() * 9000 + 1000);
+        rec = { id, codice: await this.nuovoCodice(), email, nick, nome: pulisciNome(g.given_name || g.name || nick) || nick, creato: new Date().toISOString(), provider: "google" };
+        await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
+      } else rec = await st.get("u:" + id);
+      return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), nuovo, salvataggio: (await st.get("d:" + id)) || null });
+    }
+    const s = await this.sessione(req);
+    if (!s) return J({ errore: "Sessione scaduta: accedi di nuovo." }, 401);
+    if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null });
+    if (p === "profilo") {
+      const nick = String(b.nick || s.u.nick).trim().toLowerCase(), nome = pulisciNome(b.nome || s.u.nome);
+      if (!okNick(nick)) return J({ errore: "Nickname: 3-16 caratteri, solo lettere, numeri, _ e ." }, 400);
+      if (!nome) return J({ errore: "Scegli un nome." }, 400);
+      if (nick !== s.u.nick) {
+        if (await st.get("n:" + nick)) return J({ errore: "Nickname già preso." }, 409);
+        await st.delete("n:" + s.u.nick); await st.put("n:" + nick, s.id);
+      }
+      s.u.nick = nick; s.u.nome = nome; await st.put("u:" + s.id, s.u);
+      return J({ profilo: this.pub(s.u) });
+    }
+    if (p === "salva") {
+      const d = b.dati;
+      if (!d || typeof d !== "object" || JSON.stringify(d).length > 1500000) return J({ errore: "Dati non validi o troppo grandi." }, 413);
+      await st.put("d:" + s.id, { quando: new Date().toISOString(), dati: d });
+      return J({ ok: true });
+    }
+    if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
+    return J({ errore: "non trovato" }, 404);
+  }
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -25,6 +143,12 @@ export default {
       }
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
+    }
+    if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
+    if (u.pathname.startsWith("/api/acc/")) {
+      const len = +(req.headers.get("content-length") || 0);
+      if (len > 1600000) return J({ errore: "grande" }, 413);
+      return env.UTENTI.get(env.UTENTI.idFromName("utenti")).fetch(req);
     }
     return env.ASSETS.fetch(req);
   },
