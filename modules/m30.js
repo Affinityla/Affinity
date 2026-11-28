@@ -46,37 +46,45 @@
   document.head.appendChild(st);
 })();
 
-/* Schermata di gioco compatta: tutto in una sola schermata, senza scorrere (iPhone). */
+/* Schermata di gioco v2 (1.46): una sola schermata a tutta altezza, come un'app vera. L'indizio è grande e al centro,
+   la tastiera occupa lo spazio che resta con tasti comodi, i pulsanti d'azione stanno sotto. Nessuno scorrimento. */
 (function () {
-  const st = document.createElement('style'); st.id = 'affinity-gioco-compatto';
+  const st = document.createElement('style'); st.id = 'affinity-gioco-v2';
   st.textContent = `
   @media (max-width:600px){
-   .aff-play main{padding-bottom:84px!important}
-   .aff-play header{zoom:.72}
-   .aff-play #sessionback{min-height:0!important;height:34px!important;margin:2px 0!important;padding:0 12px!important}
-   .aff-play #game{padding:8px 12px 10px!important;margin-top:6px!important}
-   .aff-play #game>*{margin-top:0!important}
-   .aff-play #meter{zoom:.45;margin:0 auto!important}
-   .aff-play #sessionprogress{margin-bottom:4px!important}
-   .aff-play #cosmiclabel{margin-bottom:2px!important}
-   .aff-play #cosmicgems{margin-bottom:4px!important}
-   .aff-play #feedback{min-height:0!important;margin:0 0 2px!important}
-   .aff-play #clues .clue{min-height:0!important;padding:6px 10px!important}
-   .aff-play #guessform{margin:6px 0!important}
-   .aff-play #guess{height:42px!important;min-height:0!important}
-   .aff-play #affkb{padding:6px!important;margin:6px 0!important}
-   .aff-play #affkb .r{gap:4px!important;margin:3px 0!important}
-   .aff-play #affkb button{height:34px!important;min-height:0!important;padding:0 2px!important;font-size:16px!important;border-radius:9px!important}
-   .aff-play #affkbSwitch{height:28px!important;font-size:13px!important}
-   .aff-play #actions{margin:6px 0 0!important;gap:8px!important}
-   .aff-play #actions button{height:40px!important;min-height:0!important}
-   .aff-play .footrow{margin:4px 0 0!important}
-   .aff-play #skip{height:32px!important;min-height:0!important}
+   html.aff-play,html.aff-play body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+   .aff-play main{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;
+     padding:calc(env(safe-area-inset-top) + 2px) 12px calc(74px + env(safe-area-inset-bottom))!important}
+   .aff-play header{flex:none;zoom:.78;margin:0!important;position:relative}
+   .aff-play header .brand{visibility:hidden}
+   .aff-play #sessionback{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;z-index:5;height:34px!important;min-height:0!important;margin:0!important;padding:0 14px!important;font-size:15px}
+   .aff-play #game{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;padding:10px 12px 12px!important;margin:0!important;overflow:hidden}
+   .aff-play #game>*{flex:none;margin:0!important}
+   .aff-play #game .meta{font-size:13px}
+   .aff-play #sessionprogress{display:none!important}
+   .aff-play #meter{zoom:.4;align-self:center}
+   .aff-play #cosmiclabel{display:none!important}
+   .aff-play #clues{flex:1 1 auto!important;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
+   .aff-play #clues .clue{font-size:19px!important;line-height:1.38!important;padding:12px 14px!important;min-height:0!important}
+   .aff-play #cosmicgems{transform:scale(.8);margin:-4px 0!important}
+   .aff-play #guessform{display:flex;gap:8px}
+   .aff-play #guess{height:50px!important;min-height:0!important;font-size:18px!important}
+   .aff-play #guessform button{height:50px!important;min-height:0!important;font-size:17px!important}
+   .aff-play #affkb{padding:7px!important}
+   .aff-play #affkb .r{gap:5px!important;margin:4px 0!important}
+   .aff-play #affkb button{height:clamp(36px,4.9dvh,48px)!important;min-height:0!important;padding:0 2px!important;font-size:19px!important;border-radius:11px!important}
+   .aff-play #affkbSwitch{height:26px!important;font-size:12px!important;margin-top:2px!important}
+   .aff-play #feedback{min-height:0!important;margin:0!important;font-size:14px}
+   .aff-play #feedback:empty{display:none}
+   .aff-play #actions{display:flex;gap:8px}
+   .aff-play #actions button{height:46px!important;min-height:0!important;font-size:15px!important;flex:1}
+   .aff-play .footrow{display:flex;justify-content:center}
+   .aff-play #skip{height:30px!important;min-height:0!important;font-size:13px!important;width:auto!important;padding:0 18px}
    .aff-play #history,.aff-play .footer{display:none!important}
   }
-  @media (max-width:600px) and (max-height:800px){
-   .aff-play header,.aff-play #meter,.aff-play #cosmicgems,.aff-play #sessionprogress,.aff-play #cosmiclabel{display:none!important}
-   .aff-play #affkb button{height:30px!important}
+  @media (max-width:600px) and (max-height:760px){
+   .aff-play header,.aff-play #meter,.aff-play #cosmicgems,.aff-play #sessionprogress{display:none!important}
+   .aff-play #affkb button{height:36px!important}
   }`;
   document.head.appendChild(st);
   const g = () => document.getElementById('game');

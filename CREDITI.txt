@@ -74,3 +74,4 @@ v1.42 — tastiera su iPhone: barre in basso nascoste e campo portato al centro 
 v1.43 — schermata di gioco compatta (tutto in una schermata su iPhone), nuova schermata di caricamento con barra, 6 download in parallelo. Nessuna nuova fonte.
 v1.44 — avviso di nuova versione nell'app (tocca per aggiornare), compattezza anche per Safari. Nessuna nuova fonte.
 v1.45 — account permanenti (email e password, nome, nickname, codice identificativo univoco, salvataggio nel cloud, accesso Google quando configurato), scheda dettagli dei badge, vibrazione tattile quando si indovina. Nessuna nuova fonte.
+v1.46 — schermata di gioco ridisegnata a tutta altezza: indizio grande al centro, tastiera con tasti comodi, nessuno scorrimento. Nessuna nuova fonte.
