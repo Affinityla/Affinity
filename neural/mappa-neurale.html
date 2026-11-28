@@ -216,8 +216,37 @@ cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const k=Math.max(0.25,Math.min(6,view.k*Math.exp(-e.deltaY*0.0016))); const wx=(e.clientX-W/2-view.x)/view.k, wy=(e.clientY-H/2-view.y)/view.k; view.k=k; view.x=e.clientX-W/2-wx*k; view.y=e.clientY-H/2-wy*k; },{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 
+
+// ---------- modalità Novità: cosa ha imparato negli ultimi 5 minuti (si aggiorna ogni 5 minuti) ----------
+const NOV=new URLSearchParams(location.search).get('novita')==='1', NOV_MS=300000;
+let novAt=0;
+function novBar(n,extra){ let b=$('novbar'); if(!b){ b=document.createElement('div'); b.id='novbar'; b.style.cssText='position:absolute;left:10px;right:10px;top:58px;z-index:5;padding:8px 12px;border-radius:12px;background:#0b1630dd;border:1px solid #2a4a7a;color:#cfe8ff;font:13px/1.35 system-ui;pointer-events:none'; document.body.append(b); }
+  const t=new Date(novAt); b.innerHTML='✨ <b>Novità · ultimi 5 minuti</b> · '+n+(n===1?' parola':' parole')+' · aggiornata alle '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'<br><span style="opacity:.75">'+(extra||'Si aggiorna da sola ogni 5 minuti.')+'</span>'; }
+function buildNovita(){
+  novAt=Date.now(); const cutoff=novAt-NOV_MS;
+  const L=net.news(800).filter(x=>x.at>=cutoff&&net.id(x.word)>=0);
+  const set=new Map(); L.slice(0,70).forEach(x=>set.set(x.word,{word:x.word,kind:x.kind==='nuova'?'nuova':'appresa'}));
+  const core=[...set.keys()];
+  core.forEach(w=>{ net.neighbors(w,2).forEach(x=>{ if(set.size<110&&!set.has(x.word)&&/^[\p{L}'-]+$/u.test(x.word)) set.set(x.word,{word:x.word,kind:'neurale'}); }); net.linked(w,2).forEach(x=>{ if(set.size<110&&!set.has(x.word)) set.set(x.word,{word:x.word,kind:'noto'}); }); });
+  const extSet=new Set(net.extWords()), fresh=new Set(core);
+  closeSheet(); sel=null;
+  nodes=[...set.values()].map(s=>{ const a=Math.random()*6.28, r=60+Math.random()*80; return {word:s.word,kind:s.kind,nw:extSet.has(s.word)||fresh.has(s.word),t0:-1e9,flash:fresh.has(s.word)?1:0,vec:net.vector(s.word),x:Math.cos(a)*r,y:Math.sin(a)*r,vx:0,vy:0,deg:0,c:0,r:5}; });
+  byWord=new Map(nodes.map((n,i)=>[n.word,i])); edges=[]; focus=core[0]||null;
+  if(nodes.length){
+    const E=new Map(), n=nodes.length;
+    for(let i=0;i<n;i++){ const sims=[]; for(let j=0;j<n;j++){ if(i!==j) sims.push([j,dot(nodes[i].vec,nodes[j].vec)]); } sims.sort((a,b)=>b[1]-a[1]);
+      sims.slice(0,3).forEach(([j,s])=>{ if(s>=0.34) E.set(i<j?i+'|'+j:j+'|'+i,s); }); }
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(net.edge(nodes[i].word,nodes[j].word)) E.set(i+'|'+j,dot(nodes[i].vec,nodes[j].vec));
+    edges=[...E.entries()].map(([k,s])=>{ const [a,b]=k.split('|').map(Number); return {a,b,cv:(((a*7+b*13)%11)/11-.5)*.36,s:Math.max(0.25,s),known:net.edge(nodes[a].word,nodes[b].word),ok:false}; });
+    edges.forEach(e=>{ nodes[e.a].deg+=e.s; nodes[e.b].deg+=e.s; }); nodes.forEach(n=>{ n.r=3.2+Math.sqrt(n.deg)*2.1+(n.flash?3:0); });
+    kmeans(nodes,Math.min(5,nodes.length)); anch=[0,1,2,3,4].map(c=>[Math.cos(c*1.2566+.6)*150,Math.sin(c*1.2566+.6)*150]);
+    alpha=1; for(let i=0;i<260;i++) tick(); alpha=0.15; fit(); nodes.forEach((n,i)=>{ if(n.flash) n.t0=performance.now()+i*40; });
+  }
+  novBar(core.length,core.length?'Le parole che brillano sono quelle nuove. Si aggiorna da sola ogni 5 minuti.':'Ancora niente di nuovo: gioca, insegna o lascia lavorare il cervello. Si aggiorna ogni 5 minuti.');
+  updateHud(); draw();
+}
 window.AffinityMap={net,go,get state(){return {nodes:nodes.length,edges:edges.length,focus,sel,view:{...view}};},nodes:()=>nodes,select:selectWord,hit};
-resize(); const start=new URLSearchParams(location.search).get('w')||(()=>{try{return parent.AffinityNeuralHost.startWord()||'gatto'}catch(e){return 'gatto'}})(); build(start,false);
+resize(); const start=new URLSearchParams(location.search).get('w')||(()=>{try{return parent.AffinityNeuralHost.startWord()||'gatto'}catch(e){return 'gatto'}})(); if(NOV){ buildNovita(); setInterval(buildNovita,NOV_MS); } else build(start,false);
 if(!localStorage.getItem('affinity-map-hint')){ toast('Trascina · pizzica per zoom · tocca una parola · doppio tocco per esplorarla'); try{localStorage.setItem('affinity-map-hint','1');}catch(e){} }
 })();
 </script></body></html>

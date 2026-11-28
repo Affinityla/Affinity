@@ -76,8 +76,6 @@
     /* ---------- 4. un ciclo di pensiero ---------- */
     async function cycle() {
       S.cycles++; const ob = observe(), st = ob.st;
-      if (st.queue >= st.maxQueue) { think('riposo', 'Coda piena (' + st.queue + '): non produco altro finché non si gioca.'); save(); return { rest: true }; }
-      if (st.today >= st.dailyCap) { think('riposo', 'Limite giornaliero raggiunto (' + st.dailyCap + ').'); save(); return { rest: true }; }
       for (const n of diagnose(ob)) think('diagnosi', n);
       const strat = chooseStrategy(ob);
       const done = Object.keys(ap.state.done);

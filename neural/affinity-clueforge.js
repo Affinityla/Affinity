@@ -22,7 +22,7 @@
   /** radice per riconoscere il bersaglio e le sue forme flesse/derivate nel testo (parole corte: solo uguaglianza) */
   function stemOf(w) { w = lc(w).replace(/[^\p{L}]/gu, ''); if (!w) return null; if (w.length <= 4) return { s: w, exact: true }; return { s: w.slice(0, Math.max(4, w.length - 2)), exact: false }; }
   const stemsFor = (target, extra) => [stemOf(target)].concat((extra || []).map(stemOf)).filter(Boolean);
-  const hit = (t, st) => st.exact ? t === st.s : t.startsWith(st.s);
+  const hit = (t, st) => st.exact ? t === st.s : (t.startsWith(st.s) || (st.s.length >= 5 && t.includes(st.s)));
   function leaks(text, target, extra) {
     const stems = stemsFor(target, extra);
     for (const t of words(text)) for (const st of stems) if (hit(t, st)) return true;
@@ -48,6 +48,23 @@
     if (head.split(' ').length > 3 || rest.length < 10 || /^(non|in|senza|che|chi|di|a|da)\b/i.test(head)) return null;
     return { head, rest };
   }
+  /** Controllo qualità di un indizio (0.88). Scarta frasi rotte, nomi propri, categorie vaghe e testi già bocciati dai giocatori. */
+  const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione']);
+  function clueOk(type, text, target, o) {
+    o = o || {}; text = String(text || '');
+    if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
+    if (type === 'categoria') { const h = lc(text.replace(/^Categoria:\s*/i, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
+    if (type === 'esempio') {
+      const m = text.match(/«(.*)»/s), sent = (m ? m[1] : text).trim();
+      if (!sent.includes('____')) return false;
+      if (/[\/;?]|[()]|\d/.test(sent)) return false;
+      const toks = sent.match(/[\p{L}']+/gu) || [];
+      if (toks.length < 5 || toks.length > 16) return false;
+      for (let i = 1; i < toks.length; i++) { const t = toks[i]; if (t === '____') continue; if (/^\p{Lu}/u.test(t)) { const prev = sent.slice(0, sent.indexOf(t)).trimEnd(); if (!/[.!?]$/.test(prev)) return false; } if (t.length >= 2 && t === t.toUpperCase() && /\p{L}/u.test(t)) return false; }
+      if (o.net && o.net.id) for (const t of toks) { const l = lc(t).replace(/'$/, ''); if (l.length < 4 || l === '____') continue; const id = o.net.id(l); if (id < 0 || id >= 70000) return false; }
+    }
+    return true;
+  }
   /** raccoglie gli indizi candidati: {type, text, reveal (1 oscuro … 5 quasi risposta), src} */
   function candidates(entry, target, o) {
     o = o || {};
@@ -57,6 +74,7 @@
       text = cap(dot(text)); const key = lc(text).replace(/[^\p{L}]/gu, '');
       if (!key || seen.has(key) || text.length < 12 || text.length > 190) return;
       if (leaks(text, target, accepted)) return;
+      if (!clueOk(type, text, target, o)) return;
       seen.add(key); out.push({ type, text, reveal, src });
     };
     const senses = mainSenses(entry);
@@ -87,7 +105,7 @@
     const syns = (entry.synonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
     const keep = syns.filter(x => o.net ? o.net.sim(target, lc(x)) >= (single ? 0.45 : (o.minSynMulti == null ? 0.7 : o.minSynMulti)) : single);
     if (keep.length) add('sinonimi', 'Un altro modo per dirlo: ' + keep.slice(0, 3).map(lf).join(', '), 4, 'sinonimi');
-    const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
+    const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted) && (!o.net || (o.net.sim(target, lc(x)) || 0) >= 0.15));
     if (ants.length && single) add('contrario', 'Il suo contrario è ' + lf(ants[0]), 4, 'contrari');
     return out;
   }
@@ -144,5 +162,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, version: '0.2.0' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.3.0' };
 });

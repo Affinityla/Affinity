@@ -167,7 +167,7 @@
       o = o || {}; const i = id(w); if (i < 0) return null;
       return { word: words[i], id: i, neighbors: neighbors(i, o.k || 24), linked: linked(i, o.kl || 12), learned: learned(i), isNew: i >= N0 };
     }
-    function news(n) { const out = []; for (const [i, e] of ext) out.push({ word: words[i], kind: 'nuova', at: e.born || 0 }); for (const [i, c] of counts) if (c.pos > 0 && i < N) out.push({ word: words[i], kind: 'appresa', at: c.last || 0, pos: c.pos }); out.sort((a, b) => b.at - a.at); return out.slice(0, n || 30); }
+    function news(n) { const out = []; for (const [i, e] of ext) if (!quarSet.has(i)) out.push({ word: words[i], kind: 'nuova', at: e.born || 0 }); for (const [i, c] of counts) if (c.pos > 0 && i < N) out.push({ word: words[i], kind: 'appresa', at: c.last || 0, pos: c.pos }); out.sort((a, b) => b.at - a.at); return out.slice(0, n || 30); }
     function ivfInfo() { return ivf ? { K: ivf.K, nprobe: NPROBE, scanned: Math.round(ivf.lists.length * NPROBE / ivf.K), of: ivf.lists.length, cached: memo.size } : null; }
     function setProbe(n) { NPROBE = Math.max(1, n | 0); memo.clear(); }
     function bump() { rev++; memo.clear(); }
@@ -225,10 +225,15 @@
       return { a: words[i], b: words[j], before: +before.toFixed(4), after: +after.toFixed(4) };
     }
 
+    /** Quarantena: parole inglesi/tecniche o dall'aspetto straniero non entrano nei vicini, nelle novità e nella mappa (restano nel file, ma isolate). */
+    const FOREIGN = /[kwxyj]|th|ght|ough|ck|(?:ing|ness|ship|ment|ous|ly)$/;
+    const quarOf = (w, src) => /^informatica.*-en$/.test(src || '') || FOREIGN.test(w);
+    const quarSet = new Set();
+    function sweepQuar() { quarSet.clear(); for (const [i, e] of ext) if (quarOf(words[i], e.src)) { quarSet.add(i); extElig.delete(i); } return quarSet.size; }
     /** Lessico vivo: aggiunge una parola nuova SENZA ricostruire il modello. Il vettore nasce dal contesto
      *  (media dei vettori delle parole con cui compare, pesata); poi affina con observe(). ctx: {parola: peso} o [parole]. */
     function addWord(w, ctx, o) {
-      w = foldKey(w); if (!w || index.has(w) || !alpha.test(w) || w.length < 3) return -1;
+      w = foldKey(w); if (!w || index.has(w) || !alpha.test(w) || w.length < 3 || quarOf(w, o && o.src)) return -1;
       const acc = new Float32Array(D), t = new Float32Array(D); let tot = 0;
       const items = Array.isArray(ctx) ? ctx.map(x => [x, 1]) : Object.entries(ctx || {});
       for (const [c, wt] of items) { const j = id(c); if (j < 0) continue; effVec(j, t); const rj = j < N0 ? j : 5000; if (rj < 500) continue; const f = Math.sqrt(wt) * Math.min(3, Math.log10(rj / 100)); for (let k = 0; k < D; k++) acc[k] += t[k] * f; tot += f; }
@@ -262,6 +267,7 @@
       let added = 0;
       s.ids.forEach((i0, n) => { const i = i0 < N0 ? i0 : mapExt.get(i0); if (i === undefined || !(i >= 0 && i < N)) return; if (merge && resid.has(i)) return;
         const r = new Float32Array(D); for (let k = 0; k < D; k++) r[k] = buf[n * D + k] / 100; resid.set(i, r); const c = s.counts[n] || [0, 0, 0]; counts.set(i, { pos: c[0], neg: c[1], last: c[2] }); added++; });
+      sweepQuar();
       return merge ? added : resid.size;
     }
     function reset() { resid.clear(); counts.clear(); }
@@ -278,7 +284,7 @@
       addWord = function () { bump(); return _a.apply(this, arguments); };
       importState = function () { bump(); return _i.apply(this, arguments); };
       reset = function () { bump(); return _r.apply(this, arguments); }; }
-    return { news, brain, buildIvf, exportIvf, importIvf, ivfInfo, setProbe, neighborsExact, addWord, extWords: () => [...ext.keys()].map(i => words[i]), sim, baseSim, neighbors, propose, observe, exportState, importState, reset, stats, id, linked, edge, vector, learned, word: i => words[i], config: cfg };
+    return { news, brain, buildIvf, exportIvf, importIvf, ivfInfo, setProbe, neighborsExact, addWord, extWords: () => [...ext.keys()].filter(i => !quarSet.has(i)).map(i => words[i]), quarantined: () => quarSet.size, quarantineList: () => [...quarSet].map(i => words[i]), sweepQuar, sim, baseSim, neighbors, propose, observe, exportState, importState, reset, stats, id, linked, edge, vector, learned, word: i => words[i], config: cfg };
   }
 
   /** Carica da file (Node) o da URL (browser). */

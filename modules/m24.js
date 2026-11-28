@@ -216,7 +216,13 @@ const tabs={
      if(!cur){const btn=el('button',{class:'pri',onclick:async()=>{btn.disabled=true;btn.textContent='Genero…';let n=0;for(let i=0;i<12&&!A.peek();i++){try{const r=await A.step();if(r.made)n++}catch(e){break}}draw()}},'Genera un enigma adesso');
        view.replaceChildren(status(),el('p',null,'Nessun enigma pronto. La rete ne prepara uno ogni pochi secondi mentre il gioco è aperto.'),btn);return}
      const list=el('div'),inp=el('input',{placeholder:'La tua risposta',autocapitalize:'none',autocomplete:'off'}),msg=el('p',{class:'note'},'');
-     const paint=()=>{list.replaceChildren(...cur.p[4].slice(0,shown).map((c,i)=>el('div',{class:'row'},el('span',{class:'chip mid'},String(i+1)),el('div',{class:'w'},c))))};
+     const paint=()=>{list.replaceChildren(...cur.p[4].slice(0,shown).map((c,i)=>{const rt=(cur._rt=cur._rt||{})[i];
+       const side=rt?el('small',{class:'note'},rt):el('span',{style:'display:flex;gap:4px;flex:none'},
+         el('button',{class:'rb',title:'Indizio buono',style:'padding:4px 8px',onclick:async()=>{try{await A.rateClue(cur.id,i,'good')}catch(e){}cur._rt[i]='👍';paint()}},'👍'),
+         el('button',{class:'rb',title:'Indizio sbagliato o brutto: la rete ne cerca un altro',style:'padding:4px 8px',onclick:async(ev)=>{const b=ev.currentTarget;b.disabled=true;b.textContent='…';let r={};try{r=await A.rateClue(cur.id,i,'bad')}catch(e){r={ok:false,reason:e.message}}
+           if(r.replaced){delete cur._rt[i];msg.textContent='Ho sostituito l\'indizio '+(i+1)+' con un altro. Valuta anche il nuovo.'}else{cur._rt[i]='👎 segnato';msg.textContent='Segnato: non lo userò più. '+(r.reason||'')}
+           paint();refreshStats()}},'👎'));
+       return el('div',{class:'row'},el('span',{class:'chip mid'},String(i+1)),el('div',{class:'w'},c),side)}))};
      const end=(solved)=>{finished=true;inp.disabled=true;shown=5;paint();msg.replaceChildren(el('b',null,solved?'Esatto! ':'La risposta era: '),el('b',{style:'color:#e9c88d'},cur.target),el('p',{class:'note'},'Che te ne pare dell\'enigma?'),feedbackRow(solved,solved?used():5),how(cur));btns.remove()};
      const used=()=>shown;
      const go=()=>{if(finished)return;const g=inp.value.trim();if(!g)return;if(A.matches(cur,g)){end(true)}else{msg.textContent='Non è «'+g+'». Riprova o chiedi un altro indizio.';inp.value=''}};
@@ -237,6 +243,7 @@ const tabs={
      area.replaceChildren(el('p',{class:'note',style:'padding:12px'},'Carico la rete…'));
      try{await ensureNet()}catch(e){area.replaceChildren(el('p',{class:'note',style:'padding:12px'},'Errore: '+e.message));return}
      if(k==='rete'){if(!mapFrame){mapFrame=el('iframe',{src:BASE+'mappa-neurale.html?v='+VER,title:'Mappa neurale'})}area.replaceChildren(mapFrame);return}
+     if(k==='novita'){const nf=el('iframe',{src:BASE+'mappa-neurale.html?v='+VER+'&novita=1&t='+Date.now(),title:'Novità della rete'});area.replaceChildren(nf);return}
      try{
        await loadScript('affinity-atlas.js');
        const data=await (await fetch(BASE+'affinity-atlas.json?v='+VER)).json();
@@ -245,7 +252,7 @@ const tabs={
        window.__affAtlas=atlas;
      }catch(e){area.replaceChildren(el('p',{class:'note',style:'padding:12px'},'Atlante non disponibile: '+e.message))}
    };
-   seg.append(el('button',{'data-k':'atlante',onclick:()=>go('atlante')},'Atlante'),el('button',{'data-k':'rete',onclick:()=>go('rete')},'Rete di una parola'));
+   seg.append(el('button',{'data-k':'atlante',onclick:()=>go('atlante')},'Atlante'),el('button',{'data-k':'rete',onclick:()=>go('rete')},'Rete di una parola'),el('button',{'data-k':'novita',onclick:()=>go('novita')},'✨ Novità'));
    go('atlante');
  }},
  insegna:{label:'Insegna',icon:'📚',async render(b){
@@ -359,7 +366,7 @@ const tabs={
        el('div',{class:'row'},el('div',{class:'w'},'Osservazioni dalle partite (punteggio ≥ 85)'),el('b',null,String(bridge&&bridge.observed?bridge.observed():0))),
        ...(ap?[el('div',{class:'row'},el('div',{class:'w'},'Enigmi della rete',el('br'),el('small',null,'creati '+ap.stats().made+' · bocciati dai bot '+ap.stats().rejected+' · giocati '+ap.stats().played)),el('b',null,String(ap.stats().queue)+' in coda'))]:[]),
        el('p',{class:'note'},'Come funziona: un encoder addestrato su WordNet e geografia porta le parole in uno spazio dove le parole collegate stanno vicine; ogni parola può poi imparare un piccolo vettore dalle tue partite e dalle tue conferme. Tutto resta sul tuo telefono. Non è un modello linguistico e non “capisce”: stima somiglianze. Nei test su collegamenti nascosti trova la parola giusta tra le prime 10 nel 47% dei casi per parole viste, 21% per parole mai viste.'),
-       el('button',{class:'pri',style:'margin:10px 8px 0 0',onclick:exportData},'Esporta dati per Claude'),
+       el('button',{class:'pri',style:'margin:10px 8px 0 0',onclick:exportData},'Esporta dati per Claude (n. '+(()=>{try{return (parseInt(ST().getItem('affinity-feedback-num')||'4',10)||4)+1}catch(e){return 5}})()+')'),
        el('button',{onclick:()=>{if(confirm('Cancellare tutto ciò che la rete ha imparato da te? (Il modello di base resta.)')){n.reset();saveLists({confirmed:[],rejected:[]});draw()}}},'Azzera apprendimento personale'));};
    draw();window.__affNeuRefresh=draw;
  }}
@@ -367,10 +374,12 @@ const tabs={
 async function exportData(){
   try{
     const n=await ensureNet();
-    const data={app:'AFFINITY-neural-export',formato:1,data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:(()=>{try{return JSON.parse(ST().getItem('affinity-riesami-v1')||'[]')}catch(e){return[]}})(),stato:n.exportState()};
-    const file=new File([JSON.stringify(data)],'affinity-feedback-rete.json',{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const NK='affinity-feedback-num';let num=4;try{num=parseInt(ST().getItem(NK)||'4',10)||4}catch(e){}num++;const rd=(k)=>{try{return JSON.parse(ST().getItem(k)||'[]')}catch(e){return[]}};
+     const data={app:'AFFINITY-neural-export',formato:1,numero:num,versione:'0.88',data:new Date().toISOString(),statistiche:n.stats(),liste:userLists(),osservazioni:bridge&&bridge.observed?bridge.observed():0,enigmi_rete:ap?ap.exportState():null,riesami:rd('affinity-riesami-v1'),indizi_gioco:rd('affinity-indizi-v1'),stato:n.exportState()};
+     const done=()=>{try{ST().setItem(NK,String(num))}catch(e){}try{refreshStats()}catch(e){}};
+    const file=new File([JSON.stringify(data)],'affinity-feedback-rete-'+String(num).padStart(3,'0')+'.json',{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});done();return}catch(e){if(e&&e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done();
   }catch(e){alert('Esportazione non riuscita: '+e.message)}
 }
 function refreshStats(){try{window.__affNeuRefresh&&window.__affNeuRefresh()}catch(e){}}
@@ -379,7 +388,7 @@ function botSeeds(){try{return JSON.parse(document.getElementById('affinityBotRi
 /* ---- overlay ---- */
 const MAIN=['cervello','gioca','parla','insegna','mappa','altro'];
 function led(){const L=overlay&&overlay.querySelector('.led'),sub=overlay&&overlay.querySelector('header small');if(!L)return;
-  const on=!!dir,q=ap?ap.stats().queue:0;L.className='led '+(on?(q>=ap.stats().maxQueue?'rest':'on'):'');
+  const on=!!dir,q=ap?ap.stats().queue:0;L.className='led '+(on?'on':'');
   if(sub)sub.textContent=on?('Direttore attivo · '+q+' enigmi pronti'):'Rete pronta · Direttore in attesa del dizionario'}
 function open(tab){
   if(!overlay){
