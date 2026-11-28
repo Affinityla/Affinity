@@ -385,7 +385,7 @@
       const NOKW = new Set('raccontami parlami dimmi grande piccolo bello brutto qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
       const T = toks(ql), known = T.filter(t => t.length > 2 && !NOKW.has(t) && lemmaOf(t));
       { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
-      if (m && lingua && lingua.hasWord(m[1])) { const r = lingua.generate(m[1], { tries: 8 }); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dal mio modello di linguaggio neurale (addestrato da zero sui testi italiani). È piccolo: può sbagliare.'], kind: 'frase', speak: r.text }; }
+      if (m && lingua && !(typeof window !== 'undefined' && window.__affNlm) && lingua.hasWord(m[1])) { const r = lingua.generate(m[1], { tries: 8 }); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dal mio modello di linguaggio neurale (addestrato da zero sui testi italiani). È piccolo: può sbagliare.'], kind: 'frase', speak: r.text }; }
       }
       // legame tra due parole
       let m = ql.match(/(?:che\s+)?(?:legame|rapporto|affinit[àa]|differenza|relazione)\s+(?:c'è\s+)?(?:tra|fra)\s+([a-zàèéìòù]+)\s+e\s+([a-zàèéìòù]+)/) || ql.match(/^(?:confronta|analizza)\s+([a-zàèéìòù]+)\s+(?:e|con)\s+([a-zàèéìòù]+)/);
@@ -398,7 +398,7 @@
       if (m) return nearby(m[1]);
       // frase
       m = ql.match(/(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di)\s+([a-zàèéìòù]+)/);
-      if (m && teach) { const r = teach.speak(m[1]); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dalla rete con le parole che ha letto: è un esperimento e può non avere senso.'], kind: 'frase', speak: r.text }; }
+      if (m && teach) { let r = null; try { const NL = (typeof window !== 'undefined' && window.__affNlm) || null; let bs = 1e9; for (let i = 0; i < 6; i++) { const c = teach.speak(m[1]); if (!c) continue; const pn = gram ? (await gram.penalty(c.text)).pen : 0, sc = pn * 2 - (NL ? NL.score(c.text) : 0); if (sc < bs) { bs = sc; r = c; } } } catch (e) { r = r || teach.speak(m[1]); } if (r) return { text: '«' + r.text + '»', why: ['Frase composta dalla rete con le parole che ha letto: è un esperimento e può non avere senso.'], kind: 'frase', speak: r.text }; }
       if (/\?\s*$/.test(q.trim()) || qType(fold(ql), true)) { const dm = await domanda(q, ql); if (dm) return dm; }
       // due parole note → legame; una → su quella
       if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);

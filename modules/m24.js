@@ -37,7 +37,7 @@ function ensureAP(){
     ap=window.AffinityAutopilot.create({autore:PX0.autore,net:n,puzzles:P,forge:CF.forge,CF,storage:ST(),base:'diz/',existingTargets:ex,examples:T?(w=>T.examples(w)):null});
     await loadScript('affinity-math.js');await loadScript('affinity-director.js');
     const rep=ap.report;ap.report=(id,out)=>{const p=ap.state.queue.find(q=>q.id===id);const r=rep(id,out);try{dir&&dir.onReport(p,out)}catch(e){}return r};
-    const PX=await ensureProg(n);dir=window.AffinityDirector.create({ap,net:n,teach:T,catalog:gamePuzzles,math:window.AffinityMath,CF,codice:PX.codice,progettista:PX.progettista,sapere:PX.sapere,autore:PX.autore,lingua:PX.lingua,grammar:await ensureGram(),costruttore:await ensureCost(),storage:ST()});
+    const PX=await ensureProg(n);await ensureNlm(T);dir=window.AffinityDirector.create({ap,net:n,teach:T,catalog:gamePuzzles,math:window.AffinityMath,CF,codice:PX.codice,progettista:PX.progettista,sapere:PX.sapere,autore:PX.autore,lingua:PX.lingua,grammar:await ensureGram(),costruttore:await ensureCost(),storage:ST()});
     dir.start({everyMs:15000,firstMs:6000});
     window.__affAp=ap;window.__affTeach=T;window.__affDir=dir;window.__affNetItems=()=>{try{return ap.state.queue.filter(q=>q&&Array.isArray(q.p)&&q.p.length===6&&Array.isArray(q.p[4])&&q.p[4].length>=3).map((q,i)=>({status:'approved',p:q.p,createdAt:q.madeAt||0,sequence:i+1,source:'rete neurale',evidence:(q.used||[]).map(u=>({type:u&&u.type})).filter(e=>e.type)}))}catch(e){return[]}};
     return ap;
@@ -59,10 +59,11 @@ async function ensureAsker(){
   if(dir)return dir;if(asker)return asker;
   try{await ensureAP();if(dir)return dir}catch(e){}
   const n=await ensureNet(),T=await ensureTeach().catch(()=>null);await loadScript('affinity-math.js');await loadScript('affinity-director.js');
-  const PX=await ensureProg(n);asker=window.AffinityDirector.create({ap:null,net:n,teach:T,math:window.AffinityMath,codice:PX.codice,progettista:PX.progettista,sapere:PX.sapere,autore:PX.autore,lingua:PX.lingua,grammar:await ensureGram(),costruttore:await ensureCost(),storage:{getItem:()=>null,setItem:()=>{}}});return asker;
+  const PX=await ensureProg(n);await ensureNlm(T);asker=window.AffinityDirector.create({ap:null,net:n,teach:T,math:window.AffinityMath,codice:PX.codice,progettista:PX.progettista,sapere:PX.sapere,autore:PX.autore,lingua:PX.lingua,grammar:await ensureGram(),costruttore:await ensureCost(),storage:{getItem:()=>null,setItem:()=>{}}});return asker;
 }
 let linguaP=null;
 let gramP=null;function ensureGram(){if(gramP)return gramP;gramP=(async()=>{try{await loadScript('affinity-grammatica.js');const d=await fetch(BASE+'affinity-grammatica.json?v='+VER).then(r=>r.json());return window.AffinityGrammar.create({data:d,isVerb:async l=>{try{const ap=window.__affAp;if(!ap||!ap.entries)return false;const e=await ap.entries(l);return !!(e&&e.length)}catch(x){return false}}})}catch(e){return null}})();return gramP}
+let nlmP=null;async function ensureNlm(T){if(!nlmP)nlmP=(async()=>{try{await loadScript('affinity-nlm.js');const m=await window.AffinityNLM.create(BASE);window.__affNlm=m;return m}catch(e){return null}})();const m=await nlmP;if(m&&T&&!T.__nlm){const old=T.speak;T.speak=(s,o)=>{let r=null;try{r=m.speak(s,o)}catch(e){}return r||old(s,o)};T.__nlm=1}return m}
 let costP=null;function ensureCost(){if(costP)return costP;costP=fetch(BASE+'affinity-costruttore.json?v='+VER).then(r=>r.json()).catch(()=>null);return costP}
 function ownerOk(){const d=window.__affDir;if(d&&d.ownerSet&&d.ownerSet()&&!d.isOwner()){alert('Solo il mio creatore può farlo: autenticati in chat con «sono Andrei, parola segreta …».');return false}return true}
 function ensureLingua(){if(linguaP)return linguaP;linguaP=(async()=>{try{await loadScript('affinity-lingua.js');return await window.AffinityLingua.load({url:BASE})}catch(e){return null}})();return linguaP}
