@@ -1,0 +1,148 @@
+/* AFFINITY ClueForge 0.1
+ * Motore di frasi: trasforma voci di dizionario (definizioni, esempi, iperonimi, sinonimi) in indizi italiani,
+ * li ordina dal più oscuro al più chiaro e sceglie i 5 che restringono di più la risposta.
+ * Nessun testo inventato: ogni indizio è ricavato da una voce reale e porta con sé la sua provenienza.
+ * Dipende (facoltativo) da AffinityNeural (sinonimi coerenti) e AffinityPuzzles (valutatore di ambiguità).
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.AffinityClueForge = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const BAD_TAGS = new Set(['figuratively', 'archaic', 'rare', 'literary', 'slang', 'pejorative', 'form-of', 'toponymic', 'demonimo', 'forestierismo', 'familiare', 'dialectal', 'regional', 'obsolete', 'vulgar', 'informal', 'dated', 'colloquial', 'per antonomasia', 'diritto', 'metrica', 'araldica', 'heraldry', 'regionalismo', 'gergale', 'volgare', 'raro', 'antico', 'obsoleto', 'letterario', 'popolare', 'spregiativo', 'estensivo', 'broadly']);
+  const TOPIC_IT = { botany: 'botanica', zoology: 'zoologia', color: 'colori', geography: 'geografia', music: 'musica', food: 'cucina', cooking: 'cucina', medicine: 'medicina', physics: 'fisica', chemistry: 'chimica', astronomy: 'astronomia', anatomy: 'anatomia', geology: 'geologia', sports: 'sport', soccer: 'calcio', mathematics: 'matematica', computing: 'informatica', 'computer science': 'informatica', architecture: 'architettura', clothing: 'abbigliamento', transport: 'trasporti', agriculture: 'agricoltura', mythology: 'mitologia', religion: 'religione', history: 'storia', law: 'diritto', economics: 'economia', meteorology: 'meteorologia', biology: 'biologia', ornithology: 'ornitologia', ichthyology: 'ittiologia', entomology: 'entomologia' };
+  const BAD_TOPICS = new Set(['heraldry', 'chemistry', 'law', 'metrics', 'linguistics', 'grammar', 'philately', 'numismatics']);
+  const STOP = new Set('il lo la i gli le un uno una di a da in con su per tra fra e o ma che chi cui non si se ci è sono ha hanno del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle come più meno molto anche'.split(' '));
+  const TOK = /[\p{L}\p{M}]+/gu;
+  const lc = s => String(s || '').toLocaleLowerCase('it');
+  const words = s => (lc(s).match(TOK) || []);
+  const lf = s => { s = String(s || '').trim(); return s ? s[0].toLocaleLowerCase('it') + s.slice(1) : s; };
+  const cap = s => { s = s.trim(); return s ? s[0].toLocaleUpperCase('it') + s.slice(1) : s; };
+  const dot = s => /[.!?…»"]$/.test(s.trim()) ? s.trim() : s.trim() + '.';
+  function tidy(s) {
+    return String(s || '').replace(/\s*\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/(\p{L})'\s+(?=\p{L})/gu, "$1'").replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  /** radice per riconoscere il bersaglio e le sue forme flesse/derivate nel testo (parole corte: solo uguaglianza) */
+  function stemOf(w) { w = lc(w).replace(/[^\p{L}]/gu, ''); if (!w) return null; if (w.length <= 4) return { s: w, exact: true }; return { s: w.slice(0, Math.max(4, w.length - 2)), exact: false }; }
+  const stemsFor = (target, extra) => [stemOf(target)].concat((extra || []).map(stemOf)).filter(Boolean);
+  const hit = (t, st) => st.exact ? t === st.s : t.startsWith(st.s);
+  function leaks(text, target, extra) {
+    const stems = stemsFor(target, extra);
+    for (const t of words(text)) for (const st of stems) if (hit(t, st)) return true;
+    return false;
+  }
+  function mask(text, target, extra) {
+    const stems = stemsFor(target, extra);
+    return text.replace(TOK, t => { const l = lc(t); for (const st of stems) if (hit(l, st)) return '____'; return t; });
+  }
+  const badSense = s => (s.t || []).some(t => BAD_TAGS.has(lc(t))) || (s.o || []).some(t => BAD_TOPICS.has(lc(t)));
+  function mainSenses(entry) {
+    const out = [];
+    for (const s of entry.s || []) { if (badSense(s)) continue; const g = (s.g || []).map(tidy).filter(x => x.length >= 8); if (!g.length) continue; out.push({ gloss: g[0], examples: (s.e || []).map(tidy).filter(Boolean), topics: s.o || [] }); if (out.length >= 3) break; }
+    const NICHE = new Set(['soccer', 'sports', 'sport', 'tennis', 'basketball', 'baseball', 'cycling', 'chess', 'card games', 'games', 'military', 'nautical', 'aviation', 'hunting']);
+    out.sort((a, b) => (a.topics.some(t => NICHE.has(lc(t))) ? 1 : 0) - (b.topics.some(t => NICHE.has(lc(t))) ? 1 : 0));
+    return out.slice(0, 2);
+  }
+  /** "posata dotata di rebbi per prendere il cibo" -> {head:'posata', rest:'dotata di rebbi per prendere il cibo'} */
+  function splitGloss(g) {
+    const m = g.match(/^(?:un[oa]?|il|lo|la|l'|i|gli|le)?\s*([\p{L}' -]{3,40}?)\s+((?:che|con|dotat[oaie]|usat[oaie]|utilizzat[oaie]|formát[oaie]|formato|composto|composta|per|di|in|a|da)\b.+)$/u);
+    if (!m) return null;
+    const head = m[1].trim(), rest = m[2].trim();
+    if (head.split(' ').length > 3 || rest.length < 10 || /^(non|in|senza|che|chi|di|a|da)\b/i.test(head)) return null;
+    return { head, rest };
+  }
+  /** raccoglie gli indizi candidati: {type, text, reveal (1 oscuro … 5 quasi risposta), src} */
+  function candidates(entry, target, o) {
+    o = o || {};
+    const accepted = o.accepted || [];
+    const out = [], seen = new Set();
+    const add = (type, text, reveal, src) => {
+      text = cap(dot(text)); const key = lc(text).replace(/[^\p{L}]/gu, '');
+      if (!key || seen.has(key) || text.length < 12 || text.length > 190) return;
+      if (leaks(text, target, accepted)) return;
+      seen.add(key); out.push({ type, text, reveal, src });
+    };
+    const senses = mainSenses(entry);
+    if (!senses.length) return out;
+    const s0 = senses[0];
+    // ambito (argomento)
+    const TOPIC_OK = new Set(['botanica', 'zoologia', 'geografia', 'cucina', 'anatomia', 'musica', 'ornitologia', 'ittiologia', 'entomologia', 'geologia', 'abbigliamento', 'trasporti', 'mitologia', 'colori']);
+    const topic = (s0.topics || []).map(t => TOPIC_IT[lc(t)]).filter(x => x && TOPIC_OK.has(x))[0];
+    if (topic) add('ambito', 'Appartiene all\'ambito: ' + topic, 1, 'senso1.topic');
+    // esempi con la parola nascosta
+    for (const ex of s0.examples.slice(0, 3)) {
+      const w = words(ex).length; if (w < 4 || w > 22) continue;
+      const m = mask(ex, target, accepted); if (!m.includes('____')) continue;
+      add('esempio', 'Completa la frase: «' + m.replace(/[.!?]+$/, '') + '»', 2, 'senso1.esempio');
+    }
+    // iperonimo
+    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Categoria: ' + lf(h), 3, 'iperonimo'); }
+    // definizione spezzata e intera
+    const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
+    if (sp) { add('categoria', 'Categoria: ' + lf(sp.head), 3, 'senso1.testa'); add('tratto', 'Più in dettaglio: ' + lf(sp.rest), 4, 'senso1.differenza'); }
+    add('definizione', 'Definizione: ' + lf(s0.gloss), 5, 'senso1.glossa');
+    // fatti strutturati (confini, sigle, capoluoghi…): {t: testo, r: rivelazione 1-5}
+    for (const f of entry.facts || []) if (f && f.t) add('fatto', f.t, f.r || 3, 'fatto');
+    // secondo senso come indizio obliquo
+    if (senses[1]) add('obliquo', 'In un altro uso significa: ' + lf(senses[1].gloss), 2.5, 'senso2.glossa');
+    // sinonimi/contrari coerenti
+    const single = (entry.s || []).filter(s => !badSense(s)).length <= 1;
+    const syns = (entry.synonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
+    const keep = syns.filter(x => o.net ? o.net.sim(target, lc(x)) >= (single ? 0.45 : (o.minSynMulti == null ? 0.7 : o.minSynMulti)) : single);
+    if (keep.length) add('sinonimi', 'Un altro modo per dirlo: ' + keep.slice(0, 3).map(lf).join(', '), 4, 'sinonimi');
+    const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
+    if (ants.length && single) add('contrario', 'Il suo contrario è ' + lf(ants[0]), 4, 'contrari');
+    return out;
+  }
+  const overlap = (a, b) => { const x = new Set(words(a).filter(w => !STOP.has(w) && w.length > 3)), y = new Set(words(b).filter(w => !STOP.has(w) && w.length > 3)); if (!x.size || !y.size) return 0; let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.min(x.size, y.size); };
+  /** sceglie 5 indizi: ordine di rivelazione crescente, tipi diversi, poca ridondanza, massima specificità secondo il valutatore */
+  function select(target, cand, o) {
+    o = o || {}; const P = o.puzzles, count = o.count || 5;
+    if (cand.length < count) return null;
+    const pool = cand.slice().sort((a, b) => a.reveal - b.reveal);
+    const cheap = set => {
+      const ord = set.slice().sort((a, b) => a.reveal - b.reveal);
+      let score = new Set(ord.map(c => c.type)).size * 0.6;
+      for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) score -= 3 * overlap(ord[i].text, ord[j].text);
+      score -= Math.max(0, ord[0].reveal - 2.6) * 2; score += Math.min(ord[ord.length - 1].reveal, 5) * 0.25;
+      if (o.typeWeight) for (const c of ord) score += o.typeWeight[c.type] || 0;
+      return { score, ord };
+    };
+    const all = [];
+    const rec = (start, cur) => {
+      if (cur.length === count) { all.push(cheap(cur)); return; }
+      for (let i = start; i < pool.length; i++) { cur.push(pool[i]); rec(i + 1, cur); cur.pop(); }
+    };
+    if (pool.length > 12) pool.length = 12;
+    rec(0, []);
+    all.sort((a, b) => b.score - a.score);
+    // il valutatore (più costoso) guarda solo le migliori combinazioni
+    const best = { score: -1e9, set: null };
+    for (const c of all.slice(0, o.top || (o.autore ? 30 : 12))) {
+      let risk = 0.5, score = c.score;
+      if (o.autore) { try { score += (o.autore.score(target, c.ord.map(x => x.text)) - 0.5) * 8; } catch (e) {} }
+      if (P) { try { const r = P.assess(target, c.ord.map(x => x.text)); if (r && r.risk != null) { risk = r.risk; if (r.ranks && r.ranks.length) score -= Math.log10(1 + r.ranks[r.ranks.length - 1]) * 0.8; } } catch (e) {} }
+      score -= risk * 4;
+      if (score > best.score) { best.score = score; best.set = { score, ord: c.ord, risk }; }
+    }
+    return best.set;
+  }
+  /** API: forge(target, entries, {net, puzzles, accepted}) */
+  function forgeOne(target, e, o) {
+    const uniq = []; const seen = new Set();
+    for (const c of candidates(e, target, o)) { const k = lc(c.text); if (!seen.has(k)) { seen.add(k); uniq.push(c); } }
+    const typeCount = new Set(uniq.map(c => c.type)).size;
+    if (uniq.length < 5 || typeCount < 3) return { ok: false, reason: 'materiale insufficiente (' + uniq.length + ' indizi, ' + typeCount + ' tipi)', candidates: uniq };
+    const best = select(target, uniq, o);
+    if (!best) return { ok: false, reason: 'nessuna combinazione valida', candidates: uniq };
+    const clues = best.ord.map(c => c.text);
+    let assessment = null; if (o.puzzles) { try { assessment = o.puzzles.assess(target, clues); } catch (e2) {} }
+    return { ok: true, target, pos: e.p, clues, used: best.ord.map(c => ({ type: c.type, src: c.src, reveal: c.reveal })), risk: best.risk, score: best.score, assessment, status: 'unverified', source: 'clueforge_wikizionario', candidates: uniq };
+  }
+  /** API: forge(target, entries, {net, puzzles, accepted}) */
+  function forge(target, entries, o) {
+    o = o || {};
+    const list = (Array.isArray(entries) ? entries : [entries]).filter(e => e && lc(e.w) === lc(target) && (e.p === 'noun' || e.p === 'adj') && !(e.s || []).every(s => (s.t || []).includes('form-of')));
+    let best = null, reason = 'nessuna voce utilizzabile';
+    for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
+    return best || { ok: false, reason, candidates: [] };
+  }
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, version: '0.2.0' };
+});

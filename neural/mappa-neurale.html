@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#04050b"><title>AFFINITY · Mappa neurale</title>
+<style>
+:root{--bg:#04050b;--panel:#121626;--line:#2a3150;--txt:#e9ecf8;--mut:#8f97b8;--ok:#3ddc97;--no:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px 14px;background:linear-gradient(#0b0d14f0,#0b0d1400)}
+#top button,#top input{height:38px;border-radius:19px;border:1px solid var(--line);background:#161b2fcc;color:var(--txt);font:inherit;backdrop-filter:blur(8px)}
+#top button{width:38px;flex:none;font-size:18px}
+#top button:disabled{opacity:.35}
+#q{flex:1;min-width:0;padding:0 14px;outline:none;user-select:text;-webkit-user-select:text}
+#q:focus{border-color:#7c8cff}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);z-index:6;background:#1c2240f2;border:1px solid var(--line);padding:8px 14px;border-radius:14px;max-width:88vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#hud{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:4;color:var(--mut);font-size:12px;pointer-events:none;transition:bottom .25s}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:0 14px calc(env(safe-area-inset-bottom) + 12px);max-height:58vh;overflow:auto;transform:translateY(100%);transition:transform .28s ease;box-shadow:0 -10px 30px #0008}
+#sheet.on{transform:none}
+#sheet .grip{position:sticky;top:0;background:var(--panel);padding:10px 0 8px;margin:0 -14px;text-align:center}
+#sheet .grip i{display:block;width:40px;height:4px;border-radius:2px;background:#3a4268;margin:0 auto 10px}
+#sheet h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;justify-content:center}
+#sheet h2 b{width:12px;height:12px;border-radius:50%;display:inline-block}
+#sub{color:var(--mut);font-size:12px;margin-top:2px}
+h3{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:#181d33;font-size:13px}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1d2340}
+.row .w{flex:1;min-width:0}.row .w b{font-size:15px}
+.bar{height:4px;background:#222a4c;border-radius:2px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6d7cff,#c779ff)}
+.row button{width:40px;height:36px;border-radius:12px;border:1px solid var(--line);background:#181d33;color:var(--txt);font-size:17px}
+.row .y{color:var(--ok)}.row .n{color:var(--no)}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--line);background:#181d33;color:var(--txt);font:inherit}
+#load{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#load.off{display:none}
+#load p{color:var(--mut);max-width:320px;margin:0}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #2a3150;border-top-color:#8ea0ff;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><button id="back" title="Indietro" disabled>‹</button><input id="q" placeholder="Cerca una parola…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="news" title="Cosa ha imparato">✨</button><button id="reset" title="Ricentra">◎</button></div>
+<div id="toast"></div><div id="hud"></div>
+<div id="sheet"><div class="grip" id="grip"><i></i><h2><b id="dot"></b><span id="sw"></span></h2><div id="sub"></div></div><div id="body"></div></div>
+<div id="load"><div class="spin"></div><div id="lt">Carico la rete neurale…</div><p>Tutto resta sul tuo dispositivo: nessun invio, nessuna chiave.</p></div>
+<script src="affinity-neural.js"></script>
+<script>
+(async()=>{
+'use strict';
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const PAL=['#ff9a3c','#3fd0ff','#ffc86b','#7fe7ff','#ff7a5c','#a98bff'];
+const KEY_STATE='affinity-neural-state-v1', KEY_MAP='affinity-neural-map-v1';
+let net;
+const HOST=(()=>{try{return window.parent!==window&&window.parent.AffinityNeuralHost&&window.parent.AffinityNeuralHost.net?window.parent.AffinityNeuralHost:null}catch(e){return null}})();
+const kvGet=k=>{try{return HOST?HOST.getItem(k):localStorage.getItem(k)}catch(e){return null}}, kvSet=(k,v)=>{try{HOST?HOST.setItem(k,v):localStorage.setItem(k,v)}catch(e){}};
+try{ net=HOST?HOST.net:await AffinityNeural.load({url:'./'}); }catch(e){ $('lt').textContent='Impossibile caricare la rete: '+e.message; document.querySelector('.spin').style.display='none'; return; }
+if(!HOST){ try{ const raw=localStorage.getItem(KEY_STATE); if(raw) net.importState(JSON.parse(raw)); }catch(e){} }
+let user={confirmed:[],rejected:[]}; try{ const u=JSON.parse(kvGet(KEY_MAP)||'null'); if(u&&u.confirmed&&u.rejected) user=u; }catch(e){}
+const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a, confirmed=new Set(user.confirmed), rejected=new Set(user.rejected);
+let saveT=null; const save=()=>{ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ if(HOST){ kvSet(KEY_MAP,JSON.stringify({confirmed:[...confirmed],rejected:[...rejected]})); HOST.saveNet(); } else { localStorage.setItem(KEY_STATE,JSON.stringify(net.exportState())); localStorage.setItem(KEY_MAP,JSON.stringify({confirmed:[...confirmed],rejected:[...rejected]})); } }catch(e){} },1200); };
+$('load').classList.add('off');
+
+// ---------- stato grafo ----------
+let W=0,H=0,DPR=1; const view={x:0,y:0,k:1}; let nodes=[],edges=[],byWord=new Map(),sel=null,focus=null,hist=[],alpha=1,anim=0,anch=[],pulses=[];
+function resize(){ DPR=Math.min(window.devicePixelRatio||1,3); W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; draw(); } addEventListener('resize',resize);
+const toWorld=(sx,sy)=>[(sx-W/2-view.x)/view.k,(sy-H/2-view.y)/view.k];
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2600); }
+
+function kmeans(list,k){ // k-means deterministico (farthest-first) sui vettori a 64 dimensioni
+  const V=list.map(n=>n.vec); k=Math.min(k,list.length); const cen=[V[0].slice()];
+  while(cen.length<k){ let best=-1,bd=-1; V.forEach((v,i)=>{ const d=Math.min(...cen.map(c=>1-dot(v,c))); if(d>bd){bd=d;best=i;} }); cen.push(V[best].slice()); }
+  let asg=new Array(V.length).fill(0);
+  for(let it=0;it<12;it++){ asg=V.map(v=>{ let b=0,bs=-9; cen.forEach((c,j)=>{ const s=dot(v,c); if(s>bs){bs=s;b=j;} }); return b; });
+    cen.forEach((c,j)=>{ const m=new Float32Array(c.length); let n=0; V.forEach((v,i)=>{ if(asg[i]===j){ for(let t=0;t<m.length;t++) m[t]+=v[t]; n++; } }); if(n){ const l=Math.hypot(...m)||1; for(let t=0;t<m.length;t++) c[t]=m[t]/l; } }); }
+  list.forEach((n,i)=>n.c=asg[i]);
+}
+function dot(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
+
+function build(word,keep){
+  const extSet=new Set(net.extWords());
+  const okWord=w=>w===word||extSet.has(w)||(w.length>=4&&/^[\p{L}'-]+$/u.test(w)&&(net.id(w)<70000||net.linked(w,1).length>0));
+  const set=new Map(); const add=(w,parent,kind)=>{ if(!okWord(w)||(rejected.has(pk(focus||word,w))&&w!==word)) return; if(!set.has(w)) set.set(w,{word:w,parent,kind}); };
+  add(word,null,'focus');
+  const nb=net.neighbors(word,34,{exact:true}).map(x=>x.word), lk=net.linked(word,14).map(x=>x.word);
+  lk.forEach(w=>add(w,word,'noto')); nb.forEach(w=>add(w,word,'neurale'));
+  // secondo livello: vicini neurali e legami noti dei nodi principali (dà varietà semantica ai cluster)
+  [...lk.slice(0,8),...nb.slice(0,10)].forEach(w=>{ net.neighbors(w,8).forEach(x=>add(x.word,w,'neurale')); net.linked(w,5).forEach(x=>add(x.word,w,'noto')); });
+  for(let q=1,guard=0;set.size<140&&guard<45;guard++){ const w=[...set.keys()][q++]; if(!w) break; net.neighbors(w,9).forEach(x=>add(x.word,w,'neurale')); }
+  const fv=net.vector(word); const arr=[...set.values()].filter(s=>s.word===word||s.parent===word||extSet.has(s.word)||(fv&&dot(net.vector(s.word),fv)>=0.32)).slice(0,160); const old=new Map(nodes.map(n=>[n.word,n]));
+  nodes=arr.map((s,i)=>{ const o=old.get(s.word), p=old.get(s.parent)||old.get(word); const a=Math.random()*6.28;
+    return {word:s.word,kind:s.kind,nw:extSet.has(s.word),t0:-1e9,vec:net.vector(s.word),x:o?o.x:(p?p.x:0)+Math.cos(a)*30,y:o?o.y:(p?p.y:0)+Math.sin(a)*30,vx:0,vy:0,deg:0,c:0,r:5}; });
+  byWord=new Map(nodes.map((n,i)=>[n.word,i]));
+  // archi: noti + vicini più simili di ciascun nodo
+  const E=new Map(), n=nodes.length;
+  for(let i=0;i<n;i++){ const sims=[]; for(let j=0;j<n;j++){ if(i===j) continue; sims.push([j,dot(nodes[i].vec,nodes[j].vec)]); } sims.sort((a,b)=>b[1]-a[1]);
+    sims.slice(0,3).forEach(([j,s])=>{ if(s>=0.34) E.set(i<j?i+'|'+j:j+'|'+i,s); }); sims.forEach(([j,s])=>{ if(s>=0.8) E.set(i<j?i+'|'+j:j+'|'+i,s); }); }
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(net.edge(nodes[i].word,nodes[j].word)) E.set(i+'|'+j,dot(nodes[i].vec,nodes[j].vec));
+  edges=[...E.entries()].map(([k,s])=>{ const [a,b]=k.split('|').map(Number); return {a,b,cv:(((a*7+b*13)%11)/11-.5)*.36,s:Math.max(0.25,s),known:net.edge(nodes[a].word,nodes[b].word),ok:confirmed.has(pk(nodes[a].word,nodes[b].word))}; });
+  edges.forEach(e=>{ nodes[e.a].deg+=e.s; nodes[e.b].deg+=e.s; });
+  nodes.forEach(n=>{ n.r=3.2+Math.sqrt(n.deg)*2.1; }); const fi=byWord.get(word); if(fi!==undefined) nodes[fi].r+=7;
+  kmeans(nodes,5); anch=[0,1,2,3,4].map(c=>[Math.cos(c*1.2566+.6)*150,Math.sin(c*1.2566+.6)*150]);
+  { const seenN=new Set(JSON.parse(kvGet('affinity-map-seen-new')||'[]')); let fresh=0; nodes.forEach(n=>{ if(n.nw&&!seenN.has(n.word)){ n.flash=1; seenN.add(n.word); fresh++; } }); if(fresh){ kvSet('affinity-map-seen-new',JSON.stringify([...seenN].slice(-2000))); setTimeout(()=>toast('✨ '+fresh+(fresh>1?' parole nuove':' parola nuova')+' nella mappa'),600); } }
+  focus=word; alpha=1; anim=0; setTimeout(()=>{ const fi=byWord.get(word); if(fi!==undefined) activate(fi); },120);
+  for(let i=0;i<(keep?60:260);i++) tick();
+  alpha=keep?0.35:0.15; if(!keep) fit();
+  updateHud(); draw();
+}
+function fit(animated){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; nodes.forEach(n=>{ x0=Math.min(x0,n.x-n.r);x1=Math.max(x1,n.x+n.r);y0=Math.min(y0,n.y-n.r);y1=Math.max(y1,n.y+n.r); });
+  const k=Math.max(0.3,Math.min(2.3,Math.min((W-36)/Math.max(60,x1-x0),(H-190)/Math.max(60,y1-y0)))), cx=(x0+x1)/2, cy=(y0+y1)/2; const tx=-cx*k, ty=-cy*k+8; if(animated) animateView(tx,ty,k); else { view.x=tx; view.y=ty; view.k=k; } }
+function tick(){ const n=nodes.length, rep=1900*alpha+260;
+  for(let i=0;i<n;i++){ const a=nodes[i]; for(let j=i+1;j<n;j++){ const b=nodes[j]; let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+16; const f=rep/d2, d=Math.sqrt(d2); dx/=d; dy/=d; a.vx+=dx*f; a.vy+=dy*f; b.vx-=dx*f; b.vy-=dy*f; } }
+  edges.forEach(e=>{ const a=nodes[e.a],b=nodes[e.b]; let dx=b.x-a.x,dy=b.y-a.y; const d=Math.hypot(dx,dy)||1, L=34+(1-e.s)*120, f=(d-L)*0.012*(0.5+e.s); dx/=d; dy/=d; a.vx+=dx*f; a.vy+=dy*f; b.vx-=dx*f; b.vy-=dy*f; });
+  nodes.forEach(a=>{ a.vx-=a.x*0.0045; a.vy-=a.y*0.0045; const an=anch[a.c]; if(an&&a.kind!=='focus'){ a.vx+=(an[0]-a.x)*0.0035; a.vy+=(an[1]-a.y)*0.0035; } if(a.drag) return; a.x+=a.vx*0.9; a.y+=a.vy*0.9; a.vx*=0.78; a.vy*=0.78; });
+  alpha=Math.max(0.02,alpha*0.992);
+}
+
+// ---------- disegno (luminoso) ----------
+function hex2rgba(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; }
+const SPR={}; function sprite(col){ if(SPR[col]) return SPR[col]; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,hex2rgba(col,.95)); g.addColorStop(.22,hex2rgba(col,.38)); g.addColorStop(1,hex2rgba(col,0)); x.fillStyle=g; x.fillRect(0,0,64,64); return SPR[col]=c; }
+const dust=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+.3,s:Math.random()*.02+.005}));
+function ctl(e,a,b){ const dx=b.x-a.x,dy=b.y-a.y,c=e.cv||0; return [(a.x+b.x)/2-dy*c,(a.y+b.y)/2+dx*c]; }
+function activate(i){ if(i===undefined||i<0||!nodes[i]) return; const adj=nodes.map(()=>[]); edges.forEach(e=>{ adj[e.a].push(e.b); adj[e.b].push(e.a); }); const d=new Array(nodes.length).fill(99); d[i]=0; const q=[i]; while(q.length){ const u=q.shift(); adj[u].forEach(v=>{ if(d[v]>d[u]+1){ d[v]=d[u]+1; q.push(v); } }); } const now=performance.now(); nodes.forEach((n,j)=>{ if(d[j]<99) n.t0=now+d[j]*170; }); }
+function draw(){
+  const now=performance.now();
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#04050b'; ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(W,H)*0.75); g.addColorStop(0,'#0a1124'); g.addColorStop(1,'#04050b'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  dust.forEach(d=>{ const y=((d.y-now*d.s*.00004)%1+1)%1; ctx.fillStyle='rgba(150,190,255,.28)'; ctx.fillRect(d.x*W,y*H,d.r,d.r); });
+  ctx.save(); ctx.translate(W/2+view.x,H/2+view.y); ctx.scale(view.k,view.k);
+  const selIdx=sel===null?-1:byWord.get(sel), nbSet=new Set(); if(selIdx>=0) edges.forEach(e=>{ if(e.a===selIdx) nbSet.add(e.b); if(e.b===selIdx) nbSet.add(e.a); });
+  const dim=selIdx>=0, sk=Math.sqrt(view.k);
+  const A=nodes.map(n=>{ const t=now-(n.t0||-1e9); return t<0?0:Math.max(0,1-t/1700); });
+  for(const e of edges){ const a=nodes[e.a],b=nodes[e.b]; const hot=dim&&(e.a===selIdx||e.b===selIdx); const act=Math.max(A[e.a],A[e.b]);
+    let al=dim?(hot?.85:.05):(e.known||e.ok?.34:.17); al+=act*.5; const [cx,cy]=ctl(e,a,b);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.quadraticCurveTo(cx,cy,b.x,b.y); ctx.strokeStyle=hex2rgba(e.ok?'#7dffc0':PAL[a.c%PAL.length],Math.min(1,al)); ctx.lineWidth=(.7+(e.known||e.ok?.5:0)+act*1.2+(hot?1:0))/sk; ctx.stroke(); }
+  if(edges.length&&Math.random()<.22&&pulses.length<36){ const e=edges[Math.floor(Math.random()*edges.length)]; pulses.push({e,t:0,sp:.5+Math.random()*.9,r:Math.random()<.5}); }
+  for(let i=pulses.length-1;i>=0;i--){ const p=pulses[i]; p.t+=.016*p.sp; if(p.t>1||!nodes[p.e.a]||!nodes[p.e.b]){ pulses.splice(i,1); continue; } const a=nodes[p.e.a],b=nodes[p.e.b],[cx,cy]=ctl(p.e,a,b),u=p.r?1-p.t:p.t; const px=(1-u)*(1-u)*a.x+2*(1-u)*u*cx+u*u*b.x,py=(1-u)*(1-u)*a.y+2*(1-u)*u*cy+u*u*b.y; ctx.fillStyle=`rgba(255,255,255,${dim?.25:.85})`; ctx.beginPath(); ctx.arc(px,py,1.5/sk,0,6.283); ctx.fill(); }
+  nodes.forEach((n,i)=>{ const dm=dim&&i!==selIdx&&!nbSet.has(i); const col=PAL[n.c%PAL.length], s=n.r*5.4;
+    ctx.globalAlpha=dm?.22:Math.min(1,.62+.45*A[i]); ctx.drawImage(sprite(col),n.x-s/2,n.y-s/2,s,s); ctx.globalAlpha=dm?.35:1;
+    ctx.fillStyle='rgba(255,248,236,.96)'; ctx.beginPath(); ctx.arc(n.x,n.y,n.r*.42+A[i]*1.6,0,6.283); ctx.fill();
+    if(n.nw||net.learned(n.word).pos>0){ ctx.strokeStyle=n.nw?'rgba(127,231,255,.85)':'rgba(255,230,160,.6)'; ctx.lineWidth=1.1/sk; ctx.beginPath(); ctx.arc(n.x,n.y,n.r*1.25+1.5,0,6.283); ctx.stroke(); }
+    if(n.flash&&A[i]>0){ ctx.strokeStyle=`rgba(127,231,255,${A[i]})`; ctx.lineWidth=1.6/sk; ctx.beginPath(); ctx.arc(n.x,n.y,n.r*(1.6+(1-A[i])*5),0,6.283); ctx.stroke(); }
+    if(i===selIdx||n.word===focus){ ctx.strokeStyle=i===selIdx?'rgba(255,255,255,.95)':'rgba(255,255,255,.45)'; ctx.lineWidth=1.6/sk; ctx.beginPath(); ctx.arc(n.x,n.y,n.r*1.5,0,6.283); ctx.stroke(); } });
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+  const order=nodes.map((n,i)=>i).sort((a,b)=>(b===selIdx)-(a===selIdx)||(nodes[b].word===focus)-(nodes[a].word===focus)||nodes[b].r-nodes[a].r), boxes=[], cap=10+Math.round(view.k*14); let shown=0;
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+  for(const i of order){ const n=nodes[i]; const dm=dim&&i!==selIdx&&!nbSet.has(i); if(dm) continue; const prio=i===selIdx||n.word===focus||n.nw; if(!prio&&shown>=cap) continue;
+    const px=Math.max(10,Math.min(22,(n.r*0.55+7)*Math.min(1.5,Math.max(0.8,Math.sqrt(view.k))))); const sx=n.x*view.k+W/2+view.x, sy=n.y*view.k+H/2+view.y; if(sx<-40||sx>W+40||sy<-20||sy>H+20) continue;
+    ctx.font=`${i===selIdx||n.word===focus?'600 ':''}${px}px system-ui,sans-serif`; const w=ctx.measureText(n.word).width, bx=[sx-w/2-3,sy+n.r*view.k+1-px*0.1,w+6,px*1.1];
+    if(boxes.some(b=>bx[0]<b[0]+b[2]&&bx[0]+bx[2]>b[0]&&bx[1]<b[1]+b[3]&&bx[1]+bx[3]>b[1])) continue; boxes.push(bx); if(!prio) shown++;
+    ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.lineWidth=3.2; ctx.strokeStyle='rgba(4,5,11,.92)'; ctx.strokeText(n.word,sx,bx[1]+px*0.55); ctx.fillStyle=n.nw?'#c9f6ff':'#f4f6ff'; ctx.fillText(n.word,sx,bx[1]+px*0.55); ctx.restore(); }
+  ctx.restore();
+}
+function loop(){ if(alpha>0.021){ tick(); } draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop);
+function updateHud(){ const nn=nodes.filter(n=>n.nw).length, l=nodes.filter(n=>net.learned(n.word).pos>0).length;  $('hud').textContent=nodes.length+' nodi · '+edges.length+' legami'+(l?' · '+l+' appresi':'')+(nn?' · '+nn+' nuove':''); $('hud').style.bottom=($('sheet').classList.contains('on')?($('sheet').offsetHeight+10):12)+'px'; }
+
+// ---------- pannello ----------
+function openSheet(word){
+  if(!byWord.has(word)) return; sel=word; const n=nodes[byWord.get(word)]; const col=PAL[n.c%PAL.length]; $('dot').style.background=col; $('sw').textContent=word;
+  const L=net.learned(word); $('sub').textContent=(n.kind==='focus'?'parola al centro':n.kind==='noto'?'collegata nel grafo di base':'vicina secondo la rete')+(L.pos?' · confermata '+L.pos+' volte':'');
+  const known=net.linked(word,10), rows=[];
+  const props=net.propose(word,6,{minScore:0.45}).filter(p=>!rejected.has(pk(word,p.b))&&!confirmed.has(pk(word,p.b)));
+  const conf=[...confirmed].map(k=>k.split('|')).filter(p=>p.includes(word)).map(p=>p[0]===word?p[1]:p[0]);
+  $('body').innerHTML=(conf.length?'<h3>Confermati da te</h3><div class="chips">'+conf.map(w=>'<span class="chip ok" data-w="'+w+'">'+w+'</span>').join('')+'</div>':'')+
+   '<h3>Collegamenti noti</h3><div class="chips">'+(known.length?known.map(k=>'<span class="chip" data-w="'+k.word+'">'+k.word+'</span>').join(''):'<span class="chip">nessuno nel grafo di base</span>')+'</div>'+
+   '<h3>Proposte della rete · non verificate</h3>'+(props.length?props.map(p=>'<div class="row" data-w="'+p.b+'"><div class="w"><b>'+p.b+'</b><div class="bar"><i style="width:'+Math.round(Math.min(1,p.score)*100)+'%"></i></div></div><button class="y" data-act="ok">✓</button><button class="n" data-act="no">✕</button></div>').join(''):'<div class="chip">nessuna proposta convincente</div>')+
+   '<div class="btns"><button data-act="expand">Esplora da qui</button><button data-act="close">Chiudi</button></div>';
+  $('sheet').classList.add('on'); updateHud();
+}
+function closeSheet(){ sel=null; $('sheet').classList.remove('on'); updateHud(); }
+$('body').addEventListener('click',ev=>{ const t=ev.target.closest('[data-act],.chip[data-w]'); if(!t) return; const act=t.dataset.act, row=t.closest('.row'), w=t.dataset.w||(row&&row.dataset.w);
+  if(!act&&w){ if(byWord.has(w)){ selectWord(w); } else go(w); return; }
+  if(act==='close') return closeSheet(); if(act==='expand') return go(sel);
+  if(act==='ok'||act==='no'){ const a=sel,b=w; if(act==='ok'){ confirmed.add(pk(a,b)); net.observe(a,b,1,1); net.observe(a,b,1,1); toast('✓ '+a+' ↔ '+b+' confermato: la rete lo impara'); }
+      else { rejected.add(pk(a,b)); net.observe(a,b,0,1); toast('✕ '+b+' scartato per '+a); }
+      save(); if(act==='ok'&&!byWord.has(b)) { go(a,true); } else { relink(); } openSheet(a); } });
+function relink(){ edges.forEach(e=>{ e.ok=confirmed.has(pk(nodes[e.a].word,nodes[e.b].word)); }); // se i due nodi sono presenti ma senza arco, lo aggiunge
+  confirmed.forEach(k=>{ const [a,b]=k.split('|'); const i=byWord.get(a),j=byWord.get(b); if(i!==undefined&&j!==undefined&&!edges.some(e=>(e.a===i&&e.b===j)||(e.a===j&&e.b===i))) edges.push({a:i,b:j,s:0.7,known:false,ok:true}); }); alpha=Math.max(alpha,0.3); }
+$('grip').onclick=()=>closeSheet();
+let recT=null;
+function selectWord(w){ if(!byWord.has(w)) return; activate(byWord.get(w)); openSheet(w); const n=nodes[byWord.get(w)]; clearTimeout(recT);
+  // riposiziona solo se il nodo finirebbe sotto il pannello o fuori schermo, e dopo la finestra del doppio tocco
+  recT=setTimeout(()=>{ const sx=n.x*view.k+W/2+view.x, sy=n.y*view.k+H/2+view.y; if(sy>H*0.42||sy<90||sx<24||sx>W-24){ const k=Math.max(view.k,1.1); animateView(-n.x*k,-n.y*k+(H*0.5-H*0.27),k); } },340); }
+function go(word,keep){ clearTimeout(recT); word=String(word||'').toLowerCase().trim(); if(net.id(word)<0){ toast('“'+word+'” non è nel vocabolario'); return; } if(focus&&!keep&&focus!==word){ hist.push(focus); $('back').disabled=false; }
+  closeSheet(); build(word,keep||false); if(!keep) { sel=null; } if(!keep) setTimeout(()=>openSheet(word),50); }
+$('back').onclick=()=>{ const w=hist.pop(); if(!hist.length) $('back').disabled=true; if(w){ const f=focus; build(w,false); focus=w; sel=null; closeSheet(); } };
+$('reset').onclick=()=>{ fit(true); closeSheet(); };
+$('news').onclick=()=>{ sel=null; const L=net.news(40); $('dot').style.background='#7fe7ff'; $('sw').textContent='Cosa ha imparato'; $('sub').textContent=L.length?L.length+' parole recenti · tocca per aprirle':'ancora nulla: gioca o conferma proposte';
+  $('body').innerHTML='<h3>Parole nuove e appresi di recente</h3><div class="chips">'+(L.length?L.map(x=>'<span class="chip'+(x.kind==='nuova'?' ok':'')+'" data-w="'+x.word+'">'+x.word+(x.kind==='nuova'?' ✨':'')+'</span>').join(''):'<span class="chip">nessuna parola ancora</span>')+'</div><div class="btns"><button data-act="close">Chiudi</button></div>'; $('sheet').classList.add('on'); updateHud(); };
+$('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ go($('q').value); $('q').blur(); } });
+let av=null; function animateView(x,y,k){ const s={x:view.x,y:view.y,k:view.k},t0=performance.now(); cancelAnimationFrame(av); (function st(){ const p=Math.min(1,(performance.now()-t0)/320),e=1-Math.pow(1-p,3); view.x=s.x+(x-s.x)*e; view.y=s.y+(y-s.y)*e; view.k=s.k+(k-s.k)*e; if(p<1) av=requestAnimationFrame(st); })(); }
+
+// ---------- gesture: trascina, pizzica, tocca, doppio tocco, rotella ----------
+const ptr=new Map(); let g=null,lastTap={t:0,x:0,y:0},dragNode=null,pressT=null;
+function hit(sx,sy){ const [wx,wy]=toWorld(sx,sy); let best=null,bd=1e9; nodes.forEach((n,i)=>{ const d=Math.hypot(n.x-wx,n.y-wy)*view.k, lim=n.r*view.k+14; if(d<lim&&d<bd){bd=d;best=i;} }); return best; }
+cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); cancelAnimationFrame(av);
+  if(ptr.size===1){ g={t:performance.now(),x:e.clientX,y:e.clientY,moved:false,hit:hit(e.clientX,e.clientY),vx:view.x,vy:view.y}; dragNode=null;
+    if(g.hit!==null){ pressT=setTimeout(()=>{ if(g&&!g.moved&&ptr.size===1){ dragNode=g.hit; nodes[dragNode].drag=true; navigator.vibrate&&navigator.vibrate(12); } },380); } }
+  else if(ptr.size===2){ clearTimeout(pressT); const [a,b]=[...ptr.values()]; g={pinch:true,d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,k:view.k,vx:view.x,vy:view.y}; } });
+cv.addEventListener('pointermove',e=>{ if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(!g) return;
+  if(g.pinch&&ptr.size>=2){ const [a,b]=[...ptr.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2; const k=Math.max(0.25,Math.min(6,g.k*d/g.d));
+      const wx=(g.cx-W/2-g.vx)/g.k, wy=(g.cy-H/2-g.vy)/g.k; view.k=k; view.x=cx-W/2-wx*k; view.y=cy-H/2-wy*k; return; }
+  const dx=e.clientX-g.x,dy=e.clientY-g.y; if(Math.hypot(dx,dy)>7) { g.moved=true; clearTimeout(pressT); }
+  if(dragNode!==null){ const [wx,wy]=toWorld(e.clientX,e.clientY); nodes[dragNode].x=wx; nodes[dragNode].y=wy; alpha=Math.max(alpha,0.25); }
+  else if(g.moved&&!g.pinch){ view.x=g.vx+dx; view.y=g.vy+dy; } });
+function up(e){ const had=ptr.delete(e.pointerId); if(!had||!g) return; clearTimeout(pressT);
+  if(g.pinch){ if(ptr.size===1){ const p=[...ptr.values()][0]; g={t:performance.now(),x:p.x,y:p.y,moved:true,hit:null,vx:view.x,vy:view.y}; } else g=null; return; }
+  if(dragNode!==null){ nodes[dragNode].drag=false; dragNode=null; g=null; return; }
+  const dt=performance.now()-g.t; if(!g.moved&&dt<420){ const now=performance.now(), dbl=now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<28;
+    const h=g.hit!==null?g.hit:hit(e.clientX,e.clientY);
+    if(dbl){ lastTap.t=0; if(h!==null) go(nodes[h].word); else fit(true); }
+    else { lastTap={t:now,x:e.clientX,y:e.clientY}; if(h!==null) selectWord(nodes[h].word); else if(sel!==null) closeSheet(); } }
+  g=null; }
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{ e.preventDefault(); const k=Math.max(0.25,Math.min(6,view.k*Math.exp(-e.deltaY*0.0016))); const wx=(e.clientX-W/2-view.x)/view.k, wy=(e.clientY-H/2-view.y)/view.k; view.k=k; view.x=e.clientX-W/2-wx*k; view.y=e.clientY-H/2-wy*k; },{passive:false});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+
+window.AffinityMap={net,go,get state(){return {nodes:nodes.length,edges:edges.length,focus,sel,view:{...view}};},nodes:()=>nodes,select:selectWord,hit};
+resize(); const start=new URLSearchParams(location.search).get('w')||(()=>{try{return parent.AffinityNeuralHost.startWord()||'gatto'}catch(e){return 'gatto'}})(); build(start,false);
+if(!localStorage.getItem('affinity-map-hint')){ toast('Trascina · pizzica per zoom · tocca una parola · doppio tocco per esplorarla'); try{localStorage.setItem('affinity-map-hint','1');}catch(e){} }
+})();
+</script></body></html>

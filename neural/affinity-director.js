@@ -1,0 +1,217 @@
+/* AFFINITY · Direttore
+ * Ragiona sopra rete, memoria di frasi e bot, e li guida. Non è un modello di linguaggio: è un decisore che
+ *  - osserva ciò che sta accadendo (coda, bocciature per bot, giudizi dei giocatori),
+ *  - sceglie una STRATEGIA con un bandito (UCB1) che impara quali strategie producono enigmi che i giocatori apprezzano,
+ *  - prova più candidati con la rete (forgia gli indizi, li fa valutare ai bot, confronta il rischio) e tiene il migliore,
+ *  - si corregge da solo (soglia di rischio, parole da evitare) e spiega ogni decisione in italiano.
+ * Con ask() risponde a domande usando matematica esatta, dizionario, rete e frasi lette; mostra sempre come ci è arrivato.
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.AffinityDirector = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const KEY = 'affinity-director-v1';
+  const lc = s => String(s || '').toLocaleLowerCase('it');
+  const pct = x => Math.round(x * 100) + '%';
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const STRATS = {
+    vicino:   'parole vicine a quelle che i giocatori hanno risolto (la rete fa da bussola)',
+    lontano:  'parole lontane da tutto ciò che è già stato fatto (esplorazione)',
+    insegnato:'parole su cui la rete ha letto più frasi vere (indizi più solidi)',
+    ricco:    'voci molto ricche del dizionario (più tipi di indizio possibili)',
+    comuni:   'parole d\'uso comune, né banali né rare (per frequenza nei testi italiani)'
+  };
+
+  function create(o) {
+    const { ap, net, teach, math, CF } = o, codice = o.codice, sapere = o.sapere, autore = o.autore, lingua = o.lingua, prog = o.progettista, store = o.storage, rng = o.rng || Math.random, now = o.now || Date.now;
+    const K = o.candidates || 10, TOP = o.top || 4;
+    let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null };
+    for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
+    try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
+    for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
+    const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+    const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
+
+    /* ---------- 1. osservare ---------- */
+    function observe() {
+      const st = ap.stats(), s = ap.state, fb = (s.feedback || []).slice(-30);
+      const share = k => fb.length ? fb.filter(f => f.r === k).length / fb.length : 0;
+      const br = (s.stats.botRejects || {}), totalRej = Object.entries(br).filter(([k]) => k !== '_ok').reduce((a, [, v]) => a + v, 0);
+      return { st, fb: fb.length, vago: share('vago'), sbagliato: share('sbagliato'), bello: share('bello'), br, totalRej,
+        rejRate: st.made + st.rejected ? st.rejected / (st.made + st.rejected) : 0 };
+    }
+
+    /* ---------- 2. diagnosticare e correggersi ---------- */
+    function diagnose(ob) {
+      const notes = [];
+      if (ob.fb >= 5 && ob.vago > 0.3) {
+        const cur = ap.getMaxRisk(); if (cur > 0.22) { ap.setMaxRisk(Math.max(0.22, +(cur - 0.05).toFixed(2))); S.adjust.riskCuts++; notes.push('I giocatori trovano vaghi il ' + pct(ob.vago) + ' degli enigmi: abbasso la soglia di rischio accettato a ' + pct(ap.getMaxRisk()) + '.'); }
+      } else if (ob.fb >= 8 && ob.vago < 0.1 && ob.bello > 0.5) {
+        const cur = ap.getMaxRisk(); if (cur < 0.4) { ap.setMaxRisk(+(cur + 0.03).toFixed(2)); notes.push('Gli enigmi piacciono (' + pct(ob.bello) + ' «bello»): rilasso un po\' la soglia di rischio a ' + pct(ap.getMaxRisk()) + ' per avere più varietà.'); }
+      }
+      if (ob.sbagliato > 0.15 && ob.fb >= 6) notes.push('Il ' + pct(ob.sbagliato) + ' dei giudizi dice «sbagliato»: privilegio le voci con più fonti (strategia «ricco»).');
+      const top = Object.entries(ob.br).filter(([k]) => k !== '_ok').sort((a, b) => b[1] - a[1])[0];
+      if (top && ob.totalRej >= 8 && top[1] / ob.totalRej > 0.5) notes.push(top[0] + ' boccia più di metà dei candidati (' + top[1] + ' su ' + ob.totalRej + '): è il collo di bottiglia, ne tengo conto nella scelta.');
+      return notes;
+    }
+
+    /* ---------- 3. scegliere la strategia (UCB1) ---------- */
+    function chooseStrategy(ob) {
+      const tot = Object.values(S.arms).reduce((a, x) => a + x.n, 0) + 1; let best = null, bv = -1;
+      for (const [k, a] of Object.entries(S.arms)) {
+        const mean = a.n ? a.r / a.n : 0.5, bonus = Math.sqrt(2 * Math.log(tot) / (a.n + 1)), prior = (k === 'ricco' && ob.sbagliato > 0.15) ? 0.2 : 0;
+        const v = mean + 0.6 * bonus + prior; if (v > bv) { bv = v; best = k; }
+      }
+      return best;
+    }
+    function scoreCandidate(c, strat, ctx) {
+      const w = c.w; let sc = 0, why = '';
+      const ex = teach ? teach.examples(w).length : 0;
+      if (strat === 'vicino') { let m = 0, near = ''; for (const t of ctx.recent) { const s = net.sim(w, t) || 0; if (s > m) { m = s; near = t; } } sc = m; why = near ? 'vicino a «' + near + '» (' + m.toFixed(2) + ')' : 'nessun riferimento recente'; }
+      else if (strat === 'lontano') { let m = 0; for (const t of ctx.anchors) { const s = net.sim(w, t) || 0; if (s > m) m = s; } sc = 1 - m; why = 'la parola più vicina già fatta è a ' + m.toFixed(2); }
+      else if (strat === 'insegnato') { sc = Math.min(1, ex / 6); why = ex + ' frasi vere lette'; }
+      else if (strat === 'comuni') { const lr = Math.log10((c.rank || 999999) + 1); sc = clamp01(1 - Math.abs(lr - 3.9) / 1.6); why = 'frequenza #' + (c.rank >= 999999 ? '?' : c.rank); }
+      else { sc = Math.min(1, (c.rich || 0) / 12); why = 'ricchezza della voce ' + (c.rich || 0); }
+      return { sc: sc + 0.05 * Math.min(1, ex / 6), why };
+    }
+
+    /* ---------- 4. un ciclo di pensiero ---------- */
+    async function cycle() {
+      S.cycles++; const ob = observe(), st = ob.st;
+      if (st.queue >= st.maxQueue) { think('riposo', 'Coda piena (' + st.queue + '): non produco altro finché non si gioca.'); save(); return { rest: true }; }
+      if (st.today >= st.dailyCap) { think('riposo', 'Limite giornaliero raggiunto (' + st.dailyCap + ').'); save(); return { rest: true }; }
+      for (const n of diagnose(ob)) think('diagnosi', n);
+      const strat = chooseStrategy(ob);
+      const done = Object.keys(ap.state.done);
+      const ctx = { recent: (ap.state.recent || []).slice(-6), anchors: done.slice(-40) };
+      const pool = await ap.candidates(K * 3);
+      if (!pool.length) { think('stallo', 'Non trovo candidati nuovi nel dizionario.'); save(); return { made: null }; }
+      const ranked = pool.map(c => Object.assign(c, scoreCandidate(c, strat, ctx))).sort((a, b) => b.sc - a.sc).slice(0, TOP);
+      think('piano', 'Strategia «' + strat + '»: ' + STRATS[strat] + '. Valuto ' + ranked.length + ' candidati su ' + pool.length + ': ' + ranked.map(c => c.w + ' (' + c.why + ')').join('; ') + '.');
+      const tried = [];
+      for (const c of ranked) {
+        const b = await ap.build(c.w);
+        if (!b.p) { ap.reject(c.w); tried.push({ w: c.w, ok: false, why: b.reason }); continue; }
+        if (!b.v.ok) { ap.reject(c.w, 0, b.v.checks); const bad = b.v.checks.filter(x => !x.ok); for (const x of bad) { S.bots[x.bot] = S.bots[x.bot] || { ok: 0, no: 0 }; S.bots[x.bot].no++; } tried.push({ w: c.w, ok: false, why: 'bocciato da ' + bad.map(x => x.bot).join(', ') }); continue; }
+        for (const x of b.v.checks) { S.bots[x.bot] = S.bots[x.bot] || { ok: 0, no: 0 }; S.bots[x.bot].ok++; }
+        tried.push({ w: c.w, ok: true, risk: b.p.risk, p: b.p });
+      }
+      const good = tried.filter(t => t.ok).sort((a, b) => a.risk - b.risk);
+      for (const t of tried.filter(t => !t.ok)) think('scarto', '«' + t.w + '» scartata: ' + t.why + '.');
+      ap.state.daily.count += tried.length;
+      if (!good.length) { S.arms[strat].n++; S.arms[strat].r += 0; think('esito', 'Nessun candidato è passato: la strategia «' + strat + '» perde punti.'); save(); return { made: null, strat }; }
+      const win = good[0].p; win.arm = strat; ap.commit(win);
+      S.arms[strat].n++; S.arms[strat].r += 0.4;
+      if (good.length > 1) think('scelta', 'Tra ' + good.length + ' enigmi validi scelgo «' + win.target + '» perché ha il rischio più basso (' + pct(win.risk) + ' contro ' + good.slice(1).map(g => g.w + ' ' + pct(g.risk)).join(', ') + ').');
+      else think('scelta', 'Scelgo «' + win.target + '» (rischio ' + pct(win.risk) + '), unico candidato passato.');
+      think('indizi', 'Indizi di «' + win.target + '»: ' + win.used.map(u => u.type).join(' → ') + '. Verificato da ' + win.checks.map(c => c.bot).join(', ') + '.');
+      S.last = { target: win.target, strat, t: now() }; save();
+      return { made: win, strat };
+    }
+
+    /* ---------- 5. imparare dai giocatori ---------- */
+    function onReport(p, out) {
+      if (autore && p && p.p && out.rating) { try { const lab = out.rating === 'bello' ? 1 : 0, w = out.rating === 'sbagliato' ? 1.5 : 1, r0 = autore.learn(p.target, p.p[4], lab, w); think('apprendimento', 'Ho imparato dal giudizio «' + out.rating + '» su «' + p.target + '»: il mio punteggio per quell\'enigma passa da ' + r0.before.toFixed(2) + ' a ' + r0.after.toFixed(2) + '.'); } catch (e) {} }
+      const arm = p && p.arm; if (!arm || !S.arms[arm]) return;
+      const r = out.rating === 'bello' ? 1 : out.rating === 'sbagliato' ? 0 : out.rating === 'vago' ? 0.2 : out.solved ? 0.6 : 0.3;
+      S.arms[arm].r += r - 0.4; // il ciclo aveva già accreditato 0.4
+      think('feedback', '«' + p.target + '» (strategia «' + arm + '»): ' + (out.rating ? 'giudizio «' + out.rating + '»' : out.solved ? 'risolto' : 'non risolto') + ' → la strategia ' + (r >= 0.6 ? 'sale' : 'scende') + '.');
+      save();
+    }
+    const report = (id, out) => { const p = ap.state.queue.find(q => q.id === id); const r = ap.report(id, out); onReport(p, out); return r; };
+
+    /* ---------- 6. rispondere ---------- */
+    const NUMQ = /\d|\b(quanto fa|radice|primo|divisori|mcm|mcd|per cento|%|al quadrato|al cubo|in lettere|pari o dispari)\b/;
+    const fold = s => lc(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const toks = q => (lc(q).match(/[a-zàèéìòù]+/g) || []);
+    function lemmaOf(w) { return net && net.id(w) >= 0 ? w : null; }
+    async function defOf(w) {
+      const es = ap && ap.entries ? await ap.entries(w).catch(() => []) : []; if (!es || !es.length) return null;
+      const e = es[0], out = []; const sn = (e.s || [])[0];
+      if (sn && sn.g && sn.g[0]) out.push(sn.g[0].replace(/\.$/, ''));
+      const g0 = fold(out[0] || ''); const facts = (e.facts || []).map(f => f.t).filter(t => !g0.includes(fold(t).replace(/\.$/, ''))).slice(0, 3);
+      return { gloss: out[0] || null, facts, syn: (e.synonyms || []).slice(0, 4), ant: (e.antonyms || []).slice(0, 3), hyper: (e.hypernyms || []).slice(0, 3), cat: (e.c || []).slice(0, 3) };
+    }
+    const T0 = t => (String(t).toLowerCase().match(/[a-zà-ù0-9-]{3,}/g) || []);
+    async function ask(q) {
+      q = String(q || '').trim(); if (!q) return { text: 'Scrivimi una domanda.', why: [], kind: 'vuota' };
+      const why = [], ql = lc(q).replace(/[?!.]+$/, '');
+      // autoconoscenza: come posso usare ciò che ho imparato
+      if (sapere && /\b(come (?:puoi|potresti|usi|funzion\w*|ti serv\w*)|a cosa (?:ti )?serv\w*|cosa sai fare|che cos[a']? sei|usare|limiti)\b/.test(ql)) {
+        const qs = new Set(T0(ql)); let best = null, bs = 0;
+        for (const e of sapere) { let sc = 0; for (const k of e.k) { if (ql.includes(k)) sc += 2 + k.length / 10; else for (const w of k.split(' ')) if (w.length > 3 && qs.has(w)) sc += 1; } if (sc > bs) { bs = sc; best = e; } }
+        if (best && bs >= 1) return { text: best.t, why: ['Dalla mia conoscenza di me stessa: descrive come uso davvero questi concetti.'], kind: 'sapere' };
+      }
+      // progettare se stessa: prove controllate sui propri parametri
+      if (prog && /\b(ottimizz\w*|migliora\w*|riprogett\w*|autoprogett\w*|regol\w*)\b.*\b(te stessa|tua rete|la rete|i tuoi parametri|parametri)\b|\b(progetta|riprogetta)\b.*\b(te|stessa)\b/.test(ql)) { const r = prog.riprogetta(8); think('azione', r.text); return { text: r.text, why: ['Ho provato ' + r.tried + ' configurazioni della mia rete su esperimenti reversibili. Cambio solo parametri, non il mio codice.'], kind: 'progetto' }; }
+      // esempi di codice reali
+      if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
+      // matematica: calcolo esatto
+      if (math && NUMQ.test(ql)) { const r = math.answer(q); if (r) return { text: r.text, why: ['Calcolo esatto (' + r.kind + '), non una stima della rete.'], kind: 'matematica' }; }
+      const T = toks(ql), known = T.filter(t => t.length > 2 && lemmaOf(t));
+      { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
+      if (m && lingua && lingua.hasWord(m[1])) { const r = lingua.generate(m[1], { tries: 8 }); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dal mio modello di linguaggio neurale (addestrato da zero sui testi italiani). È piccolo: può sbagliare.'], kind: 'frase', speak: r.text }; }
+      }
+      // legame tra due parole
+      let m = ql.match(/(?:che\s+)?(?:legame|rapporto|affinit[àa]|differenza|relazione)\s+(?:c'è\s+)?(?:tra|fra)\s+([a-zàèéìòù]+)\s+e\s+([a-zàèéìòù]+)/) || ql.match(/^(?:confronta|analizza)\s+([a-zàèéìòù]+)\s+(?:e|con)\s+([a-zàèéìòù]+)/);
+      if (m) return await relate(m[1], m[2]);
+      // definizione
+      m = ql.match(/(?:cosa|che cosa|che)\s+(?:significa|vuol dire|è|sono)\s+(?:un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:definisci|spiegami|dimmi|parlami|chi è|cos'è|cos’è)(?:\s+qualcosa)?\s+(?:di\s+|su\s+|sul\s+|sulla\s+|sull'|un[ao]?\s+|il\s+|lo\s+|la\s+|l')?\s*([a-zàèéìòù]+)/) || ql.match(/^(?:significato di)\s+([a-zàèéìòù]+)/);
+      if (m) return await about(m[1]);
+      // parole vicine
+      m = ql.match(/(?:parole|cose)\s+(?:vicine|simili|come|legate)\s+(?:a|ad|di)\s+([a-zàèéìòù]+)/) || ql.match(/^(?:associa|cosa ti ricorda|ricorda)\s+([a-zàèéìòù]+)/) || ql.match(/^(?:vicino a|simile a)\s+([a-zàèéìòù]+)/);
+      if (m) return nearby(m[1]);
+      // frase
+      m = ql.match(/(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di)\s+([a-zàèéìòù]+)/);
+      if (m && teach) { const r = teach.speak(m[1]); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dalla rete con le parole che ha letto: è un esperimento e può non avere senso.'], kind: 'frase', speak: r.text }; }
+      // due parole note → legame; una → su quella
+      if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);
+      if (known.length >= 1) return await about(known.sort((a, b) => b.length - a.length)[0]);
+      return { text: 'Non so ancora rispondere a questo. Prova: «quanto fa tre per sette», «cosa significa vulcano», «che legame c\'è tra mare e sale», «parole vicine a castello».', why: ['Nessuna parola nota alla rete e nessun calcolo riconosciuto.'], kind: 'ignoto' };
+    }
+    async function about(w) {
+      const why = []; const d = await defOf(w), ex = teach ? teach.examples(w) : [];
+      const nb = net && net.id(w) >= 0 ? net.neighbors(w, 6).map(x => x.word) : [];
+      if (!d && !ex.length && !nb.length) return { text: 'Di «' + w + '» non so nulla: non è nel dizionario né nel vocabolario della rete.', why: ['Cercata nel dizionario, nelle frasi lette e nello spazio della rete: nessun risultato.'], kind: 'ignoto' };
+      const parts = [];
+      if (d && d.gloss) { parts.push('«' + w + '»: ' + d.gloss + '.'); why.push('Definizione dal dizionario.'); }
+      if (d && d.facts.length) { parts.push(d.facts.join('. ') + '.'); why.push('Fatti dal pacchetto di conoscenza.'); }
+      if (d && d.syn.length) parts.push('Sinonimi: ' + d.syn.join(', ') + '.');
+      if (d && d.ant.length) parts.push('Contrari: ' + d.ant.join(', ') + '.');
+      if (ex.length) { parts.push('Ho letto: «' + ex[0] + '»'); why.push('Frase vera letta dalla rete (' + ex.length + ' in memoria).'); }
+      if (nb.length) { parts.push('Per la rete è vicina a: ' + nb.join(', ') + '.'); why.push('Vicini nello spazio neurale.'); }
+      return { text: parts.join(' '), why, kind: 'definizione', word: w };
+    }
+    async function relate(a, b) {
+      const why = []; if (!net || net.id(a) < 0 || net.id(b) < 0) return { text: 'Una delle due parole non è nel vocabolario della rete.', why: [], kind: 'ignoto' };
+      const s = net.sim(a, b), na = new Map(net.neighbors(a, 60).map((x, i) => [x.word, i])), nbb = net.neighbors(b, 60);
+      const shared = nbb.filter(x => na.has(x.word) && x.word !== a && x.word !== b).slice(0, 5).map(x => x.word);
+      const known = net.edge(a, b) || net.linked && net.linked(a, b);
+      const level = known && s <= 0.4 ? 'collegate nel grafo, anche se lo spazio neurale le vede distanti' : s > 0.6 ? 'molto legate' : s > 0.4 ? 'legate' : s > 0.25 ? 'debolmente legate' : 'poco legate';
+      const parts = ['«' + a + '» e «' + b + '» sono ' + level + ' (affinità neurale ' + pct(Math.max(0, s)) + ').'];
+      why.push('Distanza nello spazio neurale a 64 dimensioni: ' + s.toFixed(2) + '.');
+      if (known) { why.push('Arco noto nel grafo di WordNet/geografia.'); }
+      if (shared.length) { parts.push('Le collegano anche: ' + shared.join(', ') + '.'); why.push('Vicini in comune nei primi 60 di ciascuna.'); }
+      if (teach) { const both = teach.examples(a).concat(teach.examples(b)).filter(x => fold(x).includes(fold(a)) && fold(x).includes(fold(b))); if (both.length) { parts.push('Le ho viste insieme in: «' + both[0] + '»'); why.push('Frase letta che contiene entrambe.'); } }
+      return { text: parts.join(' '), why, kind: 'legame', sim: s };
+    }
+    function nearby(w) {
+      if (!net || net.id(w) < 0) return { text: '«' + w + '» non è nel vocabolario della rete.', why: [], kind: 'ignoto' };
+      const nb = net.neighbors(w, 10).map(x => x.word);
+      return { text: 'Vicine a «' + w + '»: ' + nb.join(', ') + '.', why: ['Le 10 parole più vicine nello spazio neurale (compresi gli insegnamenti dei giocatori).'], kind: 'vicini' };
+    }
+
+    /* ---------- 7. cuore ---------- */
+    function start(opt) {
+      opt = opt || {}; const every = opt.everyMs || 15000; let busy = false;
+      const tick = async () => { if (busy || (typeof document !== 'undefined' && document.hidden)) return; busy = true; try { await cycle(); } catch (e) { think('errore', String(e && e.message || e)); } busy = false; };
+      const t = setInterval(tick, every); setTimeout(tick, opt.firstMs || 5000); return () => clearInterval(t);
+    }
+    const bots = () => {
+      const base = { Sentinella: 'controlla che nessun indizio contenga la parola', Cecchino: 'misura il rischio che l\'enigma sia troppo difficile (valutatore neurale)', Cartografo: 'controlla varietà e progressione degli indizi', Archivista: 'evita ripetizioni', Lessico: 'verifica che la parola sia nel vocabolario della rete' };
+      const br = ap.state.stats.botRejects || {};
+      return Object.entries(base).map(([name, role]) => ({ name, role, ok: (S.bots[name] || {}).ok || 0, no: (S.bots[name] || {}).no || br[name] || 0 }));
+    };
+    const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
+    return { cycle, start, ask, report, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+  }
+  return { create, version: '0.1.0' };
+});
