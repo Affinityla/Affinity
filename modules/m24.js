@@ -187,7 +187,7 @@ const tabs={
    b.style.padding='';b.style.display='';b.style.overflow='';
    b.replaceChildren(el('p',{class:'note'},'Apro la memoria…'));
    let D;try{D=await ensureAsker()}catch(e){b.replaceChildren(el('p',{class:'note'},'Non riesco ad aprire la rete: '+e.message));return}
-   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Chiedi qualcosa alla rete…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
+   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Chiedi qualcosa ad Aehtra…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
    const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);m.scrollIntoView({block:'end'});return m};
    const send=async q=>{q=(q||inp.value).trim();if(!q)return;inp.value='';add('me',q);try{const r=await D.ask(q);const m=add('ai',r.text,r.why);if(r.kind!=='vuota'){const vb=el('div',{style:'margin-top:6px;display:flex;gap:8px;align-items:center;font-size:.8rem;opacity:.85'},el('span',null,'Risposta giusta?'));const mk=(t,g)=>el('button',{style:'background:none;border:1px solid #586a9b;border-radius:10px;padding:2px 10px;color:inherit',onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: la prossima volta imparo da come me la riformuli.'))}},t);vb.append(mk('👍',true),mk('👎',false));m.append(vb)}}catch(e){add('ai','Errore: '+e.message)}};
    inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
@@ -398,7 +398,7 @@ function led(){const L=overlay&&overlay.querySelector('.led'),sub=overlay&&overl
 function open(tab){
   if(!overlay){
     overlay=el('div',{id:'affNeu',role:'dialog','aria-label':'Rete neurale'});
-    const head=el('header',null,el('span',{class:'led'}),el('div',{class:'t'},el('b',null,'AFFINITY · Cervello'),el('small',null,'')),el('button',{'aria-label':'Chiudi',onclick:()=>overlay.classList.remove('on')},'✕'));
+    const head=el('header',null,el('span',{class:'led'}),el('div',{class:'t'},el('b',null,'Aehtra · Cervello'),el('small',null,'')),el('button',{'aria-label':'Chiudi',onclick:()=>overlay.classList.remove('on')},'✕'));
     const nav=el('nav'),body=el('div',{class:'body'});overlay.append(head,body,nav);overlay._nav=nav;overlay._body=body;
     for(const k of MAIN)nav.append(el('button',{'data-tab':k,onclick:()=>show(k)},el('i',null,tabs[k].icon),tabs[k].label));
     document.body.appendChild(overlay);setInterval(led,3000);
@@ -448,7 +448,7 @@ window.AffinityNeuralUI={open,ensureNet,ensurePuz,tabs};
 function addCard(){
   if(document.getElementById('affinityNeuralOpen'))return;
   const home=document.getElementById('homeview');if(!home)return;
-  const btn=el('button',{id:'affinityNeuralOpen',type:'button',class:'modecard','data-art':'classic',style:'width:100%;margin:14px 0',onclick:()=>open('cervello')},el('strong',null,'🧠 RETE NEURALE'),el('span',null,'Enigmi della rete · proposte · mappa a gesture'));
+  const btn=el('button',{id:'affinityNeuralOpen',type:'button',class:'modecard','data-art':'classic',style:'width:100%;margin:14px 0',onclick:()=>open('cervello')},el('strong',null,'🧠 AEHTRA · RETE NEURALE'),el('span',null,'Enigmi della rete · proposte · mappa a gesture'));
   const anchor=document.getElementById('affinityBotOpen')||home.querySelector('.hero');
   if(anchor)anchor.insertAdjacentElement('afterend',btn);else home.prepend(btn);
 }
