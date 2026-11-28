@@ -301,7 +301,7 @@ const tabs={
      el('p',{class:'note'},'Qui insegni alla rete: carica testi dal telefono (libri in .txt, i file .part di libri.sh o del dizionario) oppure incollane uno. La rete tiene le frasi vere per le parole del gioco (le userà come indizi), impara quali parole stanno vicine e costruisce un suo piccolo modello per comporre frasi. Tutto resta sul tuo telefono.'),
      el('div',{class:'row'},el('div',{class:'w'},el('b',null,'Carica file'),el('br'),file)),
      el('p',{class:'note'},'oppure incolla un testo:'),ta,
-     el('button',{class:'pri',style:'margin:8px 0',onclick:async()=>{const t=ta.value.trim();if(t.length<200){log.textContent='Il testo è troppo corto: incolla almeno qualche frase.';return}const r=await T.teach(t);ta.value='';window.AffinityNeuralHost.saveNet();log.textContent=r.sentences+' frasi imparate, '+r.observed+' associazioni nuove.';redraw();refreshStats()}},'Insegna questo testo'),
+     el('button',{class:'pri',style:'margin:8px 0',onclick:async()=>{const t=ta.value.trim();if(t.length<3){log.textContent='Scrivi almeno una parola.';return}const r=await T.teach(t,{manual:true,minNew:1,minPair:1});ta.value='';window.AffinityNeuralHost.saveNet();log.textContent=r.sentences+' frasi imparate, '+r.observed+' associazioni nuove.';redraw();refreshStats()}},'Insegna questo testo'),
      prog,log,stat,
      el('hr',{style:'border:0;border-top:1px solid #2a2445;margin:14px 0'}),
      el('b',null,'Fonti online (si aggiorna da sola)'),
