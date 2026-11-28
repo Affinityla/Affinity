@@ -69,3 +69,4 @@ v1.37 — NOVA, ATLAS e LOKI parlano solo attraverso Aehtra (Direttore): scelta 
 v1.38 — Aehtra inventa le frasi dei personaggi da conoscenza (vicini nella rete, definizioni del dizionario, punteggio) e carattere di NOVA/ATLAS/LOKI; frasi libere della rete spente finche' non sono abbastanza buone. Nessuna nuova fonte di dati.
 v1.39 — versione app per iPhone (PWA): icona, schermo intero, copia offline (service worker rete-prima). Icona disegnata da zero, nessuna nuova fonte di dati.
 v1.40 — livello 23: altre 20.000 frasi Tatoeba (CC BY 2.0 FR, solo frasi semplici a punto, mai lette prima), lette una volta sola dal gioco. Nessuna altra fonte.
+v1.41 — invio automatico dei dati di gioco al server del proprietario (con interruttore), pulsante Condividi, ritocchi grafici. Nessuna nuova fonte di dati.

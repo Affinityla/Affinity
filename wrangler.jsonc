@@ -1,0 +1,8 @@
+{
+  "name": "affinity",
+  "main": "worker.js",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "RACCOLTA", "class_name": "Raccolta" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raccolta"] }]
+}

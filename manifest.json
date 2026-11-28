@@ -1,5 +1,5 @@
 {
- "version": "1bc473ea58",
+ "version": "0eb550b79f",
  "modules": [
   [
    "modules/m01.js",
@@ -91,14 +91,26 @@
   ],
   [
    "modules/m23.js",
-   15722
+   1212
   ],
   [
    "modules/m24.js",
-   50231
+   15722
   ],
   [
    "modules/m25.js",
+   51716
+  ],
+  [
+   "modules/m26.js",
+   1055
+  ],
+  [
+   "modules/m27.js",
+   2844
+  ],
+  [
+   "modules/m28.js",
    59669
   ]
  ],
