@@ -1,0 +1,3 @@
+
+const AffinityArchitecture=(()=>{const modules=Object.freeze({semantic:()=>SemanticEngine,balance:()=>SemanticBalance,validated:()=>ValidatedAffinity,memory:()=>NeuralMemory,plasticity:()=>NeuralPlasticity,calibration:()=>NeuralCalibration,query:()=>SharedNeuralQuery});function inspect(){return Object.entries(modules).map(([name,get])=>{try{const m=get();return {name,available:!!m,methods:Object.keys(m).filter(k=>typeof m[k]==='function')}}catch(e){return {name,available:false,methods:[]}}})}return Object.freeze({inspect,version:'0.66.15'});})();
+window.AffinityArchitecture=AffinityArchitecture;

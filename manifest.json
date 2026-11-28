@@ -1,0 +1,181 @@
+{
+ "version": "916df340a3",
+ "modules": [
+  [
+   "modules/m01.js",
+   887
+  ],
+  [
+   "modules/m02.js",
+   452357
+  ],
+  [
+   "modules/m03.js",
+   5282
+  ],
+  [
+   "modules/m04.js",
+   1797
+  ],
+  [
+   "modules/m05.js",
+   9256
+  ],
+  [
+   "modules/m06.js",
+   3764
+  ],
+  [
+   "modules/m07.js",
+   7244
+  ],
+  [
+   "modules/m08.js",
+   6416
+  ],
+  [
+   "modules/m09.js",
+   12721
+  ],
+  [
+   "modules/m10.js",
+   5370
+  ],
+  [
+   "modules/m11.js",
+   10037
+  ],
+  [
+   "modules/m12.js",
+   9297
+  ],
+  [
+   "modules/m13.js",
+   789083
+  ],
+  [
+   "modules/m14.js",
+   350
+  ],
+  [
+   "modules/m15.js",
+   4058530
+  ],
+  [
+   "modules/m16.js",
+   603
+  ],
+  [
+   "modules/m17.js",
+   428964
+  ],
+  [
+   "modules/m18.js",
+   5072
+  ],
+  [
+   "modules/m19.js",
+   42332
+  ],
+  [
+   "modules/m20.js",
+   17716
+  ],
+  [
+   "modules/m21.js",
+   6657
+  ],
+  [
+   "modules/m22.js",
+   1577
+  ],
+  [
+   "modules/m23.js",
+   15827
+  ],
+  [
+   "modules/m24.js",
+   43815
+  ]
+ ],
+ "blobs": [
+  {
+   "id": "speech-data",
+   "files": [
+    [
+     "data/speech-data.json",
+     3458860
+    ]
+   ]
+  },
+  {
+   "id": "data",
+   "files": [
+    [
+     "data/data.json",
+     2013090
+    ]
+   ]
+  },
+  {
+   "id": "knowledge",
+   "files": [
+    [
+     "data/knowledge.p01.json",
+     20000000
+    ],
+    [
+     "data/knowledge.p02.json",
+     20000000
+    ],
+    [
+     "data/knowledge.p03.json",
+     20000000
+    ],
+    [
+     "data/knowledge.p04.json",
+     20000000
+    ],
+    [
+     "data/knowledge.p05.json",
+     4011687
+    ]
+   ]
+  },
+  {
+   "id": "affinity-recovery-6621",
+   "files": [
+    [
+     "data/affinity-recovery-6621.json",
+     3374209
+    ]
+   ]
+  },
+  {
+   "id": "affinity-morph-full-v27",
+   "files": [
+    [
+     "data/affinity-morph-full-v27.p01.json",
+     20000000
+    ],
+    [
+     "data/affinity-morph-full-v27.p02.json",
+     20000000
+    ],
+    [
+     "data/affinity-morph-full-v27.p03.json",
+     1527102
+    ]
+   ]
+  },
+  {
+   "id": "affinityBotRiddleSeeds-v29",
+   "files": [
+    [
+     "data/affinityBotRiddleSeeds-v29.json",
+     340649
+    ]
+   ]
+  }
+ ]
+}

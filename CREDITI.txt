@@ -1,0 +1,38 @@
+AFFINITY · crediti dei dati usati per generare gli enigmi
+- Paesi, confini, capitali, superfici: "countries" di mledoze, licenza ODbL 1.0 (github.com/mledoze/countries). Chi riusa il database derivato deve mantenere la stessa licenza.
+- Regioni, province e comuni italiani: "comuni-italiani" di Michele Locati, dati ISTAT, licenza CC BY 4.0 (github.com/mlocati/comuni-italiani).
+- Frasi enciclopediche in italiano: SQuAD-it, Università di Roma Tor Vergata, licenza CC BY-SA 4.0 (github.com/crux82/squad-it).
+- Definizioni, esempi, sinonimi: Wikizionario italiano via kaikki.org, licenza CC BY-SA 4.0.
+
+--- Aggiunte 0.72 ---
+Dizionario italiano (definizioni, sinonimi, contrari, esempi): Wikizionario italiano (it.wiktionary.org), elaborato con wiktextract (Tatu Ylonen e collaboratori). Licenza CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Il pacchetto «diz/» è un'opera derivata e va quindi ridistribuito con la stessa licenza.
+Frasi in italiano standard: Wikipedia in italiano, tramite il dataset «dialettometro» (danjack0, 2026): testo CC BY-SA 4.0, codice MIT.
+Non usati per licenza: lista di frequenze Paisà (CC BY-NC-SA, solo uso non commerciale).
+Atlante neurale: ordine di frequenza delle parole da fastText cc.it.300 (Facebook AI Research, CC BY-SA 3.0); elenco dei lemmi inglesi di WordNet 3.0 (Princeton) usato solo per escludere parole inglesi dalla mappa. Proiezione 2D (t-SNE) e zone calcolate con scikit-learn sulla nostra rete.
+
+--- Informatica e programmazione (v0.75) ---
+MDN Web Docs (traduzione italiana, mdn/translated-content): testo CC BY-SA 2.5, esempi di codice CC0. Usato per apprendere il lessico di sviluppo web.
+Corso di C (corso-c): CC BY 4.0. Usato per apprendere il lessico di programmazione.
+TheAlgorithms/Python: licenza MIT. Usati solo i commenti (docstring) per l'apprendimento della terminologia inglese.
+Documentazione di Python 3.15: licenza PSF. Usata per la terminologia inglese.
+NON usato: TheAlgorithms/JavaScript (GPL-3.0, incompatibile con la distribuzione del gioco).
+
+--- Informatica, IA e calcolo (v0.76) ---
+Solo commenti, docstring e documentazione (non il codice) da: TheAlgorithms/C-Plus-Plus, TheAlgorithms/Java, trekhleb/javascript-algorithms, karpathy/micrograd (MIT);
+spaCy (MIT); NetworkX, scikit-learn, NumPy, SciPy, SymPy (BSD-3-Clause); NLTK, Stanza, Transformers, Sentence-Transformers (Apache-2.0).
+NON usato: TheAlgorithms/C (GPL-3.0).
+
+--- Biblioteca di esempi di codice (v0.77) ---
+Funzioni di TheAlgorithms/Python (MIT) e karpathy/micrograd (MIT) mostrate come esempi, con la fonte indicata a ogni risposta.
+
+--- Altre fonti di informatica (v0.78) ---
+Solo commenti e documentazione da: DuckDB, Godot, React Native, FastAPI, FAISS, Z3, TinyDB, AIMA-Python (MIT); TypeScript, Chroma, OR-Tools (Apache-2.0);
+Flutter, rdflib (BSD-3-Clause); SQLite (pubblico dominio).
+
+--- Autore (v0.79) ---
+Addestrato sugli enigmi del gioco AFFINITY e sui voti umani dei semi dei bot. Nessun dato esterno.
+
+--- Modello di linguaggio (v0.80) ---
+Addestrato da zero su: SQuAD-it (CC BY-SA 4.0, derivato da Wikipedia), Wikizionario (CC BY-SA), frasi Wikipedia del dialettometro (CC BY-SA), MDN italiano (CC BY-SA 2.5), corso di C (CC BY 4.0), un testo di prova di pubblico dominio. Il modello pubblicato eredita la condizione "stessa licenza" (CC BY-SA).
+
+Equivalenze tra parole (v0.82, «neural/affinity-sinonimi.json»): derivate dai sinonimi e dalle abbreviazioni del Wikizionario italiano (CC BY-SA 4.0), filtrate dalla rete AFFINITY. Opera derivata: va ridistribuita con la stessa licenza.
