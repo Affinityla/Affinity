@@ -76,3 +76,4 @@ v1.44 — avviso di nuova versione nell'app (tocca per aggiornare), compattezza 
 v1.45 — account permanenti (email e password, nome, nickname, codice identificativo univoco, salvataggio nel cloud, accesso Google quando configurato), scheda dettagli dei badge, vibrazione tattile quando si indovina. Nessuna nuova fonte.
 v1.46 — schermata di gioco ridisegnata a tutta altezza: indizio grande al centro, tastiera con tasti comodi, nessuno scorrimento. Nessuna nuova fonte.
 v1.47 — barra di navigazione in basso ridisegnata (vetro scuro a tutta larghezza, icone disegnate, voce Profilo) e pulsanti sotto la tastiera più discreti. Nessuna nuova fonte.
+v1.48 — barra azioni di gioco unica (Indizio, Rivela, Salta, Tastiera) sotto la tastiera; cerchio e indizio più grandi. Nessuna nuova fonte.

@@ -62,10 +62,10 @@
    .aff-play #game>*{flex:none;margin:0!important}
    .aff-play #game .meta{font-size:13px}
    .aff-play #sessionprogress{display:none!important}
-   .aff-play #meter{zoom:.4;align-self:center}
+   .aff-play #meter{zoom:.62;align-self:center}
    .aff-play #cosmiclabel{display:none!important}
    .aff-play #clues{flex:1 1 auto!important;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
-   .aff-play #clues .clue{font-size:19px!important;line-height:1.38!important;padding:12px 14px!important;min-height:0!important}
+   .aff-play #clues .clue{font-size:21px!important;line-height:1.36!important;padding:12px 14px!important;min-height:0!important}
    .aff-play #cosmicgems{transform:scale(.8);margin:-4px 0!important}
    .aff-play #guessform{display:flex;gap:8px}
    .aff-play #guess{height:50px!important;min-height:0!important;font-size:18px!important}
@@ -127,4 +127,49 @@
     return true;
   }
   let n = 0; const t = setInterval(() => { if (sistema() || ++n > 80) clearInterval(t); }, 500);
+})();
+
+/* Barra azioni di gioco (1.48): Indizio · Rivela · Salta · Tastiera in un'unica riga, al posto dei pulsanti sparsi sotto la tastiera.
+   I pulsanti originali restano (nascosti) e questa barra li aziona: la logica del gioco non cambia. */
+(function () {
+  const st = document.createElement('style'); st.id = 'affinity-barra-azioni';
+  st.textContent = `
+  @media (max-width:600px){
+   .aff-play #actions,.aff-play .footrow,.aff-play #affkbSwitch{display:none!important}
+   #affBar{display:none}
+   .aff-play #affBar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:none;margin:0!important}
+   #affBar button{display:grid;justify-items:center;align-content:center;gap:3px;height:56px;padding:0;border-radius:15px;border:1px solid #4a3d85;background:linear-gradient(180deg,#2b2160,#1b1443);color:#e6defc;font:600 12px system-ui;letter-spacing:.02em}
+   #affBar button:first-child{border-color:#d9b46a;color:#f3dfa6}
+   #affBar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+   #affBar button:disabled,#affBar button.off{opacity:.38}
+   .aff-play #affkb button{height:clamp(38px,5.2dvh,50px)!important}
+  }`;
+  document.head.appendChild(st);
+  const IC = {
+    hint: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    reveal: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    skip: '<path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/>',
+    kb: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/>'
+  };
+  const defs = [['hint', 'Indizio', 'hint'], ['reveal', 'Rivela', 'reveal'], ['skip', 'Salta', 'skip'], ['affkbSwitch', 'Tastiera', 'kb']];
+  function barra() {
+    const g = document.getElementById('game'); if (!g) return;
+    let bar = document.getElementById('affBar');
+    if (!bar || bar.parentElement !== g) {
+      if (bar) bar.remove();
+      bar = document.createElement('div'); bar.id = 'affBar';
+      for (const [id, lbl, ic] of defs) {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.t = id;
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[ic] + '</svg><span>' + lbl + '</span>';
+        b.addEventListener('click', () => { const o = document.getElementById(id); if (o && !o.disabled) o.click(); });
+        bar.appendChild(b);
+      }
+      g.appendChild(bar);
+    }
+    bar.querySelectorAll('button').forEach((b) => {
+      const o = document.getElementById(b.dataset.t); b.classList.toggle('off', !o || o.disabled || o.hidden);
+      if (b.dataset.t === 'affkbSwitch' && o) b.querySelector('span').textContent = /telefono/i.test(o.textContent) ? 'Tastiera' : 'Tast. gioco';
+    });
+  }
+  setInterval(() => { if (document.documentElement.classList.contains('aff-play')) barra(); }, 350);
 })();
