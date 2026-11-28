@@ -200,9 +200,12 @@
   function forge(target, entries, o) {
     o = o || {};
     const list = (Array.isArray(entries) ? entries : [entries]).filter(e => e && lc(e.w) === lc(target) && (e.p === 'noun' || e.p === 'adj') && !(e.s || []).every(s => (s.t || []).includes('form-of')));
+    // (0.7.0) luoghi (città, stati, fiumi…) sospesi: gli indizi dal dizionario erano troppo poveri (elenchi di paesini, nomi che rivelano altri luoghi)
+    const GEO = e => (e.facts || []).some(f => /confina|capitale|sigla|comuni|si trova (in|nel)|abitanti|chilometri/i.test(String(f && f.t))) || (e.s || []).some(x => (x.topics || []).some(t => /geograf|toponom|comun|region|provinc|stati|idrograf|orograf/i.test(String(t)))) || (e.s && e.s[0] && /^(città|comune|capoluogo|stato|provincia|regione|isola|fiume|monte|lago|località|villaggio|frazione|territorio)\b/i.test(String((e.s[0].g || [])[0] || e.s[0].gloss || '')));
+    if (list.length && list.every(GEO)) return { ok: false, reason: 'luoghi sospesi: indizi da migliorare', candidates: [] };
     let best = null, reason = 'nessuna voce utilizzabile';
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.6.1' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.7.0' };
 });
