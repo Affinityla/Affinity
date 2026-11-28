@@ -54,3 +54,4 @@ v1.23 · Aehtra risponde alle domande su di sé (età, livello di studio, parole
 v1.24 · Aehtra memorizza i fatti che le dici («ricordati che…», «sei nata il…») e li ritrova quando glieli chiedi.
 v1.25 · Aehtra riconosce solo il creatore (parola segreta salvata come impronta), impara da tutto ciò che il creatore le scrive e propone idee per gli enigmi.
 v1.26 · Codice di recupero per la parola segreta del creatore.
+v1.27 · Tolte le frasi preimpostate della chat: risposte brevi e solo da ricordi e regole.
