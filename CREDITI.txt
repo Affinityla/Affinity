@@ -72,3 +72,4 @@ v1.40 — livello 23: altre 20.000 frasi Tatoeba (CC BY 2.0 FR, solo frasi sempl
 v1.41 — invio automatico dei dati di gioco al server del proprietario (con interruttore), pulsante Condividi, ritocchi grafici. Nessuna nuova fonte di dati.
 v1.42 — tastiera su iPhone: barre in basso nascoste e campo portato al centro mentre si scrive. Nessuna nuova fonte.
 v1.43 — schermata di gioco compatta (tutto in una schermata su iPhone), nuova schermata di caricamento con barra, 6 download in parallelo. Nessuna nuova fonte.
+v1.44 — avviso di nuova versione nell'app (tocca per aggiornare), compattezza anche per Safari. Nessuna nuova fonte.
