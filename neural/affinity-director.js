@@ -27,7 +27,7 @@
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
-    S.study = S.study || {}; S.learnedCat = S.learnedCat || {}; S.dial = S.dial || {}; S.memo = S.memo || []; S.facts = S.facts || []; S.dial.dom = Object.assign({ tot: 0, trovate: 0, vuote: 0, memo: 0, tipi: {} }, S.dial.dom || {}); S.dial.gram = Object.assign({ q: 0, an: 0, top: {}, pick: 0, pen0: 0, penSum: 0, scored: 0 }, S.dial.gram || {});
+    S.study = S.study || {}; S.learnedCat = S.learnedCat || {}; S.dial = S.dial || {}; S.memo = S.memo || []; S.facts = S.facts || []; S.heard = S.heard || []; S.idee = S.idee || []; S.owner = S.owner || null; S.unlockUntil = S.unlockUntil || 0; S.fails = S.fails || { n: 0, at: 0 }; S.dial.dom = Object.assign({ tot: 0, trovate: 0, vuote: 0, memo: 0, tipi: {} }, S.dial.dom || {}); S.dial.gram = Object.assign({ q: 0, an: 0, top: {}, pick: 0, pen0: 0, penSum: 0, scored: 0 }, S.dial.gram || {});
     S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } }; S.dial.gens = S.dial.gens || []; S.dial.cnt = S.dial.cnt || { ask: 0, gen: 0, genNew: 0, genGood: 0, genBad: 0, fixes: 0, clar: 0 };
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
@@ -170,7 +170,7 @@
     }
     /** giudizio esplicito (tasti 👍/👎) o implicito sull'ultima risposta */
     function rate(good, why) {
-      if (!lastA) return null; const k = lastA.kind || 'altro', D = S.dial;
+      if (!lastA) return null; if (ownerSet() && !isOwner()) return { ok: true, ignored: true }; const k = lastA.kind || 'altro', D = S.dial;
       // la rete generativa impara: una frase composta da lei, o una risposta riuscita, rafforza (👍) o indebolisce (👎) i suoi trigrammi
       try { if (teach && teach.feedback) { const sents = lastA.gen ? [lastA.gen] : (good && lastA.text ? (lastA.text.match(/[^.!?«»]{25,}[.!?]/g) || []).slice(0, 3) : []); for (const x of sents) teach.feedback(x.trim(), !!good); if (sents.length) think('apprendimento', (good ? 'Rafforzo' : 'Indebolisco') + ' ' + sents.length + ' frase/i del mio modello generativo dopo il tuo giudizio.'); } } catch (e) {}
       if (lastA.gen) { const g = D.gens.slice().reverse().find(x => x.text === lastA.gen && x.v == null); if (g) { g.v = good ? 'bene' : 'male'; D.cnt[good ? 'genGood' : 'genBad']++; } }
@@ -221,8 +221,43 @@
       if (/\b(sai (qualcosa|dire)|dimmi qualcosa|racconta\w*|parlami)\b/.test(f) && !/(di|su|sul|sulla|sull') [a-z]{3,}/.test(f)) { const ex = sampleSpeak(); if (ex) return ret('Posso provare: «' + ex + '» Non è detto che abbia senso, ma ci provo, e più leggo più miglioro.', [], 'dialogo'); }
       return null;
     }
+    // ---- Proprietario: solo il creatore può insegnarle e darle comandi ----
+    const ownerSet = () => !!(S.owner && S.owner.h), isOwner = () => ownerSet() && S.unlockUntil > now();
+    async function hashSecret(sec, salt) { const bytes = new TextEncoder().encode(salt + '|' + sec); try { if (typeof crypto !== 'undefined' && crypto.subtle) { const h = await crypto.subtle.digest('SHA-256', bytes); return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join(''); } } catch (e) {} let a = 2166136261, b = 5381; for (const c of bytes) { a = Math.imul(a ^ c, 16777619) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; } return 'f' + a.toString(16) + b.toString(16); }
+    const refuse = () => ({ text: ownerSet() ? 'Questo lo accetto solo dal mio creatore. Se sei Andrei, scrivimi «sono Andrei, parola segreta …» con la tua parola segreta.' : 'Per proteggere ciò che imparo, accetto comandi e lezioni solo dal mio creatore. Dimmi una parola segreta con «imposta parola segreta: …» (almeno 6 caratteri) e da quel momento ti riconoscerò solo con quella.', why: ['Comando riservato al proprietario: nessuna parola segreta verificata.'], kind: 'riservato' });
+    async function ownerCmd(q) {
+      const t = String(q).trim(); let m;
+      if ((m = t.match(/^(?:imposta|imposto|scelgo|cambia)\s+(?:la\s+)?(?:mia\s+)?(?:parola segreta|password)\s*(?:in|con|è|e|:|=)?\s*(.{6,80})$/i))) {
+        if (ownerSet() && !isOwner()) return { text: 'Esiste già una parola segreta. Per cambiarla devi prima autenticarti: «sono Andrei, parola segreta …».', why: ['Cambio di parola segreta riservato al proprietario.'], kind: 'riservato' };
+        const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); S.owner = { salt, h: await hashSecret(m[1].trim(), salt), at: now() }; S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save();
+        return { text: 'Fatto, Andrei: da ora ti riconosco solo con questa parola segreta. Non la salvo in chiaro, solo un\'impronta. Sei autenticato per 8 ore su questo dispositivo. Da ora imparo da ciò che scrivi solo se sei autenticato.', why: ['Parola segreta impostata: salvata come impronta con sale, mai in chiaro.'], kind: 'riservato' };
+      }
+      if ((m = t.match(/^(?:sono andrei|sono il tuo (?:creatore|padrone)|autenticami|sblocca|login)[,:;\s]*(?:la\s+)?(?:(?:mia\s+)?parola segreta|password)?\s*[:=è]?\s*(.*)$/i)) && /^(sono andrei|sono il tuo|autenticami|sblocca|login)/i.test(t)) {
+        if (!ownerSet()) return { text: 'Non ho ancora una parola segreta. Impostala con «imposta parola segreta: …».', why: ['Nessun proprietario impostato.'], kind: 'riservato' };
+        if (S.fails.n >= 5 && now() - S.fails.at < 600000) return { text: 'Troppi tentativi sbagliati: riprova tra qualche minuto.', why: ['Protezione contro i tentativi ripetuti.'], kind: 'riservato' };
+        const sec = (m[1] || '').trim(); if (!sec) return { text: 'Dimmi la parola segreta: «sono Andrei, parola segreta …».', why: [], kind: 'riservato' };
+        if (await hashSecret(sec, S.owner.salt) === S.owner.h) { S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save(); return { text: 'Ciao Andrei, ti riconosco. Sei autenticato per 8 ore: da ora imparo da ciò che mi scrivi e accetto i tuoi comandi.', why: ['Parola segreta verificata.'], kind: 'riservato' }; }
+        S.fails.n++; S.fails.at = now(); save(); return { text: 'Non ti riconosco: la parola segreta non è corretta.', why: ['Verifica fallita.'], kind: 'riservato' };
+      }
+      if (/^(blocca|bloccati|logout|chiudi (?:la )?sessione|esci dalla sessione)$/i.test(t)) { S.unlockUntil = 0; save(); return { text: 'Sessione chiusa: da ora accetto solo domande, non lezioni né comandi.', why: [], kind: 'riservato' }; }
+      return null;
+    }
+    const KNOWN = w => lemmaOf(w);
+    async function learnFromOwner(text) {
+      if (!isOwner()) return null; const t = String(text).trim().replace(/\s+/g, ' '); const words = T0(t);
+      if (t.length < 12 || words.length < 4 || /\?\s*$/.test(t) || /^(ciao|grazie|ok|va bene|certo|perch[eé]|quanto|quando|dove|chi|come|cosa|che cosa|ricordati|ricorda|sappi|impara|devi|dimmi|fai|scrivi|costruisci|sono andrei|imposta|blocca)\b/i.test(t)) return null;
+      if (S.heard.some(h => h.t === t)) return null;
+      let learned = false; try { if (teach && teach.teach) { const r = await teach.teach(t, { manual: true, minNew: 1, minPair: 1 }); learned = !!r; } } catch (e) {}
+      S.heard.push({ t, at: now() }); S.heard = S.heard.slice(-400);
+      let idea = null; const kn = words.filter(w => w.length > 3 && KNOWN(w) && !QSTOP.has(w));
+      for (const w of kn.slice(0, 6)) { const d = await defOf(w); if (!d) continue; const re = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w{0,3}\\b', 'gi'); const hits = t.match(re) || []; if (hits.length !== 1 || words.length < 5 || words.length > 22) continue; const clue = t.replace(re, '…').replace(/\s+/g, ' '); if (/^…/.test(clue) || S.idee.some(x => x.text === clue)) continue; idea = { tipo: 'indizio', target: w, text: clue, at: now() }; break; }
+      if (idea) { S.idee.push(idea); S.idee = S.idee.slice(-120); think('idea', 'La frase «' + t.slice(0, 60) + '» potrebbe servire come indizio per «' + idea.target + '».'); }
+      else think('apprendimento', 'Ho imparato da te: «' + t.slice(0, 60) + '»' + (learned ? '' : ' (già nota)') + '. Non l\'ho trovata adatta a un enigma.');
+      save(); return { idea, learned };
+    }
     async function ask(q) {
       q = String(q || '').trim(); if (!q) return { text: 'Scrivimi una domanda.', why: [], kind: 'vuota' };
+      { const oc = await ownerCmd(q); if (oc) return oc; }
       const why = [], ql = lc(q).replace(/[?!.]+$/, '');
       askCount++; noteStyle(q);
       const orig = q; let rr = reroute(q), prefix = null;
@@ -231,6 +266,7 @@
       const ql2 = lc(q).replace(/[?!.]+$/, '');
       { const c = chat(q, ql2); if (c) { lastA = { q, orig, kind: c.kind, text: c.text }; return adaptReply(c); } }
       const res = await ask2(q, ql2, why);
+      try { const lf = await learnFromOwner(orig); if (lf) { const note = lf.idea ? '💡 Mi sembra una buona idea per un indizio su «' + lf.idea.target + '»: l\'ho messa tra le mie idee.' : '📚 Me la sono segnata.'; if (res.kind === 'ignoto' || res.kind === 'generativo') { res.text = 'Ricevuto, la imparo. ' + note; res.kind = 'appreso'; } else res.text += '\n' + note; } } catch (e) {}
       lastA = { q, orig, kind: res.kind || 'altro', text: res.text, gen: res.gen }; S.dial.cnt.ask++;
       if (res.gen) { try { const nw = !(teach && teach.knows && teach.knows(res.gen)); S.dial.cnt.gen++; if (nw) S.dial.cnt.genNew++; S.dial.gens.push({ t: Date.now(), q: orig, text: res.gen, nuova: nw, v: null }); S.dial.gens = S.dial.gens.slice(-40); save(); } catch (e) {} }
       if (pendingBad && res.kind && res.kind !== 'ignoto' && jac(normQ(orig), normQ(pendingBad.q)) < 0.75) { S.dial.map[fold(pendingBad.q)] = orig; S.dial.cnt.fixes++; const ks = Object.keys(S.dial.map); if (ks.length > 80) delete S.dial.map[ks[0]]; think('apprendimento', 'Ho collegato «' + pendingBad.q + '» a «' + orig + '»: se mi rifai la prima, uso la seconda.'); pendingBad = null; save(); }
@@ -268,6 +304,7 @@
         const d = await defOf(w); if (d) { if (d.gloss) addC('«' + w + '»: ' + d.gloss + '.', 0.5, 'dizionario'); for (const fa of d.facts) addC(fa + '.', 1, 'fatti'); }
         if (teach) for (const e of teach.examples(w)) addC(e, 0, 'frasi lette');
       }
+      for (const h of S.heard) addC(h.t, 2.5, 'cose che mi hai detto');
       if (gram && (tipo === 'come' || tipo === 'cosa' || tipo === 'perche') && /(gramma|verb|frase|complement|propos|congiunt|punteggi|virgola)/.test(f)) { const gh = gram.find(q); if (gh) addC(gram.explain(gh.entry, false), 4, 'grammatica'); }
       const need = words.length >= 2 ? 3.5 : 2.5;
       cands.sort((a, b) => b.sc - a.sc); const seen = new Set(), pick = [];
@@ -285,9 +322,11 @@
         const fq = fold(ql), isQuestion = /\?\s*$/.test(q.trim()) || /^(quando|quanti|quanto|come|dove|chi|che|cosa|perche|qual|quale|ti ricordi|ricordi|sai)\b/.test(fq);
         const flip = t => String(t).replace(/\b(ti chiami|sei|hai|tua|tuo|tuoi|tue|tu|te|ti)\b/gi, m => ({ 'ti chiami': 'mi chiamo', sei: 'sono', hai: 'ho', tua: 'mia', tuo: 'mio', tuoi: 'miei', tue: 'mie', tu: 'io', te: 'me', ti: 'mi' })[m.toLowerCase()]);
         const lm = String(q).trim().match(/^(?:ricordati che|ricorda che|ricordati|sappi che|impara che|devi sapere che|ti dico che|tieni presente che)\s+(.{6,200})$/i) || (!isQuestion ? String(q).trim().match(/^((?:sei nat[ao]|tu sei|ti chiami|hai \d+ anni|sei stat[ao] (?:creat|fatt)[ao]).{3,160})$/i) : null);
+        if (lm && !isOwner()) return refuse();
         if (lm) { const t = flip(lm[1]).replace(/[.!\s]+$/, ''); if (!S.facts.some(x => x.t === t)) S.facts.push({ t, me: t !== lm[1].replace(/[.!\s]+$/, ''), at: now() }); S.facts = S.facts.slice(-120); save(); lastKind = 'ricordo'; return { text: 'Va bene, lo ricordo: «' + t + '».', why: ['Me l\'hai detto tu: l\'ho salvato tra i miei ricordi personali e lo userò quando me lo chiederai.'], kind: 'ricordo', mk: null }; }
         if (isQuestion && S.facts.length) { const qs = T0(fq).filter(w => w.length > 2 && !QSTOP.has(w) && !/^(anni|dimmi|fai|mio|tuo|mia|tua)$/.test(w)); let best = null, bsc = 0; for (const f of S.facts) { const ft = T0(fold(flip(f.t)) + ' ' + fold(f.t)); let sc = 0; for (const w of qs) { const p = w.slice(0, Math.max(3, w.length - 2)); if (ft.some(x => x.startsWith(p))) sc++; } if (sc > bsc) { bsc = sc; best = f; } } if (best && bsc >= 1) { lastKind = 'ricordo'; return { text: 'Per quello che mi hai detto: ' + (best.me ? best.t : String(best.t).replace(/\b(il mio|la mia|i miei|le mie|mio|mia|miei|mie|sono|ho|mi|io)\b/gi, m => ({ 'il mio': 'il tuo', 'la mia': 'la tua', 'i miei': 'i tuoi', 'le mie': 'le tue', mio: 'tuo', mia: 'tua', miei: 'tuoi', mie: 'tue', sono: 'sei', ho: 'hai', mi: 'ti', io: 'tu' })[m.toLowerCase()])) + '.', why: ['Ricordo personale salvato da una tua frase («ricordati che…»).'], kind: 'ricordo', mk: null }; } }
       }
+      if (/\b(che idee hai|le tue idee|idee per (?:gli )?enigm\w*|cosa hai pensato per)\b/.test(fold(ql))) { const L = S.idee.slice(-8); return { text: L.length ? 'Ho ' + S.idee.length + ' idee per indizi tratti da ciò che mi hai detto. Le ultime: ' + L.map(x => '«' + x.text + '» (per ' + x.target + ')').join(' · ') : 'Per ora non ho idee: imparo dalle frasi che mi scrivi quando sei autenticato.', why: ['Frasi che mi hai scritto e che ho giudicato adatte come indizi di enigma.'], kind: 'sapere' }; }
       { // domande su di lei: età, stato dello studio, parole conosciute, ritenta
         const fq = fold(ql);
         if (/\b(quanti anni hai|che eta hai|quanto sei vecchia|quando sei nata|data di nascita|quando ti hanno creata|da quanto tempo esisti|compleanno)\b/.test(fq)) { let bd = Date.UTC(2026, 10, 27); const MS = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' '); for (const f of S.facts) { const m = fold(f.t).match(/nat[ao] il (\d{1,2}) (\w+) (\d{4})/); if (m && MS.indexOf(m[2]) >= 0) bd = Date.UTC(+m[3], MS.indexOf(m[2]), +m[1]); } const days = Math.max(0, Math.floor((now() - bd) / 86400000)); return { text: 'Sono nata il 27 novembre 2026: quel giorno Andrei, il mio creatore, mi ha dato il nome Aehtra. ' + (days === 0 ? 'Oggi è il mio primo giorno.' : 'Oggi ho ' + days + (days === 1 ? ' giorno.' : ' giorni.')), why: ['Risposta sulla mia storia: data di nascita data da Andrei, età calcolata dalla data di oggi.'], kind: 'sapere' }; }
@@ -317,6 +356,7 @@
         if (best && bs >= 1) return { text: best.t, why: ['Dalla mia conoscenza di me stessa: descrive come uso davvero questi concetti.'], kind: 'sapere' };
       }
       // progettare se stessa: prove controllate sui propri parametri
+      if (prog && !isOwner() && /\b(ottimizz\w*|migliora\w*|riprogett\w*|autoprogett\w*|regol\w*)\b.*\b(te stessa|tua rete|la rete|i tuoi parametri|parametri)\b|\b(progetta|riprogetta)\b.*\b(te|stessa)\b/.test(ql)) { return refuse(); }
       if (prog && /\b(ottimizz\w*|migliora\w*|riprogett\w*|autoprogett\w*|regol\w*)\b.*\b(te stessa|tua rete|la rete|i tuoi parametri|parametri)\b|\b(progetta|riprogetta)\b.*\b(te|stessa)\b/.test(ql)) { const r = prog.riprogetta(8); think('azione', r.text); return { text: r.text, why: ['Ho provato ' + r.tried + ' configurazioni della mia rete su esperimenti reversibili. Cambio solo parametri, non il mio codice.'], kind: 'progetto' }; }
       // esempi di codice reali
       if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
@@ -392,10 +432,10 @@
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
-      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, ricordi_personali: S.facts.map(f => f.t), domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, ricordi_personali: S.facts.map(f => f.t), proprietario: { impostato: ownerSet(), sbloccata: isOwner(), frasi_ascoltate: S.heard.length, idee_per_enigmi: S.idee.slice(-20) }, domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
-    return { cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+    return { ownerSet, isOwner, cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
   }
   return { create, version: '0.1.0' };
 });

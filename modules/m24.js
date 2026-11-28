@@ -64,6 +64,7 @@ async function ensureAsker(){
 let linguaP=null;
 let gramP=null;function ensureGram(){if(gramP)return gramP;gramP=(async()=>{try{await loadScript('affinity-grammatica.js');const d=await fetch(BASE+'affinity-grammatica.json?v='+VER).then(r=>r.json());return window.AffinityGrammar.create({data:d,isVerb:async l=>{try{const ap=window.__affAp;if(!ap||!ap.entries)return false;const e=await ap.entries(l);return !!(e&&e.length)}catch(x){return false}}})}catch(e){return null}})();return gramP}
 let costP=null;function ensureCost(){if(costP)return costP;costP=fetch(BASE+'affinity-costruttore.json?v='+VER).then(r=>r.json()).catch(()=>null);return costP}
+function ownerOk(){const d=window.__affDir;if(d&&d.ownerSet&&d.ownerSet()&&!d.isOwner()){alert('Solo il mio creatore può farlo: autenticati in chat con «sono Andrei, parola segreta …».');return false}return true}
 function ensureLingua(){if(linguaP)return linguaP;linguaP=(async()=>{try{await loadScript('affinity-lingua.js');return await window.AffinityLingua.load({url:BASE})}catch(e){return null}})();return linguaP}
 let progExtra=null;
 async function ensureProg(n){
@@ -284,7 +285,7 @@ const tabs={
          prog.textContent='Leggo '+j.name+'…';let text;
          if(j.gz){if(!window.DecompressionStream)throw Error('questo browser non sa aprire i file compressi');text=await new Response(j.blob.stream().pipeThrough(new DecompressionStream('gzip'))).text()}
          else text=await j.blob.text();
-         const r=await T.teachAny(text,{onProgress:x=>{prog.textContent='Imparo da '+j.name+': '+Math.round(x*100)+'%'}});
+         if(!ownerOk())return;const r=await T.teachAny(text,{onProgress:x=>{prog.textContent='Imparo da '+j.name+': '+Math.round(x*100)+'%'}});
          log.textContent=j.name+': '+r.sentences.toLocaleString('it')+' frasi imparate, '+r.observed+' associazioni nuove'+(r.topPairs.length?' (es. '+r.topPairs.slice(0,4).join(', ')+')':'')+'.';
          window.AffinityNeuralHost.saveNet();
        }catch(e){log.textContent='Non riesco a leggere '+j.name+': '+e.message}
@@ -303,7 +304,7 @@ const tabs={
      el('p',{class:'note'},'Qui insegni alla rete: carica testi dal telefono (libri in .txt, i file .part di libri.sh o del dizionario) oppure incollane uno. La rete tiene le frasi vere per le parole del gioco (le userà come indizi), impara quali parole stanno vicine e costruisce un suo piccolo modello per comporre frasi. Tutto resta sul tuo telefono.'),
      el('div',{class:'row'},el('div',{class:'w'},el('b',null,'Carica file'),el('br'),file)),
      el('p',{class:'note'},'oppure incolla un testo:'),ta,
-     el('button',{class:'pri',style:'margin:8px 0',onclick:async()=>{const t=ta.value.trim();if(t.length<3){log.textContent='Scrivi almeno una parola.';return}const r=await T.teach(t,{manual:true,minNew:1,minPair:1});ta.value='';window.AffinityNeuralHost.saveNet();log.textContent=r.sentences+' frasi imparate, '+r.observed+' associazioni nuove.';redraw();refreshStats()}},'Insegna questo testo'),
+     el('button',{class:'pri',style:'margin:8px 0',onclick:async()=>{if(!ownerOk())return;const t=ta.value.trim();if(t.length<3){log.textContent='Scrivi almeno una parola.';return}const r=await T.teach(t,{manual:true,minNew:1,minPair:1});ta.value='';window.AffinityNeuralHost.saveNet();log.textContent=r.sentences+' frasi imparate, '+r.observed+' associazioni nuove.';redraw();refreshStats()}},'Insegna questo testo'),
      prog,log,stat,
      el('hr',{style:'border:0;border-top:1px solid #2a2445;margin:14px 0'}),
      el('b',null,'Fonti online (si aggiorna da sola)'),
@@ -312,7 +313,7 @@ const tabs={
      el('hr',{style:'border:0;border-top:1px solid #2a2445;margin:14px 0'}),
      el('b',null,'Metti alla prova la rete'),el('p',{class:'note'},'Esperimento: con poco testo le frasi escono ancora imprecise. I tuoi giudizi 👍 e 👎 la correggono.'),
      seed,el('button',{class:'pri',style:'margin:8px 0',onclick:say},'Fammi una frase'),res,fb,
-     el('button',{style:'margin-top:14px',onclick:()=>{if(confirm('Cancellare tutto ciò che la rete ha letto? (Le associazioni già imparate nella rete restano.)')){T.reset();redraw()}}},'Cancella i testi letti'));
+     el('button',{style:'margin-top:14px',onclick:()=>{if(!ownerOk())return;if(confirm('Cancellare tutto ciò che la rete ha letto? (Le associazioni già imparate nella rete restano.)')){T.reset();redraw()}}},'Cancella i testi letti'));
    b.replaceChildren(out);redraw();
  }},
  proposte:{label:'Proposte',async render(b){
@@ -373,7 +374,7 @@ const tabs={
        el('p',{class:'note'},'Come funziona: un encoder addestrato su WordNet e geografia porta le parole in uno spazio dove le parole collegate stanno vicine; ogni parola può poi imparare un piccolo vettore dalle tue partite e dalle tue conferme. Tutto resta sul tuo telefono. Non è un modello linguistico e non “capisce”: stima somiglianze. Nei test su collegamenti nascosti trova la parola giusta tra le prime 10 nel 47% dei casi per parole viste, 21% per parole mai viste.'),
        el('button',{class:'pri',style:'margin:10px 8px 0 0',onclick:()=>exportData(false)},'Esporta dati per Claude, leggero (n. '+(()=>{try{return (parseInt(ST().getItem('affinity-feedback-num')||'4',10)||4)+1}catch(e){return 5}})()+')'),
        el('button',{style:'margin:10px 8px 0 0',onclick:()=>exportData(true)},'Backup completo della rete'),
-       el('button',{onclick:()=>{if(confirm('Cancellare tutto ciò che la rete ha imparato da te? (Il modello di base resta.)')){n.reset();saveLists({confirmed:[],rejected:[]});draw()}}},'Azzera apprendimento personale'));};
+       el('button',{onclick:()=>{if(!ownerOk())return;if(confirm('Cancellare tutto ciò che la rete ha imparato da te? (Il modello di base resta.)')){n.reset();saveLists({confirmed:[],rejected:[]});draw()}}},'Azzera apprendimento personale'));};
    draw();window.__affNeuRefresh=draw;
  }}
 };
