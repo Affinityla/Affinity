@@ -89,3 +89,4 @@ v1.57 Nessuna nuova fonte (le coppie domanda-risposta del Maestro entrano nei da
 v1.58 Nessuna nuova fonte (Maestro automatico quando Aehtra non ha ricordi)
 v1.59 Nessuna nuova fonte (Aehtra risponde da sola alle cose già imparate)
 v1.60 Nessuna nuova fonte (lezioni automatiche generate ogni 3 ore dal Maestro)
+v1.61 Nessuna nuova fonte (lezioni: un blocco ogni 5 minuti con Gemini, Qwen ogni ora)

@@ -17,7 +17,8 @@ export class Raccolta extends DurableObject {
     }
     if (pth === "/api/lezioni-add") {
       const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
-      for (const it of items) { n++; await this.ctx.storage.put("l:" + String(n).padStart(7, "0"), it); }
+      if (n > 8000) return Response.json({ n, pieno: true });
+      for (const it of items) { const dk = "d:" + it.q.toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, " ").trim().slice(0, 80); if (await this.ctx.storage.get(dk)) continue; await this.ctx.storage.put(dk, 1); n++; await this.ctx.storage.put("l:" + String(n).padStart(7, "0"), it); }
       await this.ctx.storage.put("lN", n);
       return Response.json({ n });
     }
@@ -147,25 +148,47 @@ export class Utenti extends DurableObject {
 
 
 const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice"];
-async function generaLezioni(env) {
-  if (!env.AI) return;
-  const arg = ARGOMENTI[Math.floor(Math.random() * ARGOMENTI.length)];
-  const p = "Scrivi 8 coppie domanda-risposta in italiano su: " + arg + ". Le domande sono quelle che farebbe un giocatore a un'assistente curiosa di nome Aehtra. Le risposte sono corrette, semplici, di 1-3 frasi complete. Rispondi SOLO con un array JSON: [{\"q\":\"...\",\"a\":\"...\"}]. Niente altro testo.";
+const ANGOLI = ["domande semplici da principiante", "domande curiose e insolite", "domande pratiche di tutti i giorni", "domande da bambino curioso", "domande più tecniche", "errori comuni e come evitarli", "confronti tra due cose", "perché succedono le cose"];
+async function salvaLezioni(env, arr, arg) {
+  const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+  const ok = arr.filter(x => x && typeof x.q === "string" && typeof x.a === "string" && x.q.length > 5 && x.a.length > 15).slice(0, 12).map(x => ({ q: x.q.slice(0, 200), a: x.a.slice(0, 500), arg }));
+  if (!ok.length) return false;
+  await st.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(ok) }));
+  return true;
+}
+function estraiJson(t) {
+  t = String(t || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+  const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) return null;
+  try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
+}
+async function generaLezioni(env, quale) {
+  const arg = ARGOMENTI[Math.floor(Math.random() * ARGOMENTI.length)], ang = ANGOLI[Math.floor(Math.random() * ANGOLI.length)];
+  const p = "Scrivi 10 coppie domanda-risposta in italiano su: " + arg + " (" + ang + "). Le domande sono quelle che farebbe un giocatore a un'assistente curiosa di nome Aehtra. Le risposte sono corrette, semplici, di 1-3 frasi complete. Rispondi SOLO con un array JSON: [{\"q\":\"...\",\"a\":\"...\"}]. Niente altro testo.";
+  if (quale === "gemini") {
+    if (!env.GEMINI_API_KEY) return false;
+    try {
+      const g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + (env.GEMINI_MODEL || "gemini-2.5-flash") + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: p }] }], generationConfig: { maxOutputTokens: 3000, temperature: 0.9, responseMimeType: "application/json" } }) });
+      if (!g.ok) return false;
+      const d = await g.json(); const parts = (((d.candidates || [])[0] || {}).content || {}).parts || [];
+      const arr = estraiJson(parts.map(x => x.text || "").join(""));
+      return arr ? await salvaLezioni(env, arr, arg) : false;
+    } catch (e) { return false; }
+  }
+  if (!env.AI) return false;
   for (const m of ["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"]) {
     try {
-      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 1500 });
-      let t = String(o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content)) || "").replace(/<think>[\s\S]*?<\/think>/g, "");
-      const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) continue;
-      const arr = JSON.parse(t.slice(i, k + 1)).filter(x => x && typeof x.q === "string" && typeof x.a === "string" && x.q.length > 5 && x.a.length > 15).slice(0, 10).map(x => ({ q: x.q.slice(0, 200), a: x.a.slice(0, 500), arg }));
-      if (!arr.length) continue;
-      const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      await st.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(arr) }));
-      return;
+      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 1800 });
+      const arr = estraiJson(o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content)));
+      if (arr && await salvaLezioni(env, arr, arg)) return true;
     } catch (e) {}
   }
+  return false;
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(generaLezioni(env)); },
+  async scheduled(ev, env, ctx) {
+    const min = new Date(ev.scheduledTime || Date.now()).getUTCMinutes();
+    ctx.waitUntil((async () => { await generaLezioni(env, "gemini"); if (min < 5) await generaLezioni(env, "qwen"); })());
+  },
   async fetch(req, env) {
     const u = new URL(req.url);
     if (u.pathname === "/api/fb") {
@@ -217,7 +240,7 @@ export default {
       } catch (e) { return J({ errore: "rete" }); }
     }
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
-      if (u.searchParams.get("genera") === TOKEN) { await generaLezioni(env); }
+      if (u.searchParams.get("genera") === TOKEN) { const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen"); return J({ gemini: r1, qwen: r2 }); }
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
