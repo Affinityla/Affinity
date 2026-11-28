@@ -22,12 +22,12 @@
 
   function create(o) {
     const { ap, net, teach, math, CF } = o, codice = o.codice, sapere = o.sapere, autore = o.autore, lingua = o.lingua, prog = o.progettista, store = o.storage, rng = o.rng || Math.random, now = o.now || Date.now;
-    const K = o.candidates || 10, TOP = o.top || 4;
+    const gram = o.grammar || null, K = o.candidates || 10, TOP = o.top || 4;
     let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null, study: {}, learnedCat: {}, dial: { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } } };
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
-    S.study = S.study || {}; S.learnedCat = S.learnedCat || {};
+    S.study = S.study || {}; S.learnedCat = S.learnedCat || {}; S.dial = S.dial || {}; S.dial.gram = Object.assign({ q: 0, an: 0, top: {}, pick: 0, pen0: 0, penSum: 0, scored: 0 }, S.dial.gram || {});
     S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } }; S.dial.gens = S.dial.gens || []; S.dial.cnt = S.dial.cnt || { ask: 0, gen: 0, genNew: 0, genGood: 0, genBad: 0, fixes: 0, clar: 0 };
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
@@ -248,6 +248,11 @@
       if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
       // matematica: calcolo esatto
       if (math && NUMQ.test(ql)) { const r = math.answer(q); if (r) return { text: r.text, why: ['Calcolo esatto (' + r.kind + '), non una stima della rete.'], kind: 'matematica' }; }
+      if (gram) {
+        const am = q.match(/(?:analisi\s+(?:grammaticale|logica)|analizza(?:\s+la\s+frase)?|analizzami)\s*(?:della frase|di|:)?\s*[:«"“]?\s*([^»"”]{6,200})/i);
+        if (am) { try { const a = await gram.analyze(am[1].trim()), pn = await gram.penalty(am[1].trim()); S.dial.gram.an++; return { text: 'Analisi di «' + am[1].trim() + '»\n' + a.lines.join('\n') + '\n\nAnalisi logica:\n' + a.logica.join('\n') + (pn.why.length ? '\n\nDubbi: ' + pn.why.join('; ') + '.' : '') + '\n\nÈ un\'analisi a regole, semplificata: può sbagliare sulle frasi complesse.', why: ['Analizzatore a regole di Aehtra (categorie chiuse + coniugazioni): non è un parser completo.'], kind: 'grammatica' }; } catch (e) {} }
+        const gh = gram.find(q); if (gh) { S.dial.gram.q++; S.dial.gram.top[gh.entry.id] = (S.dial.gram.top[gh.entry.id] || 0) + 1; return { text: gram.explain(gh.entry, true), why: ['Regola di grammatica scritta per me (testo originale), con esempio e consiglio d\'uso.'], kind: 'grammatica' }; }
+      }
       const NOKW = new Set('raccontami parlami dimmi grande piccolo bello brutto qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
       const T = toks(ql), known = T.filter(t => t.length > 2 && !NOKW.has(t) && lemmaOf(t));
       { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
@@ -268,10 +273,10 @@
       // due parole note → legame; una → su quella
       if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);
       if (known.length >= 1 && T.length <= 3) return await about(known.sort((a, b) => b.length - a.length)[0]);
-      const gen = (seed) => { try { if (!teach || (teach.stats().livello || 0) < 3) return null; let best = null; for (let i = 0; i < 2; i++) { const r = teach.speak(seed || null, {}); if (r && r.text && (!seed || r.hasSeed) && (!best || r.text.length > best.text.length)) best = r; } return best; } catch (e) { return null; } };
-      if (known.length >= 1 && T.length > 3) { const w0 = known.sort((a, b) => b.length - a.length)[0]; const g = gen(w0); if (g) return { text: 'Non ho capito tutta la domanda, ma sulla parola «' + w0 + '» provo a dirti qualcosa con parole mie: «' + g.text + '» È un tentativo: dimmi se ha senso.', why: ['Frase generata dal mio modello a trigrammi, partendo da «' + w0 + '». Il tuo 👍 o 👎 la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
+      const gen = async (seed) => { try { if (!teach || (teach.stats().livello || 0) < 3) return null; const c = []; for (let i = 0; i < (gram ? 5 : 2); i++) { const r = teach.speak(seed || null, {}); if (r && r.text && (!seed || r.hasSeed)) c.push(r); } if (!c.length) return null; if (!gram) return c.sort((a, b) => b.text.length - a.text.length)[0]; let best = null, bp = 1e9; for (const r of c) { const pn = await gram.penalty(r.text), sc = pn.pen - Math.min(r.text.length, 80) / 80; r._pen = pn.pen; r._why = pn.why; if (sc < bp) { bp = sc; best = r; } } const D = S.dial.gram; D.scored++; D.penSum += best._pen; if (best._pen === 0) D.pen0++; if (best !== c[0]) D.pick++; return best; } catch (e) { return null; } };
+      if (known.length >= 1 && T.length > 3) { const w0 = known.sort((a, b) => b.length - a.length)[0]; const g = await gen(w0); if (g) return { text: 'Non ho capito tutta la domanda, ma sulla parola «' + w0 + '» provo a dirti qualcosa con parole mie: «' + g.text + '» È un tentativo: dimmi se ha senso.', why: ['Frase generata dal mio modello a trigrammi, partendo da «' + w0 + '». Il tuo 👍 o 👎 la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
       if (known.length >= 1) { const w0 = known.sort((a, b) => b.length - a.length)[0]; return { text: 'Non ho capito bene la domanda, ma ho riconosciuto la parola «' + w0 + '». Vuoi sapere cosa significa? Scrivimi «cosa significa ' + w0 + '».', why: ['Frase troppo lunga o generica: non cerco una definizione a caso.'], kind: 'ignoto' }; }
-      { const g = gen(null); if (g) return { text: 'Non so ancora rispondere a questo, ma provo a dire qualcosa: «' + g.text + '» Dimmi se ha senso: così imparo.', why: ['Nessuna parola nota: ho generato una frase libera col mio modello. Il tuo giudizio la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
+      { const g = await gen(null); if (g) return { text: 'Non so ancora rispondere a questo, ma provo a dire qualcosa: «' + g.text + '» Dimmi se ha senso: così imparo.', why: ['Nessuna parola nota: ho generato una frase libera col mio modello. Il tuo giudizio la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
       return { text: 'Non so ancora rispondere a questo. Prova: «quanto fa tre per sette», «cosa significa vulcano», «che legame c\'è tra mare e sale», «parole vicine a castello».', why: ['Nessuna parola nota alla rete e nessun calcolo riconosciuto.'], kind: 'ignoto' };
     }
     async function about(w) {
@@ -319,7 +324,7 @@
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
-      return { livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0 }, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
     return { cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
