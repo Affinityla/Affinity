@@ -56,7 +56,8 @@
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
     if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
-    if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
+    if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;
+    if (/\b(capitale|confina con|si estende per|chilometri quadrati|abitanti|si trova (in|nel|nella|nell')\s+(europa|africa|asia|america|oceania|italia|regione))\b/i.test(text) || (type === 'ambito' && /geografia/i.test(text))) return false; // luoghi sospesi (0.99.4)   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
     if (type === 'fatto' && (/\d/.test(text) || /^(Include i comuni|Il territorio comprende|Si estende per)/i.test(text))) return false;   // (0.6.1) niente numeri né elenchi di paesini (feedback n.6)
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
     if (type === 'categoria') { const h = lc(text.replace(/^Rientra nella categoria\s*/i, '').replace(/[«»]/g, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
@@ -91,7 +92,8 @@
     const TOPIC_ART = { botanica: 'la botanica', zoologia: 'la zoologia', geografia: 'la geografia', cucina: 'la cucina', anatomia: "l'anatomia", musica: 'la musica', ornitologia: "l'ornitologia", ittiologia: "l'ittiologia", entomologia: "l'entomologia", geologia: 'la geologia', abbigliamento: "l'abbigliamento", trasporti: 'i trasporti', mitologia: 'la mitologia', colori: 'i colori' };
     const TOPIC_OK = new Set(['botanica', 'zoologia', 'geografia', 'cucina', 'anatomia', 'musica', 'ornitologia', 'ittiologia', 'entomologia', 'geologia', 'abbigliamento', 'trasporti', 'mitologia', 'colori']);
     const topic = (s0.topics || []).map(t => TOPIC_IT[lc(t)]).filter(x => x && TOPIC_OK.has(x))[0];
-    if (topic) add('ambito', 'Ha a che fare con ' + (TOPIC_ART[topic] || topic) + '.', 1, 'senso1.topic');
+    const nSens = (entry.s || []).filter(x => !badSense(x)).length;
+    if (topic && nSens <= 1) add('ambito', 'Ha a che fare con ' + (TOPIC_ART[topic] || topic) + '.', 1, 'senso1.topic');
     // esempi con la parola nascosta
     for (const ex of s0.examples.slice(0, 3)) {
       const w = words(ex).length; if (w < 4 || w > 22) continue;
@@ -212,5 +214,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, setWordnet, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.8.0' };
+  return { forge, setWordnet, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.8.1' };
 });
