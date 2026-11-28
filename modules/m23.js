@@ -74,7 +74,7 @@ function autocorrect(p,w){
   if(isKnown(w))return null;
   // 2) vicina alla soluzione o a una sua forma: corregge in quella
   if(p){for(const a of [p[2],...(p[5]||[])]){
-    for(const f of forms(a)){if(dl(fold(w),fold(f),maxd)<=maxd&&w[0]===f[0]){NOTE=`Ho corretto «${w}» in «${f}». `;return f}}
+    for(const f of forms(a)){if(dl(fold(w),fold(f),maxd)<=maxd&&w[0]===f[0]){NOTE='';return f}}
   }}
   // 3) la parola esistente più vicina, solo se unica
   buildLex();
@@ -90,12 +90,12 @@ function autocorrect(p,w){
         if(c===w)return null;tie=true}
     }
   }
-  if(best&&!tie){NOTE=`Ho corretto «${w}» in «${best}». `;return best}
+  if(best&&!tie){NOTE='';return best}
   return null;
 }
 
 function mark(a,b){a=stripArt(String(a||'').toLowerCase().trim());b=String(b||'').toLowerCase().trim();
-  if(a&&b&&a!==b&&!inflected(b,a)&&!inflected(a,b))NOTE=`Ho corretto «${a}» in «${b}». `}
+  if(a&&b&&a!==b&&!inflected(b,a)&&!inflected(a,b))NOTE=''}
 
 /* ---------- sinonimi: auto = automobile ---------- */
 let SIN=null;
