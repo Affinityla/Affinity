@@ -171,6 +171,8 @@
     /** giudizio esplicito (tasti 👍/👎) o implicito sull'ultima risposta */
     function rate(good, why) {
       if (!lastA) return null; const k = lastA.kind || 'altro', D = S.dial;
+      // la rete generativa impara: una frase composta da lei, o una risposta riuscita, rafforza (👍) o indebolisce (👎) i suoi trigrammi
+      try { if (teach && teach.feedback) { const sents = lastA.gen ? [lastA.gen] : (good && lastA.text ? (lastA.text.match(/[^.!?«»]{25,}[.!?]/g) || []).slice(0, 3) : []); for (const x of sents) teach.feedback(x.trim(), !!good); if (sents.length) think('apprendimento', (good ? 'Rafforzo' : 'Indebolisco') + ' ' + sents.length + ' frase/i del mio modello generativo dopo il tuo giudizio.'); } } catch (e) {}
       if (good) { D.kindGood[k] = (D.kindGood[k] || 0) + 1; pendingBad = null; const key = fold(lastA.orig || lastA.q); D.bad = D.bad.filter(b => b.k !== key); save(); return { ok: true }; }
       D.kindBad[k] = (D.kindBad[k] || 0) + 1; pendingBad = { q: lastA.orig || lastA.q, kind: k };
       const key = fold(pendingBad.q); if (!D.bad.some(b => b.k === key)) D.bad.push({ k: key, t: normQ(pendingBad.q), kind: k }); D.bad = D.bad.slice(-80);
@@ -224,9 +226,9 @@
       if (rr && rr.via === 'map') { prefix = 'Ricordo che questa domanda mi era riuscita male: la leggo come «' + rr.q + '». '; q = rr.q; }
       else if (rr && rr.bad && !/^(ciao|grazie)/.test(fold(q))) { lastA = { q: orig, orig, kind: 'chiarimento' }; return adaptReply({ text: 'Su una domanda come questa mi hai già detto che sbagliavo. Dimmela con altre parole (una parola sola va benissimo, ad esempio «cosa significa …») e imparo come rispondere.', why: ['Domanda simile a una che avevo sbagliato: preferisco chiedere che rispondere a caso.'], kind: 'dialogo' }); }
       const ql2 = lc(q).replace(/[?!.]+$/, '');
-      { const c = chat(q, ql2); if (c) { lastA = { q, orig, kind: c.kind }; return adaptReply(c); } }
+      { const c = chat(q, ql2); if (c) { lastA = { q, orig, kind: c.kind, text: c.text }; return adaptReply(c); } }
       const res = await ask2(q, ql2, why);
-      lastA = { q, orig, kind: res.kind || 'altro' };
+      lastA = { q, orig, kind: res.kind || 'altro', text: res.text, gen: res.gen };
       if (pendingBad && res.kind && res.kind !== 'ignoto' && jac(normQ(orig), normQ(pendingBad.q)) < 0.75) { S.dial.map[fold(pendingBad.q)] = orig; const ks = Object.keys(S.dial.map); if (ks.length > 80) delete S.dial.map[ks[0]]; think('apprendimento', 'Ho collegato «' + pendingBad.q + '» a «' + orig + '»: se mi rifai la prima, uso la seconda.'); pendingBad = null; save(); }
       if (prefix) res.text = prefix + res.text;
       return adaptReply(res);
@@ -244,7 +246,7 @@
       if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
       // matematica: calcolo esatto
       if (math && NUMQ.test(ql)) { const r = math.answer(q); if (r) return { text: r.text, why: ['Calcolo esatto (' + r.kind + '), non una stima della rete.'], kind: 'matematica' }; }
-      const NOKW = new Set('qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
+      const NOKW = new Set('raccontami parlami dimmi grande piccolo bello brutto qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
       const T = toks(ql), known = T.filter(t => t.length > 2 && !NOKW.has(t) && lemmaOf(t));
       { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
       if (m && lingua && lingua.hasWord(m[1])) { const r = lingua.generate(m[1], { tries: 8 }); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dal mio modello di linguaggio neurale (addestrato da zero sui testi italiani). È piccolo: può sbagliare.'], kind: 'frase', speak: r.text }; }
@@ -264,7 +266,10 @@
       // due parole note → legame; una → su quella
       if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);
       if (known.length >= 1 && T.length <= 3) return await about(known.sort((a, b) => b.length - a.length)[0]);
+      const gen = (seed) => { try { if (!teach || (teach.stats().livello || 0) < 3) return null; let best = null; for (let i = 0; i < 2; i++) { const r = teach.speak(seed || null, {}); if (r && r.text && (!seed || r.hasSeed) && (!best || r.text.length > best.text.length)) best = r; } return best; } catch (e) { return null; } };
+      if (known.length >= 1 && T.length > 3) { const w0 = known.sort((a, b) => b.length - a.length)[0]; const g = gen(w0); if (g) return { text: 'Non ho capito tutta la domanda, ma sulla parola «' + w0 + '» provo a dirti qualcosa con parole mie: «' + g.text + '» È un tentativo: dimmi se ha senso.', why: ['Frase generata dal mio modello a trigrammi, partendo da «' + w0 + '». Il tuo 👍 o 👎 la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
       if (known.length >= 1) { const w0 = known.sort((a, b) => b.length - a.length)[0]; return { text: 'Non ho capito bene la domanda, ma ho riconosciuto la parola «' + w0 + '». Vuoi sapere cosa significa? Scrivimi «cosa significa ' + w0 + '».', why: ['Frase troppo lunga o generica: non cerco una definizione a caso.'], kind: 'ignoto' }; }
+      { const g = gen(null); if (g) return { text: 'Non so ancora rispondere a questo, ma provo a dire qualcosa: «' + g.text + '» Dimmi se ha senso: così imparo.', why: ['Nessuna parola nota: ho generato una frase libera col mio modello. Il tuo giudizio la rafforza o la indebolisce.'], kind: 'generativo', gen: g.text }; }
       return { text: 'Non so ancora rispondere a questo. Prova: «quanto fa tre per sette», «cosa significa vulcano», «che legame c\'è tra mare e sale», «parole vicine a castello».', why: ['Nessuna parola nota alla rete e nessun calcolo riconosciuto.'], kind: 'ignoto' };
     }
     async function about(w) {

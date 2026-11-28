@@ -75,30 +75,39 @@
       return teach(json > 5 ? texts.join('\n') : raw, opt);
     }
     // ---- generazione
+    /* indice dei trigrammi, ricostruito solo quando il modello cambia: prima ogni parola generata scorreva TUTTE le chiavi (secondi di attesa sul telefono) */
+    let TI = null, tiSig = '', tiAt = 0;
+    function triIndex() {
+      if (TI && Date.now() - tiAt < 4000) return TI;
+      const sig = Object.keys(S.tri).length + ':' + (S.st.feedback || 0) + ':' + (S.st.sentences || 0); if (TI && sig === tiSig) { tiAt = Date.now(); return TI; }
+      const fwd = new Map(), back = new Map(), byw = new Map();
+      for (const k in S.tri) { const p = k.split(' '); if (p.length !== 3) continue; const v = S.tri[k], f = p[0] + ' ' + p[1], b = p[1] + ' ' + p[2];
+        let x = fwd.get(f); if (!x) fwd.set(f, x = []); x.push([p[2], v]); let y = back.get(b); if (!y) back.set(b, y = []); y.push([p[0], v]);
+        for (const w of p) { let z = byw.get(w); if (!z) byw.set(w, z = []); if (z.length < 400) z.push(k); } }
+      TI = { fwd, back, byw }; tiSig = sig; tiAt = Date.now(); return TI;
+    }
     function nextTok(a, b, temp, avoid) {
-      const cands = []; const pre = a + ' ' + b + ' ';
-      for (const k in S.tri) if (k.startsWith(pre)) cands.push([k.slice(pre.length), S.tri[k]]);
+      const cands = (triIndex().fwd.get(a + ' ' + b) || []).slice(); const pre = a + ' ' + b + ' ';
       if (!cands.length) for (const k in S.bi) if (k.startsWith(b + ' ')) cands.push([k.slice(b.length + 1), S.bi[k] * 0.5]);
       const use = cands.filter(c => !(avoid && avoid.has(c[0])) && !S.bad[c[0]]); if (!use.length) return null;
       let sum = 0; const w = use.map(c => { const x = Math.pow(c[1], 1 / (temp || 0.8)); sum += x; return x; });
       let r = rnd() * sum; for (let i = 0; i < use.length; i++) { r -= w[i]; if (r <= 0) return use[i][0]; } return use[use.length - 1][0];
     }
     function prevTok(b, c, temp) {
-      const cands = []; const suf = ' ' + b + ' ' + c;
-      for (const k in S.tri) if (k.endsWith(suf)) cands.push([k.slice(0, k.length - suf.length), S.tri[k]]);
+      const cands = (triIndex().back.get(b + ' ' + c) || []).slice(); const suf = ' ' + b + ' ' + c;
       const use = cands.filter(x => x[0] !== '<s>' || true); if (!use.length) return null;
       let sum = 0; const w = use.map(x => { const v = Math.pow(x[1], 1 / (temp || 0.8)); sum += v; return v; });
       let r = rnd() * sum; for (let i = 0; i < use.length; i++) { r -= w[i]; if (r <= 0) return use[i][0]; } return use[use.length - 1][0];
     }
     /** compone una frase che contiene la parola data (estende avanti e indietro da un trigramma che la contiene) */
     function speak(seed, opt) {
-      opt = opt || {}; seed = seed ? lc(seed) : null; const keys = Object.keys(S.tri); if (!keys.length) return null;
+      opt = opt || {}; seed = seed ? lc(seed) : null; const keys = S.st.sentences || Object.keys(S.tri).length ? [1] : []; if (!keys.length) return null;
       const lvl = Math.max(0, Math.min(12, S.st.livello || 0)), target = Math.min(20, 6 + lvl * 1.6), CONN = /^(che|perché|quando|mentre|anche|ma|però|dove|come|poiché|se|quindi|così|ma)$/;
-      let best = null;
-      for (let tries = 0; tries < (opt.tries || 15 + lvl * 4); tries++) {
+      let best = null, hits = null;
+      if (seed) { hits = triIndex().byw.get(seed) || []; if (!hits.length) return null; } // una sola scansione per chiamata (prima era una per tentativo: lento su telefono)
+      for (let tries = 0; tries < (opt.tries || 8 + lvl * 2); tries++) {
         let out;
         if (seed) {
-          const hits = keys.filter(k => k.split(' ').includes(seed)); if (!hits.length) return null;
           const h = hits[Math.floor(rnd() * hits.length)].split(' '); out = h.slice();
           for (let n = 0; n < 24 && out[out.length - 1] !== '</s>'; n++) { const t = nextTok(out[out.length - 2] || '<s>', out[out.length - 1], opt.temp, null); if (!t) { out.push('</s>'); break; } out.push(t); }
           for (let n = 0; n < 24 && out[0] !== '<s>'; n++) { const t = prevTok(out[0], out[1], opt.temp); if (!t) { out.unshift('<s>'); break; } out.unshift(t); }
@@ -114,6 +123,7 @@
     }
     /** feedback: frase buona = rinforza i trigrammi, cattiva = li indebolisce */
     function feedback(sentence, good) {
+      TI = null;
       const t = toks(sentence), seq = ['<s>', '<s>'].concat(t, ['</s>']);
       for (let i = 2; i < seq.length; i++) { const k = seq[i - 2] + ' ' + seq[i - 1] + ' ' + seq[i]; if (good) S.tri[k] = (S.tri[k] || 0) + 3; else if (S.tri[k]) { S.tri[k] = Math.max(0, S.tri[k] - 3); if (!S.tri[k]) delete S.tri[k]; } }
       S.st.feedback++; save();
