@@ -130,16 +130,21 @@
         S.st.base = true; S.st.baseVer = ver; S.st.sentences = Math.max(S.st.sentences, (b.st && b.st.sentences) || 0); prune(); save(); return true;
       } catch (_) { return false; }
     }
-    // frasi Tatoeba (pezzi caricati a poco a poco): restano in memoria, non nell'archivio; hanno la precedenza (corte e pulite)
-    const TAT = Object.create(null); let tatPieces = 0, tatWords = 0;
-    async function loadTatoeba(manifestUrl) {
+    /** Tatoeba (frasi italiane vere, CC BY 2.0 FR): un pezzo per aggiornamento. Ogni pezzo nuovo viene letto una volta sola:
+     *  la rete osserva le coppie di parole che stanno insieme (legami di contesto → indizi «incrocio»/«vicini» e percentuali) e il modello di frasi impara l'ordine delle parole. */
+    async function learnTatoeba(manifestUrl, onProgress) {
       try {
-        const r = await fetch(manifestUrl); if (!r.ok) return 0; const m = await r.json(), dir = manifestUrl.replace(/[^\/]*$/, ''), q = (manifestUrl.match(/\?.*$/) || [''])[0];
-        for (const f of m.pieces || []) { const rp = await fetch(dir + f + q); if (!rp.ok) continue; const b = await rp.json(); for (const w in b.ex || {}) { if (w === '__proto__') continue; if (!TAT[w]) tatWords++; TAT[w] = (TAT[w] || []).concat(b.ex[w]); } tatPieces++; }
-      } catch (_) {}
-      return tatPieces;
+        const r = await fetch(manifestUrl); if (!r.ok) return { done: 0 }; const m = await r.json(), dir = manifestUrl.replace(/[^\/]*$/, ''), q = (manifestUrl.match(/\?.*$/) || [''])[0];
+        const done = S.st.tat || (S.st.tat = []); let n = 0, obs = 0;
+        for (const f of m.pieces || []) {
+          if (done.includes(f)) continue; const rp = await fetch(dir + f + q); if (!rp.ok) continue; const b = await rp.json(), L = b.sentences || [];
+          for (let i = 0; i < L.length; i += 5000) { const x = await teach(L.slice(i, i + 5000).join('\n'), { noSave: true, minNew: 1e9, minPair: 2 }); obs += (x && x.observed) || 0; if (onProgress) onProgress(f, Math.min(1, (i + 5000) / L.length)); await new Promise(r2 => setTimeout(r2, 0)); }
+          done.push(f); n++; save(); if (net && net.save) { try { net.save(); } catch (_) {} }
+        }
+        return { done: n, observed: obs, total: done.length };
+      } catch (_) { return { done: 0 }; }
     }
-    const examples = w => { const k = lc(w); return (TAT[k] || []).concat(HO(S.ex, k) ? S.ex[k] : []); };
+    const examples = w => (HO(S.ex, lc(w)) ? S.ex[lc(w)] : []).slice();
     function save() { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (_) { } }
     function load() { try { const x = JSON.parse(store.getItem(KEY) || 'null'); if (x && x.v === 1) S = x; } catch (_) { } return S.st; }
     const stats = () => Object.assign({}, S.st, { words: Object.keys(S.ex).length, trigrams: Object.keys(S.tri).length });
@@ -147,7 +152,7 @@
     const exportState = () => JSON.parse(JSON.stringify({ ex: S.ex, st: S.st }));
     if (store) load();
     const importFull = b => { if (!b || b.v !== 1) return false; S = b; return true; };
-    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, examples, loadTatoeba, tatoebaInfo: () => ({ pieces: tatPieces, words: tatWords }), stats, reset, save, exportState, splitSentences, version: '0.2.0' };
+    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, examples, learnTatoeba, stats, reset, save, exportState, splitSentences, version: '0.2.0' };
   }
   return { create };
 });
