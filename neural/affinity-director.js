@@ -155,9 +155,44 @@
       return { gloss: out[0] || null, facts, syn: (e.synonyms || []).slice(0, 4), ant: (e.antonyms || []).slice(0, 3), hyper: (e.hypernyms || []).slice(0, 3), cat: (e.c || []).slice(0, 3) };
     }
     const T0 = t => (String(t).toLowerCase().match(/[a-zà-ù0-9-]{3,}/g) || []);
+    /* ---------- 6a. dialogo: rispondere a chi parla CON me, non solo a chi cerca una parola ---------- */
+    let lastKind = null, askCount = 0;
+    const pickOne = a => a[Math.floor(rng() * a.length)];
+    function shortest(arr) { return (arr || []).slice().sort((a, b) => a.length - b.length)[0]; }
+    function chat(q, ql) {
+      const f = fold(ql).trim(), ts = teach ? teach.stats() : {}, lvl = Math.min(12, ts.livello || 0), rich = lvl >= 5;
+      const pieces = (ts.tat || []).length, sents = ts.sentences || 0;
+      const sampleSpeak = () => { try { const r = teach && teach.speak(null, {}); return r && r.text; } catch (e) { return null; } };
+      const ret = (text, why, kind) => { lastKind = kind; return { text, why: why || [], kind }; };
+      if (/^(ciao|salve|buongiorno|buonasera|ehi|hey|hola)\b/.test(f)) return ret(pickOne(['Ciao! Sono la rete di AFFINITY. Chiedimi il significato di una parola, un legame tra due parole o un calcolo.', 'Salve! Con piacere: di cosa vuoi parlare?']) + (rich ? ' Ogni giorno imparo a formulare frasi un po\' più lunghe, quindi correggimi se sbaglio.' : ''), ['Saluto: risposta di dialogo.'], 'dialogo');
+      if (/\b(come stai|come va|tutto bene)\b/.test(f)) return ret(rich ? 'Sto bene, grazie: sto leggendo frasi italiane vere e studiando gli enigmi del catalogo, quindi ogni giorno le mie risposte dovrebbero migliorare.' : 'Sto bene, grazie! Sto imparando.', [], 'dialogo');
+      if (/\b(chi sei|come ti chiami|che cosa sei|cosa sei)\b/.test(f)) return ret('Sono la rete neurale di AFFINITY: una piccola intelligenza costruita da zero, che crea e valuta gli enigmi e sta imparando a parlare in italiano.', [], 'dialogo');
+      if (/\b(quanto (sai|riesci a|parli)|sai parlare|come parli|parli bene|il tuo livello|quanto sei brav\w*)\b/.test(f)) {
+        const ex = sampleSpeak();
+        const base = 'Parlo ancora in modo semplice: ho letto ' + (sents ? sents.toLocaleString('it-IT') + ' frasi italiane vere' : 'molte frasi italiane') + (pieces ? ' in ' + pieces + ' blocchi' : '') + ' e il mio livello di eloquio è ' + lvl + ' su 12.';
+        const more = rich ? ' Riesco a mettere insieme frasi con più parti, ma a volte perdo il filo: sono ancora un esperimento.' : ' Le frasi che compongo da sola sono brevi e a volte senza senso.';
+        const next = ' A ogni aggiornamento leggo nuove frasi e provo a farle un po\' più lunghe e complete.';
+        return ret(base + more + next + (ex ? ' Ecco un tentativo di frase mia: «' + ex + '»' : ''), ['Dati reali: frasi lette e livello di eloquio salvati dal mio modello.'], 'dialogo');
+      }
+      if (/\b(hai imparato|cosa hai imparato|che cosa hai imparato|novit\w*|cosa c'e di nuovo)\b/.test(f)) {
+        const st = S.study ? Object.keys(S.study).length : 0, learned = S.learnedCat ? Object.keys(S.learnedCat).length : 0;
+        const parts = []; if (st) parts.push('ho studiato ' + st + ' enigmi del catalogo e ne ho imparati ' + learned + ' come esempi buoni'); if (pieces) parts.push('ho letto ' + pieces + ' blocchi di frasi italiane'); const lg = ts.pairs ? ts.pairs.toLocaleString('it-IT') : 0; if (lg) parts.push('osservo ' + lg + ' coppie di parole che stanno insieme');
+        return ret((parts.length ? 'Sì: ' + parts.join(', ') + '.' : 'Per ora poco: sono appena partita.') + (rich ? ' Sto cercando di collegare ciò che leggo con gli enigmi, così che le mie frasi e i miei indizi diventino più naturali.' : ''), ['Contatori reali del mio direttore e del mio modello di frasi.'], 'dialogo');
+      }
+      if (/\b(non (ti ho chiesto|hai capito|capisci|c'entra)|fuori tema|non e (questo|quello)|sbagliato|che c'entra)\b/.test(f)) return ret('Hai ragione, ho risposto fuori tema e non ho capito bene la domanda. Riformulala in modo breve, ad esempio «cosa significa vulcano» o «che legame c\'è tra mare e sale».', ['Ammetto l\'errore invece di ripetere una frase letta a caso.'], 'dialogo');
+      if (/\b(grazie|bravo|brava|ottimo|bene cosi|perfetto)\b/.test(f)) return ret(pickOne(['Grazie a te! Se qualcosa non va, dimmelo: è così che imparo.', 'Fa piacere! Continuiamo quando vuoi.']), [], 'dialogo');
+      if (/^(altro|continua|ancora|e poi|vai avanti)\??$/.test(f)) {
+        let cat = []; try { cat = (o.catalog && o.catalog()) || []; } catch (e) {} cat = cat.filter(p => Array.isArray(p) && Array.isArray(p[4]) && S.study && S.study[p[0]]);
+        if (cat.length) { const p = pickOne(cat); return ret('Ti racconto un enigma che ho studiato: la soluzione è «' + p[2] + '». Il primo indizio dice: ' + p[4][0] + (rich ? ' Il più facile, invece: ' + p[4][p[4].length - 1] : ''), ['Enigma del catalogo che ho già studiato.'], 'dialogo'); }
+        const ex = sampleSpeak(); if (ex) return ret('Provo a dire qualcosa di mio: «' + ex + '» È solo un esperimento.', [], 'dialogo');
+      }
+      if (/\b(sai (qualcosa|dire)|dimmi qualcosa|racconta\w*|parlami)\b/.test(f) && !/(di|su|sul|sulla|sull') [a-z]{3,}/.test(f)) { const ex = sampleSpeak(); if (ex) return ret('Posso provare: «' + ex + '» Non è detto che abbia senso, ma ci provo, e più leggo più miglioro.', [], 'dialogo'); }
+      return null;
+    }
     async function ask(q) {
       q = String(q || '').trim(); if (!q) return { text: 'Scrivimi una domanda.', why: [], kind: 'vuota' };
       const why = [], ql = lc(q).replace(/[?!.]+$/, '');
+      askCount++; { const c = chat(q, ql); if (c) return c; }
       // autoconoscenza: come posso usare ciò che ho imparato
       if (sapere && /\b(come (?:puoi|potresti|usi|funzion\w*|ti serv\w*)|a cosa (?:ti )?serv\w*|cosa sai fare|che cos[a']? sei|usare|limiti)\b/.test(ql)) {
         const qs = new Set(T0(ql)); let best = null, bs = 0;
@@ -170,7 +205,8 @@
       if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
       // matematica: calcolo esatto
       if (math && NUMQ.test(ql)) { const r = math.answer(q); if (r) return { text: r.text, why: ['Calcolo esatto (' + r.kind + '), non una stima della rete.'], kind: 'matematica' }; }
-      const T = toks(ql), known = T.filter(t => t.length > 2 && lemmaOf(t));
+      const NOKW = new Set('qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
+      const T = toks(ql), known = T.filter(t => t.length > 2 && !NOKW.has(t) && lemmaOf(t));
       { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
       if (m && lingua && lingua.hasWord(m[1])) { const r = lingua.generate(m[1], { tries: 8 }); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dal mio modello di linguaggio neurale (addestrato da zero sui testi italiani). È piccolo: può sbagliare.'], kind: 'frase', speak: r.text }; }
       }
@@ -188,7 +224,8 @@
       if (m && teach) { const r = teach.speak(m[1]); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dalla rete con le parole che ha letto: è un esperimento e può non avere senso.'], kind: 'frase', speak: r.text }; }
       // due parole note → legame; una → su quella
       if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);
-      if (known.length >= 1) return await about(known.sort((a, b) => b.length - a.length)[0]);
+      if (known.length >= 1 && T.length <= 3) return await about(known.sort((a, b) => b.length - a.length)[0]);
+      if (known.length >= 1) { const w0 = known.sort((a, b) => b.length - a.length)[0]; return { text: 'Non ho capito bene la domanda, ma ho riconosciuto la parola «' + w0 + '». Vuoi sapere cosa significa? Scrivimi «cosa significa ' + w0 + '».', why: ['Frase troppo lunga o generica: non cerco una definizione a caso.'], kind: 'ignoto' }; }
       return { text: 'Non so ancora rispondere a questo. Prova: «quanto fa tre per sette», «cosa significa vulcano», «che legame c\'è tra mare e sale», «parole vicine a castello».', why: ['Nessuna parola nota alla rete e nessun calcolo riconosciuto.'], kind: 'ignoto' };
     }
     async function about(w) {
@@ -200,7 +237,7 @@
       if (d && d.facts.length) { parts.push(d.facts.join('. ') + '.'); why.push('Fatti dal pacchetto di conoscenza.'); }
       if (d && d.syn.length) parts.push('Sinonimi: ' + d.syn.join(', ') + '.');
       if (d && d.ant.length) parts.push('Contrari: ' + d.ant.join(', ') + '.');
-      if (ex.length) { parts.push('Ho letto: «' + ex[0] + '»'); why.push('Frase vera letta dalla rete (' + ex.length + ' in memoria).'); }
+      if (ex.length) { parts.push('Una frase vera con questa parola: «' + shortest(ex) + '»'); why.push('Frase vera letta dalla rete (' + ex.length + ' in memoria).'); }
       if (nb.length) { parts.push('Per la rete è vicina a: ' + nb.join(', ') + '.'); why.push('Vicini nello spazio neurale.'); }
       return { text: parts.join(' '), why, kind: 'definizione', word: w };
     }

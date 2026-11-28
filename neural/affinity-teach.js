@@ -93,8 +93,9 @@
     /** compone una frase che contiene la parola data (estende avanti e indietro da un trigramma che la contiene) */
     function speak(seed, opt) {
       opt = opt || {}; seed = seed ? lc(seed) : null; const keys = Object.keys(S.tri); if (!keys.length) return null;
+      const lvl = Math.max(0, Math.min(12, S.st.livello || 0)), target = Math.min(20, 6 + lvl * 1.6), CONN = /^(che|perché|quando|mentre|anche|ma|però|dove|come|poiché|se|quindi|così|ma)$/;
       let best = null;
-      for (let tries = 0; tries < (opt.tries || 15); tries++) {
+      for (let tries = 0; tries < (opt.tries || 15 + lvl * 4); tries++) {
         let out;
         if (seed) {
           const hits = keys.filter(k => k.split(' ').includes(seed)); if (!hits.length) return null;
@@ -104,11 +105,12 @@
         } else { out = ['<s>', '<s>']; for (let n = 0; n < 28; n++) { const t = nextTok(out[out.length - 2], out[out.length - 1], opt.temp, null); if (!t) { out.push('</s>'); break; } out.push(t); if (t === '</s>') break; } }
         const words = out.filter(x => x !== '<s>' && x !== '</s>'); if (words.length < 5 || words.length > 24) continue;
         const closed = out[out.length - 1] === '</s>' && out[0] === '<s>' || out[0] === '<s>';
-        const score = (closed ? 1 : 0) + Math.min(words.length, 12) / 12 + rnd() * 0.3;
+        const conn = words.slice(1, -1).some(w => CONN.test(w)) ? 1 : 0; // più la rete cresce, più apprezza le frasi lunghe e articolate (con connettivi)
+        const score = (closed ? 1 : 0) + (1 - Math.min(1, Math.abs(words.length - target) / target)) + conn * 0.5 * Math.min(1, lvl / 6) + rnd() * 0.3;
         if (!best || score > best.score) best = { score, words };
       }
       if (!best) return null; const txt = best.words.join(' ').replace(/(\p{L}) ?' ?(\p{L})/gu, "$1'$2");
-      return { text: txt[0].toLocaleUpperCase('it') + txt.slice(1) + '.', hasSeed: seed ? best.words.includes(seed) : null, experimental: true };
+      return { text: txt[0].toLocaleUpperCase('it') + txt.slice(1) + '.', hasSeed: seed ? best.words.includes(seed) : null, experimental: true, livello: lvl };
     }
     /** feedback: frase buona = rinforza i trigrammi, cattiva = li indebolisce */
     function feedback(sentence, good) {
@@ -141,7 +143,8 @@
           for (let i = 0; i < L.length; i += 5000) { const x = await teach(L.slice(i, i + 5000).join('\n'), { noSave: true, minNew: 1e9, minPair: 2 }); obs += (x && x.observed) || 0; if (onProgress) onProgress(f, Math.min(1, (i + 5000) / L.length)); await new Promise(r2 => setTimeout(r2, 0)); }
           done.push(f); n++; save(); if (net && net.save) { try { net.save(); } catch (_) {} }
         }
-        return { done: n, observed: obs, total: done.length };
+        if (m.livello && (S.st.livello || 0) < m.livello) { S.st.livello = m.livello; save(); }
+        return { done: n, observed: obs, total: done.length, livello: S.st.livello || 0 };
       } catch (_) { return { done: 0 }; }
     }
     const examples = w => (HO(S.ex, lc(w)) ? S.ex[lc(w)] : []).slice();
