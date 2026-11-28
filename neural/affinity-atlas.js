@@ -72,25 +72,38 @@
     function fly3(x, y, z, zoom) { const a = { tx: C.tx, ty: C.ty, tz: C.tz, z: C.z }, t0 = performance.now(); const f = t => { const k = clamp((t - t0) / 600, 0, 1), e = ease(k); C.tx = a.tx + (x - a.tx) * e; C.ty = a.ty + (y - a.ty) * e; C.tz = a.tz + (z - a.tz) * e; C.z = Math.exp(Math.log(a.z) + (Math.log(zoom) - Math.log(a.z)) * e); draw(); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
     const zoomNow = () => mode === '2d' ? V.z : C.z * 1.4;
 
+    const SPRS = {}; function sprite(k) { if (SPRS[k]) return SPRS[k]; const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 48; const x = cv2.getContext('2d'); const base = k === -1 ? 'hsl(40 100% 70%' : k === -2 ? 'hsl(45 100% 78%' : colors[k].slice(0, -1); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, base + ' / .95)'); g.addColorStop(0.22, base + ' / .4)'); g.addColorStop(1, base + ' / 0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return SPRS[k] = cv2; }
+    if (!A.rankOf) { A.rankOf = new Int32Array(N); A.order.forEach((id, n) => { A.rankOf[id] = n; }); }
     function draw() {
       if (destroyed) return; const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); project();
-      const g = c.createRadialGradient(W / 2, H * 0.35, 20, W / 2, H / 2, Math.max(W, H)); g.addColorStop(0, '#171241'); g.addColorStop(1, '#09081a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = 'source-over'; c.fillStyle = '#04050b'; c.fillRect(0, 0, W, H);
+      const g = c.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, '#0a1124'); g.addColorStop(1, '#04050b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(150,190,255,.28)'; for (let q = 0; q < 70; q++) c.fillRect(((q * 0.6180339 + 0.13) % 1) * W, ((q * 0.4142135 + 0.37) % 1) * H, 1.2, 1.2);
       const z = zoomNow(), rScale = mode === '2d' ? Math.pow(V.z, 0.2) : 1, dim = sel >= 0 ? 0.5 : 0.9, is3 = mode === '3d';
+      c.globalCompositeOperation = 'lighter';
       for (let k = 0; k < d.clusters.length; k++) {
-        c.fillStyle = colors[k]; c.globalAlpha = dim;
+        const spr = sprite(k); c.fillStyle = colors[k];
         for (const i of A.byCluster[k]) {
-          const px = SX[i], py = SY[i]; if (px < -6 || py < -6 || px > W + 6 || py > H + 6) continue;
+          const px = SX[i], py = SY[i]; if (px < -12 || py < -12 || px > W + 12 || py > H + 12) continue;
           const sd = SD[i]; if (!sd) continue; const r = (0.5 + 1.15 * A.size[i]) * rScale * (is3 ? clamp(sd * 1.1, 0.35, 2.6) : 1);
-          if (is3) c.globalAlpha = sd < 0.8 ? dim * clamp(sd + 0.2, 0.25, 1) : dim;
-          c.fillRect(px - r, py - r, r * 2, r * 2);
+          let al = dim; if (is3) al = sd < 0.8 ? dim * clamp(sd + 0.2, 0.25, 1) : dim;
+          c.globalAlpha = al * (A.size[i] > 0.25 ? 0.85 : 0.6) * (is3 ? 0.3 : 1);
+          if (A.rankOf[i] < (is3 ? 1800 : 4000)) { const s2 = r * 7; c.drawImage(spr, px - s2 / 2, py - s2 / 2, s2, s2); } else c.fillRect(px - r, py - r, r * 2, r * 2);
         }
       }
+      c.globalCompositeOperation = 'source-over';
       c.globalAlpha = 1;
       if (showLearn && learnedSet) { c.strokeStyle = '#ffe08a'; c.lineWidth = 1.4; for (const i of learnedSet) { const px = SX[i], py = SY[i]; if (!SD[i] || px < -8 || py < -8 || px > W + 8 || py > H + 8) continue; c.beginPath(); c.arc(px, py, 4.5 * Math.min(2, rScale), 0, 6.283); c.stroke(); } }
       if (sel >= 0 && SD[sel]) {
         const sx = SX[sel], sy = SY[sel]; c.lineWidth = 1.2;
-        for (const n of nbrs) { if (n.i < 0 || !SD[n.i]) continue; c.strokeStyle = `rgba(233,200,141,${0.25 + 0.6 * clamp(n.score, 0, 1)})`; c.beginPath(); c.moveTo(sx, sy); c.lineTo(SX[n.i], SY[n.i]); c.stroke(); c.fillStyle = '#e9c88d'; c.beginPath(); c.arc(SX[n.i], SY[n.i], 3.2, 0, 6.283); c.fill(); }
-        c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 5, 0, 6.283); c.fill(); c.strokeStyle = '#e9c88d'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, 8, 0, 6.283); c.stroke();
+        c.globalCompositeOperation = 'lighter'; const tt = performance.now() / 1000;
+        for (const n of nbrs) { if (n.i < 0 || !SD[n.i]) continue; const ex = SX[n.i], ey = SY[n.i], cxx = (sx + ex) / 2 - (ey - sy) * 0.14, cyy = (sy + ey) / 2 + (ex - sx) * 0.14, sc = clamp(n.score, 0, 1);
+          c.strokeStyle = `rgba(255,214,150,${0.3 + 0.55 * sc})`; c.lineWidth = 1 + sc * 1.4; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(cxx, cyy, ex, ey); c.stroke();
+          const u = (tt * (0.35 + sc * 0.5) + n.i * 0.37) % 1, px2 = (1 - u) * (1 - u) * sx + 2 * (1 - u) * u * cxx + u * u * ex, py2 = (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * cyy + u * u * ey;
+          c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(px2, py2, 1.8, 0, 6.283); c.fill();
+          c.drawImage(sprite(-1), ex - 11, ey - 11, 22, 22); c.fillStyle = 'rgba(255,248,236,.96)'; c.beginPath(); c.arc(ex, ey, 2.6, 0, 6.283); c.fill(); }
+        c.drawImage(sprite(-2), sx - 30, sy - 30, 60, 60); c.globalCompositeOperation = 'source-over';
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 4.2, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(sx, sy, 9, 0, 6.283); c.stroke(); if (!destroyed) need();
       }
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       const halo = (t, x, y, col, a) => { c.globalAlpha = a; c.strokeStyle = '#07061a'; c.lineWidth = 4; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); c.globalAlpha = 1; };
