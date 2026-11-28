@@ -386,11 +386,12 @@ async function viaAehtra(sit,seen){
   if(!d||!d.commenta)return base;
   try{
     const D=rd(),w=last&&last.w,rc=D.rc||[],bad=D.bad||[],W=D.w||{},cands=[],ks=new Set();
-    const add=c=>{if(!c||!c.t||ks.has(c.k)||bad.includes(c.k))return;ks.add(c.k);cands.push(Object.assign({},c,{wt:W[c.k]||0,bonus:(aff[sit]||NAMES).indexOf(c.n)===0?.4:0}))};
+    const add=c=>{if(!c||!c.t||ks.has(c.k)||bad.includes(c.k))return;ks.add(c.k);cands.push(Object.assign({},c,{wt:W[c.k]||0,bonus:(c.bonus||0)+((aff[sit]||NAMES).indexOf(c.n)===0?.4:0)}))};
     add(base);
     for(let i=0;i<3;i++){const f=pickFixed(sit,seen);if(f)add(f)}
     for(let i=0;i<6;i++){const c=compose(NAMES[i%NAMES.length],sit,w);if(c&&!rc.includes(c.k))add(c)}
     const L=learned(D,sit);if(L.length){const x=L[Math.floor(Math.random()*L.length)];add({n:x.n,sit,t:x.t,k:x.k})}
+    if(d.inventa){try{const sc=last&&last.fs;const inv=await Promise.race([d.inventa(sit,{w,s:sc}),new Promise(res=>setTimeout(()=>res([]),900))]);for(const c of (inv||[]))add(Object.assign({},c,{bonus:c.src==='conoscenza'?.5:0}));const im=d.imparate?d.imparate(sit):[];for(let i=0;i<2&&im.length;i++){const x=im[Math.floor(Math.random()*im.length)];add({n:x.n,sit,t:x.t,k:x.k,bonus:.3})}}catch(e){}}
     const r=await Promise.race([d.commenta(sit,w,cands),new Promise(res=>setTimeout(()=>res(null),1500))]);
     if(r){const c=cands.find(x=>x.k===r.k);return {n:r.n,sit:r.sit,t:r.t,k:r.k,via:'Aehtra'}}
   }catch(e){}
@@ -575,7 +576,7 @@ function tick(){
     let fresh=null,mx=last.best;
     for(const r of rows){const w=((r.firstElementChild&&r.firstElementChild.textContent)||'').trim().toLowerCase();if(!w||last.words.has(w))continue;last.words.add(w);fresh={w,s:scoreOf(r)}}
     if(!fresh)return;
-    last.n++;last.w=fresh.w;const s=fresh.s,prev=last.best;let sit=s>=70?'bollente':s>=40?'caldo':s>=15?'tiepido':'freddo';
+    last.n++;last.w=fresh.w;last.fs=fresh.s;const s=fresh.s,prev=last.best;let sit=s>=70?'bollente':s>=40?'caldo':s>=15?'tiepido':'freddo';
     if(s>prev+12&&prev>0)sit='progresso';
     if(s>last.best){last.best=s;last.flat=0}else last.flat++;
     if(last.flat>=3){sit='fermo';last.flat=0}

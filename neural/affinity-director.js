@@ -477,21 +477,72 @@
       per.dette++; P.n++; P.rec = P.rec.concat(c.k).slice(-80); P.hist = P.hist.concat({ n: c.n, sit: sit || c.sit, t: c.t, k: c.k, at: now() }).slice(-40);
       think('personaggi', c.n + ' (' + (sit || c.sit) + '): «' + c.t + '»' + (c.via ? ' scelta da me' : ' (ripiego, risposta scelta in ritardo)')); save();
     }
+
+    /* ---------- 8b. Aehtra INVENTA le frasi dei personaggi: conoscenza (vicini, definizioni, punteggio) + carattere + rete di linguaggio ---------- */
+    const CAR = {
+      NOVA: { semi: ['filo', 'luce', 'cammino', 'respiro', 'stella', 'strada'], pos: ['Oh,', 'Che bello,', 'Senti…'], neg: ['Piano,', 'Tranquillo:', 'Ascolta,'], co: ['Fidati.', 'Io ci credo.', 'Respira.'],
+        alto: ['«{w}» sa di «{x}»: il filo è quello giusto.', 'Sento «{x}» vicino a «{w}»: continua così!', 'Da «{w}» a «{x}» il passo è breve: non mollare.'],
+        basso: ['«{w}» ha l’eco di «{x}»: forse la strada passa da lì.', 'Segui «{x}», che sta accanto a «{w}»: ti può riportare indietro.', 'La parola «{w}» è lontana, ma «{x}» è un buon punto da cui ripartire.'] },
+      ATLAS: { semi: ['dato', 'mappa', 'rotta', 'segnale', 'distanza', 'metodo'], pos: ['Rilevo:', 'Confermo:', 'Ottimo.'], neg: ['Nota:', 'Dato:', 'Attenzione:'], co: ['Procedi.', 'Fine analisi.', 'Continua.'],
+        alto: ['«{w}»: punteggio {s}, nel cluster di «{x}».', 'Correlazione {s} per «{w}»; vicina a «{x}».', 'Segnale {s}: «{w}» e «{x}» condividono la stessa zona.'],
+        basso: ['«{w}»: punteggio {s}. Cluster di «{x}»: esplora altrove.', 'Segnale {s}: «{w}» sta vicino a «{x}», non al bersaglio.', 'Distanza alta: «{w}» ti porta verso «{x}», fuori rotta.'] },
+      LOKI: { semi: ['mistero', 'scommessa', 'gioco', 'fortuna', 'faccia', 'giro'], pos: ['Ehi,', 'Guarda guarda:', 'Ah!'], neg: ['Ahah,', 'Mmm,', 'Dai,'], co: ['Ahah.', 'Su, su.', 'Prego.'],
+        alto: ['«{w}» ha a che fare con «{x}»? Scotta… non montarti la testa.', '«{w}», cioè {g}. Ci sei vicino, furbetto.', 'Hai fiutato «{w}»: parente di «{x}», e non è poco.'],
+        basso: ['«{w}», cioè {g}. Che c’entra col mistero? Ahah.', '«{x}» e «{w}» stanno vicine, ma qui non servono.', 'Hai scelto «{w}»: bella parola, peccato per la strada.'] }
+    };
+    const ALTO = { inizio: 1, caldo: 1, bollente: 1, progresso: 1, risolto: 1 };
+    const hsh = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+    const POSS = /\b(mi|mio|mia|miei|mie|sua|suo|suoi|sue|lui|lei|io|ho|ti|noi|loro|tuo|tua)\b/i;
+    const NOPE = /\b(mort\w+|uccid\w+|sangue|guerra|sess\w+|odio|stup\w+|cazzo|merd\w+)\b/i;
+    const fillB = {};
+    async function riempi(n) {
+      const P = PG(); P.pool = P.pool || {}; P.pool[n] = P.pool[n] || []; if (fillB[n] || P.pool[n].length >= 8 || !teach || !teach.speak) return; fillB[n] = 1;
+      const NL = (typeof self !== 'undefined' && self.__affNlm) || null, car = CAR[n];
+      try {
+        for (let i = 0; i < 28 && P.pool[n].length < 6; i++) {
+          const seedW = car.semi[Math.floor(rng() * car.semi.length)]; const c = teach.speak(seedW); const t = c && c.text ? String(c.text).trim() : ''; const nw = t.split(/\s+/).length;
+          if (!t || nw < 4 || nw > 9 || /[0-9«»"?]/.test(t) || NOPE.test(t) || POSS.test(t) || !fold(t).includes(fold(seedW)) || (P.bad || []).includes(hsh(t)) ||  false || (P.bad || []).includes(hsh(t))) continue;
+          let pen = 0, q = 0; if (gram) { try { pen = (await gram.penalty(t)).pen || 0; } catch (e) {} } if (pen > 0) continue;
+          if (NL) { try { q = NL.score(t); } catch (e) {} if (q < -2.5) continue; }
+          if (!P.pool[n].some(x => x.t === t)) P.pool[n].push({ t, q });
+        }
+      } finally { fillB[n] = 0; }
+    }
+    /* proposte inventate per una situazione: parte dalla conoscenza (vicini della parola, definizione, punteggio) e dal carattere */
+    async function inventa(sit, ctx) {
+      ctx = ctx || {}; const P = PG(), w = ctx.w, out = [], alto = !!ALTO[sit]; P.pool = P.pool || {};
+      let x = null, g = null;
+      if (w) {
+        try { if (net && net.id(w) >= 0) { const nbs = net.neighbors(w, 16).filter(y => /^[a-zà-ù]{4,10}$/.test(y.word) && y.word !== w); const kn = nbs.filter(y => y.known); x = (kn.length ? kn[Math.floor(rng() * Math.min(2, kn.length))] : nbs[0] || {}).word || null; } } catch (e) {}
+        try { const d = await defOf(w); if (d && d.gloss && d.gloss.length < 55 && !/\d/.test(d.gloss)) g = d.gloss.charAt(0).toLowerCase() + d.gloss.slice(1); } catch (e) {}
+      }
+      const sc = ctx.s != null ? String(Math.round(ctx.s)) : null;
+      for (const n of Object.keys(CAR)) {
+        const car = CAR[n];
+        if (w && x) { const L = (car[alto ? 'alto' : 'basso'] || []).filter(t => (!t.includes('{g}') || g) && (!t.includes('{s}') || sc)); if (L.length) { const t = L[Math.floor(rng() * L.length)].replace(/\{w\}/g, w).replace(/\{x\}/g, x).replace(/\{g\}/g, g || '').replace(/\{s\}/g, sc || ''); out.push({ n, sit, t, k: 'i|' + n + '|' + sit + '|' + hsh(t), src: 'conoscenza' }); } }
+        if (ctx.rete) riempi(n);
+        const pl = ctx.rete ? (P.pool[n] || []) : []; if (pl.length) { const i = Math.floor(rng() * pl.length), it = pl.splice(i, 1)[0]; let t = it.t.charAt(0).toLowerCase() + it.t.slice(1); const r = rng(); const op = car[alto ? 'pos' : 'neg'];
+          t = r < .5 ? op[Math.floor(rng() * op.length)] + ' ' + t : it.t + ' ' + car.co[Math.floor(rng() * car.co.length)]; if (!/[.!?…]$/.test(t)) t += '.';
+          out.push({ n, sit, t, k: 'i|' + n + '|' + sit + '|' + hsh(t), src: 'rete' }); }
+      }
+      P.inv = (P.inv || 0) + out.length; return out;
+    }
+    const imparate = sit => (PG().imp || []).filter(x => x.sit === sit && !(PG().bad || []).includes(hsh(x.t)));
     /* i voti sulle frasi dei personaggi arrivano a me: cambio le preferenze e imparo le frasi nuove piaciute */
     function votaPersonaggio(k, v, p) {
       const P = PG(); P.w[k] = Math.max(-4, Math.min(6, (P.w[k] || 0) + v)); if (!p) { save(); return; }
       const per = P.per[p.n] = P.per[p.n] || { dette: 0, bene: 0, male: 0, nuove: 0 }; const A = P.aff[p.sit] = P.aff[p.sit] || {};
       A[p.n] = Math.max(-3, Math.min(3, (A[p.n] || 0) + v * 0.3));
-      if (v > 0) { per.bene++; if (String(k).startsWith('g|') && !P.imp.some(x => x.k === k)) { P.imp.push({ k, n: p.n, sit: p.sit, t: p.t }); P.imp = P.imp.slice(-120); per.nuove++; } } else per.male++;
+      if (v > 0) { per.bene++; if (/^[gi]\|/.test(String(k)) && !P.imp.some(x => x.k === k)) { P.imp.push({ k, n: p.n, sit: p.sit, t: p.t }); P.imp = P.imp.slice(-120); per.nuove++; } } else { per.male++; P.bad = (P.bad || []).concat(hsh(p.t || '')).slice(-200); P.imp = (P.imp || []).filter(x => x.k !== k); }
       think('personaggi', (v > 0 ? '👍' : '👎') + ' a ' + p.n + ' (' + p.sit + '): ' + (v > 0 ? 'rafforzo' : 'evito') + ' la frase e l\'abbinamento personaggio-situazione'); save();
     }
-    const personaggi = () => { const P = PG(); return { commenti: P.n, per_personaggio: P.per, frasi_imparate: P.imp.length, ultime: P.hist.slice(-8).map(h => ({ personaggio: h.n, situazione: h.sit, frase: h.t })), preferenze: P.aff }; };
-    const personaggiText = () => { const P = PG(), L = Object.entries(P.per); if (!P.n) return 'I personaggi (NOVA, ATLAS, LOKI) parlano solo attraverso di me, ma finora non hanno ancora commentato nessuna partita.'; return 'NOVA, ATLAS e LOKI parlano solo attraverso di me: ho scelto ' + P.n + ' loro frasi. ' + L.map(([n, x]) => n + ' ' + x.dette + ' frasi (👍 ' + x.bene + ', 👎 ' + x.male + ')').join('; ') + '. Ho imparato ' + P.imp.length + ' frasi nuove che vi sono piaciute.'; };
+    const personaggi = () => { const P = PG(); return { commenti: P.n, per_personaggio: P.per, frasi_imparate: P.imp.length, frasi_inventate: P.inv || 0, ultime_inventate: P.hist.filter(h => /^i\|/.test(h.k)).slice(-6).map(h => ({ personaggio: h.n, frase: h.t })), ultime: P.hist.slice(-8).map(h => ({ personaggio: h.n, situazione: h.sit, frase: h.t })), preferenze: P.aff }; };
+    const personaggiText = () => { const P = PG(), L = Object.entries(P.per); if (!P.n) return 'I personaggi (NOVA, ATLAS, LOKI) parlano solo attraverso di me, ma finora non hanno ancora commentato nessuna partita.'; return 'NOVA, ATLAS e LOKI parlano solo attraverso di me: ho scelto ' + P.n + ' loro frasi. ' + L.map(([n, x]) => n + ' ' + x.dette + ' frasi (👍 ' + x.bene + ', 👎 ' + x.male + ')').join('; ') + '. Ne ho inventate ' + (P.inv || 0) + ' io (con ciò che so e col carattere di ciascuno) e ' + P.imp.length + ' vi sono piaciute e le ricordo.'; };
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
       const G = D.gram || {}; return { personaggi: personaggi(), grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, ricordi_personali: S.facts.map(f => f.t), proprietario: { impostato: ownerSet(), sbloccata: isOwner(), frasi_ascoltate: S.heard.length, idee_per_enigmi: S.idee.slice(-20) }, domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
-    return { ownerSet, isOwner, cycle, start, ask, rate, report, chatReport, commenta, detto, votaPersonaggio, personaggi, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
+    return { ownerSet, isOwner, cycle, start, ask, rate, report, chatReport, commenta, detto, votaPersonaggio, personaggi, inventa, imparate, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
   }
   return { create, version: '0.1.0' };
 });
