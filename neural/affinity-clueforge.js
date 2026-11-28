@@ -109,6 +109,26 @@
     if (keep.length) add('sinonimi', 'Un altro modo per dirlo: ' + keep.slice(0, 3).map(lf).join(', '), 4, 'sinonimi');
     const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted) && (!o.net || (o.net.sim(target, lc(x)) || 0) >= 0.35));
     if (ants.length && single) add('contrario', 'Il suo contrario è ' + lf(ants[0]), 4, 'contrari');
+    // (0.5.0) conoscenza acquisita dalla rete: parole che stanno attorno al bersaglio da contesti diversi
+    // «intersecare» = due vicini lontani tra loro ma entrambi vicini al bersaglio restringono la risposta
+    if (o.net && o.net.neighbors) {
+      try {
+        const seenL = new Set(); const nb = [];
+        for (const x of o.net.neighbors(target, 40)) {
+          const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || leaks(w, target, accepted)) continue;
+          const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
+          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.3)) continue; seenL.add(st); nb.push(w);
+        }
+        if (nb.length >= 4) {
+          const A = nb[0]; let B = null;
+          for (const w of nb.slice(1)) { const sm = o.net.sim(A, w); if (sm != null && sm >= 0.15 && sm < 0.4) { B = w; break; } }
+          const rest = nb.filter(w => w !== A && w !== B);
+          const h = (target.length * 7 + target.charCodeAt(0)) % 3;
+          if (B) add('incrocio', ['Sta all\'incrocio tra «' + A + '» e «' + B + '».', 'È ciò che hanno in comune «' + A + '» e «' + B + '».', 'Se unisci «' + A + '» e «' + B + '», ci sei vicino.'][h], 3, 'rete.incrocio');
+          if (rest.length >= 3) add('vicini', ['Spesso compare con «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Tra le sue parole vicine: «' + rest[0] + '», «' + rest[1] + '», «' + rest[2] + '».', 'Pensa a «' + rest[0] + '», «' + rest[1] + '», «' + rest[2] + '»: è lì in mezzo.'][h], 3.5, 'rete.vicini');
+        }
+      } catch (e) {}
+    }
     return out;
   }
   const overlap = (a, b) => { const x = new Set(words(a).filter(w => !STOP.has(w) && w.length > 3)), y = new Set(words(b).filter(w => !STOP.has(w) && w.length > 3)); if (!x.size || !y.size) return 0; let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.min(x.size, y.size); };
@@ -158,6 +178,7 @@
   function forgeOne(target, e, o) {
     const uniq = []; const seen = new Set();
     for (const c of candidates(e, target, o)) { const k = lc(c.text); if (!seen.has(k)) { seen.add(k); uniq.push(c); } }
+    if (uniq.filter(c => !/^rete\./.test(c.src)).length < 4) return { ok: false, reason: 'servono almeno 4 indizi dal dizionario, oltre a quelli della rete', candidates: uniq };
     const typeCount = new Set(uniq.map(c => c.type)).size;
     if (uniq.length < 5 || typeCount < 3) return { ok: false, reason: 'materiale insufficiente (' + uniq.length + ' indizi, ' + typeCount + ' tipi)', candidates: uniq };
     const best = select(target, uniq, o);
@@ -174,5 +195,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.4.1' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.5.0' };
 });
