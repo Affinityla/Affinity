@@ -266,3 +266,6 @@ const oldRS=renderStats;renderStats=function(){oldRS();try{if(!$('uxStats').hidd
 try{paintProfile()}catch(e){}
 window.AffinityUX2={rank,badges:()=>BADGES.filter(b=>b[3]()).map(b=>b[1]),trophies:()=>TROPHIES.map(t=>[t[1],t[3](),t[4]]),P:()=>P};
 })();
+
+/* 0.89 — niente barre di scorrimento orizzontali / nascoste su telefono */
+(function(){try{const st=document.createElement('style');st.textContent='html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}*{scrollbar-width:none;-webkit-tap-highlight-color:transparent}*::-webkit-scrollbar{display:none;width:0;height:0}img,svg,canvas,iframe,table{max-width:100%}';document.head.appendChild(st)}catch(e){}})();

@@ -99,7 +99,7 @@
     // fatti strutturati (confini, sigle, capoluoghi…): {t: testo, r: rivelazione 1-5}
     for (const f of entry.facts || []) if (f && f.t) add('fatto', f.t, f.r || 3, 'fatto');
     // secondo senso come indizio obliquo
-    if (senses[1]) add('obliquo', 'In un altro uso significa: ' + lf(senses[1].gloss), 2.5, 'senso2.glossa');
+    // (0.4.0) niente indizi «obliquo»: un secondo senso confonde invece di guidare
     // sinonimi/contrari coerenti
     const single = (entry.s || []).filter(s => !badSense(s)).length <= 1;
     const syns = (entry.synonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
@@ -121,6 +121,16 @@
       for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) score -= 3 * overlap(ord[i].text, ord[j].text);
       score -= Math.max(0, ord[0].reveal - 2.6) * 2; score += Math.min(ord[ord.length - 1].reveal, 5) * 0.25;
       if (o.typeWeight) for (const c of ord) score += o.typeWeight[c.type] || 0;
+      // struttura (0.4.0): si parte dal contesto (ambito/categoria/esempio), si chiude con un indizio quasi risolutivo,
+      // niente due tipi uguali di fila, la rivelazione non scende mai, e ogni passo deve aggiungere informazione
+      const OPEN = { ambito: 1, categoria: 1, esempio: 1, fatto: 0.5 };
+      score += (OPEN[ord[0].type] || -2.5) * 1.5;
+      for (let i = 1; i < ord.length; i++) {
+        if (ord[i].type === ord[i - 1].type) score -= 2.5;
+        if (ord[i].reveal - ord[i - 1].reveal < 0.5) score -= 1;
+      }
+      const lastR = ord[ord.length - 1].reveal; if (lastR < 4) score -= (4 - lastR) * 2;
+      if (ord.filter(c => c.type === 'definizione').length && ord[ord.length - 1].type !== 'definizione' && ord[ord.length - 1].type !== 'sinonimi' && ord[ord.length - 1].type !== 'tratto') score -= 1.5;
       return { score, ord };
     };
     const all = [];
@@ -162,5 +172,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.3.0' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.4.0' };
 });

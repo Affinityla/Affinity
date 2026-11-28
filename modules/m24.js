@@ -133,7 +133,7 @@ const css=document.createElement('style');css.textContent=`
 #affNeu .msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
 #affNeu .msg details{margin-top:6px;color:var(--mut);font-size:12px}
 #affNeu .sug{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#affNeu .sug button{padding:6px 10px;font-size:13px;border-radius:99px}
-#affNeu .seg{display:flex;gap:6px;margin:8px 0;overflow-x:auto}#affNeu .seg button.on{background:var(--vio);color:#10091f;border-color:var(--vio);font-weight:650}
+#affNeu .seg{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap}#affNeu .seg button{flex:1 1 auto;min-width:0;padding:8px 10px;font-size:13px;white-space:nowrap}#affNeu .seg button.on{background:var(--vio);color:#10091f;border-color:var(--vio);font-weight:650}
 `;document.head.appendChild(css);
 const el=(t,p,...k)=>{const e=document.createElement(t);if(p)for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else e.setAttribute(a,v)}for(const c of k)e.append(c.nodeType?c:document.createTextNode(c));return e};
 const pct=x=>Math.round(x*100)+'%';
