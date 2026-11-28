@@ -51,3 +51,4 @@ v1.20 · Grammatica di Aehtra ampliata a 63 voci (frase minima, valenza, coerenz
 v1.21 · Livello 17: 3000 frasi originali ampliate (essere + aggettivo, verbi modali, coordinate, causali, relative, temporali, natura) e costruttore con 8700 modelli analizzati: tutto testo scritto per Aehtra, nessuna fonte esterna.
 v1.22 · Aehtra riconosce il tipo di domanda (chi, dove, quando, perché, quanto, come, cosa, sì/no) e risponde pescando dai suoi ricordi (dizionario, fatti, frasi lette, grammatica) o dice di non saperlo. Codice originale.
 v1.23 · Aehtra risponde alle domande su di sé (età, livello di studio, parole conosciute), 'ritenta', e non inventa più frasi a caso quando non capisce.
+v1.24 · Aehtra memorizza i fatti che le dici («ricordati che…», «sei nata il…») e li ritrova quando glieli chiedi.
