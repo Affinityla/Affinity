@@ -149,6 +149,13 @@ export class Utenti extends DurableObject {
 
 const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice"];
 const gUrl = (env, m) => String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + m + ":generateContent" : "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
+const MODELLI_CF = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b", "@cf/meta/llama-4-scout-17b-16e-instruct"];
+const testoDi = (o) => {
+  if (!o) return "";
+  let t = o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content) || o.result || "";
+  if (!t && Array.isArray(o.output)) t = o.output.map(x => (x.content || []).map(c => c.text || "").join("")).join("");
+  return String(t || "");
+};
 const ANGOLI = ["domande semplici da principiante", "domande curiose e insolite", "domande pratiche di tutti i giorni", "domande da bambino curioso", "domande più tecniche", "errori comuni e come evitarli", "confronti tra due cose", "perché succedono le cose"];
 async function salvaLezioni(env, arr, arg) {
   const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -177,10 +184,10 @@ async function generaLezioni(env, quale) {
   }
   if (!env.AI) return "qwen: AI non collegata";
   const er = [];
-  for (const m of ["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"]) {
+  for (const m of MODELLI_CF) {
     try {
-      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 1800 });
-      const arr = estraiJson(o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content)));
+      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 3000 });
+      const arr = estraiJson(testoDi(o));
       if (arr && await salvaLezioni(env, arr, arg)) return true;
       er.push(m.split("/").pop() + ": risposta non JSON");
     } catch (e) { er.push(m.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 100)); }
@@ -234,12 +241,12 @@ export default {
         }
       }
       if (!env.ANTHROPIC_API_KEY && env.AI) {
-        const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : ["@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.1-8b-instruct"];
+        const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : MODELLI_CF;
         const er = [];
         for (const m of modelli) {
           try {
-            const o = await env.AI.run(m, { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 700 });
-            let a = o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content) || o.result);
+            const o = await env.AI.run(m, { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 1500 });
+            let a = testoDi(o);
             a = String(a || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<think>[\s\S]*$/, "").trim();
             if (a) return J({ a, m });
             er.push(m.split("/").pop() + ": vuoto");
