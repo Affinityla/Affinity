@@ -162,7 +162,7 @@ export default {
         if (!env.AI) return J({ errore: "gemini" });
       }
       if (!env.ANTHROPIC_API_KEY) {
-        const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : ["@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"];
+        const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : ["@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.1-8b-instruct"];
         for (const m of modelli) {
           try {
             const o = await env.AI.run(m, { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 700 });
