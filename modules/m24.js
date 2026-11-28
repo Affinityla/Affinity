@@ -194,8 +194,8 @@ const tabs={
    const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);m.scrollIntoView({block:'end'});return m};
    const send=async q=>{q=(q||inp.value).trim();if(!q)return;inp.value='';add('me',q);try{const r=await D.ask(q);const m=add('ai',r.text,r.why);if(r.kind!=='vuota'){const vb=el('div',{style:'margin-top:6px;display:flex;gap:8px;align-items:center;font-size:.8rem;opacity:.85'},el('span',null,'Risposta giusta?'));const mk=(t,g)=>el('button',{style:'background:none;border:1px solid #586a9b;border-radius:10px;padding:2px 10px;color:inherit',onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: la prossima volta imparo da come me la riformuli.'))}},t);vb.append(mk('👍',true),mk('👎',false));m.append(vb)}}catch(e){add('ai','Errore: '+e.message)}};
    inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-   const sug=el('div',{class:'sug'},...['quanto fa dodici per sette','radice quadrata di 169','cosa significa roma','che legame c\'è tra francia e parigi','parole vicine a castello','è primo 97'].map(q=>el('button',{onclick:()=>send(q)},q)));
-   add('ai','Ciao! So fare conti esatti, dire cosa significa una parola, trovare legami e parole vicine. Non «capisco» come una persona: uso il dizionario, la rete neurale e le frasi che ha letto, e ti mostro sempre come arrivo alla risposta.');
+   const sug=el('div',{class:'sug'});
+   
    b.replaceChildren(log,sug,el('div',{style:'height:64px'}),el('div',{style:'display:flex;gap:8px;position:fixed;left:14px;right:14px;bottom:calc(68px + env(safe-area-inset-bottom));padding:8px 0'},inp,el('button',{class:'pri',onclick:()=>send()},'➤')));
  }},
  altro:{label:'Altro',icon:'⚙️',async render(b){
