@@ -1,6 +1,11 @@
 {
- "versione": "e2af92785c",
+ "versione": "751197e911",
  "file": [
+  {
+   "nome": "lezioni.json",
+   "sha256": "939b0fe425d95dea8743a4e7e0be8461f707e7cc4abed551fd3de60c9b045cb3",
+   "size": 127467
+  },
   {
    "nome": "nlm.bin",
    "sha256": "d0247e82c9e2f111fa30773c1d2d11e7c8a2500074191f93524ea48526aa2895",
