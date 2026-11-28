@@ -35,8 +35,8 @@
     const inp = document.createElement('input'); inp.placeholder = 'Cerca una parola…'; inp.autocapitalize = 'none'; inp.autocomplete = 'off'; inp.enterKeyHint = 'search';
     inp.style.cssText = 'flex:1;min-width:0;background:#100d26e8;color:#f3efff;border:1px solid #2d2752;border-radius:12px;padding:9px 12px;font:inherit';
     const tgl = t => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'background:#1d1940e8;color:#f3efff;border:1px solid #2d2752;border-radius:12px;padding:8px 10px;font:inherit;font-size:13px;white-space:nowrap'; return b };
-    const b3 = tgl('3D'), bLearn = tgl('◎'), bHome = tgl('⌂');
-    row1.append(inp, b3, bLearn, bHome);
+    const b3 = tgl('3D'), bLearn = tgl('◎'), bHome = tgl('⌂'), bHor = tgl('⟲'); bHor.title = 'Raddrizza l\'orizzonte'; bHor.style.display = 'none';
+    row1.append(inp, b3, bHor, bLearn, bHome);
     const chips = document.createElement('div'); chips.style.cssText = 'display:flex;gap:6px;overflow-x:auto;pointer-events:auto;padding-bottom:2px;scrollbar-width:none';
     ui.append(row1, chips); host.appendChild(ui);
     const sheet = document.createElement('div'); sheet.style.cssText = 'position:absolute;left:8px;right:8px;bottom:8px;max-height:34%;overflow:auto;background:#16132eF2;border:1px solid #2d2752;border-radius:16px;padding:10px 12px;display:none;z-index:3;color:#f3efff;font-size:14px;box-shadow:0 8px 30px #0008';
@@ -180,9 +180,10 @@
     let loopOn = false;
     const loop = () => { if (loopOn) return; loopOn = true; const f = () => { if (destroyed || mode !== '3d') { loopOn = false; return; } if (spin && performance.now() - lastTouch > 1500 && !P.size) { C.yaw += 0.0035; draw(); } requestAnimationFrame(f); }; requestAnimationFrame(f); };
     function setMode(m) {
-      mode = m; b3.style.background = m === '3d' ? '#a28bff' : '#1d1940e8'; b3.style.color = m === '3d' ? '#10091f' : '#f3efff'; b3.textContent = m === '3d' ? '2D' : '3D';
+      mode = m; b3.style.background = m === '3d' ? '#a28bff' : '#1d1940e8'; b3.style.color = m === '3d' ? '#10091f' : '#f3efff'; b3.textContent = m === '3d' ? '2D' : '3D'; bHor.style.display = m === '3d' ? '' : 'none';
       if (m === '3d') { spin = sel < 0; loop(); if (sel >= 0) { C.tx = A.X3[sel]; C.ty = A.Y3[sel]; C.tz = A.Z3[sel]; C.z = Math.max(C.z, 2); } } need();
     }
+    bHor.onclick = () => { spin = false; if (Math.cos(C.pitch) < 0) { C.yaw += Math.PI; C.pitch = wrapA(Math.PI - C.pitch); } C.roll = 0; need(); };
     b3.onclick = () => setMode(mode === '2d' ? '3d' : '2d');
     bHome.onclick = () => { select(-1); if (mode === '2d') flyTo(0.5, 0.5, 1); else { C.tx = C.ty = C.tz = 0; C.z = 1; C.roll = 0; C.pitch = -0.35; spin = true; need(); } };
     bLearn.onclick = () => { showLearn = !showLearn; bLearn.style.background = showLearn ? '#e9c88d' : '#1d1940e8'; bLearn.style.color = showLearn ? '#1a1530' : '#f3efff';
@@ -190,15 +191,21 @@
       bLearn.textContent = showLearn ? '◎ ' + (learnedSet ? learnedSet.length : 0) : '◎'; need(); };
 
     const P = new Map(); let g = null, lastTap = 0;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t: performance.now(), pan: e.button === 2 || e.shiftKey }); g = null; lastTouch = performance.now(); });
+    // un dito: ruota (3D) o sposta (2D / Maiusc); al rilascio la mappa continua a scorrere e rallenta da sola
+    const vel = { x: 0, y: 0, t: 0, pan: false }; let inertiaRaf = 0;
+    function applyDrag(dx, dy, pan) { if (mode === '2d') { V.x -= dx / (S * V.z); V.y -= dy / (S * V.z); } else if (pan) { pan3(dx, dy); } else { const cr = Math.cos(-C.roll), sr = Math.sin(-C.roll), ox = dx * cr - dy * sr, oy = dx * sr + dy * cr, up = Math.cos(C.pitch) >= 0 ? 1 : -1; C.yaw += ox * 0.008 * up; C.pitch = wrapA(C.pitch + oy * 0.008); } }
+    function stopInertia() { if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = 0; } }
+    function startInertia() { stopInertia(); let last = performance.now(); const f = t => { if (destroyed) return; const dt = Math.min(48, t - last) / 16; last = t; applyDrag(vel.x * dt, vel.y * dt, vel.pan); const k = Math.pow(0.93, dt); vel.x *= k; vel.y *= k; draw(); lastTouch = performance.now(); if (Math.hypot(vel.x, vel.y) > 0.25 && !P.size) inertiaRaf = requestAnimationFrame(f); else inertiaRaf = 0; }; inertiaRaf = requestAnimationFrame(f); }
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); stopInertia(); vel.x = vel.y = 0; vel.t = 0; P.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t: performance.now(), pan: e.button === 2 || e.shiftKey }); g = null; lastTouch = performance.now(); });
     cv.addEventListener('pointermove', e => {
       const p = P.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; lastTouch = performance.now();
-      if (P.size === 1) { if (mode === '2d') { V.x -= dx / (S * V.z); V.y -= dy / (S * V.z); } else if (p.pan) { pan3(dx, dy); } else { const cr = Math.cos(-C.roll), sr = Math.sin(-C.roll), ox = dx * cr - dy * sr, oy = dx * sr + dy * cr, up = Math.cos(C.pitch) >= 0 ? 1 : -1; C.yaw += ox * 0.008 * up; C.pitch = wrapA(C.pitch + oy * 0.008); } need(); }
+      if (P.size === 1) { applyDrag(dx, dy, p.pan); const tn = performance.now(), dt = Math.max(4, tn - (vel.t || tn - 16)); vel.x = vel.x * 0.55 + (dx / dt * 16) * 0.45; vel.y = vel.y * 0.55 + (dy / dt * 16) * 0.45; vel.t = tn; vel.pan = !!p.pan; stopInertia(); need(); }
       else if (P.size === 2) { const [a, b] = [...P.values()], ang = Math.atan2(b.y - a.y, b.x - a.x), dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
         if (g) { if (mode === '2d') { const wx = (g.cx - W / 2) / (S * V.z) + V.x, wy = (g.cy - H / 2) / (S * V.z) + V.y; V.z = clamp(V.z * dist / g.dist, 0.3, 90); V.x = wx - (cx - W / 2) / (S * V.z); V.y = wy - (cy - H / 2) / (S * V.z); } else { C.z = clamp(C.z * dist / g.dist, 0.15, 40); C.roll = wrapA(C.roll + wrapA(ang - g.ang)); pan3(cx - g.cx, cy - g.cy); } }
         g = { dist, cx, cy, ang }; need(); }
     });
-    const up = e => { const p = P.get(e.pointerId); P.delete(e.pointerId); g = null; lastTouch = performance.now();
+    const up = e => { const p = P.get(e.pointerId); const was1 = P.size === 1; P.delete(e.pointerId); g = null; const tn = performance.now(); lastTouch = tn;
+      if (p && was1 && vel.t && tn - vel.t < 90 && Math.hypot(vel.x, vel.y) > 1.2 && Math.hypot(p.x - p.x0, p.y - p.y0) > 12) { startInertia(); return; }
       if (p && P.size === 0 && Math.hypot(p.x - p.x0, p.y - p.y0) < 7 && performance.now() - p.t < 380) {
         const now = performance.now();
         if (now - lastTap < 320) { lastTap = 0; if (mode === '2d') { const wx = (p.x - W / 2) / (S * V.z) + V.x, wy = (p.y - H / 2) / (S * V.z) + V.y; flyTo(wx, wy, Math.min(90, V.z * 2.6)); } else { const i = nearest(p.x, p.y, 40); if (i >= 0) fly3(A.X3[i], A.Y3[i], A.Z3[i], Math.min(12, C.z * 1.8)); } return; }
