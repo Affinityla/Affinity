@@ -145,7 +145,7 @@ export default {
       return new Response("no", { status: 403 });
     }
     if (u.pathname === "/api/maestro" && req.method === "POST") {
-      if (!env.ANTHROPIC_API_KEY && !env.AI) return J({ off: true });
+      if (!env.ANTHROPIC_API_KEY && !env.GEMINI_API_KEY && !env.AI) return J({ off: true });
       const len = +(req.headers.get("content-length") || 0);
       if (len > 6000) return new Response("grande", { status: 413 });
       const day = new Date().toISOString().slice(0, 10);
@@ -154,6 +154,13 @@ export default {
       let b; try { b = await req.json(); } catch (e) { return new Response("no", { status: 400 }); }
       const q = String(b.q || "").slice(0, 600); if (!q) return new Response("no", { status: 400 });
       const sys = "Sei il Maestro di Aehtra, una piccola rete neurale italiana dentro un gioco di associazioni di parole (AFFINITY). Rispondi SEMPRE in italiano, con frasi semplici, corte e complete (massimo 3 frasi), in modo che Aehtra possa imparare dal tuo testo. Per domande di informatica spiega in modo chiaro e corretto. Niente elenchi, niente markdown.";
+      if (!env.ANTHROPIC_API_KEY && env.GEMINI_API_KEY) {
+        try {
+          const g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + (env.GEMINI_MODEL || "gemini-2.5-flash") + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: q }] }], generationConfig: { maxOutputTokens: 400 } }) });
+          if (g.ok) { const d = await g.json(); const a = (((d.candidates || [])[0] || {}).content || {}).parts; const t = a ? a.map(x => x.text || "").join("").trim() : ""; if (t) return J({ a: t }); }
+        } catch (e) {}
+        if (!env.AI) return J({ errore: "gemini" });
+      }
       if (!env.ANTHROPIC_API_KEY) {
         try {
           const o = await env.AI.run(env.MAESTRO_CF || "@cf/meta/llama-3.1-8b-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 300 });

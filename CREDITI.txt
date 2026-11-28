@@ -81,3 +81,4 @@ v1.49 — nuova icona dell'app (disegnata da zero): lettera A dorata dentro un'o
 v1.50 Nessuna nuova fonte (interfaccia chat Aehtra)
 v1.51 Nessuna nuova fonte (Maestro: IA esterna opzionale che insegna ad Aehtra)
 v1.52 Nessuna nuova fonte (Maestro gratuito: Cloudflare Workers AI, Llama 3.1)
+v1.53 Nessuna nuova fonte (Maestro: supporto Gemini opzionale)
