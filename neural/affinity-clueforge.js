@@ -103,7 +103,7 @@
       add('esempio', 'Completa la frase: «' + m.replace(/[.!?]+$/, '') + '»', 2, 'senso1.esempio');
     }
     // iperonimo
-    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3 || (o.net && !((o.net.sim(target, lc(h)) || 0) >= 0.35))) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
+    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3 || (o.net && !((o.net.sim(target, lc(h)) || 0) >= 0.35 && (o.net.sim(target, lc(h)) || 0) < 0.62))) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
     // (0.8) tipo di, da WordNet italiano (MultiWordNet CC BY 3.0 + WordNet 3.0): solo se la rete conferma il legame
     { const w = WN && WN[lc(target)]; if (w && w.h) for (const h of w.h.slice(0, 2)) { if (o.net && !((o.net.sim(target, h) || 0) >= 0.3)) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'wordnet.iperonimo'); } }
     // definizione spezzata e intera
@@ -131,7 +131,7 @@
         for (const x of o.net.neighbors(target, 40)) {
           const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || dup.has(w) || leaks(w, target, accepted)) continue;
           const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
-          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.5)) continue; seenL.add(st); nb.push(w);
+          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.55) || o.net.id(w) >= 30000) continue; seenL.add(st); nb.push(w);
         }
         if (nb.length >= 4) {
           const A = nb[0]; let B = null;
@@ -197,6 +197,14 @@
     if (uniq.filter(c => !/^rete\./.test(c.src)).length < 3) return { ok: false, reason: 'servono almeno 3 indizi dal dizionario, oltre a quelli della rete', candidates: uniq };
     // coerenza: ogni parola tra «» deve restare legata al bersaglio, altrimenti l'indizio non restringe nulla
     if (o.net && o.net.sim) for (let i = uniq.length - 1; i >= 0; i--) { const u = uniq[i]; if (!/^(categoria|contrario|sinonimi)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))); if (ks.some(k => !k.includes(' ') && !((o.net.sim(target, k) || 0) >= 0.15))) uniq.splice(i, 1); }
+    // coerenza di senso (feedback 010: «rettile» = vegetale + serpente, «rissa» = gabbiano + lite): con più voci o più sensi,
+    // ogni sinonimo/categoria/contrario deve stare vicino alla parola chiave della definizione scelta, altrimenti si scarta l'enigma
+    if (o.net && o.net.sim && ((o.nEntries || 1) > 1 || (e.s || []).filter(x => x && !(x.t || []).includes('form-of')).length > 1)) {
+      const g0 = (mainSenses(e)[0] || {}).gloss || '', GW = new Set(['di', 'che', 'del', 'della', 'dei', 'delle', 'il', 'la', 'lo', 'un', 'una', 'in', 'per', 'con', 'su', 'da', 'e', 'o', 'chi', 'ciò', 'cosa', 'parte', 'tipo', 'genere', 'insieme', 'si', 'è']);
+      const head = (lc(g0).match(/[a-zàèéìòù]{4,}/g) || []).filter(w => !GW.has(w))[0];
+      if (head) for (const u of uniq) { if (!/^(sinonimi|categoria|contrario)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))).filter(k => !k.includes(' ')); if (ks.some(k => (o.net.sim(head, k) || 0) < 0.2 && (o.net.sim(target, k) || 0) < 0.45)) return { ok: false, reason: 'sensi misti: la definizione e gli altri indizi parlano di cose diverse', candidates: uniq }; }
+      if (uniq.some(u => u.type === 'ambito') && (o.nEntries || 1) > 1) return { ok: false, reason: 'più voci: l\'ambito è ambiguo', candidates: uniq };
+    }
     const typeCount = new Set(uniq.map(c => c.type)).size;
     if (uniq.length < 5 || typeCount < 3) return { ok: false, reason: 'materiale insufficiente (' + uniq.length + ' indizi, ' + typeCount + ' tipi)', candidates: uniq };
     const best = select(target, uniq, o);
@@ -213,7 +221,7 @@
     const GEO = e => (e.facts || []).some(f => /confina|capitale|sigla|comuni|si trova (in|nel)|abitanti|chilometri/i.test(String(f && f.t))) || (e.s || []).some(x => (x.topics || []).some(t => /geograf|toponom|comun|region|provinc|stati|idrograf|orograf/i.test(String(t)))) || (e.s && e.s[0] && /^(città|comune|capoluogo|stato|provincia|regione|isola|fiume|monte|lago|località|villaggio|frazione|territorio)\b/i.test(String((e.s[0].g || [])[0] || e.s[0].gloss || '')));
     if (list.length && list.some(GEO)) return { ok: false, reason: 'luoghi sospesi: indizi da migliorare', candidates: [] };
     let best = null, reason = 'nessuna voce utilizzabile';
-    for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
+    for (const e of list) { const r = forgeOne(target, e, Object.assign({}, o, { nEntries: list.length })); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
   return { forge, setWordnet, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.8.1' };
