@@ -204,7 +204,7 @@ async function generaLezioni(env, quale) {
 export default {
   async scheduled(ev, env, ctx) {
     const min = new Date(ev.scheduledTime || Date.now()).getUTCMinutes();
-    ctx.waitUntil((async () => { await generaLezioni(env, "gemini"); if (min < 5) await generaLezioni(env, "qwen"); })());
+    ctx.waitUntil((async () => { await generaLezioni(env, "gemini"); await generaLezioni(env, "gemini"); if (min % 5 === 0) await generaLezioni(env, "qwen"); })());
   },
   async fetch(req, env) {
     const u = new URL(req.url);
