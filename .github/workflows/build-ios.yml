@@ -32,4 +32,4 @@ jobs:
       - name: Pubblica nelle Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "App iPhone non firmata: installala con Sideloadly o AltStore."
+        run: gh release create "ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "App iPhone non firmata, da installare con Sideloadly o AltStore."
