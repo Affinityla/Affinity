@@ -70,7 +70,7 @@
   const PA_BASE = { del: 'di', dello: 'di', della: 'di', dei: 'di', degli: 'di', delle: 'di', "dell'": 'di', al: 'a', allo: 'a', alla: 'a', ai: 'a', agli: 'a', alle: 'a', "all'": 'a', dal: 'da', dallo: 'da', dalla: 'da', dai: 'da', dagli: 'da', dalle: 'da', "dall'": 'da', nel: 'in', nello: 'in', nella: 'in', nei: 'in', negli: 'in', nelle: 'in', "nell'": 'in', sul: 'su', sullo: 'su', sulla: 'su', sui: 'su', sugli: 'su', sulle: 'su', "sull'": 'su', col: 'con', coi: 'con' };
   function create(o) {
     o = o || {}; const data = o.data || { e: [] }, E = data.e || [], memo = new Map(), isVerb = o.isVerb ? (async l => { if (!memo.has(l)) memo.set(l, o.isVerb(l)); return memo.get(l); }) : null;
-    const INTENT = /\b(cos'?e|cosa e|che cos'?e|che cosa e|cosa sono|che cosa sono|cosa significa|spiegami|spiega|come si usa|come si usano|quando si usa|quando si usano|come si scrive|come funziona|come funzionano|regole|regola|differenza|uso del|uso della|uso dei|uso di|a che serve|come si fa|dimmi del|dimmi della)\b/;
+    const INTENT = /\b(cos'?e|cosa e|che cos'?e|che cosa e|cosa sono|che cosa sono|cosa significa|spiegami|spiega|come si usa|come si usano|quando uso|quando scrivo|come scrivo|quando si usa|quando si usano|come si scrive|come funziona|come funzionano|regole|regola|differenza|uso del|uso della|uso dei|uso di|a che serve|come si fa|dimmi del|dimmi della)\b/;
     function find(q) {
       const f = ' ' + fold(q).replace(/[?!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ', nw = f.trim().split(' ').length, intent = INTENT.test(f.trim()); let best = null, bs = 0;
       for (const e of E) { let sc = 0; for (const k of e.k) { const kk = fold(k); if (!f.includes(' ' + kk + ' ') && !(kk.length >= 7 && f.includes(kk))) continue; if (kk.length < 6 && !(intent && nw <= 9)) continue; if (kk.length >= 6 && !intent && nw > 4) continue; sc = Math.max(sc, kk.length + (f.trim() === kk ? 10 : 0) + (intent ? 3 : 0)); } if (sc > bs) { bs = sc; best = e; } }
@@ -143,6 +143,11 @@
       const cnt = {}; for (const x of words) { if (x.w.length > 3 && x.cat === 'N') cnt[x.w] = (cnt[x.w] || 0) + 1; } for (const k in cnt) if (cnt[k] > 1) { pen += 1.5 * (cnt[k] - 1); why.push('ripete «' + k + '»'); }
       for (let i = 1; i < words.length; i++) if (words[i].w === words[i - 1].w && !/^(ha|ho|che)$/.test(words[i].w) && false) pen += 1;
       for (let i = 1; i < words.length; i++) if (words[i].w === words[i - 1].w) { pen += 2.5; why.push('«' + words[i].t + '» due volte di seguito'); }
+      // omofoni e doppi ausiliari (a/ha, o/ho, e/è, là/la)
+      for (let i = 0; i + 1 < words.length; i++) { const a = words[i], b = words[i + 1];
+        if ((a.w === 'a' || a.w === 'o') && b.cat === 'PARTP') { pen += 2; why.push('«' + a.t + ' ' + b.t + '»: forse «' + (a.w === 'a' ? 'ha' : 'ho') + '»'); }
+        if ((a.w === 'ha' || a.w === 'ho') && (b.cat === 'PREP' && !/^(da|di|a|in)$/.test(b.w) || b.cat === 'ART_IND' && false)) { pen += 0; }
+        if (/^(è|ha|hanno|sono|ho|hai|abbiamo)$/.test(a.w) && /^(è|ha|hanno|sono|ho|hai|abbiamo)$/.test(b.w) && a.w !== b.w) { pen += 2; why.push('due ausiliari di fila'); } }
       // troppi «che» e catene di preposizioni
       const nChe = words.filter(x => x.w === 'che').length; if (nChe > 2) { pen += 1.5 * (nChe - 2); why.push('troppi «che»'); }
       for (let i = 1; i < words.length; i++) if ((words[i].cat === 'PREP' || words[i].cat === 'PREPART') && (words[i - 1].cat === 'PREP' || words[i - 1].cat === 'PREPART')) { pen += 2; why.push('due preposizioni di fila'); }

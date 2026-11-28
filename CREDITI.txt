@@ -44,3 +44,4 @@ Princeton WordNet 3.0 — licenza Princeton (libera, uso commerciale consentito)
 
 Frasi per imparare la sintassi (v1.16): UD Italian-MarkIT, Paccosi, Palmero Aprosio, Tonelli (CC BY 4.0, https://github.com/UniversalDependencies/UD_Italian-MarkIT); OpenAssistant oasst1, messaggi in italiano (Apache-2.0, LAION/OpenAssistant). Selezionate e pulite («neural/affinity-tatoeba.14.json» e «.15.json»).
 v1.18 · Grammatica di Aehtra (affinity-grammatica.json): 50 voci di grammatica italiana scritte appositamente per Aehtra (testo originale, nessuna fonte copiata).
+Nota 1.18b: le regole di LanguageTool (LGPL) e la libreria GF (LGPL) sono state solo consultate per capire quali errori sono frequenti; nessun testo o dato copiato, i controlli sono scritti da zero.
