@@ -163,15 +163,17 @@ export default {
       }
       if (!env.ANTHROPIC_API_KEY) {
         const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : ["@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.1-8b-instruct"];
+        const er = [];
         for (const m of modelli) {
           try {
             const o = await env.AI.run(m, { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 700 });
             let a = o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content) || o.result);
             a = String(a || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<think>[\s\S]*$/, "").trim();
             if (a) return J({ a, m });
-          } catch (e) {}
+            er.push(m.split("/").pop() + ": vuoto");
+          } catch (e) { er.push(m.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 140)); }
         }
-        return J({ errore: "ai" });
+        return J({ errore: "ai", det: er.join(" | ") });
       }
       try {
         const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: env.MAESTRO_MODEL || "claude-haiku-5-5", max_tokens: 300, system: sys, messages: [{ role: "user", content: q }] }) });

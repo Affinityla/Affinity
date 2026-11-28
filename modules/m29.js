@@ -15,7 +15,7 @@ const M={
  pct(){const s=M.stats();return s.tot?Math.round(100*(s.auto+s.mem)/s.tot):0},
  recall(q){const a=toks(q);if(!a.length)return null;let best=null,bs=0;for(const e of rd(K,[])){const b=toks(e.q);if(!b.length)continue;const I=a.filter(x=>b.includes(x)).length,sc=I/(a.length+b.length-I);if(sc>bs){bs=sc;best=e}}return bs>=.7?best:null},
  save(q,a){const L=rd(K,[]);L.push({q,a,t:Date.now()});wr(K,L.slice(-400));try{S.flush&&S.flush()}catch(e){}},
- async ask(q){try{const r=await fetch('/api/maestro',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})});const j=await r.json();if(j.off)return{off:1};if(j.limite)return{limite:1};if(j.a){M.save(q,j.a);return{a:j.a}}return{errore:1}}catch(e){return{errore:1}}},
+ async ask(q){try{const r=await fetch('/api/maestro',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})});const j=await r.json();if(j.off)return{off:1};if(j.limite)return{limite:1};if(j.a){M.save(q,j.a);return{a:j.a}}return{errore:1,det:j.det||String(j.errore||'')}}catch(e){return{errore:1,det:'rete: '+(e&&e.message)}}},
  count(){return rd(K,[]).length}
 };
 window.__affMaestro=M;
