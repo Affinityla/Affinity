@@ -1,0 +1,35 @@
+name: build-ios
+on:
+  push:
+    branches: [ios-build]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa XcodeGen
+        run: brew install xcodegen
+      - name: Genera il progetto
+        run: xcodegen generate
+      - name: Compila senza firma
+        run: |
+          xcodebuild -project AFFINITY.xcodeproj -scheme AFFINITY -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Crea l'.ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/AFFINITY.app Payload/
+          zip -qr AFFINITY.ipa Payload
+          ls -la AFFINITY.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-ipa
+          path: AFFINITY.ipa
+      - name: Pubblica nelle Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "App iPhone non firmata: installala con Sideloadly o AltStore."
