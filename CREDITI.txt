@@ -79,3 +79,4 @@ v1.47 — barra di navigazione in basso ridisegnata (vetro scuro a tutta larghez
 v1.48 — barra azioni di gioco unica (Indizio, Rivela, Salta, Tastiera) sotto la tastiera; cerchio e indizio più grandi. Nessuna nuova fonte.
 v1.49 — nuova icona dell'app (disegnata da zero): lettera A dorata dentro un'orbita su cielo notturno. Nessuna nuova fonte.
 v1.50 Nessuna nuova fonte (interfaccia chat Aehtra)
+v1.51 Nessuna nuova fonte (Maestro: IA esterna opzionale che insegna ad Aehtra)

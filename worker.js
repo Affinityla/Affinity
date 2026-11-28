@@ -144,6 +144,23 @@ export default {
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
     }
+    if (u.pathname === "/api/maestro" && req.method === "POST") {
+      if (!env.ANTHROPIC_API_KEY) return J({ off: true });
+      const len = +(req.headers.get("content-length") || 0);
+      if (len > 6000) return new Response("grande", { status: 413 });
+      const day = new Date().toISOString().slice(0, 10);
+      if (globalThis.__mk !== day) { globalThis.__mk = day; globalThis.__mn = 0; }
+      if (++globalThis.__mn > (+env.MAESTRO_MAX || 300)) return J({ limite: true });
+      let b; try { b = await req.json(); } catch (e) { return new Response("no", { status: 400 }); }
+      const q = String(b.q || "").slice(0, 600); if (!q) return new Response("no", { status: 400 });
+      const sys = "Sei il Maestro di Aehtra, una piccola rete neurale italiana dentro un gioco di associazioni di parole (AFFINITY). Rispondi SEMPRE in italiano, con frasi semplici, corte e complete (massimo 3 frasi), in modo che Aehtra possa imparare dal tuo testo. Per domande di informatica spiega in modo chiaro e corretto. Niente elenchi, niente markdown.";
+      try {
+        const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: env.MAESTRO_MODEL || "claude-haiku-5-5", max_tokens: 300, system: sys, messages: [{ role: "user", content: q }] }) });
+        if (!r.ok) return J({ errore: r.status });
+        const d = await r.json(); const a = ((d.content || []).find(x => x.type === "text") || {}).text || "";
+        return J({ a: a.trim() });
+      } catch (e) { return J({ errore: "rete" }); }
+    }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
     if (u.pathname.startsWith("/api/acc/")) {
       const len = +(req.headers.get("content-length") || 0);
