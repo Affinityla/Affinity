@@ -46,7 +46,7 @@
 
     let W = 0, H = 0, dpr = 1, S = 1, mode = '2d', sel = -1, nbrs = [], showLearn = false, learnedSet = null, raf = 0, destroyed = false, spin = true, lastTouch = 0;
     const V = { x: 0.5, y: 0.5, z: 1 };
-    const C = { yaw: 0.6, pitch: -0.35, z: 1, tx: 0, ty: 0, tz: 0 };
+    const C = { yaw: 0.6, pitch: -0.35, z: 1, tx: 0, ty: 0, tz: 0, roll: 0 };
     const SX = new Float32Array(N), SY = new Float32Array(N), SD = new Float32Array(N);
 
     d.macros.forEach(m => { const b = document.createElement('button'); b.textContent = m.label; b.style.cssText = `flex:none;background:hsl(${hue(m.id)} 55% 22% / .92);color:#fff;border:1px solid hsl(${hue(m.id)} 60% 45%);border-radius:99px;padding:4px 10px;font:inherit;font-size:12px`; b.onclick = () => { spin = false; if (mode === '2d') flyTo(m.x / 65535, m.y / 65535, 2.6); else { const a = A.m3[m.id]; fly3(a[0], a[1], a[2], 2.2); } }; chips.appendChild(b) });
@@ -55,18 +55,25 @@
     const F = 1.6;
     function project() {
       if (mode === '2d') { const k = S * V.z; for (let i = 0; i < N; i++) { SX[i] = (A.X[i] - V.x) * k + W / 2; SY[i] = (A.Y[i] - V.y) * k + H / 2; SD[i] = 1; } return; }
-      const cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), cam = 2.4 / C.z, k = S * F;
+      const cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), cam = 2.4 / C.z, k = S * F, cr = Math.cos(C.roll), sr = Math.sin(C.roll);
       for (let i = 0; i < N; i++) {
         const x = A.X3[i] - C.tx, y = A.Y3[i] - C.ty, z = A.Z3[i] - C.tz;
         const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, dz = z2 + cam;
         if (dz < 0.15) { SX[i] = -9999; SY[i] = -9999; SD[i] = 0; continue; }
-        const s = 1 / dz; SX[i] = x1 * s * k + W / 2; SY[i] = y2 * s * k + H / 2; SD[i] = s * cam;
+        const s = 1 / dz, ax = x1 * s * k, ay = y2 * s * k; SX[i] = ax * cr - ay * sr + W / 2; SY[i] = ax * sr + ay * cr + H / 2; SD[i] = s * cam;
       }
     }
-    function proj3(x, y, z) { const cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), cam = 2.4 / C.z; x -= C.tx; y -= C.ty; z -= C.tz; const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, dz = z2 + cam; if (dz < 0.15) return null; const s = 1 / dz; return [x1 * s * S * F + W / 2, y2 * s * S * F + H / 2, s * cam]; }
+    function proj3(x, y, z) { const cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), cam = 2.4 / C.z; x -= C.tx; y -= C.ty; z -= C.tz; const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, dz = z2 + cam; if (dz < 0.15) return null; const s = 1 / dz, ax = x1 * s * S * F, ay = y2 * s * S * F, cr = Math.cos(C.roll), sr = Math.sin(C.roll); return [ax * cr - ay * sr + W / 2, ax * sr + ay * cr + H / 2, s * cam]; }
     const labelPos = (a2x, a2y, a3) => mode === '2d' ? [(a2x / 65535 - V.x) * S * V.z + W / 2, (a2y / 65535 - V.y) * S * V.z + H / 2, 1] : proj3(a3[0], a3[1], a3[2]);
     function resize() { const r = host.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); S = Math.min(W, H) * 0.96; draw(); }
     function need() { if (!raf && !destroyed) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+    const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+    // movimento libero in 3D: il bersaglio della camera si sposta sul piano dello schermo, qualunque sia l'orientamento
+    function pan3(dxs, dys) {
+      const cr = Math.cos(-C.roll), sr = Math.sin(-C.roll), ux = dxs * cr - dys * sr, uy = dxs * sr + dys * cr, f = (2.4 / C.z) / (S * F);
+      const x1 = -ux * f, y2 = -uy * f, cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch);
+      const y = y2 * cp, z1 = -y2 * sp, x = x1 * cy - z1 * sy, z = x1 * sy + z1 * cy; C.tx += x; C.ty += y; C.tz += z;
+    }
     const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     function flyTo(x, y, z) { const a = { x: V.x, y: V.y, z: V.z }, t0 = performance.now(); const f = t => { const k = clamp((t - t0) / 520, 0, 1), e = ease(k); V.x = a.x + (x - a.x) * e; V.y = a.y + (y - a.y) * e; V.z = Math.exp(Math.log(a.z) + (Math.log(z) - Math.log(a.z)) * e); draw(); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
     function fly3(x, y, z, zoom) { const a = { tx: C.tx, ty: C.ty, tz: C.tz, z: C.z }, t0 = performance.now(); const f = t => { const k = clamp((t - t0) / 600, 0, 1), e = ease(k); C.tx = a.tx + (x - a.tx) * e; C.ty = a.ty + (y - a.ty) * e; C.tz = a.tz + (z - a.tz) * e; C.z = Math.exp(Math.log(a.z) + (Math.log(zoom) - Math.log(a.z)) * e); draw(); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
@@ -177,19 +184,19 @@
       if (m === '3d') { spin = sel < 0; loop(); if (sel >= 0) { C.tx = A.X3[sel]; C.ty = A.Y3[sel]; C.tz = A.Z3[sel]; C.z = Math.max(C.z, 2); } } need();
     }
     b3.onclick = () => setMode(mode === '2d' ? '3d' : '2d');
-    bHome.onclick = () => { select(-1); if (mode === '2d') flyTo(0.5, 0.5, 1); else { C.tx = C.ty = C.tz = 0; C.z = 1; spin = true; need(); } };
+    bHome.onclick = () => { select(-1); if (mode === '2d') flyTo(0.5, 0.5, 1); else { C.tx = C.ty = C.tz = 0; C.z = 1; C.roll = 0; C.pitch = -0.35; spin = true; need(); } };
     bLearn.onclick = () => { showLearn = !showLearn; bLearn.style.background = showLearn ? '#e9c88d' : '#1d1940e8'; bLearn.style.color = showLearn ? '#1a1530' : '#f3efff';
       if (showLearn && !learnedSet) { learnedSet = []; if (net && net.learned) for (let i = 0; i < N; i++) { const l = net.learned(d.w[i]); if (l.pos || l.neg) learnedSet.push(i); } }
       bLearn.textContent = showLearn ? '◎ ' + (learnedSet ? learnedSet.length : 0) : '◎'; need(); };
 
     const P = new Map(); let g = null, lastTap = 0;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t: performance.now() }); g = null; lastTouch = performance.now(); });
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t: performance.now(), pan: e.button === 2 || e.shiftKey }); g = null; lastTouch = performance.now(); });
     cv.addEventListener('pointermove', e => {
       const p = P.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; lastTouch = performance.now();
-      if (P.size === 1) { if (mode === '2d') { V.x -= dx / (S * V.z); V.y -= dy / (S * V.z); } else { C.yaw += dx * 0.008; C.pitch = clamp(C.pitch + dy * 0.008, -1.45, 1.45); } need(); }
-      else if (P.size === 2) { const [a, b] = [...P.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-        if (g) { if (mode === '2d') { const wx = (g.cx - W / 2) / (S * V.z) + V.x, wy = (g.cy - H / 2) / (S * V.z) + V.y; V.z = clamp(V.z * dist / g.dist, 0.8, 90); V.x = wx - (cx - W / 2) / (S * V.z); V.y = wy - (cy - H / 2) / (S * V.z); } else C.z = clamp(C.z * dist / g.dist, 0.45, 12); }
-        g = { dist, cx, cy }; need(); }
+      if (P.size === 1) { if (mode === '2d') { V.x -= dx / (S * V.z); V.y -= dy / (S * V.z); } else if (p.pan) { pan3(dx, dy); } else { const cr = Math.cos(-C.roll), sr = Math.sin(-C.roll), ox = dx * cr - dy * sr, oy = dx * sr + dy * cr, up = Math.cos(C.pitch) >= 0 ? 1 : -1; C.yaw += ox * 0.008 * up; C.pitch = wrapA(C.pitch + oy * 0.008); } need(); }
+      else if (P.size === 2) { const [a, b] = [...P.values()], ang = Math.atan2(b.y - a.y, b.x - a.x), dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        if (g) { if (mode === '2d') { const wx = (g.cx - W / 2) / (S * V.z) + V.x, wy = (g.cy - H / 2) / (S * V.z) + V.y; V.z = clamp(V.z * dist / g.dist, 0.3, 90); V.x = wx - (cx - W / 2) / (S * V.z); V.y = wy - (cy - H / 2) / (S * V.z); } else { C.z = clamp(C.z * dist / g.dist, 0.15, 40); C.roll = wrapA(C.roll + wrapA(ang - g.ang)); pan3(cx - g.cx, cy - g.cy); } }
+        g = { dist, cx, cy, ang }; need(); }
     });
     const up = e => { const p = P.get(e.pointerId); P.delete(e.pointerId); g = null; lastTouch = performance.now();
       if (p && P.size === 0 && Math.hypot(p.x - p.x0, p.y - p.y0) < 7 && performance.now() - p.t < 380) {
@@ -198,7 +205,13 @@
         lastTap = now; const i = nearest(p.x, p.y, 20); setTimeout(() => { if (lastTap === now) select(i, false); }, 330);
       } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', e => { e.preventDefault(); lastTouch = performance.now(); if (mode === '2d') { const wx = (e.offsetX - W / 2) / (S * V.z) + V.x, wy = (e.offsetY - H / 2) / (S * V.z) + V.y; V.z = clamp(V.z * Math.exp(-e.deltaY * 0.0015), 0.8, 90); V.x = wx - (e.offsetX - W / 2) / (S * V.z); V.y = wy - (e.offsetY - H / 2) / (S * V.z); } else C.z = clamp(C.z * Math.exp(-e.deltaY * 0.0015), 0.45, 12); need(); }, { passive: false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); lastTouch = performance.now(); if (mode === '2d') { const wx = (e.offsetX - W / 2) / (S * V.z) + V.x, wy = (e.offsetY - H / 2) / (S * V.z) + V.y; V.z = clamp(V.z * Math.exp(-e.deltaY * 0.0015), 0.8, 90); V.x = wx - (e.offsetX - W / 2) / (S * V.z); V.y = wy - (e.offsetY - H / 2) / (S * V.z); } else { if (e.shiftKey) pan3(-e.deltaX, -e.deltaY); else C.z = clamp(C.z * Math.exp(-e.deltaY * 0.0015), 0.15, 40); } need(); }, { passive: false });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    // tastiera: frecce = ruota, Maiusc+frecce = sposta, + / − = zoom, Q/E = inclina di lato
+    window.addEventListener('keydown', e => { if (destroyed || mode !== '3d' || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return; const k = e.key, st = e.shiftKey ? 30 : 12; let used = true;
+      if (k === 'ArrowLeft') e.shiftKey ? pan3(st, 0) : C.yaw -= 0.08; else if (k === 'ArrowRight') e.shiftKey ? pan3(-st, 0) : C.yaw += 0.08; else if (k === 'ArrowUp') e.shiftKey ? pan3(0, st) : C.pitch = wrapA(C.pitch - 0.08); else if (k === 'ArrowDown') e.shiftKey ? pan3(0, -st) : C.pitch = wrapA(C.pitch + 0.08);
+      else if (k === '+' || k === '=') C.z = clamp(C.z * 1.15, 0.15, 40); else if (k === '-') C.z = clamp(C.z / 1.15, 0.15, 40); else if (k === 'q' || k === 'Q') C.roll = wrapA(C.roll - 0.08); else if (k === 'e' || k === 'E') C.roll = wrapA(C.roll + 0.08); else used = false;
+      if (used) { spin = false; lastTouch = performance.now(); e.preventDefault(); need(); } });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null; if (ro) ro.observe(host); else window.addEventListener('resize', resize);
     resize();
     return { destroy() { destroyed = true; if (ro) ro.disconnect(); }, focus: w => { inp.value = w; search(); }, resize, select, setMode, state: V, cam: C, get mode() { return mode; }, get selected() { return sel; } };
