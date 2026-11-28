@@ -67,3 +67,4 @@ v1.35b: il contatore «parole» di «a che punto sei» conta le parole diverse i
 v1.36 (28/11): rete neurale linguistica propria (affinity-nlm): perceptron a più strati addestrato con Adam sulle frasi lette (perplessità 8.000 → 36), pesi int8 (3,8 MB); compone le frasi al posto dei trigrammi. Addestrata da zero con le fonti già elencate; nessun modello esterno.
 v1.37 — NOVA, ATLAS e LOKI parlano solo attraverso Aehtra (Direttore): scelta del personaggio e della frase, voti, frasi imparate e rapporti nel suo stato e nell'export. Nessuna nuova fonte di dati.
 v1.38 — Aehtra inventa le frasi dei personaggi da conoscenza (vicini nella rete, definizioni del dizionario, punteggio) e carattere di NOVA/ATLAS/LOKI; frasi libere della rete spente finche' non sono abbastanza buone. Nessuna nuova fonte di dati.
+v1.39 — versione app per iPhone (PWA): icona, schermo intero, copia offline (service worker rete-prima). Icona disegnata da zero, nessuna nuova fonte di dati.
