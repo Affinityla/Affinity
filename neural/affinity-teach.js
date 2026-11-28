@@ -31,7 +31,7 @@
       for (let i = 2; i < seq.length; i++) { bump(S.tri, seq[i - 2] + ' ' + seq[i - 1] + ' ' + seq[i], w); bump(S.bi, seq[i - 1] + ' ' + seq[i], w); bump(S.uni, seq[i], w); }
       S.st.tokens += t.length; return true;
     }
-    const goodShape = (s, man) => man ? s.length >= 3 && !/https?:|www\./.test(s) : s.length >= 40 && s.length <= 170 && !/[\[\]_*]|https?:|www\./.test(s) && (s.match(/\d/g) || []).length <= 2;
+    const goodShape = (s, man, ml) => man ? s.length >= 3 && !/https?:|www\./.test(s) : s.length >= (ml || 40) && s.length <= 170 && !/[\[\]_*]|https?:|www\./.test(s) && (s.match(/\d/g) || []).length <= 2;
     function remember(s, ws) {
       for (const w of ws) { if (w === '__proto__') continue; const l = HO(S.ex, w) ? S.ex[w] : (S.ex[w] = []); if (l.length < cap.perWord && !l.includes(s)) l.push(s); }
     }
@@ -39,7 +39,7 @@
     async function teach(text, opt) {
       opt = opt || {}; const sents = splitSentences(text), pair = new Map(), uni = new Map(); let ok = 0;
       for (let i = 0; i < sents.length; i++) {
-        const s = sents[i]; if (!goodShape(s, opt.manual)) continue;
+        const s = sents[i]; if (!goodShape(s, opt.manual, opt.minLen)) continue;
         if (!opt.noLM && !learnSentence(s, opt.manual ? 3 : 1, opt.manual)) continue; ok++;
         const ws = [...new Set(toks(s).filter(inVocab))]; if (ws.length) remember(s, ws);
         const all = toks(s), seq = [];
@@ -51,7 +51,7 @@
       let newW = 0;
       if (net && net.addWord && !opt.dryRun) {
         const cnt = new Map(), ctx = new Map(), MIN = opt.minNew || 2, alpha = /^[\p{L}][\p{L}-]{3,24}$/u, okw = w => /[aeiouyàèéìòù]/.test(w) && !/(.)\1\1/.test(w) && !/^[bcdfghjklmnpqrstvwxz]{4}/.test(w);
-        for (const s of sents) { if (!goodShape(s, opt.manual)) continue; const all = toks(s);
+        for (const s of sents) { if (!goodShape(s, opt.manual, opt.minLen)) continue; const all = toks(s);
           all.forEach((w, p) => { if (!alpha.test(w) || !okw(w) || net.id(w) >= 0) return; cnt.set(w, (cnt.get(w) || 0) + 1);
             let m = ctx.get(w); if (!m) { if (cnt.get(w) > 400) return; ctx.set(w, m = {}); }
             for (let q = Math.max(0, p - 5); q < Math.min(all.length, p + 6); q++) if (q !== p && net.id(all[q]) >= 0 && all[q].length > 2) m[all[q]] = (m[all[q]] || 0) + 1; }); }
@@ -150,7 +150,7 @@
         const done = S.st.tat || (S.st.tat = []); let n = 0, obs = 0;
         for (const f of m.pieces || []) {
           if (done.includes(f)) continue; const rp = await fetch(dir + f + q); if (!rp.ok) continue; const b = await rp.json(), L = b.sentences || [];
-          for (let i = 0; i < L.length; i += 5000) { const x = await teach(L.slice(i, i + 5000).join('\n'), { noSave: true, minNew: 1e9, minPair: 2 }); obs += (x && x.observed) || 0; if (onProgress) onProgress(f, Math.min(1, (i + 5000) / L.length)); await new Promise(r2 => setTimeout(r2, 0)); }
+          for (let i = 0; i < L.length; i += 5000) { const x = await teach(L.slice(i, i + 5000).join('\n'), { noSave: true, minNew: 1e9, minPair: 2, minLen: 16 }); obs += (x && x.observed) || 0; if (onProgress) onProgress(f, Math.min(1, (i + 5000) / L.length)); await new Promise(r2 => setTimeout(r2, 0)); }
           done.push(f); n++; save(); if (net && net.save) { try { net.save(); } catch (_) {} }
         }
         if (m.livello && (S.st.livello || 0) < m.livello) { S.st.livello = m.livello; save(); }
