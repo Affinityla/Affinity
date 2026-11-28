@@ -42,14 +42,14 @@
   }
   /** "posata dotata di rebbi per prendere il cibo" -> {head:'posata', rest:'dotata di rebbi per prendere il cibo'} */
   function splitGloss(g) {
-    const m = g.match(/^(?:un[oa]?|il|lo|la|l'|i|gli|le)?\s*([\p{L}' -]{3,40}?)\s+((?:che|con|dotat[oaie]|usat[oaie]|utilizzat[oaie]|formát[oaie]|formato|composto|composta|per|di|in|a|da)\b.+)$/u);
+    const m = g.match(/^(?:(?:un[oa]?|il|lo|la|i|gli|le)\s+|l')?([\p{L}' -]{3,40}?)\s+((?:che|con|dotat[oaie]|usat[oaie]|utilizzat[oaie]|formát[oaie]|formato|composto|composta|per|di|in|a|da)\b.+)$/u);
     if (!m) return null;
     const head = m[1].trim(), rest = m[2].trim();
     if (head.split(' ').length > 3 || rest.length < 10 || /^(non|in|senza|che|chi|di|a|da)\b/i.test(head)) return null;
     return { head, rest };
   }
   /** Controllo qualità di un indizio (0.88). Scarta frasi rotte, nomi propri, categorie vaghe e testi già bocciati dai giocatori. */
-  const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione']);
+  const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione', 'seguito', 'individuo', 'carattere', 'complesso', 'persona', 'azione', 'atto', 'sostanza', 'stato', 'effetto', 'insieme', 'unione', 'massaia']);
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
@@ -94,7 +94,9 @@
     for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Categoria: ' + lf(h), 3, 'iperonimo'); }
     // definizione spezzata e intera
     const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
-    if (sp) { add('categoria', 'Categoria: ' + lf(sp.head), 3, 'senso1.testa'); add('tratto', 'Più in dettaglio: ' + lf(sp.rest), 4, 'senso1.differenza'); }
+    // (0.4.1) la testa della definizione fa da categoria solo se è una parola sola e concreta; «Più in dettaglio» è tolto (ripeteva la definizione)
+    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5) add('categoria', 'Categoria: ' + lf(sp.head), 3, 'senso1.testa');
+    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5 && /^(che|con|dotat|usat|utilizzat|format|compost)/i.test(sp.rest)) add('tratto', 'Più in dettaglio: ' + lf(sp.head) + ' ' + lf(sp.rest), 4, 'senso1.differenza');
     add('definizione', 'Definizione: ' + lf(s0.gloss), 5, 'senso1.glossa');
     // fatti strutturati (confini, sigle, capoluoghi…): {t: testo, r: rivelazione 1-5}
     for (const f of entry.facts || []) if (f && f.t) add('fatto', f.t, f.r || 3, 'fatto');
@@ -105,7 +107,7 @@
     const syns = (entry.synonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
     const keep = syns.filter(x => o.net ? o.net.sim(target, lc(x)) >= (single ? 0.45 : (o.minSynMulti == null ? 0.7 : o.minSynMulti)) : single);
     if (keep.length) add('sinonimi', 'Un altro modo per dirlo: ' + keep.slice(0, 3).map(lf).join(', '), 4, 'sinonimi');
-    const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted) && (!o.net || (o.net.sim(target, lc(x)) || 0) >= 0.15));
+    const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted) && (!o.net || (o.net.sim(target, lc(x)) || 0) >= 0.35));
     if (ants.length && single) add('contrario', 'Il suo contrario è ' + lf(ants[0]), 4, 'contrari');
     return out;
   }
@@ -172,5 +174,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.4.0' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.4.1' };
 });
