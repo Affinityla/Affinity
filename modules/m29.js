@@ -140,6 +140,15 @@ const css=document.createElement('style');css.textContent=`
 #affNeu .msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
 #affNeu .msg details{margin-top:6px;color:var(--mut);font-size:12px}
 #affNeu .sug{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#affNeu .sug button{padding:6px 10px;font-size:13px;border-radius:99px}
+#affNeu .msg{font-size:14.5px;line-height:1.4}
+#affNeu .msg.typing{opacity:.6;font-style:italic}
+#affNeu .msg .vote{margin-top:8px;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mut)}#affNeu .msg .vote button{background:none;border:1px solid var(--line);border-radius:10px;padding:3px 12px;color:inherit;font-size:15px}
+#affNeu .sug button{padding:9px 14px;font-size:14px;background:var(--card);border:1px solid var(--vio);color:#f1ecff}
+#affNeu .cwrap{position:fixed;left:0;right:0;top:74px;bottom:calc(60px + env(safe-area-inset-bottom));display:flex;flex-direction:column;z-index:4}
+#affNeu .cscroll{flex:1;overflow-y:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}
+#affNeu .cbar{display:flex;gap:8px;padding:10px 14px;background:rgba(14,10,32,.95);border-top:1px solid var(--line)}
+#affNeu .cbar input{flex:1;min-width:0;font-size:16px;padding:11px 14px;border-radius:99px;border:1px solid var(--line);background:#1a1540;color:inherit}
+#affNeu .cbar button{width:46px;border-radius:50%;font-size:18px}
 #affNeu .seg{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap}#affNeu .seg button{flex:1 1 auto;min-width:0;padding:8px 10px;font-size:13px;white-space:nowrap}#affNeu .seg button.on{background:var(--vio);color:#10091f;border-color:var(--vio);font-weight:650}
 `;document.head.appendChild(css);
 const el=(t,p,...k)=>{const e=document.createElement(t);if(p)for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else e.setAttribute(a,v)}for(const c of k)e.append(c.nodeType?c:document.createTextNode(c));return e};
@@ -191,13 +200,17 @@ const tabs={
    b.style.padding='';b.style.display='';b.style.overflow='';
    b.replaceChildren(el('p',{class:'note'},'Apro la memoria…'));
    let D;try{D=await ensureAsker()}catch(e){b.replaceChildren(el('p',{class:'note'},'Non riesco ad aprire la rete: '+e.message));return}
-   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Chiedi qualcosa ad Aehtra…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
-   const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);m.scrollIntoView({block:'end'});return m};
-   const send=async q=>{q=(q||inp.value).trim();if(!q)return;inp.value='';add('me',q);try{const r=await D.ask(q);const m=add('ai',r.text,r.why);if(r.kind!=='vuota'){const vb=el('div',{style:'margin-top:6px;display:flex;gap:8px;align-items:center;font-size:.8rem;opacity:.85'},el('span',null,'Risposta giusta?'));const mk=(t,g)=>el('button',{style:'background:none;border:1px solid #586a9b;border-radius:10px;padding:2px 10px;color:inherit',onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: la prossima volta imparo da come me la riformuli.'))}},t);vb.append(mk('👍',true),mk('👎',false));m.append(vb)}}catch(e){add('ai','Errore: '+e.message)}};
-   inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Scrivi ad Aehtra…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
+   const down=()=>{const sc=log.parentElement;requestAnimationFrame(()=>{try{sc.scrollTop=sc.scrollHeight}catch(e){}})};
+   const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);down();return m};
    const sug=el('div',{class:'sug'});
-   
-   b.replaceChildren(log,sug,el('div',{style:'height:64px'}),el('div',{style:'display:flex;gap:8px;position:fixed;left:14px;right:14px;bottom:calc(68px + env(safe-area-inset-bottom));padding:8px 0'},inp,el('button',{class:'pri',onclick:()=>send()},'➤')));
+   const chips=['A che punto sei?','Come funziona il gioco?','Che personaggi ci sono?','Cosa hai imparato?','Dammi un consiglio'];
+   const send=async q=>{q=(typeof q==='string'?q:inp.value).trim();if(!q)return;inp.value='';sug.style.display='none';add('me',q);const t=add('ai typing','Aehtra sta pensando…');try{const r=await D.ask(q);t.remove();const m=add('ai',r.text,r.why);if(r.kind!=='vuota'){const vb=el('div',{class:'vote'},el('span',null,'Risposta giusta?'));const mk=(x,g)=>el('button',{onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: imparo da come me la riformuli.'))}},x);vb.append(mk('👍',true),mk('👎',false));m.append(vb)}}catch(er){t.remove();add('ai','Errore: '+er.message)}down()};
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+   inp.addEventListener('focus',()=>setTimeout(down,300));
+   add('ai','Ciao, sono Aehtra 👋\nSono la rete che impara giocando con te. Puoi chiedermi:\n• come sto andando e cosa ho imparato\n• come funziona il gioco\n• chi sono i miei personaggi\n• un consiglio per giocare meglio\n\nScrivi qui sotto oppure tocca un suggerimento.');
+   chips.forEach(c=>sug.append(el('button',{onclick:()=>send(c)},c)));
+   const sc=el('div',{class:'cscroll'},log,sug);b.replaceChildren(el('div',{class:'cwrap'},sc,el('div',{class:'cbar'},inp,el('button',{class:'pri',onclick:()=>send()},'➤'))));
  }},
  altro:{label:'Altro',icon:'⚙️',async render(b){
    b.style.padding='';b.style.display='';b.style.overflow='';
