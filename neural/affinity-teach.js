@@ -130,7 +130,16 @@
         S.st.base = true; S.st.baseVer = ver; S.st.sentences = Math.max(S.st.sentences, (b.st && b.st.sentences) || 0); prune(); save(); return true;
       } catch (_) { return false; }
     }
-    const examples = w => (HO(S.ex, lc(w)) ? S.ex[lc(w)] : []).slice();
+    // frasi Tatoeba (pezzi caricati a poco a poco): restano in memoria, non nell'archivio; hanno la precedenza (corte e pulite)
+    const TAT = Object.create(null); let tatPieces = 0, tatWords = 0;
+    async function loadTatoeba(manifestUrl) {
+      try {
+        const r = await fetch(manifestUrl); if (!r.ok) return 0; const m = await r.json(), dir = manifestUrl.replace(/[^\/]*$/, ''), q = (manifestUrl.match(/\?.*$/) || [''])[0];
+        for (const f of m.pieces || []) { const rp = await fetch(dir + f + q); if (!rp.ok) continue; const b = await rp.json(); for (const w in b.ex || {}) { if (w === '__proto__') continue; if (!TAT[w]) tatWords++; TAT[w] = (TAT[w] || []).concat(b.ex[w]); } tatPieces++; }
+      } catch (_) {}
+      return tatPieces;
+    }
+    const examples = w => { const k = lc(w); return (TAT[k] || []).concat(HO(S.ex, k) ? S.ex[k] : []); };
     function save() { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (_) { } }
     function load() { try { const x = JSON.parse(store.getItem(KEY) || 'null'); if (x && x.v === 1) S = x; } catch (_) { } return S.st; }
     const stats = () => Object.assign({}, S.st, { words: Object.keys(S.ex).length, trigrams: Object.keys(S.tri).length });
@@ -138,7 +147,7 @@
     const exportState = () => JSON.parse(JSON.stringify({ ex: S.ex, st: S.st }));
     if (store) load();
     const importFull = b => { if (!b || b.v !== 1) return false; S = b; return true; };
-    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, examples, stats, reset, save, exportState, splitSentences, version: '0.1.0' };
+    return { importFull, teach, teachAny, loadBase, exportFull: () => JSON.parse(JSON.stringify(S)), speak, feedback, examples, loadTatoeba, tatoebaInfo: () => ({ pieces: tatPieces, words: tatWords }), stats, reset, save, exportState, splitSentences, version: '0.2.0' };
   }
   return { create };
 });

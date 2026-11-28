@@ -81,7 +81,7 @@ setTimeout(()=>{ensureFonti().then(f=>f.auto({everyH:24,max:4,save:()=>window.Af
 let teach=null,teachLoading=null;
 function ensureTeach(){
   if(teach)return Promise.resolve(teach);
-  if(!teachLoading)teachLoading=(async()=>{const n=await ensureNet();await loadScript('affinity-teach.js');teach=window.AffinityTeach.create({net:n,storage:ST()});await teach.loadBase(BASE+'affinity-base-teach.json?v='+VER);return teach})().catch(e=>{teachLoading=null;throw e});
+  if(!teachLoading)teachLoading=(async()=>{const n=await ensureNet();await loadScript('affinity-teach.js');teach=window.AffinityTeach.create({net:n,storage:ST()});await teach.loadBase(BASE+'affinity-base-teach.json?v='+VER);await teach.loadTatoeba(BASE+'affinity-tatoeba.json?v='+VER);return teach})().catch(e=>{teachLoading=null;throw e});
   return teachLoading;
 }
 /* API per la mappa (iframe stessa origine): stessa rete, stesso archivio del gioco */

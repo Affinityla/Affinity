@@ -36,3 +36,5 @@ Addestrato sugli enigmi del gioco AFFINITY e sui voti umani dei semi dei bot. Ne
 Addestrato da zero su: SQuAD-it (CC BY-SA 4.0, derivato da Wikipedia), Wikizionario (CC BY-SA), frasi Wikipedia del dialettometro (CC BY-SA), MDN italiano (CC BY-SA 2.5), corso di C (CC BY 4.0), un testo di prova di pubblico dominio. Il modello pubblicato eredita la condizione "stessa licenza" (CC BY-SA).
 
 Equivalenze tra parole (v0.82, «neural/affinity-sinonimi.json»): derivate dai sinonimi e dalle abbreviazioni del Wikizionario italiano (CC BY-SA 4.0), filtrate dalla rete AFFINITY. Opera derivata: va ridistribuita con la stessa licenza.
+
+Frasi di esempio (v0.92, «neural/affinity-tatoeba.*.json»): estratte da Tatoeba (tatoeba.org), frasi italiane dei contributori di Tatoeba, licenza CC BY 2.0 FR. Selezionate (frasi corte, senza nomi propri) e usate come esempi «Completa la frase».

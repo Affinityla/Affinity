@@ -52,6 +52,7 @@
   const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione', 'seguito', 'individuo', 'carattere', 'complesso', 'persona', 'azione', 'atto', 'sostanza', 'stato', 'effetto', 'insieme', 'unione', 'massaia']);
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
+    if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
     if (type === 'categoria') { const h = lc(text.replace(/^Categoria:\s*/i, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
     if (type === 'esempio') {
@@ -178,7 +179,7 @@
   function forgeOne(target, e, o) {
     const uniq = []; const seen = new Set();
     for (const c of candidates(e, target, o)) { const k = lc(c.text); if (!seen.has(k)) { seen.add(k); uniq.push(c); } }
-    if (uniq.filter(c => !/^rete\./.test(c.src)).length < 4) return { ok: false, reason: 'servono almeno 4 indizi dal dizionario, oltre a quelli della rete', candidates: uniq };
+    if (uniq.filter(c => !/^rete\./.test(c.src)).length < 3) return { ok: false, reason: 'servono almeno 3 indizi dal dizionario, oltre a quelli della rete', candidates: uniq };
     const typeCount = new Set(uniq.map(c => c.type)).size;
     if (uniq.length < 5 || typeCount < 3) return { ok: false, reason: 'materiale insufficiente (' + uniq.length + ' indizi, ' + typeCount + ' tipi)', candidates: uniq };
     const best = select(target, uniq, o);
@@ -195,5 +196,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.5.0' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.5.1' };
 });

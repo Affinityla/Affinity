@@ -74,6 +74,18 @@
 
     const SPRS = {}; function sprite(k) { if (SPRS[k]) return SPRS[k]; const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 48; const x = cv2.getContext('2d'); const base = k === -1 ? 'hsl(40 100% 70%' : k === -2 ? 'hsl(45 100% 78%' : colors[k].slice(0, -1); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, base + ' / .95)'); g.addColorStop(0.22, base + ' / .4)'); g.addColorStop(1, base + ' / 0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return SPRS[k] = cv2; }
     if (!A.rankOf) { A.rankOf = new Int32Array(N); A.order.forEach((id, n) => { A.rankOf[id] = n; }); }
+    // filamenti: le ~900 parole più usate si legano alle 2-3 più vicine (nello spazio 2D o 3D), come nella rete delle Novità
+    const BAD_HUB = /^(dell|nell|sull|dall|all|quest|quell|un|c|l|d|po|sei|alle|dei|del|nel|che|non|per|con|una|uno|sul|dal|gli|nei|sia|era|ero|poi|ora|più|già)$/; const HUB = A.order.filter(i => d.w[i].length >= 4 && !BAD_HUB.test(d.w[i]) && !d.e?.[i]).slice(0, 1600), EDG = {};
+    const HUBSET = new Set(HUB.slice(0, 700));
+    function edgesFor(m) {
+      if (EDG[m]) return EDG[m]; const X = m === '2d' ? A.X : A.X3, Y = m === '2d' ? A.Y : A.Y3, Z = m === '2d' ? null : A.Z3, out = [], seen = new Set();
+      for (let a = 0; a < HUB.length; a++) {
+        const i = HUB[a], best = [];
+        for (let b = 0; b < HUB.length; b++) { if (a === b) continue; const j = HUB[b], dx = X[i] - X[j], dy = Y[i] - Y[j], dz = Z ? Z[i] - Z[j] : 0, d = dx * dx + dy * dy + dz * dz; if (best.length < 3 || d < best[best.length - 1][0]) { best.push([d, j]); best.sort((u, v) => u[0] - v[0]); if (best.length > 3) best.pop(); } }
+        for (const [, j] of best) { const k = i < j ? i + '|' + j : j + '|' + i; if (!seen.has(k)) { seen.add(k); out.push([i, j, ((i * 31 + j) % 7 - 3) * 0.04]); } }
+      }
+      return EDG[m] = out;
+    }
     function draw() {
       if (destroyed) return; const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); project();
       c.globalCompositeOperation = 'source-over'; c.fillStyle = '#04050b'; c.fillRect(0, 0, W, H);
@@ -81,6 +93,13 @@
       c.fillStyle = 'rgba(150,190,255,.28)'; for (let q = 0; q < 70; q++) c.fillRect(((q * 0.6180339 + 0.13) % 1) * W, ((q * 0.4142135 + 0.37) % 1) * H, 1.2, 1.2);
       const z = zoomNow(), rScale = mode === '2d' ? Math.pow(V.z, 0.2) : 1, dim = sel >= 0 ? 0.5 : 0.9, is3 = mode === '3d';
       c.globalCompositeOperation = 'lighter';
+      { const dimE = sel >= 0 ? 0.35 : 1; c.lineWidth = 1;
+        for (const [i, j, cv] of edgesFor(mode)) {
+          if (!SD[i] || !SD[j]) continue; const x1 = SX[i], y1 = SY[i], x2 = SX[j], y2 = SY[j];
+          if ((x1 < -20 && x2 < -20) || (x1 > W + 20 && x2 > W + 20) || (y1 < -20 && y2 < -20) || (y1 > H + 20 && y2 > H + 20)) continue;
+          const dep = is3 ? clamp((SD[i] + SD[j]) / 2, 0.2, 1) : 1;
+          c.strokeStyle = colors[d.c[i]].replace(')', ' / ' + (0.5 * dimE * dep).toFixed(3) + ')');
+          c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * cv * 3, (y1 + y2) / 2 + (x2 - x1) * cv * 3, x2, y2); c.stroke(); } }
       for (let k = 0; k < d.clusters.length; k++) {
         const spr = sprite(k); c.fillStyle = colors[k];
         for (const i of A.byCluster[k]) {
@@ -88,7 +107,7 @@
           const sd = SD[i]; if (!sd) continue; const r = (0.5 + 1.15 * A.size[i]) * rScale * (is3 ? clamp(sd * 1.1, 0.35, 2.6) : 1);
           let al = dim; if (is3) al = sd < 0.8 ? dim * clamp(sd + 0.2, 0.25, 1) : dim;
           c.globalAlpha = al * (A.size[i] > 0.25 ? 0.85 : 0.6) * (is3 ? 0.3 : 1);
-          if (A.rankOf[i] < (is3 ? 1800 : 4000)) { const s2 = r * 7; c.drawImage(spr, px - s2 / 2, py - s2 / 2, s2, s2); } else c.fillRect(px - r, py - r, r * 2, r * 2);
+          if (HUBSET.has(i)) { const s3 = r * 11; c.globalAlpha = Math.min(1, al * 0.95); c.drawImage(spr, px - s3 / 2, py - s3 / 2, s3, s3); c.fillStyle = 'rgba(255,248,236,.95)'; c.fillRect(px - 1, py - 1, 2, 2); c.fillStyle = colors[k]; } else if (A.rankOf[i] < (is3 ? 1800 : 4000)) { const s2 = r * 7; c.drawImage(spr, px - s2 / 2, py - s2 / 2, s2, s2); } else c.fillRect(px - r, py - r, r * 2, r * 2);
         }
       }
       c.globalCompositeOperation = 'source-over';
@@ -112,6 +131,10 @@
       const inside = p => p && p[0] > -50 && p[1] > -20 && p[0] < W + 50 && p[1] < H + 20;
       if (aMac > 0.02) { c.font = '700 13px system-ui,sans-serif'; for (const m of [...d.macros].sort((a, b) => b.n - a.n)) { const p = labelPos(m.x, m.y, A.m3[m.id]), t = m.label.toUpperCase(); if (inside(p) && free(p[0], p[1], t, 13)) halo(t, p[0], p[1], `hsl(${hue(m.id)} 80% 84%)`, aMac * (is3 ? clamp(p[2], 0.4, 1) : 1)); } }
       if (aClu > 0.02) { c.font = '600 12.5px system-ui,sans-serif'; for (const k of [...d.clusters].sort((a, b) => (b.named - a.named) || (b.n - a.n))) { const p = labelPos(k.x, k.y, A.c3[k.id]); if (inside(p) && free(p[0], p[1], k.label, 12.5)) halo(k.label, p[0], p[1], k.named ? '#ffe9b0' : '#ece8ff', aClu * (k.named ? 1 : 0.8) * (is3 ? clamp(p[2], 0.4, 1) : 1)); } }
+      if (z <= (is3 ? 2.4 : 3.2) && sel < 0) {
+        c.font = '600 11.5px system-ui,sans-serif'; let dn = 0; const cap0 = 14 + Math.round(z * 12);
+        for (const i of HUB) { const px = SX[i], py = SY[i]; if (!SD[i] || px < 8 || py < 8 || px > W - 8 || py > H - 8) continue; if (is3 && SD[i] < 0.85) continue; const t = d.w[i]; if (!free(px, py - 9, t, 11.5)) continue; halo(t, px, py - 9, '#f4f6ff', 0.9); if (++dn >= cap0) break; }
+      }
       if (z > (is3 ? 2.4 : 3.2)) {
         c.font = `${clamp(10 + z * 0.35, 11, 15)}px system-ui,sans-serif`; let drawn = 0; const cap = z > 9 ? 400 : 160;
         for (const i of A.order) { const px = SX[i], py = SY[i]; if (!SD[i] || px < 0 || py < 0 || px > W || py > H) continue; if (is3 && SD[i] < 0.9) continue; const t = d.w[i]; if (!free(px, py - 7, t, 12)) continue; halo(t, px, py - 7, A.E[i] ? '#9fe3ff' : '#f3efff', 0.92); if (++drawn >= cap) break; }

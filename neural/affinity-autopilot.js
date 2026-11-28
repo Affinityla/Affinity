@@ -37,7 +37,7 @@
       const b = await buckets.get(k); const es = b[lc(w)] || [];
       // frasi vere imparate dai testi caricati: si aggiungono agli esempi del primo senso utile
       const ex = o.examples ? o.examples(w) : [];
-      if (ex.length && es.length) { const c = JSON.parse(JSON.stringify(es)); const s0 = (c[0].s || [])[0]; if (s0) { s0.e = (s0.e || []).concat(ex); return c; } }
+      if (ex.length && es.length) { const c = JSON.parse(JSON.stringify(es)); const s0 = (c[0].s || [])[0]; if (s0) { s0.e = ex.concat(s0.e || []); return c; } }
       return es;
     }
     /** Valuta UN indizio. 'bad' -> l'IA studia una sostituzione (altro indizio vero dallo stesso dizionario, stesso posto, rischio minore). */
