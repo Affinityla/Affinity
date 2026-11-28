@@ -23,6 +23,7 @@ class Memoria {
 
   final SharedPreferences _p;
   final List<Coppia> _items = [];
+  List<Coppia> _base = [];
   int totale = 0, autonome = 0, maestro = 0;
   int ultimaLezione = 0;
 
@@ -49,7 +50,15 @@ class Memoria {
     return m;
   }
 
-  int get quante => _items.length;
+  int get quante => _items.length + _base.length;
+
+  /// Conoscenza di base scaricata dal server (non si salva qui: arriva dal file lezioni.json).
+  void caricaBase(List<dynamic> l) {
+    _base = [
+      for (final e in l)
+        if (e is Map && e['q'] is String && e['a'] is String) Coppia(e['q'] as String, e['a'] as String)
+    ];
+  }
 
   /// Percentuale di risposte date da sola.
   int get autonomia => totale == 0 ? 0 : (100 * autonome / totale).round();
@@ -79,7 +88,7 @@ class Memoria {
     Coppia? best;
     double bs = 0;
     int bestShared = 0;
-    for (final e in _items) {
+    for (final e in [..._items, ..._base]) {
       final b = _toks(e.q);
       if (b.isEmpty) continue;
       final shared = a.where((x) => b.contains(x)).length;

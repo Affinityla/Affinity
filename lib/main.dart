@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'contenuti.dart';
@@ -78,8 +79,12 @@ class _ChatPageState extends State<ChatPage> {
     setState(() => _mem = m);
     _scaricaLezioni();
     Nlm.apri().then((n) => _nlm = n);
+    _caricaBase();
     Contenuti.aggiorna().then((n) async {
-      if (n > 0) _nlm = await Nlm.apri();
+      if (n > 0) {
+        _nlm = await Nlm.apri();
+        await _caricaBase();
+      }
       if (n > 0 && mounted) setState(() => _aggiornati += n);
     });
   }
@@ -94,6 +99,16 @@ class _ChatPageState extends State<ChatPage> {
         if (q is String && a is String) await m.impara(q, a);
       }
       if (r.lezioni.isNotEmpty) await m.salvaUltimaLezione(r.n);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _caricaBase() async {
+    try {
+      final f = await Contenuti.file('lezioni.json');
+      final m = _mem;
+      if (f == null || m == null) return;
+      m.caricaBase(jsonDecode(utf8.decode(await f.readAsBytes())) as List);
       if (mounted) setState(() {});
     } catch (_) {}
   }
