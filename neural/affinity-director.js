@@ -229,8 +229,8 @@
       const t = String(q).trim(); let m;
       if ((m = t.match(/^(?:imposta|imposto|scelgo|cambia)\s+(?:la\s+)?(?:mia\s+)?(?:parola segreta|password)\s*(?:in|con|è|e|:|=)?\s*(.{6,80})$/i))) {
         if (ownerSet() && !isOwner()) return { text: 'Esiste già una parola segreta. Per cambiarla devi prima autenticarti: «sono Andrei, parola segreta …».', why: ['Cambio di parola segreta riservato al proprietario.'], kind: 'riservato' };
-        const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); S.owner = { salt, h: await hashSecret(m[1].trim(), salt), at: now() }; S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save();
-        return { text: 'Fatto, Andrei: da ora ti riconosco solo con questa parola segreta. Non la salvo in chiaro, solo un\'impronta. Sei autenticato per 8 ore su questo dispositivo. Da ora imparo da ciò che scrivi solo se sei autenticato.', why: ['Parola segreta impostata: salvata come impronta con sale, mai in chiaro.'], kind: 'riservato' };
+        const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let rc = ''; for (let i = 0; i < 12; i++) rc += AL[Math.floor(rng() * AL.length)] + (i % 4 === 3 && i < 11 ? '-' : ''); S.owner = { salt, h: await hashSecret(m[1].trim(), salt), rh: await hashSecret(rc.replace(/-/g, ''), salt + 'R'), at: now() }; S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save();
+        return { text: 'Fatto, Andrei: da ora ti riconosco solo con questa parola segreta. Non la salvo in chiaro, solo un\'impronta. Sei autenticato per 8 ore su questo dispositivo. Da ora imparo da ciò che scrivi solo se sei autenticato.\n\nCODICE DI RECUPERO (mostrato una volta sola, salvalo in un posto sicuro): ' + rc + '\nSe dimentichi la parola, scrivi «recupero ' + rc.slice(0, 4) + '-…: nuova parola segreta …».', why: ['Parola segreta impostata: salvata come impronta con sale, mai in chiaro.'], kind: 'riservato' };
       }
       if ((m = t.match(/^(?:sono andrei|sono il tuo (?:creatore|padrone)|autenticami|sblocca|login)[,:;\s]*(?:la\s+)?(?:(?:mia\s+)?parola segreta|password)?\s*[:=è]?\s*(.*)$/i)) && /^(sono andrei|sono il tuo|autenticami|sblocca|login)/i.test(t)) {
         if (!ownerSet()) return { text: 'Non ho ancora una parola segreta. Impostala con «imposta parola segreta: …».', why: ['Nessun proprietario impostato.'], kind: 'riservato' };
@@ -238,6 +238,14 @@
         const sec = (m[1] || '').trim(); if (!sec) return { text: 'Dimmi la parola segreta: «sono Andrei, parola segreta …».', why: [], kind: 'riservato' };
         if (await hashSecret(sec, S.owner.salt) === S.owner.h) { S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save(); return { text: 'Ciao Andrei, ti riconosco. Sei autenticato per 8 ore: da ora imparo da ciò che mi scrivi e accetto i tuoi comandi.', why: ['Parola segreta verificata.'], kind: 'riservato' }; }
         S.fails.n++; S.fails.at = now(); save(); return { text: 'Non ti riconosco: la parola segreta non è corretta.', why: ['Verifica fallita.'], kind: 'riservato' };
+      }
+      if ((m = t.match(/^recupero\s+([A-Za-z0-9-]{12,20})\s*[:,]?\s*(?:nuova\s+)?(?:parola segreta|password)\s*[:=]?\s*(.{6,80})$/i))) {
+        if (!ownerSet() || !S.owner.rh) return { text: 'Non ho un codice di recupero salvato: impostane uno nuovo solo se non esiste alcuna parola segreta.', why: [], kind: 'riservato' };
+        if (S.fails.n >= 5 && now() - S.fails.at < 600000) return { text: 'Troppi tentativi sbagliati: riprova tra qualche minuto.', why: [], kind: 'riservato' };
+        if (await hashSecret(m[1].replace(/-/g, '').toUpperCase(), S.owner.salt + 'R') !== S.owner.rh) { S.fails.n++; S.fails.at = now(); save(); return { text: 'Il codice di recupero non è corretto.', why: [], kind: 'riservato' }; }
+        const salt = Math.random().toString(36).slice(2) + Date.now().toString(36), AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let rc = ''; for (let i = 0; i < 12; i++) rc += AL[Math.floor(rng() * AL.length)] + (i % 4 === 3 && i < 11 ? '-' : '');
+        S.owner = { salt, h: await hashSecret(m[2].trim(), salt), rh: await hashSecret(rc.replace(/-/g, ''), salt + 'R'), at: now() }; S.unlockUntil = now() + 8 * 3600000; S.fails = { n: 0, at: 0 }; save();
+        return { text: 'Recupero riuscito: nuova parola segreta impostata e sei autenticato per 8 ore.\n\nNUOVO CODICE DI RECUPERO (il vecchio non vale più): ' + rc, why: ['Recupero con codice verificato.'], kind: 'riservato' };
       }
       if (/^(blocca|bloccati|logout|chiudi (?:la )?sessione|esci dalla sessione)$/i.test(t)) { S.unlockUntil = 0; save(); return { text: 'Sessione chiusa: da ora accetto solo domande, non lezioni né comandi.', why: [], kind: 'riservato' }; }
       return null;
