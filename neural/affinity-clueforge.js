@@ -50,11 +50,15 @@
   }
   /** Controllo qualità di un indizio (0.88). Scarta frasi rotte, nomi propri, categorie vaghe e testi già bocciati dai giocatori. */
   const VAGUE_CAT = new Set(['essere', 'serie', 'figura', 'espressione', 'cosa', 'tipo', 'genere', 'parte', 'insieme', 'elemento', 'oggetto', 'fatto', 'condizione', 'qualità', 'forma', 'modo', 'periodo', 'caratteristica', 'denominazione', 'seguito', 'individuo', 'carattere', 'complesso', 'persona', 'azione', 'atto', 'sostanza', 'stato', 'effetto', 'insieme', 'unione', 'massaia']);
+  // REGOLA LESSICALE (Andrei, 28/11): un indizio è una frase da enigma, non una voce di schedario. Mai etichette («Categoria:», «Definizione:»,
+  // «Più in dettaglio:», «Un altro modo per dirlo:»…) e mai frasi da statistica («Spesso compare con…», «Tra le sue parole vicine…»).
+  const META_LABEL = /^(categoria|definizione|più in dettaglio|un altro modo|il suo contrario|appartiene all'ambito|spesso compare|tra le sue parole|pensa a|in un altro uso|completa la frase|sta all'incrocio|è ciò che hanno|se unisci|lo associ)/i;
   function clueOk(type, text, target, o) {
     o = o || {}; text = String(text || '');
     if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
+    if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
-    if (type === 'categoria') { const h = lc(text.replace(/^Categoria:\s*/i, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
+    if (type === 'categoria') { const h = lc(text.replace(/^Rientra nella categoria\s*/i, '').replace(/[«»]/g, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
     if (type === 'esempio') {
       const m = text.match(/«(.*)»/s), sent = (m ? m[1] : text).trim();
       if (!sent.includes('____')) return false;
@@ -82,9 +86,10 @@
     if (!senses.length) return out;
     const s0 = senses[0];
     // ambito (argomento)
+    const TOPIC_ART = { botanica: 'la botanica', zoologia: 'la zoologia', geografia: 'la geografia', cucina: 'la cucina', anatomia: "l'anatomia", musica: 'la musica', ornitologia: "l'ornitologia", ittiologia: "l'ittiologia", entomologia: "l'entomologia", geologia: 'la geologia', abbigliamento: "l'abbigliamento", trasporti: 'i trasporti', mitologia: 'la mitologia', colori: 'i colori' };
     const TOPIC_OK = new Set(['botanica', 'zoologia', 'geografia', 'cucina', 'anatomia', 'musica', 'ornitologia', 'ittiologia', 'entomologia', 'geologia', 'abbigliamento', 'trasporti', 'mitologia', 'colori']);
     const topic = (s0.topics || []).map(t => TOPIC_IT[lc(t)]).filter(x => x && TOPIC_OK.has(x))[0];
-    if (topic) add('ambito', 'Appartiene all\'ambito: ' + topic, 1, 'senso1.topic');
+    if (topic) add('ambito', 'Ha a che fare con ' + (TOPIC_ART[topic] || topic) + '.', 1, 'senso1.topic');
     // esempi con la parola nascosta
     for (const ex of s0.examples.slice(0, 3)) {
       const w = words(ex).length; if (w < 4 || w > 22) continue;
@@ -92,13 +97,13 @@
       add('esempio', 'Completa la frase: «' + m.replace(/[.!?]+$/, '') + '»', 2, 'senso1.esempio');
     }
     // iperonimo
-    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Categoria: ' + lf(h), 3, 'iperonimo'); }
+    for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
     // definizione spezzata e intera
     const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
     // (0.4.1) la testa della definizione fa da categoria solo se è una parola sola e concreta; «Più in dettaglio» è tolto (ripeteva la definizione)
-    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5) add('categoria', 'Categoria: ' + lf(sp.head), 3, 'senso1.testa');
-    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5 && /^(che|con|dotat|usat|utilizzat|format|compost)/i.test(sp.rest)) add('tratto', 'Più in dettaglio: ' + lf(sp.head) + ' ' + lf(sp.rest), 4, 'senso1.differenza');
-    add('definizione', 'Definizione: ' + lf(s0.gloss), 5, 'senso1.glossa');
+    if (sp && sp.head.split(' ').length === 1 && sp.head.length >= 5) add('categoria', 'Rientra nella categoria «' + lf(sp.head) + '».', 3, 'senso1.testa');
+    // (0.6.0) «Più in dettaglio» tolto: ripeteva la definizione e non è una frase da enigma
+    add('definizione', cap(s0.gloss), 5, 'senso1.glossa');
     // fatti strutturati (confini, sigle, capoluoghi…): {t: testo, r: rivelazione 1-5}
     for (const f of entry.facts || []) if (f && f.t) add('fatto', f.t, f.r || 3, 'fatto');
     // secondo senso come indizio obliquo
@@ -107,16 +112,16 @@
     const single = (entry.s || []).filter(s => !badSense(s)).length <= 1;
     const syns = (entry.synonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted));
     const keep = syns.filter(x => o.net ? o.net.sim(target, lc(x)) >= (single ? 0.45 : (o.minSynMulti == null ? 0.7 : o.minSynMulti)) : single);
-    if (keep.length) add('sinonimi', 'Un altro modo per dirlo: ' + keep.slice(0, 3).map(lf).join(', '), 4, 'sinonimi');
+    if (keep.length) add('sinonimi', 'Si dice anche ' + keep.slice(0, 3).map(x => '«' + lf(x) + '»').join(', ') + '.', 4, 'sinonimi');
     const ants = (entry.antonyms || []).filter(x => !/[()]/.test(x) && x.split(' ').length <= 2 && !leaks(x, target, accepted) && (!o.net || (o.net.sim(target, lc(x)) || 0) >= 0.35));
-    if (ants.length && single) add('contrario', 'Il suo contrario è ' + lf(ants[0]), 4, 'contrari');
+    if (ants.length && single) add('contrario', 'È il contrario di «' + lf(ants[0]) + '».', 4, 'contrari');
     // (0.5.0) conoscenza acquisita dalla rete: parole che stanno attorno al bersaglio da contesti diversi
     // «intersecare» = due vicini lontani tra loro ma entrambi vicini al bersaglio restringono la risposta
     if (o.net && o.net.neighbors) {
       try {
         const seenL = new Set(); const nb = [];
         for (const x of o.net.neighbors(target, 40)) {
-          const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || leaks(w, target, accepted)) continue;
+          const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || leaks(w, target, accepted)) continue;
           const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
           const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.3)) continue; seenL.add(st); nb.push(w);
         }
@@ -125,8 +130,8 @@
           for (const w of nb.slice(1)) { const sm = o.net.sim(A, w); if (sm != null && sm >= 0.15 && sm < 0.4) { B = w; break; } }
           const rest = nb.filter(w => w !== A && w !== B);
           const h = (target.length * 7 + target.charCodeAt(0)) % 3;
-          if (B) add('incrocio', ['Sta all\'incrocio tra «' + A + '» e «' + B + '».', 'È ciò che hanno in comune «' + A + '» e «' + B + '».', 'Se unisci «' + A + '» e «' + B + '», ci sei vicino.'][h], 3, 'rete.incrocio');
-          if (rest.length >= 3) add('vicini', ['Spesso compare con «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Tra le sue parole vicine: «' + rest[0] + '», «' + rest[1] + '», «' + rest[2] + '».', 'Pensa a «' + rest[0] + '», «' + rest[1] + '», «' + rest[2] + '»: è lì in mezzo.'][h], 3.5, 'rete.vicini');
+          if (B) add('incrocio', ['Sta a metà strada tra «' + A + '» e «' + B + '».', 'Mette insieme due idee: «' + A + '» e «' + B + '».', 'Se pensi a «' + A + '» e a «' + B + '», ci sei vicino.'][h], 3, 'rete.incrocio');
+          if (rest.length >= 3) add('vicini', ['Richiama l\'idea di «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Fa pensare a «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».', 'Evoca «' + rest[0] + '», «' + rest[1] + '» e «' + rest[2] + '».'][h], 3.5, 'rete.vicini');
         }
       } catch (e) {}
     }
@@ -196,5 +201,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.5.1' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.6.0' };
 });
