@@ -27,7 +27,7 @@
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
     for (const k of Object.keys(STRATS)) S.arms[k] = S.arms[k] || { n: 0, r: 0 };
-    S.study = S.study || {}; S.learnedCat = S.learnedCat || {}; S.dial = S.dial || {}; S.dial.gram = Object.assign({ q: 0, an: 0, top: {}, pick: 0, pen0: 0, penSum: 0, scored: 0 }, S.dial.gram || {});
+    S.study = S.study || {}; S.learnedCat = S.learnedCat || {}; S.dial = S.dial || {}; S.memo = S.memo || []; S.dial.dom = Object.assign({ tot: 0, trovate: 0, vuote: 0, memo: 0, tipi: {} }, S.dial.dom || {}); S.dial.gram = Object.assign({ q: 0, an: 0, top: {}, pick: 0, pen0: 0, penSum: 0, scored: 0 }, S.dial.gram || {});
     S.dial = S.dial || { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } }; S.dial.gens = S.dial.gens || []; S.dial.cnt = S.dial.cnt || { ask: 0, gen: 0, genNew: 0, genGood: 0, genBad: 0, fixes: 0, clar: 0 };
     const save = () => { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
     const think = (kind, text) => { if (kind === 'diagnosi' && S.thoughts.slice(-12).some(t => t.text === text)) return; S.thoughts.push({ t: now(), kind, text }); if (S.thoughts.length > 80) S.thoughts = S.thoughts.slice(-80); };
@@ -174,6 +174,8 @@
       // la rete generativa impara: una frase composta da lei, o una risposta riuscita, rafforza (👍) o indebolisce (👎) i suoi trigrammi
       try { if (teach && teach.feedback) { const sents = lastA.gen ? [lastA.gen] : (good && lastA.text ? (lastA.text.match(/[^.!?«»]{25,}[.!?]/g) || []).slice(0, 3) : []); for (const x of sents) teach.feedback(x.trim(), !!good); if (sents.length) think('apprendimento', (good ? 'Rafforzo' : 'Indebolisco') + ' ' + sents.length + ' frase/i del mio modello generativo dopo il tuo giudizio.'); } } catch (e) {}
       if (lastA.gen) { const g = D.gens.slice().reverse().find(x => x.text === lastA.gen && x.v == null); if (g) { g.v = good ? 'bene' : 'male'; D.cnt[good ? 'genGood' : 'genBad']++; } }
+      if (good && lastA.kind === 'ricordo' && lastA.mk) { S.memo = S.memo.filter(m => m.k.join(' ') !== lastA.mk.join(' ')); S.memo.push({ k: lastA.mk, a: lastA.text }); S.memo = S.memo.slice(-300); }
+      if (!good && lastA.kind === 'ricordo' && lastA.mk) S.memo = S.memo.filter(m => m.k.join(' ') !== lastA.mk.join(' '));
       if (good) { D.kindGood[k] = (D.kindGood[k] || 0) + 1; pendingBad = null; const key = fold(lastA.orig || lastA.q); D.bad = D.bad.filter(b => b.k !== key); save(); return { ok: true }; }
       D.kindBad[k] = (D.kindBad[k] || 0) + 1; pendingBad = { q: lastA.orig || lastA.q, kind: k };
       const key = fold(pendingBad.q); if (!D.bad.some(b => b.k === key)) D.bad.push({ k: key, t: normQ(pendingBad.q), kind: k }); D.bad = D.bad.slice(-80);
@@ -235,6 +237,48 @@
       if (prefix) res.text = prefix + res.text;
       return adaptReply(res);
     }
+    // ---- Capire la domanda e pescare la risposta dai ricordi ----
+    const QSTOP = new Set('qual chi che cosa come dove quando quanto quanti quanta quante quale quali perché perche perchè sono era erano della dello delle degli dei del nel nella nelle negli nei sul sulla sulle sugli sui con per tra fra una uno gli le lo la il un non più piu molto anche ancora fatto fare fanno hanno stato essere esiste esistono vero dimmi dire sai sapere mi ti ci si ne mio tuo suo questo questa quello quella cui dal dalla dalle dai dagli all alla alle ai agli può puo possono può ha ho hai abbiamo c\'è ce'.split(' '));
+    function qType(f, isQ) {
+      if (/^(chi|di chi|a chi|con chi|da chi)\b/.test(f)) return 'chi';
+      if (/^(dove|in che luogo|da dove|verso dove|in quale (citta|paese|regione|luogo|stato))\b/.test(f)) return 'dove';
+      if (/^(quando|in che anno|che anno|in quale anno|da quando|fino a quando|che giorno)\b/.test(f)) return 'quando';
+      if (/^(perche|per quale motivo|come mai|a causa di che cosa)\b/.test(f)) return 'perche';
+      if (/^(quanto|quanti|quanta|quante|quanto tempo)\b/.test(f)) return 'quanto';
+      if (/^(come)\b/.test(f)) return 'come';
+      if (/^(quale|quali|qual|che cosa|cosa|che)\b/.test(f)) return 'cosa';
+      if (/^(e vero che|e vero|sai se|secondo te|si puo|puo|e|sono|ha|hanno|esiste|esistono|c e|ci sono)\b/.test(f) || isQ) return 'sino';
+      return null;
+    }
+    const TBONUS = { quando: /\b(1\d{3}|20\d\d|secolo|anno|anni|giorno|mese|estate|inverno|primavera|autunno|mattina|sera|notte|ieri|domani|oggi)\b/i, perche: /\b(perch[eé]|poich[eé]|causa|dovut\w+|motivo|per questo|quindi|siccome)\b/i, dove: /\b(in|a|nel|nella|nello|sul|sulla|vicino|situat\w+|trova|si trova|sede|città|paese|regione)\b/i, quanto: /\b(\d+|molti|molte|pochi|poche|circa|metri|chilometri|anni|ore|euro|grammi|litri)\b/i, chi: /\b(è un|è una|era un|era una|fu|sono|persona|uomo|donna|autore|poeta|scrittore|re|regina)\b/i, come: /\b(si|con|serve|usa|prepara|fa|attraverso|mediante|prima|poi|dopo)\b/i, cosa: /\b(è|sono|significa|indica|serve)\b/i, sino: /./ };
+    async function domanda(q, ql) {
+      const f = fold(ql).replace(/[?!.,;:«»"]+/g, ' ').replace(/\s+/g, ' ').trim(); if (/^(hai|sei|ti|tu|puoi|sai|vuoi|credi|pensi|ti piace|ricordi|riesci)\b/.test(f)) return null; const isQ = /\?\s*$/.test(String(q).trim()), tipo = qType(f, isQ); if (!tipo) return null;
+      const Dm = S.dial.dom; const words = T0(f).filter(w => !QSTOP.has(w) && w.length > 2); const foc = words.filter(w => lemmaOf(w) || (teach && teach.examples(w).length)); if (!words.length) return null;
+      Dm.tot++; Dm.tipi[tipo] = (Dm.tipi[tipo] || 0) + 1;
+      const caps = (String(q).match(/\b[A-ZÀ-Ý][a-zà-ù]{2,}/g) || []).map(x => fold(x)).filter(x => !QSTOP.has(x) && !/^(chi|come|dove|quando|perch\w*|quanto|quanti|quale|quali|che|cosa|qual|il|lo|la|le|i|gli|un|una|e)$/.test(x)), ign = caps.filter(c => !(lemmaOf(c) || (teach && teach.examples(c).length)));
+      let verbs = new Set(); if (gram) { try { const tg = await gram.tag(q, null); for (const x of tg) if (x.cat === 'VERB' || x.cat === 'PARTP') verbs.add(fold(x.t)); } catch (e) {} }
+      const GENV = new Set('trova trovano chiama chiamano prepara preparano fa fanno usa usano serve servono significa vuol nata nato nati nate morto morta costruito costruita scritto scritta inventato inventata'.split(' ')); const need0 = foc.filter(w => !verbs.has(w) && !GENV.has(w));
+      if (ign.length) { Dm.vuote++; lastKind = 'ignoto'; return { text: 'Ho capito che mi chiedi di «' + ign[0] + '», ma non lo conosco: non è nel mio dizionario né nelle frasi che ho letto. Se vuoi, insegnami una frase su di lui/lei nella scheda «Insegna».', why: ['Domanda riconosciuta (' + tipo + '), ma il nome proprio «' + ign[0] + '» non è nei miei ricordi: preferisco dirlo piuttosto che rispondere a caso.'], kind: 'ignoto' }; }
+      const mk = words.slice().sort(); let bm = null, bs = 0;
+      for (const m of S.memo) { const sc = jac(m.k, mk); if (sc > bs) { bs = sc; bm = m; } }
+      if (bm && bs >= 0.8) { Dm.memo++; Dm.trovate++; lastKind = 'ricordo'; return { text: bm.a, why: ['L\'avevo già risposta a una domanda quasi uguale e tu avevi messo 👍: la ricordo.'], kind: 'ricordo', mk }; }
+      const cands = [], src = [];
+      const addC = (t, base, from) => { t = String(t || '').trim(); if (t.length < 12) return; let sc = base; const tl = fold(t), tw = new Set(T0(tl)); for (const w of words) if (tw.has(w) || tl.includes(w.length > 4 ? w.slice(0, -1) : w)) sc += 2; if (TBONUS[tipo] && TBONUS[tipo].test(t)) sc += 1.5; cands.push({ t, sc, from }); };
+      for (const w of foc.slice(0, 4)) {
+        const d = await defOf(w); if (d) { if (d.gloss) addC('«' + w + '»: ' + d.gloss + '.', 0.5, 'dizionario'); for (const fa of d.facts) addC(fa + '.', 1, 'fatti'); }
+        if (teach) for (const e of teach.examples(w)) addC(e, 0, 'frasi lette');
+      }
+      if (gram && (tipo === 'come' || tipo === 'cosa' || tipo === 'perche') && /(gramma|verb|frase|complement|propos|congiunt|punteggi|virgola)/.test(f)) { const gh = gram.find(q); if (gh) addC(gram.explain(gh.entry, false), 4, 'grammatica'); }
+      const need = words.length >= 2 ? 3.5 : 2.5;
+      cands.sort((a, b) => b.sc - a.sc); const seen = new Set(), pick = [];
+      const must = need0.length ? need0 : foc, nmust = must.length <= 2 ? must.length : Math.ceil(must.length * 0.67), MAND = new Set(['quando', 'perche', 'quanto', 'dove']);
+      for (const c of cands) { if (c.sc < need || seen.has(c.t)) continue; const cl = fold(c.t); if (must.filter(w => cl.includes(w.length > 4 ? w.slice(0, -1) : w)).length < nmust) continue; if (MAND.has(tipo) && !TBONUS[tipo].test(c.t)) continue; seen.add(c.t); pick.push(c); if (pick.length >= 2) break; }
+      if (tipo === 'sino' && foc.length >= 2) { let yes = null; try { const d0 = await defOf(foc[0]); if (d0) { const hs = (d0.hyper || []).concat(d0.cat || []).map(fold); if (hs.some(h => h.includes(foc[1].slice(0, -1)))) yes = d0; } } catch (e) {} const hit = cands.find(c => foc.filter(w => fold(c.t).includes(w.slice(0, -1))).length >= 2); if (yes) { Dm.trovate++; lastKind = 'ricordo'; return { text: 'Sì: «' + foc[0] + '» rientra in «' + foc[1] + '» nel mio dizionario.' + (yes.gloss ? ' ' + yes.gloss.replace(/^./, c => c.toUpperCase()) + '.' : ''), why: ['Controllato nelle categorie e nei termini più generali del dizionario.'], kind: 'ricordo', mk }; } if (hit) { Dm.trovate++; lastKind = 'ricordo'; return { text: 'Non posso confermarlo con sicurezza, ma ricordo questo: «' + hit.t.replace(/^«|»$/g, '') + '» Se non è giusta, premi 👎.', why: ['Ho trovato una frase con entrambe le parole, ma non una definizione che le colleghi: è solo un indizio.'], kind: 'ricordo', mk }; } }
+      if (!pick.length) { Dm.vuote++; if (!foc.length) return null; lastKind = 'ignoto'; return { text: 'Ho capito che mi chiedi ' + ({ chi: 'chi sia qualcuno', dove: 'un luogo', quando: 'un tempo', perche: 'una causa', quanto: 'una quantità', come: 'un modo', cosa: 'che cosa sia qualcosa', sino: 'se è vero qualcosa' })[tipo] + ' su «' + foc.slice(0, 3).join('», «') + '», ma nei miei ricordi non c\'è una frase abbastanza vicina per risponderti bene. Insegnamela nella scheda «Insegna» e la prossima volta la ritrovo.', why: ['Domanda riconosciuta (' + tipo + '), ricerca nei ricordi senza risultati abbastanza forti.'], kind: 'ignoto' }; }
+      Dm.trovate++; lastKind = 'ricordo';
+      const lead = { chi: 'Per quello che ricordo: ', dove: 'Per quello che ricordo: ', quando: 'Per quello che ricordo: ', perche: 'Per quello che ricordo, la ragione è questa: ', quanto: 'Per quello che ricordo: ', come: 'Ecco come lo ricordo: ', cosa: 'Per quello che ricordo: ', sino: 'Per quello che ricordo: ' }[tipo];
+      return { text: lead + pick.map(p => p.t.replace(/^«|»$/g, m => '').replace(/^(.+)$/, '$1')).join(' ') + ' Se non è giusta, premi 👎 e correggimi.', why: ['Domanda riconosciuta come «' + tipo + '»; parole chiave: ' + foc.slice(0, 4).join(', ') + '. Risposta pescata da: ' + pick.map(p => p.from).join(', ') + '.'], kind: 'ricordo', mk };
+    }
     async function ask2(q, ql, why) {
       // autoconoscenza: come posso usare ciò che ho imparato
       if (cost && /\b(costruisci|costruiscimi|formula|fammi|scrivimi|scrivi|dimmi|crea|componi)\b.*\bfrase\b|\bfrase (corretta|sensata|con senso)\b|\bcome (si )?costruisc\w+ una frase\b/.test(ql) && !/\bcome (si )?costruisc\w+ una frase\b/.test(ql)) {
@@ -251,7 +295,7 @@
       if (gram) {
         const am = q.match(/(?:analisi\s+(?:grammaticale|logica)|analizza(?:\s+la\s+frase)?|analizzami)\s*(?:della frase|di|:)?\s*[:«"“]?\s*([^»"”]{6,200})/i);
         if (am) { try { const a = await gram.analyze(am[1].trim()), pn = await gram.penalty(am[1].trim()); S.dial.gram.an++; return { text: 'Analisi di «' + am[1].trim() + '»\n' + a.lines.join('\n') + '\n\nAnalisi logica:\n' + a.logica.join('\n') + (pn.why.length ? '\n\nDubbi: ' + pn.why.join('; ') + '.' : '') + '\n\nÈ un\'analisi a regole, semplificata: può sbagliare sulle frasi complesse.', why: ['Analizzatore a regole di Aehtra (categorie chiuse + coniugazioni): non è un parser completo.'], kind: 'grammatica' }; } catch (e) {} }
-        const gh = gram.find(q); if (gh) { S.dial.gram.q++; S.dial.gram.top[gh.entry.id] = (S.dial.gram.top[gh.entry.id] || 0) + 1; return { text: gram.explain(gh.entry, true), why: ['Regola di grammatica scritta per me (testo originale), con esempio e consiglio d\'uso.'], kind: 'grammatica' }; }
+        const gh = /(gramma|verb|frase|frasi|complement|propos|soggett|predicat|punteggi|virgola|accent|apostrof|congiunt|condizion|indicativ|imperativ|articol|aggettiv|pronom|avverb|prepos|analisi|nome|maiuscol|plurale|ausiliar|participio|passiv|subordinat|coordinat|concordan|ortograf|errori|periodo|connettiv|valenza|modale|registro|stile)/.test(fold(ql)) ? gram.find(q) : null; if (gh) { S.dial.gram.q++; S.dial.gram.top[gh.entry.id] = (S.dial.gram.top[gh.entry.id] || 0) + 1; return { text: gram.explain(gh.entry, true), why: ['Regola di grammatica scritta per me (testo originale), con esempio e consiglio d\'uso.'], kind: 'grammatica' }; }
       }
       if (sapere && /\b(come (?:puoi|potresti|usi|funzion\w*|ti serv\w*)|a cosa (?:ti )?serv\w*|cosa sai fare|che cos[a']? sei|usare|limiti)\b/.test(ql)) {
         const qs = new Set(T0(ql)); let best = null, bs = 0;
@@ -281,6 +325,7 @@
       // frase
       m = ql.match(/(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di)\s+([a-zàèéìòù]+)/);
       if (m && teach) { const r = teach.speak(m[1]); if (r) return { text: '«' + r.text + '»', why: ['Frase composta dalla rete con le parole che ha letto: è un esperimento e può non avere senso.'], kind: 'frase', speak: r.text }; }
+      if (/\?\s*$/.test(q.trim()) || qType(fold(ql), true)) { const dm = await domanda(q, ql); if (dm) return dm; }
       // due parole note → legame; una → su quella
       if (known.length === 2 && T.length <= 4) return await relate(known[0], known[1]);
       if (known.length >= 1 && T.length <= 3) return await about(known.sort((a, b) => b.length - a.length)[0]);
@@ -335,7 +380,7 @@
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
-      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, domande: S.dial.dom, ricordi_confermati: S.memo.length, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
     return { cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
