@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'contenuti.dart';
 import 'memoria.dart';
+import 'nlm.dart';
 import 'server.dart';
 
 void main() {
@@ -50,6 +51,7 @@ class _ChatPageState extends State<ChatPage> {
   final _ctl = TextEditingController();
   final _scroll = ScrollController();
   Memoria? _mem;
+  Nlm? _nlm;
   bool _occupata = false;
   bool _mostraSug = true;
   int _aggiornati = 0;
@@ -59,6 +61,7 @@ class _ChatPageState extends State<ChatPage> {
     'Come funziona internet?',
     'Dammi un consiglio per giocare meglio',
     'Che cos\'è una rete neurale?',
+    'Dimmi qualcosa',
   ];
 
   @override
@@ -74,7 +77,9 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted) return;
     setState(() => _mem = m);
     _scaricaLezioni();
-    Contenuti.aggiorna().then((n) {
+    Nlm.apri().then((n) => _nlm = n);
+    Contenuti.aggiorna().then((n) async {
+      if (n > 0) _nlm = await Nlm.apri();
       if (n > 0 && mounted) setState(() => _aggiornati += n);
     });
   }
@@ -91,6 +96,21 @@ class _ChatPageState extends State<ChatPage> {
       if (r.lezioni.isNotEmpty) await m.salvaUltimaLezione(r.n);
       if (mounted) setState(() {});
     } catch (_) {}
+  }
+
+  /// La rete compone una frase partendo da una parola della domanda.
+  Future<String?> _parlaDaSola(String q) async {
+    final n = _nlm;
+    if (n == null) return null;
+    final parole = RegExp(r"[a-zà-ÿ]{4,}").allMatches(q.toLowerCase()).map((m) => m[0]!).toList()
+      ..remove('dimmi')
+      ..remove('qualcosa');
+    parole.shuffle();
+    for (final w in [...parole.take(2), null]) {
+      final f = await n.parla(w);
+      if (f != null) return f;
+    }
+    return null;
   }
 
   void _giu() {
@@ -126,6 +146,17 @@ class _ChatPageState extends State<ChatPage> {
     }
     setState(() => _msgs.add(Msg(false, 'Aehtra sta pensando…', pensa: true)));
     _giu();
+    if (q.toLowerCase().startsWith('dimmi qualcosa')) {
+      final f = await _parlaDaSola(q);
+      setState(() {
+        _msgs.removeWhere((x) => x.pensa);
+        _msgs.add(Msg(false, f ?? 'Non ho ancora imparato abbastanza parole. Riprova tra poco.',
+            nota: f == null ? null : '🧠 frase composta dalla mia rete'));
+        _occupata = false;
+      });
+      _giu();
+      return;
+    }
     try {
       final a = await Server.chiediMaestro(q);
       await m.impara(q, a);
@@ -136,9 +167,14 @@ class _ChatPageState extends State<ChatPage> {
         _msgs.add(Msg(false, a, nota: '🎓 appena imparato — la prossima volta rispondo io'));
       });
     } catch (e) {
+      final f = await _parlaDaSola(q);
       setState(() {
         _msgs.removeWhere((x) => x.pensa);
-        _msgs.add(Msg(false, e is String ? e : 'Non riesco a collegarmi. Riprova tra poco.'));
+        if (f != null) {
+          _msgs.add(Msg(false, f, nota: '🧠 il Maestro non risponde: ti dico quel che so'));
+        } else {
+          _msgs.add(Msg(false, e is String ? e : 'Non riesco a collegarmi. Riprova tra poco.'));
+        }
       });
     }
     setState(() => _occupata = false);
