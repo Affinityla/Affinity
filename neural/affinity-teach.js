@@ -161,7 +161,7 @@
     const examples = w => (HO(S.ex, lc(w)) ? S.ex[lc(w)] : []).slice();
     function save() { try { store && store.setItem(KEY, JSON.stringify(S)); } catch (_) { } }
     function load() { try { const x = JSON.parse(store.getItem(KEY) || 'null'); if (x && x.v === 1) S = x; } catch (_) { } return S.st; }
-    const stats = () => Object.assign({}, S.st, { words: Object.keys(S.ex).length, trigrams: Object.keys(S.tri).length });
+    const stats = () => Object.assign({}, S.st, { words: Object.keys(S.ex).length, trigrams: Object.keys(S.tri).length, seenWords: Object.keys(S.uni || {}).length });
     const reset = () => { S = { v: 1, ex: {}, tri: {}, bi: {}, uni: {}, starts: {}, bad: {}, st: { sentences: 0, tokens: 0, texts: 0, observed: 0, pairs: 0, feedback: 0, last: 0 } }; save(); };
     const exportState = () => JSON.parse(JSON.stringify({ ex: S.ex, st: S.st }));
     if (store) load();

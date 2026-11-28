@@ -62,3 +62,5 @@ v1.31 (28/11): livello 19 — 11.340 frasi da 111 romanzi e novelle italiani 185
 v1.32 (28/11): livello 20 — Pirandello, «Come prima meglio di prima» e «Arte e scienza» (Liber Liber, DIRITTI D'AUTORE: no). Escluso «Il fu Mattia Pascal» (edizione Mondadori 1986 con apparato curato, dichiarata «diritti d'autore: sì»).
 v1.33 (28/11): pezzi 18-20 rifatti tenendo anche le parole nuove (non solo quelle già note), scartando solo i sospetti errori di scansione: 1.759 + 16.681 + 999 frasi.
 v1.34 (28/11): livello 21 — 20.000 frasi Tatoeba (CC BY 2.0 FR) non ancora lette, scelte tra quelle con parole nuove; ammessi anche punteggiatura e nomi (esclusi Tom/Mary).
+v1.35 (28/11): livello 22 — altre 2.000 frasi Tatoeba (CC BY 2.0 FR) con parole nuove; «a che punto sei» ora confronta frasi e parole con l'ultima volta che è stato chiesto.
+v1.35b: il contatore «parole» di «a che punto sei» conta le parole diverse incontrate nei testi.
