@@ -22,7 +22,7 @@
 
   function create(o) {
     const { ap, net, teach, math, CF } = o, codice = o.codice, sapere = o.sapere, autore = o.autore, lingua = o.lingua, prog = o.progettista, store = o.storage, rng = o.rng || Math.random, now = o.now || Date.now;
-    const gram = o.grammar || null, K = o.candidates || 10, TOP = o.top || 4;
+    const gram = o.grammar || null, cost = (o.costruttore && o.costruttore.m) || null, K = o.candidates || 10, TOP = o.top || 4;
     let S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null, study: {}, learnedCat: {}, dial: { map: {}, bad: [], kindBad: {}, kindGood: {}, style: { n: 0, w: 0, low: 0, nop: 0 } } };
     for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 };
     try { const raw = store && store.getItem(KEY); if (raw) { const x = JSON.parse(raw); if (x && x.v === 1) S = Object.assign(S, x); } } catch (e) {}
@@ -237,6 +237,22 @@
     }
     async function ask2(q, ql, why) {
       // autoconoscenza: come posso usare ciò che ho imparato
+      if (cost && /\b(costruisci|costruiscimi|formula|fammi|scrivimi|scrivi|dimmi|crea|componi)\b.*\bfrase\b|\bfrase (corretta|sensata|con senso)\b|\bcome (si )?costruisc\w+ una frase\b/.test(ql) && !/\bcome (si )?costruisc\w+ una frase\b/.test(ql)) {
+        const sm = ql.match(/\bfrase(?:\s+(?:corretta|sensata|con senso))?\s+(?:sullo|sulla|sull'|sul|su|con|di)\s*([a-zàèéìòù]+)/), seed = sm ? sm[1] : null;
+        let pool = cost; if (seed) { const st = fold(seed), pre = st.length > 4 ? st.slice(0, st.length - 1) : st; pool = cost.filter(r => fold(r[0]).split(/[^a-z]+/).some(w => w === st || (pre.length >= 4 && w.startsWith(pre)))); }
+        if (pool.length) { const r = pool[Math.floor(rng() * pool.length)], d = [];
+          if (r[1] === 'tr' || r[1] === 'int') { d.push('soggetto: ' + (r[2] || 'sottinteso') + ' (chi fa l\'azione)', 'predicato: ' + r[3] + ' (che cosa accade)'); if (r[4]) d.push('complemento oggetto: ' + r[4]); if (r[5]) d.push('complemento: ' + r[5]); }
+          else if (r[1] === 'cong') d.push('reggente: «' + r[5] + '»', 'subordinata: soggetto «' + r[2] + '», predicato «' + r[3] + '» (congiuntivo), oggetto «' + r[4] + '»');
+          else if (r[1] === 'dom') d.push('domanda con «' + r[6] + '»: predicato «' + r[3] + '», oggetto «' + r[4] + '»');
+          else d.push('imperativo: «' + r[3] + '», oggetto «' + r[4] + '»');
+          S.dial.gram.cost = (S.dial.gram.cost || 0) + 1; lastKind = 'costruita';
+          return { text: '«' + r[0] + '»\nCom\'è costruita: ' + d.join('; ') + '.', why: ['Frase costruita con le regole di grammatica che conosco (accordo, articoli, tempi verbali) e controllata nel senso: verbo e oggetto vanno d\'accordo.'], kind: 'costruita', gen: r[0] }; }
+      }
+      if (gram) {
+        const am = q.match(/(?:analisi\s+(?:grammaticale|logica)|analizza(?:\s+la\s+frase)?|analizzami)\s*(?:della frase|di|:)?\s*[:«"“]?\s*([^»"”]{6,200})/i);
+        if (am) { try { const a = await gram.analyze(am[1].trim()), pn = await gram.penalty(am[1].trim()); S.dial.gram.an++; return { text: 'Analisi di «' + am[1].trim() + '»\n' + a.lines.join('\n') + '\n\nAnalisi logica:\n' + a.logica.join('\n') + (pn.why.length ? '\n\nDubbi: ' + pn.why.join('; ') + '.' : '') + '\n\nÈ un\'analisi a regole, semplificata: può sbagliare sulle frasi complesse.', why: ['Analizzatore a regole di Aehtra (categorie chiuse + coniugazioni): non è un parser completo.'], kind: 'grammatica' }; } catch (e) {} }
+        const gh = gram.find(q); if (gh) { S.dial.gram.q++; S.dial.gram.top[gh.entry.id] = (S.dial.gram.top[gh.entry.id] || 0) + 1; return { text: gram.explain(gh.entry, true), why: ['Regola di grammatica scritta per me (testo originale), con esempio e consiglio d\'uso.'], kind: 'grammatica' }; }
+      }
       if (sapere && /\b(come (?:puoi|potresti|usi|funzion\w*|ti serv\w*)|a cosa (?:ti )?serv\w*|cosa sai fare|che cos[a']? sei|usare|limiti)\b/.test(ql)) {
         const qs = new Set(T0(ql)); let best = null, bs = 0;
         for (const e of sapere) { let sc = 0; for (const k of e.k) { if (ql.includes(k)) sc += 2 + k.length / 10; else for (const w of k.split(' ')) if (w.length > 3 && qs.has(w)) sc += 1; } if (sc > bs) { bs = sc; best = e; } }
@@ -248,11 +264,6 @@
       if (codice && /\b(codice|programma|algoritmo|funzione|python|scrivi|scrivimi|implement\w*|come si (?:fa|ordina|calcola|cerca))\b/.test(ql)) { const r = codice.cerca(q, 2); if (r.length && r[0].score > 2) return { text: r.map(x => x.n + (x.d ? ' — ' + x.d : '') + '\n' + x.c + '\n(' + x.r + ')').join('\n\n'), why: ['Esempi reali dalla mia biblioteca di codice (' + r.map(x => x.r).filter((v, i, a) => a.indexOf(v) === i).join(', ') + '). Non invento codice: ti mostro come è fatto.'], kind: 'codice' }; }
       // matematica: calcolo esatto
       if (math && NUMQ.test(ql)) { const r = math.answer(q); if (r) return { text: r.text, why: ['Calcolo esatto (' + r.kind + '), non una stima della rete.'], kind: 'matematica' }; }
-      if (gram) {
-        const am = q.match(/(?:analisi\s+(?:grammaticale|logica)|analizza(?:\s+la\s+frase)?|analizzami)\s*(?:della frase|di|:)?\s*[:«"“]?\s*([^»"”]{6,200})/i);
-        if (am) { try { const a = await gram.analyze(am[1].trim()), pn = await gram.penalty(am[1].trim()); S.dial.gram.an++; return { text: 'Analisi di «' + am[1].trim() + '»\n' + a.lines.join('\n') + '\n\nAnalisi logica:\n' + a.logica.join('\n') + (pn.why.length ? '\n\nDubbi: ' + pn.why.join('; ') + '.' : '') + '\n\nÈ un\'analisi a regole, semplificata: può sbagliare sulle frasi complesse.', why: ['Analizzatore a regole di Aehtra (categorie chiuse + coniugazioni): non è un parser completo.'], kind: 'grammatica' }; } catch (e) {} }
-        const gh = gram.find(q); if (gh) { S.dial.gram.q++; S.dial.gram.top[gh.entry.id] = (S.dial.gram.top[gh.entry.id] || 0) + 1; return { text: gram.explain(gh.entry, true), why: ['Regola di grammatica scritta per me (testo originale), con esempio e consiglio d\'uso.'], kind: 'grammatica' }; }
-      }
       const NOKW = new Set('raccontami parlami dimmi grande piccolo bello brutto qualcosa vorrei sapere sapevo oggi cosa come dove quando perché perche molto tutto niente nulla anche ancora sempre ecco questo questa quello quella voglio puoi potresti dimmi dire fare sono essere avere'.split(' '));
       const T = toks(ql), known = T.filter(t => t.length > 2 && !NOKW.has(t) && lemmaOf(t));
       { let m = ql.match(/(?:una\s+)?(?:frase|dimmi qualcosa)\s+(?:con|su|sul|sulla|di|sull')\s*([a-zàèéìòù]+)/);
@@ -324,7 +335,7 @@
     };
     const arms = () => Object.entries(S.arms).map(([k, a]) => ({ name: k, desc: STRATS[k], n: a.n, mean: a.n ? a.r / a.n : null }));
     function chatReport() { const D = S.dial, ts = (teach && teach.stats && teach.stats()) || {}, sum = o => Object.values(o).reduce((a, b) => a + b, 0), sy = styleOf();
-      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0 }, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
+      const G = D.gram || {}; return { grammatica: { regole_caricate: gram ? gram.entries.length : 0, domande_di_grammatica: G.q || 0, analisi_fatte: G.an || 0, regole_piu_chieste: G.top || {}, frasi_valutate: G.scored || 0, frasi_senza_errori: G.pen0 || 0, penalita_media: G.scored ? +(G.penSum / G.scored).toFixed(2) : null, volte_scelta_diversa_dalla_prima: G.pick || 0, frasi_costruite_con_regole: G.cost || 0 }, livello: ts.livello || 0, frasi_imparate_totali: ts.sentences || 0, frasi_insegnate_da_te: ts.manual || 0, trigrammi: ts.trigrams || ts.tri || null, giudizi_chat: { bene: sum(D.kindGood), male: sum(D.kindBad), per_tipo_bene: D.kindGood, per_tipo_male: D.kindBad },
         domande_totali: D.cnt.ask, frasi_generate_da_sola: { totali: D.cnt.gen, nuove_non_nel_corpus: D.cnt.genNew, giudicate_bene: D.cnt.genGood, giudicate_male: D.cnt.genBad, ultime: D.gens.slice(-12).map(g => ({ frase: g.text, domanda: g.q, nuova: g.nuova, giudizio: g.v })) },
         impara_da: { tue_correzioni_collegate: D.cnt.fixes, domande_sbagliate_ricordate: D.bad.length, mappa_riformulazioni: Object.keys(D.map).length, tuo_stile: { messaggi: D.style.n, parole_medie: Math.round(sy.avg * 10) / 10, breve: sy.terse, informale: sy.casual }, giudizi_su_frasi_generate: D.cnt.genGood + D.cnt.genBad, enigmi_catalogo_studiati: S.study ? Object.keys(S.study).length : 0 } }; }
     return { cycle, start, ask, rate, report, chatReport, onReport, observe, bots, arms, thoughts: () => S.thoughts.slice(), get state() { return S; }, reset() { S = { v: 1, arms: {}, thoughts: [], cycles: 0, bots: {}, adjust: { riskCuts: 0 }, last: null }; for (const k of Object.keys(STRATS)) S.arms[k] = { n: 0, r: 0 }; save(); }, STRATS };
