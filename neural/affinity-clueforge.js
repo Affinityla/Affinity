@@ -89,6 +89,11 @@
     };
     const senses = mainSenses(entry);
     if (!senses.length) return out;
+    // (1.29) senso più vicino al bersaglio secondo la rete: evita «rissa = gabbiano», «miseria = pianta», «rettile = vegetale»
+    if (senses.length > 1 && o.net && o.net.sim) {
+      const sc = x => { let m = 0; for (const w of words(x.gloss)) { if (w.length < 5 || STOP.has(w) || leaks(w, target, accepted)) continue; const v = o.net.sim(target, w); if (v != null && v > m) m = v; } return m; };
+      const sa = senses.map(sc); if (sa[1] - sa[0] > 0.08) senses.reverse();
+    }
     const s0 = senses[0];
     // ambito (argomento)
     const TOPIC_ART = { botanica: 'la botanica', zoologia: 'la zoologia', geografia: 'la geografia', cucina: 'la cucina', anatomia: "l'anatomia", musica: 'la musica', ornitologia: "l'ornitologia", ittiologia: "l'ittiologia", entomologia: "l'entomologia", geologia: 'la geologia', abbigliamento: "l'abbigliamento", trasporti: 'i trasporti', mitologia: 'la mitologia', colori: 'i colori' };
@@ -105,7 +110,7 @@
     // iperonimo
     for (const h of (entry.hypernyms || []).slice(0, 2)) { if (/[()]/.test(h) || h.split(' ').length > 3 || (o.net && !((o.net.sim(target, lc(h)) || 0) >= 0.35 && (o.net.sim(target, lc(h)) || 0) < 0.62))) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'iperonimo'); }
     // (0.8) tipo di, da WordNet italiano (MultiWordNet CC BY 3.0 + WordNet 3.0): solo se la rete conferma il legame
-    { const w = WN && WN[lc(target)]; if (w && w.h) for (const h of w.h.slice(0, 2)) { if (o.net && !((o.net.sim(target, h) || 0) >= 0.3)) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'wordnet.iperonimo'); } }
+    { const w = WN && WN[lc(target)]; if (w && w.h) for (const h of w.h.slice(0, 2)) { if (o.net && !((o.net.sim(target, h) || 0) >= 0.4)) continue; add('categoria', 'Rientra nella categoria «' + lf(h) + '».', 3, 'wordnet.iperonimo'); } }
     // definizione spezzata e intera
     const sp = entry.p === 'noun' ? splitGloss(s0.gloss) : null;
     // (0.4.1) la testa della definizione fa da categoria solo se è una parola sola e concreta; «Più in dettaglio» è tolto (ripeteva la definizione)
@@ -131,7 +136,7 @@
         for (const x of o.net.neighbors(target, 40)) {
           const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || dup.has(w) || leaks(w, target, accepted)) continue;
           const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
-          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.55) || o.net.id(w) >= 30000) continue; seenL.add(st); nb.push(w);
+          const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.65) || o.net.id(w) >= 20000) continue; seenL.add(st); nb.push(w);
         }
         if (nb.length >= 4) {
           const A = nb[0]; let B = null;
@@ -199,10 +204,11 @@
     if (o.net && o.net.sim) for (let i = uniq.length - 1; i >= 0; i--) { const u = uniq[i]; if (!/^(categoria|contrario|sinonimi)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))); if (ks.some(k => !k.includes(' ') && !((o.net.sim(target, k) || 0) >= 0.15))) uniq.splice(i, 1); }
     // coerenza di senso (feedback 010: «rettile» = vegetale + serpente, «rissa» = gabbiano + lite): con più voci o più sensi,
     // ogni sinonimo/categoria/contrario deve stare vicino alla parola chiave della definizione scelta, altrimenti si scarta l'enigma
-    if (o.net && o.net.sim && ((o.nEntries || 1) > 1 || (e.s || []).filter(x => x && !(x.t || []).includes('form-of')).length > 1)) {
+    if (o.net && o.net.sim) {  // (1.29) sempre, anche con un solo senso: sinonimi e categorie vengono da fonti che non conoscono il senso
       const g0 = (mainSenses(e)[0] || {}).gloss || '', GW = new Set(['di', 'che', 'del', 'della', 'dei', 'delle', 'il', 'la', 'lo', 'un', 'una', 'in', 'per', 'con', 'su', 'da', 'e', 'o', 'chi', 'ciò', 'cosa', 'parte', 'tipo', 'genere', 'insieme', 'si', 'è']);
       const head = (lc(g0).match(/[a-zàèéìòù]{4,}/g) || []).filter(w => !GW.has(w))[0];
-      if (head) for (const u of uniq) { if (!/^(sinonimi|categoria|contrario)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))).filter(k => !k.includes(' ')); if (ks.some(k => (o.net.sim(head, k) || 0) < 0.2 && (o.net.sim(target, k) || 0) < 0.45)) return { ok: false, reason: 'sensi misti: la definizione e gli altri indizi parlano di cose diverse', candidates: uniq }; }
+      if (head && (o.net.sim(target, head) != null) && (o.net.sim(target, head) || 0) < 0.12 && uniq.some(u => /^(sinonimi|categoria|contrario)$/.test(u.type))) return { ok: false, reason: 'senso lontano: la definizione parla di «' + head + '», la rete associa la parola ad altro', candidates: uniq };
+      if (head) for (let i = uniq.length - 1; i >= 0; i--) { const u = uniq[i]; if (!/^(sinonimi|categoria|contrario)$/.test(u.type)) continue; const ks = (u.text.match(/«([^»]+)»/g) || []).map(x => lc(x.slice(1, -1))).filter(k => !k.includes(' ')); if (ks.some(k => (o.net.sim(head, k) || 0) < 0.2 && (o.net.sim(target, k) || 0) < 0.45)) uniq.splice(i, 1); }
       if (uniq.some(u => u.type === 'ambito') && (o.nEntries || 1) > 1) return { ok: false, reason: 'più voci: l\'ambito è ambiguo', candidates: uniq };
     }
     const typeCount = new Set(uniq.map(c => c.type)).size;

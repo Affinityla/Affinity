@@ -24,7 +24,7 @@
     const ckey = t => lc(t).replace(/[^\p{L}]/gu, '');
     const badSet = () => new Set(state.badClues);
     /* pulizia: via dalla coda gli enigmi con indizi che i nuovi controlli di qualità scarterebbero */
-    if (CF && CF.clueOk) { const n0 = state.queue.length; state.queue = state.queue.filter(q => (q.qv >= 2 || !(q.used || []).some(u => u && u.type === 'vicini')) && (q.p[4] || []).every((c, i) => CF.clueOk(q.used && q.used[i] && q.used[i].type, c, q.target, { net, badTexts: badSet() }))); if (state.queue.length !== n0) { state.stats.purged = (state.stats.purged || 0) + (n0 - state.queue.length); save(); } }
+    if (CF && CF.clueOk) { const n0 = state.queue.length; state.queue = state.queue.filter(q => (q.qv >= 3 || !(q.used || []).some(u => u && (u.type === 'vicini' || u.src === 'wordnet.iperonimo'))) && (q.p[4] || []).every((c, i) => CF.clueOk(q.used && q.used[i] && q.used[i].type, c, q.target, { net, badTexts: badSet() }))); if (state.queue.length !== n0) { state.stats.purged = (state.stats.purged || 0) + (n0 - state.queue.length); save(); } }
     let index = null, indexError = null; const buckets = new Map(); const existing = o.existingTargets || new Set();
 
     async function loadIndex() {
@@ -117,7 +117,7 @@
       return { p, v, f, target: w };
     }
     function reject(w, why, checks) { state.done[w] = Date.now(); state.stats.rejected++; if (checks) for (const c of checks) if (!c.ok) bump(c.bot); else bump('_ok'); save(); }
-    function commit(p) { p.qv = 2; p.status = 'bot_supported'; p.madeAt = Date.now(); state.done[p.target] = p.madeAt; state.queue.push(p); while (state.queue.length > maxQueue) state.queue.shift(); state.stats.made++; save(); return p; }
+    function commit(p) { p.qv = 3; p.status = 'bot_supported'; p.madeAt = Date.now(); state.done[p.target] = p.madeAt; state.queue.push(p); while (state.queue.length > maxQueue) state.queue.shift(); state.stats.made++; save(); return p; }
     async function step() {
       if (state.daily.day !== today()) state.daily = { day: today(), count: 0 };
                   const idx = await loadIndex(); const w = pick(idx); if (!w) return { made: null, reason: 'nessuna parola disponibile' };
