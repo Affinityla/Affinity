@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'contenuti.dart';
 import 'memoria.dart';
 import 'server.dart';
 
@@ -51,6 +52,7 @@ class _ChatPageState extends State<ChatPage> {
   Memoria? _mem;
   bool _occupata = false;
   bool _mostraSug = true;
+  int _aggiornati = 0;
 
   static const _sug = [
     'Cos\'è una variabile in programmazione?',
@@ -72,6 +74,9 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted) return;
     setState(() => _mem = m);
     _scaricaLezioni();
+    Contenuti.aggiorna().then((n) {
+      if (n > 0 && mounted) setState(() => _aggiornati += n);
+    });
   }
 
   Future<void> _scaricaLezioni() async {
@@ -151,7 +156,7 @@ class _ChatPageState extends State<ChatPage> {
           Text(
             m == null
                 ? 'Apro la memoria…'
-                : 'Autonoma ${m.autonomia}% · ${m.quante} cose imparate',
+                : 'Autonoma ${m.autonomia}% · ${m.quante} cose imparate${_aggiornati > 0 ? ' · $_aggiornati file aggiornati' : ''}',
             style: const TextStyle(fontSize: 12, color: Colors.white60),
           ),
         ]),
