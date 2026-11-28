@@ -82,6 +82,13 @@ export class Utenti extends DurableObject {
     if (req.method !== "POST" && req.method !== "GET") return J({ errore: "metodo" }, 405);
     let b = {};
     if (req.method === "POST") { try { b = JSON.parse(await req.text()); } catch (e) { return J({ errore: "json" }, 400); } }
+    if (p === "admin-elenco") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      const m = await st.list({ prefix: "u:" }); const out = [];
+      for (const [, v] of m) { const d = await st.get("d:" + v.id); out.push({ nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "" }); }
+      out.sort((a, b) => String(b.creato).localeCompare(String(a.creato)));
+      return J({ totale: out.length, utenti: out });
+    }
     if (p === "registra") {
       const email = String(b.email || "").trim().toLowerCase(), nick = String(b.nick || "").trim().toLowerCase(), nome = pulisciNome(b.nome), pw = String(b.password || "");
       if (!okMail(email)) return J({ errore: "Email non valida." }, 400);
@@ -270,6 +277,13 @@ export default {
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
       if (u.searchParams.get("genera") === TOKEN) { const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen"); return J({ gemini: r1, qwen: r2 }); }
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
+    }
+    if (u.pathname === "/api/admin") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const r = await env.UTENTI.get(env.UTENTI.idFromName("utenti")).fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
+      const d = await r.json(); const e = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const righe = d.utenti.map(x => "<tr><td>" + e(x.nick) + "</td><td>" + e(x.nome) + "</td><td>" + e(x.codice) + "</td><td>" + e(x.email) + "</td><td>" + e(x.provider) + "</td><td>" + e(String(x.creato).slice(0, 16).replace("T", " ")) + "</td><td>" + e(String(x.salvataggio).slice(0, 16).replace("T", " ")) + "</td></tr>").join("");
+      return new Response("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><style>body{font:14px system-ui;background:#0b0a1c;color:#eee;padding:12px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}th{color:#e9cf93}</style><h2>Account AFFINITY: " + d.totale + "</h2><table><tr><th>Nick</th><th>Nome</th><th>Codice</th><th>Email</th><th>Via</th><th>Iscritto</th><th>Salvataggio</th></tr>" + righe + "</table>", { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
     if (u.pathname.startsWith("/api/acc/")) {

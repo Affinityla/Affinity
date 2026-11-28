@@ -93,3 +93,4 @@ v1.61 Nessuna nuova fonte (lezioni: un blocco ogni 5 minuti con Gemini, Qwen ogn
 v1.62 Nessuna nuova fonte (Maestro: supporto Groq, Cerebras, Mistral, OpenRouter, NVIDIA con chiavi gratuite)
 v1.63 Nessuna nuova fonte (diagnostica lezioni, chiavi Gemini Vertex)
 v1.64 Nessuna nuova fonte (modelli Cloudflare aggiornati: Qwen3.8, Gemma 4, gpt-oss, Llama 4)
+v1.65 Nessuna nuova fonte (pagina riservata per vedere gli account)
