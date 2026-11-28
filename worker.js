@@ -202,7 +202,7 @@ export default {
       return new Response("no", { status: 403 });
     }
     if (u.pathname === "/api/maestro" && req.method === "POST") {
-      if (!env.ANTHROPIC_API_KEY && !env.GEMINI_API_KEY && !env.AI) return J({ off: true });
+      if (!env.ANTHROPIC_API_KEY && !env.GEMINI_API_KEY && !env.GROQ_API_KEY && !env.CEREBRAS_API_KEY && !env.MISTRAL_API_KEY && !env.OPENROUTER_API_KEY && !env.NVIDIA_API_KEY && !env.AI) return J({ off: true });
       const len = +(req.headers.get("content-length") || 0);
       if (len > 6000) return new Response("grande", { status: 413 });
       const day = new Date().toISOString().slice(0, 10);
@@ -219,6 +219,18 @@ export default {
         if (!env.AI) return J({ errore: "gemini" });
       }
       if (!env.ANTHROPIC_API_KEY) {
+        const PROV = [["GROQ_API_KEY", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"], ["CEREBRAS_API_KEY", "https://api.cerebras.ai/v1", "gpt-oss-120b"], ["MISTRAL_API_KEY", "https://api.mistral.ai/v1", "mistral-small-latest"], ["OPENROUTER_API_KEY", "https://openrouter.ai/api/v1", "openai/gpt-oss-120b:free"], ["NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct"]];
+        for (const [k, base, mod] of PROV) {
+          if (!env[k]) continue;
+          try {
+            const r = await fetch(base + "/chat/completions", { method: "POST", headers: { authorization: "Bearer " + env[k], "content-type": "application/json" }, body: JSON.stringify({ model: env[k.replace("_API_KEY", "_MODEL")] || mod, max_tokens: 400, messages: [{ role: "system", content: sys }, { role: "user", content: q }] }) });
+            if (!r.ok) continue;
+            const d = await r.json(); const a = String((((d.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+            if (a) return J({ a, m: k });
+          } catch (e) {}
+        }
+      }
+      if (!env.ANTHROPIC_API_KEY && env.AI) {
         const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : ["@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.1-8b-instruct"];
         const er = [];
         for (const m of modelli) {
