@@ -57,6 +57,7 @@
     o = o || {}; text = String(text || '');
     if (type === 'esempio' || /^Completa la frase/i.test(text)) return false;   // (0.5.1) niente indizi «Completa la frase» (richiesta di Andrei)
     if (META_LABEL.test(text) || /^[^.»«]{3,30}:\s/.test(text)) return false;   // REGOLA LESSICALE (0.6.0): niente etichette da schedario
+    if (type === 'fatto' && (/\d/.test(text) || /^(Include i comuni|Il territorio comprende|Si estende per)/i.test(text))) return false;   // (0.6.1) niente numeri né elenchi di paesini (feedback n.6)
     if (o.badTexts && o.badTexts.has(lc(text).replace(/[^\p{L}]/gu, ''))) return false;
     if (type === 'categoria') { const h = lc(text.replace(/^Rientra nella categoria\s*/i, '').replace(/[«»]/g, '')).replace(/[^\p{L} ]/gu, '').trim(); if (VAGUE_CAT.has(h) || /originario/.test(h)) return false; }
     if (type === 'esempio') {
@@ -119,9 +120,9 @@
     // «intersecare» = due vicini lontani tra loro ma entrambi vicini al bersaglio restringono la risposta
     if (o.net && o.net.neighbors) {
       try {
-        const seenL = new Set(); const nb = [];
+        const seenL = new Set(); const nb = []; const dup = new Set([...(entry.synonyms || []), ...(entry.antonyms || []), ...(entry.hypernyms || [])].map(x => lc(String(x)))); for (const c of out) for (const w of (lc(c.text).match(/\p{L}{4,}/gu) || [])) dup.add(w);
         for (const x of o.net.neighbors(target, 40)) {
-          const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || leaks(w, target, accepted)) continue;
+          const w = x.word; if (!w || !/^[a-zàèéìòù]{4,13}$/.test(w) || !/[aeiouàèéìòù]$/.test(w) || /ue$|ee|oo|ou|th|sh|ck|ght|[wkxyj]/.test(w) || dup.has(w) || leaks(w, target, accepted)) continue;
           const id = o.net.id(w); if (id < 0 || id >= 70000) continue;
           const st = w.slice(0, 5); if (seenL.has(st) || (x.score != null && x.score < 0.3)) continue; seenL.add(st); nb.push(w);
         }
@@ -146,6 +147,8 @@
     const cheap = set => {
       const ord = set.slice().sort((a, b) => a.reveal - b.reveal);
       let score = new Set(ord.map(c => c.type)).size * 0.6;
+      // (0.6.1) nessuna parola significativa ripetuta in due indizi (es. «burrasca» due volte)
+      { const bag = new Map(); for (const c of ord) for (const w of new Set((lc(c.text).match(/[\p{L}]{5,}/gu) || []).filter(w => !STOP.has(w) && !/^(rientra|categoria|richiama|evoca|pensi|metà|strada|mette|insieme|idee|ricorda|dice|anche|contrario|definizione)/.test(w)))) bag.set(w, (bag.get(w) || 0) + 1); for (const n of bag.values()) if (n > 1) score -= 5 * (n - 1); }
       for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) score -= 3 * overlap(ord[i].text, ord[j].text);
       score -= Math.max(0, ord[0].reveal - 2.6) * 2; score += Math.min(ord[ord.length - 1].reveal, 5) * 0.25;
       if (o.typeWeight) for (const c of ord) score += o.typeWeight[c.type] || 0;
@@ -201,5 +204,5 @@
     for (const e of list) { const r = forgeOne(target, e, o); if (r.ok && (!best || r.score > best.score)) best = r; else if (!r.ok) reason = r.reason; }
     return best || { ok: false, reason, candidates: [] };
   }
-  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.6.0' };
+  return { forge, candidates, select, leaks, mask, tidy, splitGloss, clueOk, version: '0.6.1' };
 });
