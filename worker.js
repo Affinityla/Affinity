@@ -215,7 +215,7 @@ export class Utenti extends DurableObject {
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
-      for (const [, v] of m) { const d = await st.get("d:" + v.id); out.push({ nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "" }); }
+      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa; out.push({ nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
       out.sort((a, b) => String(b.creato).localeCompare(String(a.creato)));
       return J({ totale: out.length, utenti: out });
     }
@@ -634,8 +634,8 @@ export default {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const r = await env.UTENTI.get(env.UTENTI.idFromName("utenti")).fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
       const d = await r.json(); const e = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      const righe = d.utenti.map(x => "<tr><td>" + e(x.nick) + "</td><td>" + e(x.nome) + "</td><td>" + e(x.codice) + "</td><td>" + e(x.email) + "</td><td>" + e(x.provider) + "</td><td>" + e(String(x.creato).slice(0, 16).replace("T", " ")) + "</td><td>" + e(String(x.salvataggio).slice(0, 16).replace("T", " ")) + "</td></tr>").join("");
-      return new Response("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><style>body{font:14px system-ui;background:#0b0a1c;color:#eee;padding:12px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}th{color:#e9cf93}</style><h2>Account AFFINITY: " + d.totale + "</h2><table><tr><th>Nick</th><th>Nome</th><th>Codice</th><th>Email</th><th>Via</th><th>Iscritto</th><th>Salvataggio</th></tr>" + righe + "</table>", { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
+      const righe = d.utenti.map(x => "<tr><td>" + e(x.nick) + "</td><td>" + e(x.nome) + "</td><td>" + e(x.codice) + "</td><td>" + e(x.email) + "</td><td>" + e(x.provider) + "</td><td>" + e(String(x.creato).slice(0, 16).replace("T", " ")) + "</td><td>" + e(String(x.salvataggio).slice(0, 16).replace("T", " ")) + "</td><td>" + (x.app ? "Liv. " + e(x.app.livello) + " · " + e(x.app.punti) + " punti · " + e(x.app.monete) + " monete · " + e(x.app.parole) + " parole" : "—") + "</td></tr>").join("");
+      return new Response("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><style>body{font:14px system-ui;background:#0b0a1c;color:#eee;padding:12px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}th{color:#e9cf93}</style><h2>Account AFFINITY: " + d.totale + "</h2><table><tr><th>Nick</th><th>Nome</th><th>Codice</th><th>Email</th><th>Via</th><th>Iscritto</th><th>Salvataggio</th><th>App iPhone/Android</th></tr>" + righe + "</table>", { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
     if (u.pathname.startsWith("/api/acc/")) {
