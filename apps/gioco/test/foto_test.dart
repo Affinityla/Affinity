@@ -82,7 +82,7 @@ void main() {
     await foto('1_home');
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
-    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
+    await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
     await immagini();
     Future<void> scrivi(String parola) async {
       for (final l in parola.split('')) {
@@ -101,15 +101,22 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await foto('2_partita');
 
-    await scrivi('cer');
+    await scrivi('cera');
+    for (final l in 'cand'.split('')) {
+      await tester.tap(find.text(l.toUpperCase()).last);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
     await foto('3_scrivendo');
-    await tester.tap(find.byIcon(Icons.backspace_outlined));
-    await tester.tap(find.byIcon(Icons.backspace_outlined));
-    await tester.tap(find.byIcon(Icons.backspace_outlined));
-    await tester.pump();
-    await scrivi('candela');
-    await aspetta(1200);
-    await tester.pump(const Duration(seconds: 2));
+    for (final l in 'ela'.split('')) {
+      await tester.tap(find.text(l.toUpperCase()).last);
+      await tester.pump();
+    }
+    await tester.tap(find.text('PROVA'));
+    for (var i = 0; i < 4; i++) {
+      await aspetta(800);
+    }
+    await tester.pump(const Duration(seconds: 1));
     await foto('4_trovata');
     await tester.pump(const Duration(seconds: 6));
   });

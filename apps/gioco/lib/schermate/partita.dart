@@ -178,17 +178,17 @@ class _SchermataPartitaState extends State<SchermataPartita> {
             Expanded(
               child: Stack(children: [
                 ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 110),
                   children: [
                     for (final t in lista)
                       RigaTentativo(parola: t.parola, percentuale: t.percentuale, ordine: t.ordine, ultimo: identical(t, ultimo)),
                   ],
                 ),
-                // il personaggio che commenta spunta sopra i tentativi e poi sparisce
+                // il personaggio che commenta spunta in basso, sopra la parola, e poi sparisce
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: 0,
+                  bottom: 0,
                   child: IgnorePointer(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 350),
@@ -200,12 +200,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           ? const SizedBox.shrink()
                           : Container(
                               key: ValueKey(_chiaveCommento),
-                              padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                              padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [Color(0xEE0D1020), Color(0x000D1020)]),
+                                    begin: Alignment.bottomCenter,
+                                    end: Alignment.topCenter,
+                                    colors: [Color(0xF00D1020), Color(0x000D1020)]),
                               ),
                               child: PersonaggioCheParla(commento: _commento!, destra: _destra),
                             ),
