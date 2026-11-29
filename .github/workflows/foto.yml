@@ -1,0 +1,17 @@
+name: foto-app
+on:
+  push:
+    branches: ['foto-*']
+  workflow_dispatch: {}
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/lab } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/foto_test.dart
+      - uses: actions/upload-artifact@v4
+        with: { name: foto-app, path: apps/lab/test/foto/*.png }
