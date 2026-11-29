@@ -1,5 +1,5 @@
 {
- "versione": 3,
+ "versione": 4,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -20,6 +20,10 @@
   },
   {
    "nome": "torre_1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym.png",
    "v": 1
   },
   {
@@ -187,6 +191,10 @@
    "v": 1
   },
   {
+   "nome": "unit_bagnino_elite.png",
+   "v": 1
+  },
+  {
    "nome": "unit_bagnino_front0.png",
    "v": 1
   },
@@ -219,6 +227,14 @@
    "v": 1
   },
   {
+   "nome": "unit_barista.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer.png",
+   "v": 1
+  },
+  {
    "nome": "unit_bodybuilder.png",
    "v": 1
   },
@@ -244,6 +260,10 @@
   },
   {
    "nome": "unit_cabina.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cabina_medica.png",
    "v": 1
   },
   {
@@ -275,6 +295,14 @@
    "v": 1
   },
   {
+   "nome": "unit_chiosco_gelati.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista.png",
+   "v": 1
+  },
+  {
    "nome": "unit_ciclista.png",
    "v": 1
   },
@@ -299,7 +327,19 @@
    "v": 1
   },
   {
+   "nome": "unit_cocco.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_costruttore_sabbia.png",
+   "v": 1
+  },
+  {
    "nome": "unit_crema.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_crema_scudo.png",
    "v": 1
   },
   {
@@ -331,11 +371,23 @@
    "v": 1
   },
   {
+   "nome": "unit_esploratrice.png",
+   "v": 1
+  },
+  {
    "nome": "unit_faro.png",
    "v": 1
   },
   {
+   "nome": "unit_faro_prismatico.png",
+   "v": 1
+  },
+  {
    "nome": "unit_fenicottero.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fortezza_sabbia.png",
    "v": 1
   },
   {
@@ -391,11 +443,43 @@
    "v": 1
   },
   {
+   "nome": "unit_giocoliere.png",
+   "v": 1
+  },
+  {
    "nome": "unit_granchi.png",
    "v": 1
   },
   {
+   "nome": "unit_granchi_veloci.png",
+   "v": 1
+  },
+  {
    "nome": "unit_granchione.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_guardiano_faro.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_nuoto.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico.png",
    "v": 1
   },
   {
@@ -499,6 +583,10 @@
    "v": 1
   },
   {
+   "nome": "unit_piratessa.png",
+   "v": 1
+  },
+  {
    "nome": "unit_pistola.png",
    "v": 1
   },
@@ -516,6 +604,10 @@
   },
   {
    "nome": "unit_pistola_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pompiere.png",
    "v": 1
   },
   {
@@ -560,6 +652,10 @@
   },
   {
    "nome": "unit_re_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sabbie_mobili.png",
    "v": 1
   },
   {
@@ -632,6 +728,26 @@
   },
   {
    "nome": "unit_surfista_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_tempesta.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_torre_ombrellone.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_tsunami.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_venditore_anguria.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf.png",
    "v": 1
   }
  ],
