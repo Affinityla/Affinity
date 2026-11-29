@@ -443,12 +443,29 @@ def main():
         except Exception as e:
             log("Feedback non ritirati (ciclo):", e)
             continue
+        if esempi_in_attesa() < MIN_ESEMPI:
+            continue
+        # Il riaddestramento carica un'altra copia del modello sulla stessa GPU:
+        # con il server già acceso (che da solo occupa 6-8GB) non ci sta, va in
+        # CUDA out of memory (verificato). Va fermato prima, e riacceso dopo —
+        # con l'adattatore nuovo se il riaddestramento è andato bene, altrimenti
+        # con quello di prima: Aehtra non resta mai spenta per un errore qui.
+        log("Fermo Aehtra per liberare la GPU prima di riaddestrarla…")
         try:
-            if riaddestra():
-                id_modello, processo = riavvia_server(processo)
-                registra_pod()
+            processo.terminate()
+            processo.wait(timeout=30)
         except Exception as e:
-            log("Riaddestramento del ciclo non riuscito, Aehtra resta com'è:", e)
+            log("Il vecchio processo non si è chiuso da solo, lo forzo:", e)
+            try:
+                processo.kill()
+            except Exception:
+                pass
+        try:
+            riaddestra()
+        except Exception as e:
+            log("Riaddestramento del ciclo non riuscito, riparte con la versione di prima:", e)
+        id_modello, processo = avvia_server()
+        registra_pod()
 
 
 if __name__ == "__main__":
