@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'acquisti.dart';
+import 'pubblicita.dart';
 
 /// Archivio sul telefono.
 class ArchivioTelefono implements Archivio {
@@ -21,13 +23,31 @@ class ArchivioTelefono implements Archivio {
   Future<void> scriviInt(String chiave, int valore) => _p.setInt(chiave, valore);
 }
 
-/// I progressi del giocatore (solo sul telefono, per ora).
+/// Ricompensa di una partita.
+class Ricompensa {
+  final int monete, bonusDaily, bonusLivello;
+  final bool nuovoLivello;
+  const Ricompensa({this.monete = 0, this.bonusDaily = 0, this.bonusLivello = 0, this.nuovoLivello = false});
+  int get totale => monete + bonusDaily + bonusLivello;
+}
+
+/// I progressi del giocatore (sul telefono; la sincronizzazione con l'account arriverà dopo).
 class Progressi {
   static const _k = 'affinity-progressi-v1';
+  static const videoAlGiorno = 5;
   final SharedPreferences _p;
   Set<String> risolti = {};
-  int punti = 0, partite = 0, serieDaily = 0, recordSerie = 0;
+  int punti = 0, partite = 0, vittorie = 0, tentativiTotali = 0, indiziTotali = 0, perfetti = 0;
+  int serieDaily = 0, recordSerie = 0;
+  int monete = 120;
   String? ultimaDaily;
+  String nome = 'Giocatore';
+  String cornice = 'nessuna';
+  String titolo = '';
+  Set<String> posseduti = {'nessuna'};
+  List<String> ultime = [];
+  String? giornoVideo;
+  int videoOggi = 0;
 
   Progressi(this._p) {
     try {
@@ -35,14 +55,28 @@ class Progressi {
       risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
       punti = (j['punti'] ?? 0) as int;
       partite = (j['partite'] ?? 0) as int;
+      vittorie = (j['vittorie'] ?? risolti.length) as int;
+      tentativiTotali = (j['tentativi'] ?? 0) as int;
+      indiziTotali = (j['indizi'] ?? 0) as int;
+      perfetti = (j['perfetti'] ?? 0) as int;
       serieDaily = (j['serie'] ?? 0) as int;
       recordSerie = (j['record'] ?? 0) as int;
+      monete = (j['monete'] ?? 120) as int;
       ultimaDaily = j['ultimaDaily'] as String?;
+      nome = (j['nome'] as String?) ?? 'Giocatore';
+      cornice = (j['cornice'] as String?) ?? 'nessuna';
+      titolo = (j['titolo'] as String?) ?? '';
+      posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
+      ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
+      giornoVideo = j['giornoVideo'] as String?;
+      videoOggi = (j['videoOggi'] ?? 0) as int;
     } catch (_) {}
   }
 
-  /// Livello: cresce sempre più lentamente con i punti.
+  /// Livello: 400 punti per livello, come una scala lenta.
   int get livello => 1 + (punti / 400).floor().clamp(0, 98);
+  double get progressoLivello => (punti % 400) / 400;
+  int get puntiAlProssimo => 400 - punti % 400;
 
   static const _gradi = [
     [1, 'Recluta'], [3, 'Apprendista'], [6, 'Esploratore'], [10, 'Cercatore'], [15, 'Associatore'],
@@ -56,32 +90,90 @@ class Progressi {
     return g;
   }
 
+  int get percentualeVittorie => partite == 0 ? 0 : (100 * vittorie / partite).round();
+  double get mediaTentativi => vittorie == 0 ? 0 : tentativiTotali / vittorie;
+
   static String giorno(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   bool dailyFatta(DateTime oggi) => ultimaDaily == giorno(oggi);
 
-  Future<void> registra(Partita p) async {
+  int get videoRimasti => giornoVideo == giorno(DateTime.now()) ? (videoAlGiorno - videoOggi).clamp(0, videoAlGiorno) : videoAlGiorno;
+
+  Future<void> contaVideo() async {
+    final oggi = giorno(DateTime.now());
+    if (giornoVideo != oggi) {
+      giornoVideo = oggi;
+      videoOggi = 0;
+    }
+    videoOggi++;
+    await salva();
+  }
+
+  Future<void> aggiungiMonete(int n) async {
+    monete += n;
+    await salva();
+  }
+
+  /// Spende monete se bastano.
+  Future<bool> spendi(int n) async {
+    if (monete < n) return false;
+    monete -= n;
+    await salva();
+    return true;
+  }
+
+  Future<Ricompensa> registra(Partita p) async {
     partite++;
+    final livelloPrima = livello;
+    var m = 0, daily = 0, bonusLiv = 0;
     if (p.risolta) {
+      vittorie++;
+      tentativiTotali += p.tentativi.length;
+      indiziTotali += p.indiziUsati;
+      if (p.tentativi.length == 1 && p.indiziUsati == 1) perfetti++;
+      if (!risolti.contains(p.enigma.id)) {
+        punti += p.punti;
+        m = p.monete;
+      }
       risolti.add(p.enigma.id);
-      punti += p.punti;
+      ultime = [p.enigma.parola, ...ultime.where((x) => x != p.enigma.parola)].take(20).toList();
     }
     if (p.modo == Modo.daily) {
       final oggi = DateTime.now();
       final ieri = giorno(oggi.subtract(const Duration(days: 1)));
-      // giorno di grazia: niente serie punitive, si perde solo se salti 2 giorni
+      // giorno di grazia: niente serie punitive
       serieDaily = (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) ? serieDaily + 1 : 1;
       if (serieDaily > recordSerie) recordSerie = serieDaily;
       ultimaDaily = giorno(oggi);
+      if (p.risolta) daily = 20 + 5 * (serieDaily.clamp(1, 7) - 1);
     }
-    await _p.setString(_k, jsonEncode({
-      'risolti': risolti.toList(),
-      'punti': punti,
-      'partite': partite,
-      'serie': serieDaily,
-      'record': recordSerie,
-      'ultimaDaily': ultimaDaily,
-    }));
+    for (var l = livelloPrima + 1; l <= livello; l++) {
+      bonusLiv += 5 + (l % 10 == 0 ? 25 : 0);
+    }
+    monete += m + daily + bonusLiv;
+    await salva();
+    return Ricompensa(monete: m, bonusDaily: daily, bonusLivello: bonusLiv, nuovoLivello: livello > livelloPrima);
   }
+
+  Future<void> salva() => _p.setString(_k, jsonEncode({
+        'risolti': risolti.toList(),
+        'punti': punti,
+        'partite': partite,
+        'vittorie': vittorie,
+        'tentativi': tentativiTotali,
+        'indizi': indiziTotali,
+        'perfetti': perfetti,
+        'serie': serieDaily,
+        'record': recordSerie,
+        'monete': monete,
+        'ultimaDaily': ultimaDaily,
+        'nome': nome,
+        'cornice': cornice,
+        'titolo': titolo,
+        'posseduti': posseduti.toList(),
+        'ultime': ultime,
+        'giornoVideo': giornoVideo,
+        'videoOggi': videoOggi,
+      }));
 }
 
 /// Tutto quello che serve per giocare, caricato all'avvio.
@@ -94,6 +186,8 @@ class Gioco {
   final Directory cartella;
   final SharedPreferences prefs;
   final Regista regista = Regista();
+  final Pubblicita pubblicita = Pubblicita();
+  final Acquisti acquisti = Acquisti();
 
   Gioco._(this.sasd, this.catalogo, this.progressi, this.feedback, this.server, this.cartella, this.prefs);
 
@@ -155,8 +249,8 @@ class Gioco {
   }
 
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
-  Future<void> fine(Partita p) async {
-    await progressi.registra(p);
+  Future<Ricompensa> fine(Partita p) async {
+    final r = await progressi.registra(p);
     await feedback.aggiungi({
       'tipo': 'partita',
       'modo': p.modo.name,
@@ -167,7 +261,9 @@ class Gioco {
       'indizi': p.indiziUsati,
       'secondi': p.durata.inSeconds,
       'tentativi': [for (final t in p.tentativi) [t.parola, t.percentuale]],
+      'extra': p.extraSvelati,
     });
     feedback.invia();
+    return r;
   }
 }

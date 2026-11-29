@@ -42,6 +42,9 @@ class Partita {
   int indiziUsati = 1;
   bool risolta = false;
   bool arresa = false;
+
+  /// Indizi extra oltre al quinto (lunghezza, iniziale): si sbloccano con un video o con le monete.
+  int extraSvelati = 0;
   int _combo = 0, comboMassima = 0;
   double _ultima = -1;
 
@@ -54,6 +57,23 @@ class Partita {
 
   /// I tentativi dal più vicino al più lontano.
   List<Tentativo> get classifica => [...tentativi]..sort((a, b) => b.percentuale.compareTo(a.percentuale));
+
+  /// Gli indizi extra possibili per questo enigma.
+  List<String> get indiziExtra {
+    final p = enigma.parola;
+    final parole = p.split(' ').length;
+    return [
+      parole > 1 ? 'Sono $parole parole, ${p.replaceAll(' ', '').length} lettere in tutto.' : 'La parola ha ${p.length} lettere.',
+      'Inizia con «${p[0].toUpperCase()}».',
+      'Finisce con «${p[p.length - 1].toUpperCase()}».',
+    ];
+  }
+
+  bool get altriExtra => !altriIndizi && extraSvelati < indiziExtra.length && !finita;
+
+  void mostraExtra() {
+    if (altriExtra) extraSvelati++;
+  }
 
   void mostraIndizio() {
     if (altriIndizi && !finita) indiziUsati = ++indiziVisibili;
@@ -98,13 +118,32 @@ class Partita {
     final altri = tentativi.where((t) => t.percentuale < 100).map((t) => t.percentuale).toList();
     final percorso = altri.isEmpty ? 1.0 : 1 + (altri.reduce((a, b) => a + b) / altri.length) / 400;
     final combo = 1 + comboMassima * .05;
-    return (base * perIndizi * perTentativi * percorso * combo).round();
+    final extra = const [1.0, .8, .65, .5][extraSvelati.clamp(0, 3)];
+    return (base * perIndizi * perTentativi * percorso * combo * extra).round();
+  }
+
+  /// Monete guadagnate (tabella coinMatrix del gioco web: tentativi × indizi usati).
+  static const _monete = [
+    [32, 16, 12, 8, 4],
+    [20, 16, 12, 8, 4],
+    [16, 12, 8, 4, 2],
+    [12, 8, 6, 4, 2],
+    [8, 6, 4, 2, 2],
+    [4, 4, 2, 2, 2],
+  ];
+  int get monete {
+    if (!risolta) return 0;
+    final n = tentativi.length;
+    final riga = n == 1 ? 0 : n == 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : n <= 20 ? 4 : 5;
+    final m = _monete[riga][(indiziUsati - 1).clamp(0, 4)];
+    return extraSvelati > 0 ? (m / 2).ceil() : m;
   }
 
   /// Da 1 a 3 stelle.
   int get stelle {
     if (!risolta) return 0;
     final n = tentativi.length;
+    if (extraSvelati > 0) return 1;
     if (n <= 3 && indiziUsati <= 2) return 3;
     if (n <= 10 && indiziUsati <= 4) return 2;
     return 1;

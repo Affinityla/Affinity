@@ -101,4 +101,19 @@ void main() {
     expect(c, isNotNull);
     expect(c!.frase, isNotEmpty);
   });
+
+  test('indizi extra e monete', () {
+    final p = Partita(per('candela'), sasd);
+    expect(p.altriExtra, isFalse);
+    for (var i = 0; i < 4; i++) {
+      p.mostraIndizio();
+    }
+    expect(p.altriExtra, isTrue);
+    p.mostraExtra();
+    expect(p.indiziExtra.first, 'La parola ha 7 lettere.');
+    expect(p.indiziExtra[1], 'Inizia con «C».');
+    p.prova('candela');
+    expect(p.monete, 2); // 1 tentativo, 5 indizi = 4 monete, dimezzate per l'extra
+    expect(p.stelle, 1);
+  });
 }

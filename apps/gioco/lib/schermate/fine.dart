@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/avatar.dart';
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
-Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g) async {
+Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r) async {
   final r = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     isDismissible: false,
     enableDrag: false,
     backgroundColor: Colors.transparent,
-    builder: (c) => _Fine(p: p, g: g),
+    builder: (c) => _Fine(p: p, g: g, r: r),
   );
   return r ?? false;
 }
@@ -20,7 +21,8 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g) async {
 class _Fine extends StatelessWidget {
   final Partita p;
   final Gioco g;
-  const _Fine({required this.p, required this.g});
+  final Ricompensa r;
+  const _Fine({required this.p, required this.g, required this.r});
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +63,26 @@ class _Fine extends StatelessWidget {
             _Dato('Punti', '+${p.punti}'),
             if (p.comboMassima >= 2) _Dato('Combo', '×${p.comboMassima + 1}'),
           ]),
+          if (r.totale > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                color: const Color(0x33E9C88D),
+                border: Border.all(color: kBordoOro),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Monete(r.totale, dimensione: 17),
+                Text(
+                    '  monete${r.bonusDaily > 0 ? ' · bonus Daily ${r.bonusDaily}' : ''}${r.bonusLivello > 0 ? ' · nuovo livello!' : ''}',
+                    style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+              ]),
+            ),
+          ],
           const SizedBox(height: 8),
-          Text('Livello ${g.progressi.livello} · ${g.progressi.grado}', style: const TextStyle(color: kSmorto, fontSize: 13)),
+          Text('Livello ${g.progressi.livello} · ${g.progressi.grado} · ${g.progressi.monete} monete',
+              style: const TextStyle(color: kSmorto, fontSize: 13)),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(

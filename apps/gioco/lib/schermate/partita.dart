@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/personaggio.dart';
 import '../widget/tastiera.dart';
@@ -82,7 +83,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
 
   Future<void> _concludi({bool mostraFine = true}) async {
-    await widget.gioco.fine(_p);
+    final r = await widget.gioco.fine(_p);
     if (!mounted) return;
     if (!mostraFine) {
       Navigator.of(context).pop(true);
@@ -90,7 +91,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final prossimo = await mostraFineGioco(context, _p, widget.gioco);
+    final prossimo = await mostraFineGioco(context, _p, widget.gioco, r);
     if (!mounted) return;
     Navigator.of(context).pop(prossimo);
   }
@@ -100,6 +101,61 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     setState(_p.mostraIndizio);
     _mostra(_regista.indizio(_p.indiziVisibili));
     _inCima();
+  }
+
+  static const prezzoExtra = 30;
+
+  /// Indizio extra oltre al quinto: con un video (mai nel Daily) o con le monete.
+  Future<void> _extra() async {
+    if (!_p.altriExtra) return;
+    final pr = widget.gioco.progressi;
+    final daily = widget.modo == Modo.daily;
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.all(10),
+        child: Pannello(
+          raggio: 22,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Indizio extra', style: serif(22)),
+            const SizedBox(height: 4),
+            Text('Hai già tutti e 5 gli indizi. Sblocca un aiuto in più (${_p.extraSvelati + 1} di ${_p.indiziExtra.length}).',
+                style: const TextStyle(color: kSmorto)),
+            const SizedBox(height: 14),
+            if (!daily) ...[
+              PulsanteOro('▶  Guarda un video', onTap: () => Navigator.pop(c, 'video')),
+              const SizedBox(height: 10),
+            ],
+            PulsanteScuro(
+              icona: Icons.stars_rounded,
+              testo: 'Usa $prezzoExtra monete (ne hai ${pr.monete})',
+              onTap: pr.monete >= prezzoExtra ? () => Navigator.pop(c, 'monete') : null,
+            ),
+            if (daily)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text('Nel Daily niente video: è uguale per tutti.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || scelta == null) return;
+    var ok = false;
+    if (scelta == 'video') {
+      ok = await widget.gioco.pubblicita.guarda();
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Nessun video disponibile in questo momento, riprova tra poco.'), backgroundColor: Color(0xFF241C3A)));
+      }
+    } else {
+      ok = await pr.spendi(prezzoExtra);
+    }
+    if (ok && mounted) {
+      setState(_p.mostraExtra);
+      _inCima();
+    }
   }
 
   Future<bool> _conferma(String titolo, String testo, String si) async =>
@@ -170,7 +226,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                   _Indietro(onTap: () => Navigator.of(context).pop()),
                   const Spacer(),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('${pr.punti} punti', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700, fontSize: 14)),
+                    Monete(pr.monete, dimensione: 15),
+                    const SizedBox(height: 2),
                     Text('LV ${pr.livello} · ${pr.grado.toUpperCase()}',
                         style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
                   ]),
@@ -196,11 +253,13 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           controller: _scroll,
                           padding: const EdgeInsets.only(bottom: 96),
                           children: [
+                            for (var k = _p.extraSvelati - 1; k >= 0; k--)
+                              _Indizio(numero: 6 + k, testo: _p.indiziExtra[k], recente: k == _p.extraSvelati - 1, extra: true),
                             for (var i = _p.indiziVisibili - 1; i >= 0; i--)
                               _Indizio(
                                 numero: i + 1,
                                 testo: widget.enigma.indizi[i],
-                                recente: i == _p.indiziVisibili - 1,
+                                recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
                                 voto: _voti[i],
                                 onVoto: _p.finita ? null : (b) => _vota(i, b),
                               ),
@@ -292,11 +351,13 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     const SizedBox(height: 8),
                     Row(children: [
                       Expanded(
-                          child: PulsanteScuro(
-                              icona: Icons.lightbulb_outline,
-                              testo: 'Indizio',
-                              evidenziato: _p.altriIndizi,
-                              onTap: _p.altriIndizi && !_p.finita ? _indizio : null)),
+                          child: _p.altriIndizi || !_p.altriExtra
+                              ? PulsanteScuro(
+                                  icona: Icons.lightbulb_outline,
+                                  testo: 'Indizio',
+                                  evidenziato: _p.altriIndizi,
+                                  onTap: _p.altriIndizi && !_p.finita ? _indizio : null)
+                              : PulsanteScuro(icona: Icons.add_circle_outline, testo: 'Extra', evidenziato: true, onTap: _extra)),
                       const SizedBox(width: 8),
                       Expanded(child: PulsanteScuro(icona: Icons.visibility_outlined, testo: 'Rivela', onTap: _p.finita ? null : _rivela)),
                       if (widget.modo != Modo.daily) ...[
@@ -371,9 +432,10 @@ class _Indizio extends StatelessWidget {
   final int numero;
   final String testo;
   final bool recente;
+  final bool extra;
   final bool? voto;
   final void Function(bool)? onVoto;
-  const _Indizio({required this.numero, required this.testo, required this.recente, this.voto, this.onVoto});
+  const _Indizio({required this.numero, required this.testo, required this.recente, this.extra = false, this.voto, this.onVoto});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -382,10 +444,13 @@ class _Indizio extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF242047), Color(0xFF18152D)]),
-          border: Border.all(color: recente ? const Color(0xCCB79BE0) : kBordoTasto),
+          border: Border.all(color: extra ? kCiano.withValues(alpha: .7) : (recente ? const Color(0xCCB79BE0) : kBordoTasto)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          SizedBox(width: 30, child: Text(numero.toString().padLeft(2, '0'), style: serif(17, color: const Color(0xFFE8C68B), spacing: 0))),
+          SizedBox(
+              width: 30,
+              child: Text(extra ? '+${numero - 5}' : numero.toString().padLeft(2, '0'),
+                  style: serif(17, color: extra ? kCiano : const Color(0xFFE8C68B), spacing: 0))),
           Expanded(
             child: Text(testo,
                 style: TextStyle(fontSize: recente ? 17 : 15.5, height: 1.3, color: recente ? kTesto : const Color(0xFFDAD4EE))),

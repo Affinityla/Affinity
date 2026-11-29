@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/avatar.dart';
 import '../widget/orbi.dart';
+import 'negozio.dart';
 import 'partita.dart';
+import 'profilo.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
 /// castello e la rete, il grande GIOCA, le schede illustrate e la barra in basso.
@@ -22,6 +25,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   void initState() {
     super.initState();
     g.feedback.invia();
+    g.pubblicita.avvia();
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
@@ -43,9 +47,6 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() {});
     }
   }
-
-  void _avviso(String t) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(t), backgroundColor: const Color(0xFF241C3A), behavior: SnackBarBehavior.floating));
 
   void _tutte() {
     showModalBottomSheet(
@@ -86,59 +87,13 @@ class _SchermataHomeState extends State<SchermataHome> {
     );
   }
 
-  void _profilo() {
-    final pr = g.progressi;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (c) => Padding(
-        padding: const EdgeInsets.all(10),
-        child: Pannello(
-          raggio: 22,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('IL TUO SPAZIO', style: TextStyle(letterSpacing: 3, fontSize: 12, color: Color(0xFFD9C5ED))),
-            const SizedBox(height: 10),
-            Row(children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: kOro, width: 1.5),
-                  image: DecorationImage(image: AssetImage(kImgArte('avatar')), fit: BoxFit.cover),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(pr.grado, style: serif(22)),
-                Text('Livello ${pr.livello} · ${pr.punti} punti', style: const TextStyle(color: kSmorto)),
-              ]),
-            ]),
-            const SizedBox(height: 14),
-            for (final r in [
-              ['Parole trovate', '${pr.risolti.length}'],
-              ['Partite giocate', '${pr.partite}'],
-              ['Serie Daily', '${pr.serieDaily} (record ${pr.recordSerie})'],
-            ])
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1B1738),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF3F3578)),
-                ),
-                child: Row(children: [
-                  Text(r[0], style: const TextStyle(fontSize: 16, color: kTesto)),
-                  const Spacer(),
-                  Text(r[1], style: const TextStyle(fontSize: 16, color: kOro, fontWeight: FontWeight.w700)),
-                ]),
-              ),
-          ]),
-        ),
-      ),
-    );
+  Future<void> _apri(Widget pagina) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pagina));
+    if (mounted) setState(() {});
   }
+
+  void _profilo() => _apri(SchermataProfilo(gioco: g));
+  void _negozio() => _apri(SchermataNegozio(gioco: g));
 
   @override
   Widget build(BuildContext context) {
@@ -162,11 +117,15 @@ class _SchermataHomeState extends State<SchermataHome> {
                   const SizedBox(width: 10),
                   Text('AFFINITY', style: serif(18, spacing: .18)),
                   const Spacer(),
-                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('${pr.punti} punti', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text('LV ${pr.livello} · ${pr.risolti.length} PAROLE',
-                        style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
-                  ]),
+                  GestureDetector(
+                    onTap: _negozio,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Monete(pr.monete, dimensione: 15),
+                      const SizedBox(height: 2),
+                      Text('LV ${pr.livello} · ${pr.punti} PUNTI',
+                          style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
+                    ]),
+                  ),
                   const SizedBox(width: 10),
                   _Quadrato(icona: Icons.menu, onTap: _profilo),
                 ]),
@@ -238,7 +197,7 @@ class _SchermataHomeState extends State<SchermataHome> {
             _Dock(
               onHome: () {},
               onGioca: () => _gioca(Modo.classic),
-              onShop: () => _avviso('Il negozio arriva presto'),
+              onShop: _negozio,
               onProfilo: _profilo,
             ),
           ]),

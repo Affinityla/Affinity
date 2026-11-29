@@ -1,0 +1,71 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+/// Video con premio (idea 63): solo quando lo sceglie il giocatore, mai nel Daily.
+///
+/// Per ora usa i codici di PROVA ufficiali di Google AdMob, che funzionano senza account
+/// e mostrano un video di esempio. Quando Andrei avrà l'account AdMob, basterà
+/// sostituire [_unitaIos] e [_unitaAndroid] (e l'ID app nella compilazione).
+class Pubblicita {
+  static const _unitaIos = 'ca-app-pub-3940256099942544/1712485313';
+  static const _unitaAndroid = 'ca-app-pub-3940256099942544/5224354917';
+
+  /// Vero sul telefono; nelle prove automatiche si simula il video.
+  final bool reale = (Platform.isIOS || Platform.isAndroid) && !Platform.environment.containsKey('FLUTTER_TEST');
+  bool _avviata = false;
+  RewardedAd? _pronto;
+
+  Future<void> avvia() async {
+    if (!reale || _avviata) return;
+    _avviata = true;
+    try {
+      await MobileAds.instance.initialize();
+      _carica();
+    } catch (_) {}
+  }
+
+  void _carica() {
+    RewardedAd.load(
+      adUnitId: Platform.isIOS ? _unitaIos : _unitaAndroid,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) => _pronto = ad,
+        onAdFailedToLoad: (_) => _pronto = null,
+      ),
+    );
+  }
+
+  /// Mostra un video. Restituisce true se il giocatore l'ha guardato fino al premio.
+  Future<bool> guarda() async {
+    if (!reale) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      return true;
+    }
+    await avvia();
+    // aspetta un po' se il video non è ancora pronto
+    for (var i = 0; i < 16 && _pronto == null; i++) {
+      if (i == 0) _carica();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    final ad = _pronto;
+    if (ad == null) return false;
+    _pronto = null;
+    final esito = Completer<bool>();
+    var premio = false;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (a) {
+        a.dispose();
+        _carica();
+        if (!esito.isCompleted) esito.complete(premio);
+      },
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        _carica();
+        if (!esito.isCompleted) esito.complete(false);
+      },
+    );
+    await ad.show(onUserEarnedReward: (_, __) => premio = true);
+    return esito.future;
+  }
+}

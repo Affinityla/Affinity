@@ -1,7 +1,7 @@
 name: affinity
 description: AFFINITY — il gioco delle associazioni di parole.
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 environment:
   sdk: ">=3.0.0 <4.0.0"
 dependencies:
@@ -10,6 +10,7 @@ dependencies:
   shared_preferences: ^2.2.0
   path_provider: ^2.1.0
   http: ^1.2.0
+  google_mobile_ads: any
   motore_gioco:
     path: ../../packages/motore_gioco
   aehtra_core:

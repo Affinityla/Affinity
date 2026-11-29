@@ -38,6 +38,9 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
           sed -i 's#android:label="[^"]*"#android:label="AFFINITY"#' android/app/src/main/AndroidManifest.xml
+          # ID app AdMob di PROVA di Google (da sostituire con quello vero)
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -n "APPLICATION_ID" android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - name: Icona e schermata di avvio
         run: |
@@ -59,8 +62,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
-      - name: Nome app
-        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AFFINITY" ios/Runner/Info.plist
+      - name: Nome app e pubblicità (ID AdMob di PROVA)
+        run: |
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AFFINITY" $P
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" $P
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" $P
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" $P
+          sed -i '' "s/^# platform :ios.*/platform :ios, '13.0'/" ios/Podfile 2>/dev/null || true
       - run: flutter pub get
       - name: Icona e schermata di avvio
         run: |

@@ -51,7 +51,10 @@ void main() {
     addTearDown(tester.view.reset);
     PathProviderPlatform.instance = _Percorsi(Directory.systemTemp.createTempSync('gioco').path);
     SharedPreferences.setMockInitialValues({
-      'affinity-progressi-v1': '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":14,"serie":3,"record":5}',
+      'affinity-progressi-v1':
+          '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":16,"vittorie":12,"tentativi":61,"indizi":27,'
+              '"perfetti":2,"serie":3,"record":5,"monete":340,"nome":"Andrei","cornice":"aurora","titolo":"Mente brillante",'
+              '"posseduti":["aurora","brillante"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
     });
 
     Future<void> aspetta([int ms = 600]) async {
@@ -85,6 +88,26 @@ void main() {
     await immagini();
     await aspetta();
     await foto('1_home');
+
+    await tester.tap(find.text('Shop'));
+    await tester.pumpAndSettle();
+    await immagini();
+    await aspetta();
+    await foto('5_negozio');
+    await tester.tap(find.text('Indietro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final ctx = tester.element(find.byType(Scaffold).last);
+      for (var i = 1; i <= 6; i++) {
+        await precacheImage(AssetImage('assets/grafica/medaglie/medaglia_$i.png'), ctx);
+      }
+    });
+    await aspetta();
+    await foto('6_profilo');
+    await tester.tap(find.text('Indietro'));
+    await tester.pumpAndSettle();
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
