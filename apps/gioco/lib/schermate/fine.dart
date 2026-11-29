@@ -7,7 +7,7 @@ import '../widget/avatar.dart';
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
 Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r) async {
-  final r = await showModalBottomSheet<bool>(
+  final esito = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     isDismissible: false,
@@ -15,7 +15,7 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompens
     backgroundColor: Colors.transparent,
     builder: (c) => _Fine(p: p, g: g, r: r),
   );
-  return r ?? false;
+  return esito ?? false;
 }
 
 class _Fine extends StatelessWidget {
