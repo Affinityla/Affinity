@@ -18,10 +18,14 @@ Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   ENIGMI             quanti enigmi creare a ogni ciclo (default 30)
   INTERVALLO_ORE     ogni quante ore ripetere il ciclo di controllo/riaddestramento (default 2)
 """
-import json, os, re, subprocess, sys, time, urllib.request, urllib.error
+import json, os, re, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
 
 SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
 TOKEN = os.environ.get("AFFINITY_TOKEN", "")
+# Nell'URL il token va sempre con l'escape: se contiene lettere accentate o
+# simboli (es. ò, é, °, £) urllib va in errore ("'ascii' codec can't encode...")
+# perché scrive la richiesta assumendo caratteri ASCII nell'indirizzo.
+TOKEN_URL = urllib.parse.quote(TOKEN, safe="")
 BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
 MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
 ADATTATORE = BASE + "/adattatore"
@@ -56,7 +60,7 @@ def ritira_feedback():
     da = int(open(f_cur).read().strip()) if os.path.exists(f_cur) else 0
     nuovi = []
     while True:
-        r = http("GET", f"{SERVER}/api/fb/eventi?da={da}&k={TOKEN}")
+        r = http("GET", f"{SERVER}/api/fb/eventi?da={da}&k={TOKEN_URL}")
         ev = r.get("eventi", [])
         if not ev:
             break
@@ -104,7 +108,7 @@ def riaddestra():
     os.remove(p)
     log(f"Riaddestramento finito ({n} esempi).")
     try:
-        http("POST", f"{SERVER}/api/aehtra/addestramento?k={TOKEN}", {"esempi": n})
+        http("POST", f"{SERVER}/api/aehtra/addestramento?k={TOKEN_URL}", {"esempi": n})
     except Exception as e:
         log("Non sono riuscito a segnalare il riaddestramento al sito:", e)
     return True
@@ -161,7 +165,7 @@ def registra_pod():
         return
     url = f"https://{pod_id}-{PORTA}.proxy.runpod.net"
     try:
-        http("POST", f"{SERVER}/api/aehtra/pod?k={TOKEN}", {"url": url})
+        http("POST", f"{SERVER}/api/aehtra/pod?k={TOKEN_URL}", {"url": url})
         log("Pod registrato:", url)
     except Exception as e:
         log("Non sono riuscito a registrare il pod:", e)
@@ -223,7 +227,23 @@ def chiedi(id_modello, prompt):
     t = r["choices"][0]["message"]["content"]
     t = re.sub(r"<think>[\s\S]*?</think>", "", t)
     i, k = t.find("["), t.rfind("]")
-    return json.loads(t[i:k + 1]) if i >= 0 and k > i else []
+    if i < 0 or k <= i:
+        return []
+    corpo = t[i:k + 1]
+    try:
+        return json.loads(corpo)
+    except json.JSONDecodeError as e:
+        # Il modello a volte scrive un JSON quasi giusto (un apice o una virgola
+        # fuori posto in un solo enigma): invece di buttare via tutto il lotto,
+        # recupera gli enigmi del lotto che da soli sono JSON valido.
+        oggetti = []
+        for m in re.finditer(r"\{[^{}]*\}", corpo):
+            try:
+                oggetti.append(json.loads(m.group(0)))
+            except json.JSONDecodeError:
+                continue
+        log(f"Lotto non tutto valido ({e}): recuperati {len(oggetti)} enigmi su quelli scritti.")
+        return oggetti
 
 
 def crea_enigmi(id_modello):
@@ -266,7 +286,7 @@ def crea_enigmi(id_modello):
             buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),
                           "tema": tema, "difficolta": "normal", "autore": "aehtra"})
     if buoni:
-        r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN}", buoni[:N_ENIGMI])
+        r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:N_ENIGMI])
         log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")
     log("Scartati:", scarti or "nessuno")
     return len(buoni)
