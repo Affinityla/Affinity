@@ -59,6 +59,17 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
+    if (pth === "/api/aehtra/pod") {
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        const url = String(j.url || "").trim();
+        if (!/^https:\/\/[\w.-]+\.proxy\.runpod\.net$/.test(url)) return new Response("url", { status: 400 });
+        await this.ctx.storage.put("podurl", url);
+        await this.ctx.storage.put("podaggiornato", new Date().toISOString());
+        return Response.json({ ok: true, url });
+      }
+      return Response.json({ url: (await this.ctx.storage.get("podurl")) || "", aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
+    }
     if (pth === "/api/lezioni-add") {
       const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
       if (n > 8000) return Response.json({ n, pieno: true });
@@ -268,6 +279,31 @@ export default {
       }
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
+    }
+    if (u.pathname === "/api/aehtra/pod") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        return stub.fetch(new Request("https://x/api/aehtra/pod", { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(req);
+    }
+    if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+      if (!info.url) return J({ errore: "Nessun modello collegato al momento (pod spento)." }, 503);
+      const len = +(req.headers.get("content-length") || 0);
+      if (len > 20000) return new Response("grande", { status: 413 });
+      try {
+        const r = await fetch(info.url + "/v1/chat/completions", {
+          method: "POST", headers: { "content-type": "application/json" }, body: await req.text(),
+          signal: AbortSignal.timeout(30000),
+        });
+        const t = await r.text();
+        return new Response(t, { status: r.status, headers: { "content-type": "application/json" } });
+      } catch (e) {
+        return J({ errore: "Il pod non risponde: " + String((e && e.message) || e).slice(0, 140) }, 502);
+      }
     }
     if (u.pathname === "/api/fb") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));

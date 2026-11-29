@@ -96,21 +96,43 @@ def riaddestra():
 
 
 # ---------------------------------------------------------------- 3. avvio di Aehtra
-def avvia_vllm():
-    cmd = ["vllm", "serve", MODELLO, "--served-model-name", NOME, "--host", "0.0.0.0", "--port", str(PORTA), "--max-model-len", "8192"]
-    if os.path.exists(ADATTATORE + "/adapter_config.json"):
-        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"{NOME}-nuova={ADATTATORE}"]
+def avvia_server():
+    # Server leggero (FastAPI + 4-bit) al posto di vLLM: la GPU del pod ha
+    # solo 16GB di VRAM e il modello intero in bf16 da solo ne userebbe già
+    # ~16GB, senza lasciare spazio per la cache. In 4-bit il modello sta
+    # in circa 6-7GB, testato su questo stesso hardware.
+    qui = os.path.dirname(os.path.abspath(__file__))
+    env = {**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE}
+    cmd = [sys.executable, "-m", "uvicorn", "aehtra_server:app", "--host", "0.0.0.0", "--port", str(PORTA)]
     log("Avvio Aehtra:", " ".join(cmd))
-    subprocess.Popen(cmd, stdout=open(BASE + "/vllm.log", "a"), stderr=subprocess.STDOUT)
-    for _ in range(180):
+    subprocess.Popen(cmd, cwd=qui, env=env, stdout=open(BASE + "/server.log", "a"), stderr=subprocess.STDOUT)
+    for _ in range(90):
         try:
-            m = http("GET", f"http://127.0.0.1:{PORTA}/v1/models", attesa=5)
-            ids = [x["id"] for x in m.get("data", [])]
-            log("Aehtra è pronta:", ids)
-            return f"{NOME}-nuova" if f"{NOME}-nuova" in ids else NOME
+            s = http("GET", f"http://127.0.0.1:{PORTA}/salute", attesa=5)
+            if s.get("pronto"):
+                log("Aehtra è pronta.")
+                return NOME
+            if s.get("errore"):
+                raise SystemExit("Aehtra non è partita: " + s["errore"])
+        except SystemExit:
+            raise
         except Exception:
-            time.sleep(10)
-    raise SystemExit("Aehtra non è partita: guarda " + BASE + "/vllm.log")
+            pass
+        time.sleep(10)
+    raise SystemExit("Aehtra non è partita: guarda " + BASE + "/server.log")
+
+
+def registra_pod():
+    pod_id = os.environ.get("RUNPOD_POD_ID", "")
+    if not pod_id:
+        log("RUNPOD_POD_ID non impostato: non registro l'indirizzo del pod.")
+        return
+    url = f"https://{pod_id}-{PORTA}.proxy.runpod.net"
+    try:
+        http("POST", f"{SERVER}/api/aehtra/pod?k={TOKEN}", {"url": url})
+        log("Pod registrato:", url)
+    except Exception as e:
+        log("Non sono riuscito a registrare il pod:", e)
 
 
 # ---------------------------------------------------------------- 4. enigmi
@@ -228,7 +250,8 @@ def main():
     except Exception as e:
         log("Feedback non ritirati:", e)
     riepilogo["riaddestrata"] = riaddestra()
-    id_modello = avvia_vllm()
+    id_modello = avvia_server()
+    registra_pod()
     try:
         riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
     except Exception as e:

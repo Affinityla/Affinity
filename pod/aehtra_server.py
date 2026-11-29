@@ -1,0 +1,100 @@
+"""
+Server di chat compatibile OpenAI per il modello Aertha (Qwen3-8B + LoRA),
+pensato per girare sul pod RunPod e rispondere all'app AFFINITY tramite
+il proxy /api/aehtra/chat del sito.
+
+Espone: POST /v1/chat/completions  {messages:[...], max_tokens?, temperature?}
+         GET  /salute              controllo rapido che il modello sia pronto
+"""
+import os
+import time
+import threading
+
+import torch
+from fastapi import FastAPI
+from typing import List, Optional
+from pydantic import BaseModel
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
+MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Kokkob/aertha-qwen3-8b-merged")
+# Adattatore LoRA creato da un riaddestramento incrementale (pod/aehtra_addestra.py),
+# se presente viene applicato sopra il modello di base già caricato.
+ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
+SYSTEM_PROMPT = "Sei Aertha, l'intelligenza artificiale e regista di AFFINITY, un gioco di associazioni di parole. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
+
+app = FastAPI()
+_stato = {"pronto": False, "errore": None, "tok": None, "model": None}
+
+
+def _carica():
+    try:
+        origine = MODELLO if os.path.isdir(MODELLO) else MODELLO_HF_FALLBACK
+        print("Carico il modello da:", origine, flush=True)
+        bnb = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True,
+        )
+        tok = AutoTokenizer.from_pretrained(origine)
+        model = AutoModelForCausalLM.from_pretrained(
+            origine, quantization_config=bnb, device_map="auto", torch_dtype=torch.bfloat16
+        )
+        if os.path.exists(ADATTATORE + "/adapter_config.json"):
+            from peft import PeftModel
+            print("Applico l'adattatore riaddestrato:", ADATTATORE, flush=True)
+            model = PeftModel.from_pretrained(model, ADATTATORE)
+        model.eval()
+        _stato["tok"] = tok
+        _stato["model"] = model
+        _stato["pronto"] = True
+        print("Modello pronto.", flush=True)
+    except Exception as e:  # il server resta vivo anche se il caricamento fallisce
+        _stato["errore"] = str(e)
+        print("Errore nel caricamento del modello:", e, flush=True)
+
+
+threading.Thread(target=_carica, daemon=True).start()
+
+
+class Messaggio(BaseModel):
+    role: str
+    content: str
+
+
+class RichiestaChat(BaseModel):
+    messages: List[Messaggio]
+    max_tokens: Optional[int] = 300
+    temperature: Optional[float] = 0.7
+
+
+@app.get("/salute")
+def salute():
+    return {"pronto": _stato["pronto"], "errore": _stato["errore"]}
+
+
+@app.post("/v1/chat/completions")
+def chat(req: RichiestaChat):
+    if not _stato["pronto"]:
+        msg = "Il modello si sta ancora caricando, riprova tra poco." if not _stato["errore"] else ("Modello non disponibile: " + _stato["errore"])
+        return {"choices": [{"message": {"role": "assistant", "content": msg}}]}
+    tok, model = _stato["tok"], _stato["model"]
+    msgs = [m.dict() for m in req.messages]
+    if not msgs or msgs[0]["role"] != "system":
+        msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + msgs
+    enc = tok.apply_chat_template(msgs, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
+    enc = {k: v.to(model.device) for k, v in enc.items()}
+    with torch.no_grad():
+        out = model.generate(
+            **enc,
+            max_new_tokens=min(int(req.max_tokens or 300), 500),
+            do_sample=(req.temperature or 0) > 0.01,
+            temperature=max(req.temperature or 0.7, 0.01),
+        )
+    risposta = tok.decode(out[0][enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+    return {
+        "choices": [{"message": {"role": "assistant", "content": risposta}}],
+        "created": int(time.time()),
+        "model": "aertha-qwen3-8b",
+    }
