@@ -75,4 +75,4 @@ jobs:
       - name: Pubblica nelle Release
         if: github.ref == 'refs/heads/app-nativa'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "affinity-ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "Il gioco AFFINITY per iPhone, non firmato: da installare con Sideloadly o AltStore."
+        run: gh release create "affinity-ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "Il gioco AFFINITY per iPhone non firmato, da installare con Sideloadly o AltStore."

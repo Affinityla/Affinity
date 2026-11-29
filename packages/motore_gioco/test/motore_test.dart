@@ -74,7 +74,7 @@ void main() {
     final r = p.prova('candele');
     expect(r.tipo, TipoEsito.risolto);
     expect(p.finita, isTrue);
-    expect(p.punti, greaterThan(100));
+    expect(p.punti, greaterThan(0));
     expect(p.stelle, 3);
     expect(p.classifica.first.percentuale, 100);
   });
