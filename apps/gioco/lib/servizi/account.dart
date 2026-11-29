@@ -17,6 +17,7 @@ class Account {
 
   String? token;
   String nick = '', codice = '', email = '';
+  bool admin = false;
   String? ultimoSalvataggio;
 
   /// Altri dati già presenti sull'account (per esempio quelli di un'altra versione del gioco): si conservano.
@@ -30,6 +31,7 @@ class Account {
       nick = (j['nick'] as String?) ?? '';
       codice = (j['codice'] as String?) ?? '';
       email = (j['email'] as String?) ?? '';
+      admin = j['admin'] == true;
       ultimoSalvataggio = j['ultimo'] as String?;
       _altri = (j['altri'] as Map<String, dynamic>?) ?? {};
     } catch (_) {}
@@ -50,16 +52,23 @@ class Account {
         'nick': nick,
         'codice': codice,
         'email': email,
+        'admin': admin,
         'ultimo': ultimoSalvataggio,
         'altri': _altri,
       }));
 
   /// Risposta del server, oppure un errore leggibile.
-  Future<(Map<String, dynamic>?, String?)> _chiama(String rotta, Map<String, dynamic>? dati) async {
+  Future<(Map<String, dynamic>?, String?)> _chiama(String rotta, Map<String, dynamic>? dati) => _richiesta('/api/acc/$rotta', dati);
+
+  /// Pannello admin dell'app (solo account con il ruolo admin): /api/gestione/...
+  Future<(Map<String, dynamic>?, String?)> gestione(String rotta, [Map<String, dynamic>? dati]) =>
+      _richiesta('/api/gestione/$rotta', dati);
+
+  Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati) async {
     try {
       final r = dati == null
-          ? await _s.get('/api/acc/$rotta', intestazioni: _auth, attesa: const Duration(seconds: 20))
-          : await _s.post('/api/acc/$rotta', dati, intestazioni: _auth, attesa: const Duration(seconds: 20));
+          ? await _s.get(percorso, intestazioni: _auth, attesa: const Duration(seconds: 20))
+          : await _s.post(percorso, dati, intestazioni: _auth, attesa: const Duration(seconds: 20));
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       if (r.statusCode >= 400 || j['errore'] != null) return (null, (j['errore'] ?? 'Errore del server.').toString());
       return (j, null);
@@ -72,6 +81,7 @@ class Account {
     nick = (p['nick'] ?? '').toString();
     codice = (p['codice'] ?? '').toString();
     email = (p['email'] ?? '').toString();
+    admin = p['admin'] == true;
     progressi.nome = nick;
   }
 
@@ -153,6 +163,7 @@ class Account {
     if (l.isEmpty) return l;
     for (final r in l) {
       progressi.monete += r.monete;
+      progressi.gettoni += r.gettoni;
       if (r.oggetto.isNotEmpty) progressi.posseduti.add(r.oggetto);
     }
     await progressi.salva();
@@ -199,6 +210,7 @@ class Account {
   Future<void> _dimentica() async {
     token = null;
     nick = codice = email = '';
+    admin = false;
     _altri = {};
     ultimoSalvataggio = null;
     await _p.remove(_k);
@@ -208,12 +220,13 @@ class Account {
 /// Un regalo arrivato dalla pagina admin.
 class Regalo {
   final String id, oggetto, messaggio;
-  final int monete;
-  const Regalo(this.id, this.monete, this.oggetto, this.messaggio);
+  final int monete, gettoni;
+  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0});
   factory Regalo.daJson(Map<String, dynamic> j) => Regalo(
         j['id'].toString(),
         (j['monete'] as num? ?? 0).toInt(),
         (j['oggetto'] ?? '').toString(),
         (j['messaggio'] ?? '').toString(),
+        gettoni: (j['gettoni'] as num? ?? 0).toInt(),
       );
 }

@@ -3,6 +3,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import 'admin.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
 
@@ -166,6 +167,32 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
         _rigaAccount(Icons.mail_outline, 'Email', a.email),
         _rigaAccount(Icons.qr_code_2, 'Codice giocatore', a.codice),
         _rigaAccount(Icons.cloud_done_outlined, 'Ultimo salvataggio', _quando(a.ultimoSalvataggio)),
+        if (a.admin) ...[
+          const SizedBox(height: 12),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataAdmin(gioco: g)));
+                if (mounted) setState(() {});
+              },
+              child: Ink(
+                height: 48,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(colors: [Color(0xFF3B2A78), Color(0xFF6A3FB0)]),
+                  border: Border.all(color: kViola),
+                ),
+                child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.admin_panel_settings_outlined, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text('Pannello admin', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: PulsanteOro('Salva ora', altezza: 44, dimensione: 15, onTap: _salvaOra)),
@@ -211,7 +238,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
                     Row(children: [
-                      AvatarCornice(cornice: pr.cornice, dimensione: 84),
+                      AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -254,6 +281,12 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       Expanded(child: _Capsula(figlio: Text('${pr.perfetti}', style: serif(18, spacing: 0)), etichetta: 'perfetti')),
                       const SizedBox(width: 8),
                       Expanded(child: _Capsula(figlio: Text('${pr.recordSerie}', style: serif(18, spacing: 0)), etichetta: 'record serie')),
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: _Capsula(figlio: Text('🎟 ${pr.gettoni}', style: serif(18, spacing: 0)), etichetta: 'gettoni indizio')),
+                      const SizedBox(width: 8),
+                      Expanded(child: _Capsula(figlio: Text('🛡 ${pr.scudi}', style: serif(18, spacing: 0)), etichetta: 'scudi serie')),
                     ]),
                   ]),
                 ),

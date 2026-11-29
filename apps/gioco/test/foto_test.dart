@@ -2,6 +2,7 @@
 // flutter test --update-goldens test/foto_test.dart
 import 'dart:io';
 import 'package:affinity/main.dart';
+import 'package:affinity/schermate/admin.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/tema.dart';
@@ -53,8 +54,8 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'affinity-progressi-v1':
           '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":16,"vittorie":12,"tentativi":61,"indizi":27,'
-              '"perfetti":2,"serie":3,"record":5,"monete":340,"nome":"Andrei","cornice":"aurora","titolo":"Mente brillante",'
-              '"posseduti":["aurora","brillante"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
+              '"perfetti":2,"serie":3,"record":5,"monete":340,"nome":"Andrei","cornice":"corona","titolo":"Mente brillante",'
+              '"ritratto":"ritratto_nova","gettoni":4,"scudi":1,"posseduti":["aurora","brillante","corona","ritratto_nova"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
     });
 
     Future<void> aspetta([int ms = 600]) async {
@@ -112,6 +113,10 @@ void main() {
     await immagini();
     await aspetta();
     await foto('5_negozio');
+    await tester.scrollUntilVisible(find.text('Cornici avatar'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await aspetta();
+    await foto('5b_cornici');
     await tester.tap(find.text('Indietro'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -129,6 +134,30 @@ void main() {
     await tester.tap(find.text('Indietro'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
+
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: temaAffinity,
+      home: SchermataAdmin(
+        gioco: g,
+        enigmiProva: [
+          {'id': 'aehtra-41', 'parola': 'faro', 'indizi': ['luce', 'mare', 'notte', 'scogliera', 'guardiano'], 'creato': '2026-11-29T21:10:00Z'},
+          {'id': 'aehtra-42', 'parola': 'ombrello', 'indizi': ['pioggia', 'manico', 'aprire', 'tela', 'riparo'], 'creato': '2026-11-29T21:10:00Z'},
+          {'id': 'aehtra-43', 'parola': 'chiave', 'indizi': ['porta', 'serratura', 'girare', 'mazzo', 'casa'], 'creato': '2026-11-29T21:11:00Z'},
+        ],
+        utentiProva: [
+          {'nick': 'andrei', 'admin': true, 'regali': 0, 'app': {'livello': 7, 'punti': 2650, 'monete': 340, 'parole': 12}},
+          {'nick': 'giulia.b', 'regali': 1, 'app': {'livello': 3, 'punti': 980, 'monete': 210, 'parole': 5}},
+          {'nick': 'marco_92', 'regali': 0},
+        ],
+      ),
+    ));
+    await aspetta();
+    await foto('7_admin_enigmi');
+    await tester.tap(find.text('Giocatori e regali'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('8_admin_regali');
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));

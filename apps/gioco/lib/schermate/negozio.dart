@@ -5,7 +5,8 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 
-/// Il negozio: monete gratis con un video, pacchetti di monete, cornici, titoli e AFFINITY Plus.
+/// Il negozio: monete gratis, offerta del giorno, aiuti (gettoni e scudi), pacchetti di monete,
+/// cornici con rarità, ritratti, titoli e AFFINITY Plus.
 class SchermataNegozio extends StatefulWidget {
   final Gioco gioco;
   const SchermataNegozio({super.key, required this.gioco});
@@ -69,7 +70,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
   }
 
   Future<void> _cornice(Cornice c) async {
-    if (pr.posseduti.contains(c.id)) {
+    if (pr.posseduti.contains(c.id) || c.prezzo == 0) {
       pr.cornice = c.id;
       await pr.salva();
     } else if (await pr.spendi(c.prezzo)) {
@@ -97,6 +98,120 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     }
     setState(() {});
   }
+
+  Future<void> _ritratto(Ritratto r) async {
+    if (r.prezzo == 0 || pr.posseduti.contains(r.id)) {
+      pr.ritratto = r.id;
+      await pr.salva();
+    } else if (await pr.spendi(r.prezzo)) {
+      pr.posseduti.add(r.id);
+      pr.ritratto = r.id;
+      await pr.salva();
+      _avviso('Ritratto ${r.nome} sbloccato');
+    } else {
+      _avviso('Ti servono ${r.prezzo - pr.monete} monete in più');
+    }
+    setState(() {});
+  }
+
+  static const maxScudi = 3;
+
+  Future<void> _aiuto({int gettoni = 0, int scudi = 0, required int prezzo}) async {
+    if (scudi > 0 && pr.scudi + scudi > maxScudi) {
+      _avviso('Puoi tenere al massimo $maxScudi scudi');
+      return;
+    }
+    if (!await pr.spendi(prezzo)) {
+      _avviso('Ti servono ${prezzo - pr.monete} monete in più');
+      return;
+    }
+    pr.gettoni += gettoni;
+    pr.scudi += scudi;
+    await pr.salva();
+    HapticFeedback.mediumImpact();
+    _avviso(gettoni > 0 ? '+$gettoni gettoni indizio' : 'Scudo serie pronto');
+    setState(() {});
+  }
+
+  static const _idEsploratore = 'pacchetto_esploratore';
+
+  Future<void> _esploratore() async {
+    if (pr.offerte.contains(_idEsploratore)) return;
+    if (!await pr.spendi(250)) {
+      _avviso('Ti servono ${250 - pr.monete} monete in più');
+      return;
+    }
+    pr.offerte.add(_idEsploratore);
+    pr.gettoni += 5;
+    pr.scudi = (pr.scudi + 1).clamp(0, maxScudi);
+    pr.posseduti.add('aurora');
+    await pr.salva();
+    HapticFeedback.mediumImpact();
+    _avviso('Pacchetto Esploratore sbloccato!');
+    setState(() {});
+  }
+
+  /// Offerta del giorno: una cornice che non hai, scontata del 40%, diversa ogni giorno.
+  (Cornice, int)? get _offertaDelGiorno {
+    final candidate = [for (final c in Cornice.tutte) if (c.prezzo > 0 && !pr.posseduti.contains(c.id)) c];
+    if (candidate.isEmpty) return null;
+    final oggi = DateTime.now();
+    final n = DateTime(oggi.year, oggi.month, oggi.day).millisecondsSinceEpoch ~/ 86400000;
+    final c = candidate[n % candidate.length];
+    return (c, (c.prezzo * .6).round());
+  }
+
+  Future<void> _compraOfferta(Cornice c, int prezzo) async {
+    if (await pr.spendi(prezzo)) {
+      pr.posseduti.add(c.id);
+      pr.cornice = c.id;
+      await pr.salva();
+      HapticFeedback.mediumImpact();
+      _avviso('Cornice «${c.nome}» sbloccata a $prezzo monete');
+    } else {
+      _avviso('Ti servono ${prezzo - pr.monete} monete in più');
+    }
+    setState(() {});
+  }
+
+  Widget _rigaAiuto({required IconData icona, required List<Color> colori, required String titolo, required String testo, required int prezzo, required VoidCallback onTap}) =>
+      Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1738),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF3F3578)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: LinearGradient(colors: colori)),
+            child: Icon(icona, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titolo, style: const TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700)),
+              Text(testo, style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFF2A2260),
+                border: Border.all(color: const Color(0xFF4E4392)),
+              ),
+              child: Monete(prezzo, dimensione: 14),
+            ),
+          ),
+        ]),
+      );
 
   Widget _sezione(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
@@ -167,24 +282,139 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   childAspectRatio: .92,
                   children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
                 ),
+                if (_offertaDelGiorno case (final c, final prezzo)) ...[
+                  _sezione('Offerta del giorno'),
+                  GestureDetector(
+                    onTap: () => _compraOfferta(c, prezzo),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: kOro, width: 1.4),
+                        gradient: const LinearGradient(
+                            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A2A12), Color(0xFF1A1433), Color(0xFF2A1640)]),
+                        boxShadow: const [BoxShadow(color: Color(0x40E9C88D), blurRadius: 20)],
+                      ),
+                      child: Row(children: [
+                        AvatarCornice(cornice: c.id, ritratto: pr.ritratto, dimensione: 84),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(color: const Color(0xFFE0245E), borderRadius: BorderRadius.circular(8)),
+                              child: const Text('-40% SOLO OGGI', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                            ),
+                            const SizedBox(height: 6),
+                            Text('Cornice ${c.nome}', style: serif(19, spacing: .02)),
+                            Text(c.rarita, style: TextStyle(color: c.coloreRarita, fontSize: 13, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 6),
+                            Row(children: [
+                              Text('${c.prezzo}',
+                                  style: const TextStyle(color: kSmorto, decoration: TextDecoration.lineThrough, fontSize: 14)),
+                              const SizedBox(width: 10),
+                              Monete(prezzo, dimensione: 17),
+                            ]),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ],
+                _sezione('Aiuti'),
+                if (!pr.offerte.contains(_idEsploratore))
+                  GestureDetector(
+                    onTap: _esploratore,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 5),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: kCiano.withValues(alpha: .7)),
+                        gradient: const LinearGradient(colors: [Color(0xFF10324A), Color(0xFF1B1738)]),
+                      ),
+                      child: Row(children: [
+                        const Text('🧭', style: TextStyle(fontSize: 38)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Pacchetto Esploratore', style: serif(18, spacing: .02)),
+                            const Text('5 gettoni indizio + 1 scudo serie + cornice Aurora · una volta sola',
+                                style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                          ]),
+                        ),
+                        Monete(250, dimensione: 16),
+                      ]),
+                    ),
+                  ),
+                _rigaAiuto(
+                  icona: Icons.confirmation_number_outlined,
+                  colori: const [Color(0xFF2FC6E6), Color(0xFF3B6BFF)],
+                  titolo: '3 gettoni indizio',
+                  testo: 'Un indizio extra senza video · ne hai ${pr.gettoni}',
+                  prezzo: 75,
+                  onTap: () => _aiuto(gettoni: 3, prezzo: 75),
+                ),
+                _rigaAiuto(
+                  icona: Icons.local_activity_outlined,
+                  colori: const [Color(0xFF7A5CFF), Color(0xFF2FC6E6)],
+                  titolo: '10 gettoni indizio',
+                  testo: 'Il pacco grande: risparmi 50 monete',
+                  prezzo: 200,
+                  onTap: () => _aiuto(gettoni: 10, prezzo: 200),
+                ),
+                _rigaAiuto(
+                  icona: Icons.shield_outlined,
+                  colori: const [Color(0xFFFF9E40), Color(0xFFE2463B)],
+                  titolo: 'Scudo serie',
+                  testo: 'Salva la serie Daily se salti un giorno · ${pr.scudi}/$maxScudi',
+                  prezzo: 120,
+                  onTap: () => _aiuto(scudi: 1, prezzo: 120),
+                ),
                 _sezione('Cornici avatar'),
-                SizedBox(
-                  height: 150,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: .68,
+                  children: [
                     for (final c in Cornice.tutte)
+                      _Oggetto(
+                        anteprima: AvatarCornice(cornice: c.id, ritratto: pr.ritratto, dimensione: 70),
+                        nome: c.nome,
+                        rarita: c.rarita,
+                        coloreRarita: c.coloreRarita,
+                        stato: pr.cornice == c.id
+                            ? 'In uso'
+                            : pr.posseduti.contains(c.id) || c.prezzo == 0
+                                ? 'Indossa'
+                                : '${c.prezzo}',
+                        prezzo: !pr.posseduti.contains(c.id) && c.prezzo > 0,
+                        attivo: pr.cornice == c.id,
+                        onTap: () => _cornice(c),
+                      ),
+                  ],
+                ),
+                _sezione('Ritratti'),
+                SizedBox(
+                  height: 170,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final r in Ritratto.tutti)
                       Padding(
                         padding: const EdgeInsets.only(right: 10),
                         child: _Oggetto(
-                          anteprima: AvatarCornice(cornice: c.id, dimensione: 62),
-                          nome: c.nome,
-                          stato: pr.cornice == c.id
+                          anteprima: AvatarCornice(cornice: pr.cornice, ritratto: r.id, dimensione: 70),
+                          nome: r.nome,
+                          stato: pr.ritratto == r.id
                               ? 'In uso'
-                              : pr.posseduti.contains(c.id)
-                                  ? 'Indossa'
-                                  : '${c.prezzo}',
-                          prezzo: !pr.posseduti.contains(c.id),
-                          attivo: pr.cornice == c.id,
-                          onTap: () => _cornice(c),
+                              : pr.posseduti.contains(r.id) || r.prezzo == 0
+                                  ? 'Usa'
+                                  : '${r.prezzo}',
+                          prezzo: !pr.posseduti.contains(r.id) && r.prezzo > 0,
+                          attivo: pr.ritratto == r.id,
+                          onTap: () => _ritratto(r),
                         ),
                       ),
                   ]),
@@ -290,24 +520,42 @@ class _CartaPacchetto extends StatelessWidget {
 class _Oggetto extends StatelessWidget {
   final Widget anteprima;
   final String nome, stato;
+  final String? rarita;
+  final Color? coloreRarita;
   final bool prezzo, attivo;
   final VoidCallback onTap;
   const _Oggetto(
-      {required this.anteprima, required this.nome, required this.stato, required this.prezzo, required this.attivo, required this.onTap});
+      {required this.anteprima,
+      required this.nome,
+      required this.stato,
+      required this.prezzo,
+      required this.attivo,
+      required this.onTap,
+      this.rarita,
+      this.coloreRarita});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: Container(
           width: 108,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
           decoration: BoxDecoration(
             color: const Color(0xFF1B1738),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: attivo ? kOro : const Color(0xFF3F3578)),
+            border: Border.all(color: attivo ? kOro : (coloreRarita ?? const Color(0xFF3F3578)).withValues(alpha: attivo ? 1 : .55)),
+            gradient: coloreRarita == null
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [coloreRarita!.withValues(alpha: .16), const Color(0xFF1B1738)]),
           ),
           child: Column(children: [
             anteprima,
-            const SizedBox(height: 6),
+            const Spacer(),
+            if (rarita != null)
+              Text(rarita!.toUpperCase(),
+                  style: TextStyle(color: coloreRarita, fontSize: 9.5, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
             Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 13)),
             const SizedBox(height: 4),
             prezzo

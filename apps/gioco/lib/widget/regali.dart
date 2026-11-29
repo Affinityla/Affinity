@@ -10,12 +10,16 @@ String _nomeOggetto(String id) {
   for (final t in Titolo.tutti) {
     if (t.id == id) return 'Titolo «${t.testo}»';
   }
+  for (final r in Ritratto.tutti) {
+    if (r.id == id) return 'Ritratto ${r.nome}';
+  }
   return id;
 }
 
 /// Finestra «Regalo da AFFINITY» con tutto quello che è arrivato.
 Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
   final monete = regali.fold<int>(0, (s, r) => s + r.monete);
+  final gettoni = regali.fold<int>(0, (s, r) => s + r.gettoni);
   final oggetti = [for (final r in regali) if (r.oggetto.isNotEmpty) _nomeOggetto(r.oggetto)];
   final messaggi = [for (final r in regali) if (r.messaggio.isNotEmpty) r.messaggio];
   return showDialog<void>(
@@ -33,6 +37,11 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
           const Text('da AFFINITY', style: TextStyle(color: kSmorto)),
           const SizedBox(height: 16),
           if (monete > 0) Monete(monete, dimensione: 26),
+          if (gettoni > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('🎟 $gettoni gettoni indizio', style: const TextStyle(color: kCiano, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
           for (final o in oggetti)
             Padding(
               padding: const EdgeInsets.only(top: 8),

@@ -45,6 +45,9 @@ class Progressi {
   String nome = 'Giocatore';
   String cornice = 'nessuna';
   String titolo = '';
+  String ritratto = 'avatar';
+  int gettoni = 0, scudi = 0;
+  Set<String> offerte = {};
   Set<String> posseduti = {'nessuna'};
   List<String> ultime = [];
   String? giornoVideo;
@@ -75,6 +78,10 @@ class Progressi {
     nome = (j['nome'] as String?) ?? 'Giocatore';
     cornice = (j['cornice'] as String?) ?? 'nessuna';
     titolo = (j['titolo'] as String?) ?? '';
+    ritratto = (j['ritratto'] as String?) ?? 'avatar';
+    gettoni = (j['gettoni'] ?? 0) as int;
+    scudi = (j['scudi'] ?? 0) as int;
+    offerte = {for (final x in j['offerte'] as List? ?? const []) x.toString()};
     posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
     ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
     giornoVideo = j['giornoVideo'] as String?;
@@ -121,6 +128,14 @@ class Progressi {
     await salva();
   }
 
+  /// Usa un gettone indizio, se ne hai.
+  Future<bool> usaGettone() async {
+    if (gettoni <= 0) return false;
+    gettoni--;
+    await salva();
+    return true;
+  }
+
   /// Spende monete se bastano.
   Future<bool> spendi(int n) async {
     if (monete < n) return false;
@@ -148,8 +163,16 @@ class Progressi {
     if (p.modo == Modo.daily) {
       final oggi = DateTime.now();
       final ieri = giorno(oggi.subtract(const Duration(days: 1)));
-      // giorno di grazia: niente serie punitive
-      serieDaily = (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) ? serieDaily + 1 : 1;
+      // giorno di grazia: niente serie punitive; uno scudo copre un giorno saltato
+      final altroIeri = giorno(oggi.subtract(const Duration(days: 2)));
+      if (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) {
+        serieDaily++;
+      } else if (ultimaDaily == altroIeri && scudi > 0 && serieDaily > 0) {
+        scudi--;
+        serieDaily++;
+      } else {
+        serieDaily = 1;
+      }
       if (serieDaily > recordSerie) recordSerie = serieDaily;
       ultimaDaily = giorno(oggi);
       if (p.risolta) daily = 20 + 5 * (serieDaily.clamp(1, 7) - 1);
@@ -177,6 +200,10 @@ class Progressi {
         'nome': nome,
         'cornice': cornice,
         'titolo': titolo,
+        'ritratto': ritratto,
+        'gettoni': gettoni,
+        'scudi': scudi,
+        'offerte': offerte.toList(),
         'posseduti': posseduti.toList(),
         'ultime': ultime,
         'giornoVideo': giornoVideo,
@@ -241,10 +268,14 @@ class Gioco {
     try {
       var da = prefs.getInt('affinity-enigmi-da') ?? 0;
       final nuovi = <Enigma>[];
+      final scartati = <String>{};
       for (var giri = 0; giri < 10; giri++) {
         final r = await server.get('/api/enigmi?da=$da');
         if (r.statusCode != 200) break;
         final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+        for (final x in j['scartati'] as List? ?? const []) {
+          scartati.add(x.toString());
+        }
         final l = j['enigmi'] as List? ?? const [];
         if (l.isEmpty) break;
         for (final e in l) {
@@ -254,9 +285,11 @@ class Gioco {
         }
         da = (j['n'] as num).toInt();
       }
+      nuovi.removeWhere((e) => scartati.contains(e.id));
       final n = catalogo.aggiungiAehtra(nuovi);
+      final tolti = catalogo.togliAehtra(scartati);
       await prefs.setInt('affinity-enigmi-da', da);
-      if (n > 0) await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
+      if (n > 0 || tolti > 0) await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
       return n;
     } catch (_) {
       return 0;

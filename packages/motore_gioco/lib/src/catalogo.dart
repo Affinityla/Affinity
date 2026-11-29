@@ -23,6 +23,14 @@ class Catalogo {
   List<Enigma> get tutti => [...base, ...aehtra];
   int get totale => base.length + aehtra.length;
 
+  /// Toglie gli enigmi di Aehtra scartati dall'admin. Restituisce quanti ne ha tolti.
+  int togliAehtra(Iterable<String> ids) {
+    final via = ids.toSet();
+    final prima = aehtra.length;
+    aehtra.removeWhere((e) => via.contains(e.id));
+    return prima - aehtra.length;
+  }
+
   Enigma? perId(String id) {
     for (final e in tutti) {
       if (e.id == id) return e;

@@ -105,7 +105,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   static const prezzoExtra = 30;
 
-  /// Indizio extra oltre al quinto: con un video (mai nel Daily) o con le monete.
+  /// Indizio extra oltre al quinto: con un gettone, un video (mai nel Daily) o con le monete.
   Future<void> _extra() async {
     if (!_p.altriExtra) return;
     final pr = widget.gioco.progressi;
@@ -125,6 +125,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
             const SizedBox(height: 14),
             if (!daily) ...[
               PulsanteOro('▶  Guarda un video', onTap: () => Navigator.pop(c, 'video')),
+              const SizedBox(height: 10),
+            ],
+            if (pr.gettoni > 0) ...[
+              PulsanteOro('🎟  Usa un gettone (ne hai ${pr.gettoni})', onTap: () => Navigator.pop(c, 'gettone')),
               const SizedBox(height: 10),
             ],
             PulsanteScuro(
@@ -149,6 +153,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Nessun video disponibile in questo momento, riprova tra poco.'), backgroundColor: Color(0xFF241C3A)));
       }
+    } else if (scelta == 'gettone') {
+      ok = await pr.usaGettone();
     } else {
       ok = await pr.spendi(prezzoExtra);
     }
