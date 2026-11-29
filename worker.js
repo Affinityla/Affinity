@@ -693,7 +693,7 @@ export default {
         const t = await r.text();
         return new Response(t, { status: r.status, headers: { "content-type": "application/json" } });
       } catch (e) {
-        return J({ errore: "Il pod non risponde: " + String((e && e.message) || e).slice(0, 140) }, 502);
+        return J({ errore: "Aehtra non risponde in questo momento (spenta o si sta aggiornando): riprova tra qualche minuto." }, 503);
       }
     }
     if (u.pathname === "/api/aehtra/insegna-blocco") {

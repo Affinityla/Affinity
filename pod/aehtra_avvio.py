@@ -21,7 +21,7 @@ Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   ENIGMI             quanti enigmi creare a ogni ciclo (default 30)
   INTERVALLO_ORE     ogni quante ore ripetere il ciclo di controllo/riaddestramento (default 2)
 """
-import json, os, re, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
+import json, os, re, shutil, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
 
 SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
 TOKEN = os.environ.get("AFFINITY_TOKEN", "")
@@ -32,6 +32,8 @@ TOKEN_URL = urllib.parse.quote(TOKEN, safe="")
 BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
 MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
 ADATTATORE = BASE + "/adattatore"
+ADATTATORE_BACKUP = BASE + "/adattatore_backup"  # ultima versione buona nota, per tornare indietro
+STATO_RIADDESTRAMENTO = BASE + "/stato_riaddestramento.json"  # letto da aehtra_server.py per /salute
 FB = BASE + "/feedback"
 MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
 N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
@@ -111,16 +113,72 @@ def esempi_in_attesa():
 
 
 # ---------------------------------------------------------------- 2. riaddestramento
+def scrivi_stato(esito, dettagli=None):
+    """Stato dell'ultimo tentativo di riaddestramento: letto da aehtra_server.py
+    e quindi visibile in /api/aehtra/salute, così si vede senza dover guardare i log."""
+    try:
+        with open(STATO_RIADDESTRAMENTO, "w") as f:
+            json.dump({"quando": time.strftime("%Y-%m-%d %H:%M"), "esito": esito, "dettagli": dettagli}, f)
+    except Exception as e:
+        log("Non sono riuscito a scrivere lo stato del riaddestramento:", e)
+
+
+def backup_adattatore():
+    """Copia l'adattatore attuale (se c'è) prima di riaddestrare, così si può
+    tornare indietro se il nuovo risultasse peggiore."""
+    if os.path.exists(ADATTATORE + "/adapter_config.json"):
+        shutil.rmtree(ADATTATORE_BACKUP, ignore_errors=True)
+        shutil.copytree(ADATTATORE, ADATTATORE_BACKUP)
+
+
+def ripristina_backup():
+    """Torna all'ultima versione buona nota. Se non ce n'era una (primo
+    riaddestramento in assoluto), toglie l'adattatore: Aehtra riparte dal
+    modello di base invece di tenere una versione che ha dato segni sospetti."""
+    shutil.rmtree(ADATTATORE, ignore_errors=True)
+    if os.path.exists(ADATTATORE_BACKUP + "/adapter_config.json"):
+        shutil.copytree(ADATTATORE_BACKUP, ADATTATORE)
+        return True
+    return False
+
+
+def verifica_adattatore(id_modello):
+    """Un piccolo controllo dopo il riaddestramento, prima di fidarsi del nuovo
+    adattatore: un paio di domande di base a cui Aehtra deve rispondere giusto.
+    Se risponde in modo chiaramente sbagliato, meglio non tenerlo."""
+    controlli = [
+        ("Come ti chiami?", "aehtra"),
+        ("Chi ti ha creata?", "andrei"),
+    ]
+    for q, atteso in controlli:
+        try:
+            r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+                "model": id_modello,
+                "messages": [{"role": "user", "content": q}],
+                "temperature": 0.3, "max_tokens": 60,
+            }, attesa=60)
+            risposta = r["choices"][0]["message"]["content"].lower()
+        except Exception as e:
+            log(f"Verifica adattatore: «{q}» non ha risposto:", e)
+            return False, f"«{q}» non ha risposto: {e}"
+        if atteso not in risposta:
+            log(f"Verifica adattatore: risposta sospetta a «{q}»: {risposta!r}")
+            return False, f"a «{q}» ha risposto in modo sospetto: «{risposta}»"
+    return True, None
+
+
 def riaddestra():
     n = esempi_in_attesa()
     if n < MIN_ESEMPI:
         log(f"Riaddestramento saltato: {n} esempi in attesa (servono {MIN_ESEMPI}).")
         return False
     log(f"Riaddestramento con {n} esempi…")
+    backup_adattatore()
     qui = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, qui + "/aehtra_addestra.py"], env={**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE, "FB": FB})
     if r.returncode != 0:
         log("Riaddestramento non riuscito: Aehtra parte con la versione di prima.")
+        scrivi_stato("non_riuscito", "il riaddestramento è andato in errore (vedi server.log)")
         return False
     p = FB + "/esempi_da_imparare.jsonl"
     with open(FB + "/esempi_imparati.jsonl", "a") as out, open(p) as inp:
@@ -405,8 +463,18 @@ def main():
         riepilogo["feedback_nuovi"] = ritira_feedback()
     except Exception as e:
         log("Feedback non ritirati:", e)
-    riepilogo["riaddestrata"] = riaddestra()
+    riaddestrata = riaddestra()
+    riepilogo["riaddestrata"] = riaddestrata
     id_modello, processo = avvia_server()
+    if riaddestrata:
+        ok, motivo = verifica_adattatore(id_modello)
+        if ok:
+            scrivi_stato("ok")
+        else:
+            log("Verifica post-riaddestramento fallita, torno alla versione precedente:", motivo)
+            ripristinato = ripristina_backup()
+            id_modello, processo = avvia_server()
+            scrivi_stato("annullato", motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)"))
     registra_pod()
     try:
         riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
@@ -460,11 +528,22 @@ def main():
                 processo.kill()
             except Exception:
                 pass
+        riaddestrata_ciclo = False
         try:
-            riaddestra()
+            riaddestrata_ciclo = riaddestra()
         except Exception as e:
             log("Riaddestramento del ciclo non riuscito, riparte con la versione di prima:", e)
+            scrivi_stato("non_riuscito", str(e))
         id_modello, processo = avvia_server()
+        if riaddestrata_ciclo:
+            ok, motivo = verifica_adattatore(id_modello)
+            if ok:
+                scrivi_stato("ok")
+            else:
+                log("Verifica post-riaddestramento (ciclo) fallita, torno alla versione precedente:", motivo)
+                ripristinato = ripristina_backup()
+                id_modello, processo = avvia_server()
+                scrivi_stato("annullato", motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)"))
         registra_pod()
 
 

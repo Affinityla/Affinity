@@ -6,6 +6,7 @@ il proxy /api/aehtra/chat del sito.
 Espone: POST /v1/chat/completions  {messages:[...], max_tokens?, temperature?}
          GET  /salute              controllo rapido che il modello sia pronto
 """
+import json
 import os
 import time
 import threading
@@ -21,6 +22,9 @@ MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Kokkob/aertha-qwen3-8b-merge
 # Adattatore LoRA creato da un riaddestramento incrementale (pod/aehtra_addestra.py),
 # se presente viene applicato sopra il modello di base già caricato.
 ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
+# Scritto da pod/aehtra_avvio.py dopo ogni tentativo di riaddestramento: lo
+# leggiamo qui solo per mostrarlo in /salute, senza dover guardare i log a mano.
+STATO_RIADDESTRAMENTO = os.environ.get("AEHTRA_DIR", "/workspace/aehtra") + "/stato_riaddestramento.json"
 SYSTEM_PROMPT = (
     "Sei Aehtra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. "
     "NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, "
@@ -75,7 +79,13 @@ class RichiestaChat(BaseModel):
 
 @app.get("/salute")
 def salute():
-    return {"pronto": _stato["pronto"], "errore": _stato["errore"]}
+    risposta = {"pronto": _stato["pronto"], "errore": _stato["errore"]}
+    try:
+        with open(STATO_RIADDESTRAMENTO) as f:
+            risposta["ultimo_riaddestramento"] = json.load(f)
+    except Exception:
+        pass
+    return risposta
 
 
 @app.post("/v1/chat/completions")
