@@ -1,0 +1,234 @@
+{
+ "versione": 1,
+ "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
+ "file": [
+  {
+   "nome": "unit_animatore.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pescatore.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pescatore_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pescatore_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pescatore_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pescatore_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_racchettoni.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_racchettoni_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_racchettoni_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_racchettoni_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_racchettoni_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_w3.png",
+   "v": 1
+  }
+ ]
+}
