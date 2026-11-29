@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'contenuti.dart';
 
 /// La rete linguistica di Aehtra (prevede la parola successiva), in int8.
 /// Stessa architettura e stesso formato del gioco: i file arrivano dal server.
@@ -11,14 +10,10 @@ class Nlm {
   final Uint8List bin;
   Nlm._(this.meta, this.bin);
 
-  /// Apre la rete dai file scaricati (affinity-nlm.json / .bin). Se mancano, null.
-  static Future<Nlm?> apri() async {
+  /// Apre la rete dai file nlm.json / nlm.bin già letti. Se non tornano, null.
+  static Nlm? daFile(List<int> json, Uint8List bin) {
     try {
-      final j = await Contenuti.file('nlm.json');
-      final b = await Contenuti.file('nlm.bin');
-      if (j == null || b == null) return null;
-      final meta = jsonDecode(utf8.decode(await j.readAsBytes())) as Map<String, dynamic>;
-      final bin = await b.readAsBytes();
+      final meta = jsonDecode(utf8.decode(json)) as Map<String, dynamic>;
       final V = meta['V'] as int, C = meta['C'] as int, d = meta['d'] as int, H = meta['H'] as int;
       if (bin.length != V * d + C * d * H + H * V + 4 * (H + V)) return null;
       return Nlm._(meta, bin);

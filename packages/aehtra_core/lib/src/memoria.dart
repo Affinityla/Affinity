@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'archivio.dart';
 
 /// Una coppia domanda-risposta imparata.
 class Coppia {
@@ -9,11 +9,14 @@ class Coppia {
   Map<String, String> toJson() => {'q': q, 'a': a};
 }
 
-/// Memoria locale di Aehtra: ricorda ciò che ha imparato e risponde da sola.
+/// Memoria di Aehtra: ricorda ciò che ha imparato e risponde da sola.
+/// Le chiavi di salvataggio sono le stesse della versione 0.3: aggiornando l'app
+/// non si perde niente.
 class Memoria {
   static const _kQa = 'aehtra-qa';
   static const _kStat = 'aehtra-stat';
   static const _kLez = 'aehtra-lez';
+  static const massimo = 3000;
   static const _stop = {
     'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una', 'di', 'a', 'da', 'in', 'con',
     'su', 'per', 'tra', 'fra', 'e', 'o', 'che', 'cosa', 'come', 'mi', 'ti', 'si', 'sono',
@@ -21,33 +24,29 @@ class Memoria {
     'nella', 'questo', 'quello'
   };
 
-  final SharedPreferences _p;
+  final Archivio _p;
   final List<Coppia> _items = [];
   List<Coppia> _base = [];
   int totale = 0, autonome = 0, maestro = 0;
   int ultimaLezione = 0;
 
-  Memoria._(this._p);
-
-  static Future<Memoria> apri() async {
-    final m = Memoria._(await SharedPreferences.getInstance());
+  Memoria(this._p) {
     try {
-      final raw = m._p.getString(_kQa);
+      final raw = _p.leggi(_kQa);
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
-          m._items.add(Coppia(e['q'] as String, e['a'] as String));
+          _items.add(Coppia(e['q'] as String, e['a'] as String));
         }
       }
-      final st = m._p.getString(_kStat);
+      final st = _p.leggi(_kStat);
       if (st != null) {
         final j = jsonDecode(st) as Map<String, dynamic>;
-        m.totale = (j['t'] ?? 0) as int;
-        m.autonome = (j['a'] ?? 0) as int;
-        m.maestro = (j['m'] ?? 0) as int;
+        totale = (j['t'] ?? 0) as int;
+        autonome = (j['a'] ?? 0) as int;
+        maestro = (j['m'] ?? 0) as int;
       }
     } catch (_) {}
-    m.ultimaLezione = m._p.getInt(_kLez) ?? 0;
-    return m;
+    ultimaLezione = _p.leggiInt(_kLez) ?? 0;
   }
 
   int get quante => _items.length + _base.length;
@@ -105,7 +104,7 @@ class Memoria {
 
   Future<void> impara(String q, String a) async {
     _items.add(Coppia(q, a));
-    if (_items.length > 3000) _items.removeRange(0, _items.length - 3000);
+    if (_items.length > massimo) _items.removeRange(0, _items.length - massimo);
     await _salva();
   }
 
@@ -113,13 +112,13 @@ class Memoria {
     totale++;
     if (tipo == 'auto') autonome++;
     if (tipo == 'maestro') maestro++;
-    await _p.setString(_kStat, jsonEncode({'t': totale, 'a': autonome, 'm': maestro}));
+    await _p.scrivi(_kStat, jsonEncode({'t': totale, 'a': autonome, 'm': maestro}));
   }
 
   Future<void> salvaUltimaLezione(int n) async {
     ultimaLezione = n;
-    await _p.setInt(_kLez, n);
+    await _p.scriviInt(_kLez, n);
   }
 
-  Future<void> _salva() => _p.setString(_kQa, jsonEncode(_items.map((e) => e.toJson()).toList()));
+  Future<void> _salva() => _p.scrivi(_kQa, jsonEncode(_items.map((e) => e.toJson()).toList()));
 }
