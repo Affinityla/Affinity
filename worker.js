@@ -6,7 +6,7 @@ const PAROLA_MAESTRO = "AEHTRA-ANDREI-27NOV";
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 const RUNPOD_API_KEY = "rpa_1ZOALZJVKE452J5L1D5YVI4R8OBNPZ5PCRFB1C6712bzvd";
-const RUNPOD_POD_ID = "e12algk4jafdcv";
+const RUNPOD_POD_ID = "cfxgywfyo60zsd";
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
