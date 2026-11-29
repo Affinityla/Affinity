@@ -6,7 +6,23 @@ const PAROLA_MAESTRO = "AEHTRA-ANDREI-27NOV";
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 const RUNPOD_API_KEY = "rpa_1ZOALZJVKE452J5L1D5YVI4R8OBNPZ5PCRFB1C6712bzvd";
-const RUNPOD_POD_ID = "cfxgywfyo60zsd";
+// Trova da solo il pod giusto (quello acceso, o il più recente se sono tutti spenti):
+// così quando Andrei ne crea uno nuovo (il vecchio finisce le GPU libere) non serve
+// aggiornare a mano nessun id.
+async function trovaPod() {
+  const r = await fetch("https://api.runpod.io/v2/pods", {
+    headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error("RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300));
+  const j = await r.json();
+  const pod = j.pods || [];
+  if (!pod.length) throw new Error("Non risulta nessun pod sull'account RunPod.");
+  const acceso = pod.find((p) => p.status === "RUNNING");
+  if (acceso) return acceso;
+  pod.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return pod[0];
+}
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -375,13 +391,8 @@ export default {
     if (u.pathname === "/api/aehtra/pod-stato-macchina") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       try {
-        const r = await fetch(`https://api.runpod.io/v2/pods/${RUNPOD_POD_ID}`, {
-          headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!r.ok) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
-        const j = await r.json();
-        return J({ stato: j.status || "sconosciuto" });
+        const pod = await trovaPod();
+        return J({ stato: pod.status || "sconosciuto", nome: pod.name || null, id: pod.id });
       } catch (e) {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
       }
@@ -390,14 +401,15 @@ export default {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const azione = u.pathname === "/api/aehtra/pod-accendi" ? "start" : "stop";
       try {
-        const r = await fetch(`https://api.runpod.io/v2/pods/${RUNPOD_POD_ID}/action`, {
+        const pod = await trovaPod();
+        const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
           method: "POST",
           headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ action: azione }),
           signal: AbortSignal.timeout(15000),
         });
         if (!r.ok && r.status !== 204) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
-        return J({ ok: true });
+        return J({ ok: true, id: pod.id, nome: pod.name || null });
       } catch (e) {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
       }
