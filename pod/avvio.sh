@@ -8,4 +8,8 @@ for f in aehtra_avvio.py aehtra_addestra.py aehtra_server.py; do
   curl -fsSL "$S/pod/$f" -o "$f.nuovo" && mv "$f.nuovo" "$f"
 done
 python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvicorn
+# Librerie per caricare il modello (su un pod nuovo l'ambiente Python riparte da zero:
+# /workspace persiste, i pacchetti installati col pip no, vanno rimessi ogni volta).
+python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 2>/dev/null \
+  || pip install -q transformers accelerate bitsandbytes peft sentencepiece
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1
