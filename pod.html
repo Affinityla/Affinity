@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Pod Aehtra</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #0b0a1c; color: #eee; font: 15px/1.5 system-ui, sans-serif; padding: 24px;
+  }
+  .scatola {
+    width: 100%; max-width: 420px; background: #15123a; border: 1px solid #2a2660;
+    border-radius: 14px; padding: 22px;
+  }
+  h1 { font-size: 18px; color: #e9cf93; margin: 0 0 6px; }
+  p.sub { color: #9a97c2; font-size: 13px; margin: 0 0 18px; }
+  label { display: block; font-size: 13px; color: #cfcbef; margin: 14px 0 5px; }
+  input {
+    width: 100%; background: #0e0c28; color: #fff; border: 1px solid #332e78;
+    border-radius: 10px; padding: 10px 12px; font: inherit;
+  }
+
+  details.tendina {
+    margin-top: 18px; border: 1px solid #332e78; border-radius: 10px; overflow: hidden;
+  }
+  details.tendina summary {
+    cursor: pointer; list-style: none; padding: 12px 14px; font-weight: 700;
+    color: #e9cf93; display: flex; align-items: center; justify-content: space-between;
+    background: #1b1848; user-select: none;
+  }
+  details.tendina summary::-webkit-details-marker { display: none; }
+  details.tendina summary::after { content: "▾"; color: #9a97c2; transition: transform .15s; }
+  details.tendina[open] summary::after { transform: rotate(180deg); }
+  .corpo-tendina { padding: 16px 14px; }
+
+  .stato-riga { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .puntino {
+    width: 12px; height: 12px; border-radius: 50%; background: #666; flex: none;
+    box-shadow: 0 0 8px rgba(0,0,0,.4);
+    transition: background .2s;
+  }
+  .puntino.on { background: #2ecc71; box-shadow: 0 0 10px #2ecc7188; }
+  .puntino.off { background: #e74c3c; box-shadow: 0 0 10px #e74c3c88; }
+  .puntino.transizione { background: #e9cf93; box-shadow: 0 0 10px #e9cf9388; animation: pulsa 1s infinite; }
+  @keyframes pulsa { 0%,100%{opacity:1} 50%{opacity:.35} }
+  #statoTesto { font-weight: 700; }
+
+  button {
+    width: 100%; padding: 12px; border: none; border-radius: 10px;
+    background: #e9cf93; color: #1a1430; font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: default; }
+  #esito { margin-top: 12px; font-size: 13px; color: #9a97c2; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="scatola">
+  <h1>Pod Aehtra</h1>
+  <p class="sub">Accendi o spegni la macchina che ospita Aehtra, senza passare dal sito di RunPod.</p>
+
+  <label for="k">Chiave admin</label>
+  <input id="k" type="password" autocomplete="off" required />
+
+  <details class="tendina" id="tendina">
+    <summary>Controllo del pod</summary>
+    <div class="corpo-tendina">
+      <div class="stato-riga">
+        <span class="puntino" id="puntino"></span>
+        <span id="statoTesto">—</span>
+      </div>
+      <button id="bottone" disabled>Controllo lo stato…</button>
+      <div id="esito"></div>
+    </div>
+  </details>
+</div>
+<script>
+  const kCampo = document.getElementById('k');
+  const tendina = document.getElementById('tendina');
+  const puntino = document.getElementById('puntino');
+  const statoTesto = document.getElementById('statoTesto');
+  const bottone = document.getElementById('bottone');
+  const esito = document.getElementById('esito');
+
+  kCampo.value = localStorage.getItem('aehtra-admin-k') || '';
+
+  let statoAttuale = null; // "RUNNING" | "EXITED" | altro
+  let timerPolling = null;
+
+  function mostraStato(stato, errore) {
+    statoAttuale = stato || null;
+    if (errore) {
+      puntino.className = 'puntino';
+      statoTesto.textContent = 'sconosciuto';
+      bottone.textContent = 'Riprova';
+      bottone.disabled = false;
+      esito.textContent = '❌ ' + errore;
+      return;
+    }
+    esito.textContent = '';
+    if (stato === 'RUNNING') {
+      puntino.className = 'puntino on';
+      statoTesto.textContent = 'ON';
+      bottone.textContent = 'Spegni il pod';
+      bottone.disabled = false;
+    } else if (stato === 'EXITED' || stato === 'TERMINATED') {
+      puntino.className = 'puntino off';
+      statoTesto.textContent = 'OFF';
+      bottone.textContent = 'Accendi il pod';
+      bottone.disabled = false;
+    } else {
+      // PROVISIONING, STARTING, ERROR o altro stato di transizione
+      puntino.className = 'puntino transizione';
+      statoTesto.textContent = stato || '…';
+      bottone.textContent = 'Attendi…';
+      bottone.disabled = true;
+    }
+  }
+
+  async function leggiStato(silenzioso) {
+    if (!kCampo.value) return;
+    localStorage.setItem('aehtra-admin-k', kCampo.value);
+    try {
+      const r = await fetch('/api/aehtra/pod-stato-macchina?k=' + encodeURIComponent(kCampo.value));
+      const j = await r.json();
+      if (!r.ok || j.errore) { mostraStato(null, j.errore || ('Errore ' + r.status)); return; }
+      mostraStato(j.stato);
+      // Se è in transizione, continua a controllare da solo ogni 5s finché non si stabilizza.
+      if (j.stato && !['RUNNING', 'EXITED', 'TERMINATED'].includes(j.stato)) {
+        clearTimeout(timerPolling);
+        timerPolling = setTimeout(() => leggiStato(true), 5000);
+      }
+    } catch (e) {
+      if (!silenzioso) mostraStato(null, 'Connessione non riuscita.');
+    }
+  }
+
+  tendina.addEventListener('toggle', () => { if (tendina.open) leggiStato(); });
+
+  bottone.addEventListener('click', async () => {
+    if (!kCampo.value) { esito.textContent = '❌ Metti prima la chiave admin.'; return; }
+    bottone.disabled = true;
+    const azione = statoAttuale === 'RUNNING' ? 'spegni' : 'accendi';
+    esito.textContent = azione === 'accendi' ? 'Accensione…' : 'Spegnimento…';
+    try {
+      const r = await fetch('/api/aehtra/pod-' + azione + '?k=' + encodeURIComponent(kCampo.value), { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok || j.errore) { mostraStato(null, j.errore || ('Errore ' + r.status)); return; }
+      esito.textContent = azione === 'accendi' ? '✅ Accensione avviata.' : '✅ Spegnimento avviato.';
+      clearTimeout(timerPolling);
+      timerPolling = setTimeout(() => leggiStato(true), 3000);
+    } catch (e) {
+      mostraStato(null, 'Connessione non riuscita.');
+    }
+  });
+</script>
+</body>
+</html>

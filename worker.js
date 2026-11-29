@@ -4,6 +4,9 @@ const TOKEN = "9EY4DA-hObtHiWN_nQqaxq24olHfLHMU";
 // browser, senza bisogno dell'app): separata dal TOKEN sopra, così non dà accesso all'admin.
 const PAROLA_MAESTRO = "AEHTRA-ANDREI-27NOV";
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
+// Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
+const RUNPOD_API_KEY = "rpa_1ZOALZJVKE452J5L1D5YVI4R8OBNPZ5PCRFB1C6712bzvd";
+const RUNPOD_POD_ID = "e12algk4jafdcv";
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -346,6 +349,36 @@ export default {
         return stub.fetch(new Request("https://x/api/riaddestramento", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/riaddestramento"));
+    }
+    if (u.pathname === "/api/aehtra/pod-stato-macchina") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      try {
+        const r = await fetch(`https://api.runpod.io/v2/pods/${RUNPOD_POD_ID}`, {
+          headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!r.ok) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
+        const j = await r.json();
+        return J({ stato: j.status || "sconosciuto" });
+      } catch (e) {
+        return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
+      }
+    }
+    if (u.pathname === "/api/aehtra/pod-accendi" || u.pathname === "/api/aehtra/pod-spegni") {
+      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const azione = u.pathname === "/api/aehtra/pod-accendi" ? "start" : "stop";
+      try {
+        const r = await fetch(`https://api.runpod.io/v2/pods/${RUNPOD_POD_ID}/action`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+          body: JSON.stringify({ action: azione }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!r.ok && r.status !== 204) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
+        return J({ ok: true });
+      } catch (e) {
+        return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
+      }
     }
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
