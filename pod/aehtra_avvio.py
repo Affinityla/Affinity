@@ -4,14 +4,19 @@
 All'accensione:
   1. ritira dal server i feedback nuovi (dall'ultima volta);
   2. se ci sono abbastanza correzioni, fa un breve riaddestramento (LoRA);
-  3. avvia Aehtra (vLLM, porta 8000);
-  4. le fa creare un lotto di enigmi, li controlla e li carica sul server.
+  3. avvia Aehtra (porta 8000);
+  4. le fa creare un lotto di enigmi, li controlla e li carica sul server;
+  5. finché il pod resta acceso, ripete i passi 1-2-4 a intervalli (senza
+     bisogno di spegnere e riaccendere): se ci sono abbastanza correzioni
+     nuove, si riaddestra di nuovo da sola e riavvia il proprio server con
+     l'adattatore aggiornato, segnalando al sito quando lo ha fatto.
 
 Variabili (impostale in RunPod → Edit Pod → Environment Variables):
-  AFFINITY_TOKEN   chiave del server (obbligatoria)
-  MODELLO          cartella del modello di Aehtra (default /workspace/aertha/aertha-qwen3-8b-merged)
-  MIN_ESEMPI       correzioni minime per riaddestrare (default 20)
-  ENIGMI           quanti enigmi creare a ogni avvio (default 30)
+  AFFINITY_TOKEN     chiave del server (obbligatoria)
+  MODELLO            cartella del modello di Aehtra (default /workspace/aertha/aertha-qwen3-8b-merged)
+  MIN_ESEMPI         correzioni minime per riaddestrare (default 20)
+  ENIGMI             quanti enigmi creare a ogni ciclo (default 30)
+  INTERVALLO_ORE     ogni quante ore ripetere il ciclo di controllo/riaddestramento (default 2)
 """
 import json, os, re, subprocess, sys, time, urllib.request, urllib.error
 
@@ -24,6 +29,7 @@ FB = BASE + "/feedback"
 MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
 N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
 PORTA = int(os.environ.get("PORTA", "8000"))
+INTERVALLO = float(os.environ.get("INTERVALLO_ORE", "2")) * 3600
 NOME = "aehtra"
 
 
@@ -96,7 +102,11 @@ def riaddestra():
     with open(FB + "/esempi_imparati.jsonl", "a") as out, open(p) as inp:
         out.write(inp.read())
     os.remove(p)
-    log("Riaddestramento finito.")
+    log(f"Riaddestramento finito ({n} esempi).")
+    try:
+        http("POST", f"{SERVER}/api/aehtra/addestramento?k={TOKEN}", {"esempi": n})
+    except Exception as e:
+        log("Non sono riuscito a segnalare il riaddestramento al sito:", e)
     return True
 
 
@@ -110,13 +120,13 @@ def avvia_server():
     env = {**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE}
     cmd = [sys.executable, "-m", "uvicorn", "aehtra_server:app", "--host", "0.0.0.0", "--port", str(PORTA)]
     log("Avvio Aehtra:", " ".join(cmd))
-    subprocess.Popen(cmd, cwd=qui, env=env, stdout=open(BASE + "/server.log", "a"), stderr=subprocess.STDOUT)
+    processo = subprocess.Popen(cmd, cwd=qui, env=env, stdout=open(BASE + "/server.log", "a"), stderr=subprocess.STDOUT)
     for _ in range(90):
         try:
             s = http("GET", f"http://127.0.0.1:{PORTA}/salute", attesa=5)
             if s.get("pronto"):
                 log("Aehtra è pronta.")
-                return NOME
+                return NOME, processo
             if s.get("errore"):
                 raise SystemExit("Aehtra non è partita: " + s["errore"])
         except SystemExit:
@@ -125,6 +135,23 @@ def avvia_server():
             pass
         time.sleep(10)
     raise SystemExit("Aehtra non è partita: guarda " + BASE + "/server.log")
+
+
+def riavvia_server(processo):
+    # Il server carica il modello e l'adattatore una sola volta all'avvio:
+    # dopo un riaddestramento serve riavviarlo perché il nuovo adattatore
+    # venga davvero usato nelle risposte.
+    log("Riavvio Aehtra per usare il nuovo adattatore…")
+    try:
+        processo.terminate()
+        processo.wait(timeout=30)
+    except Exception as e:
+        log("Il vecchio processo non si è chiuso da solo, lo forzo:", e)
+        try:
+            processo.kill()
+        except Exception:
+            pass
+    return avvia_server()
 
 
 def registra_pod():
@@ -255,7 +282,7 @@ def main():
     except Exception as e:
         log("Feedback non ritirati:", e)
     riepilogo["riaddestrata"] = riaddestra()
-    id_modello = avvia_server()
+    id_modello, processo = avvia_server()
     registra_pod()
     try:
         riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
@@ -267,6 +294,24 @@ def main():
     except Exception:
         pass
     log("Tutto pronto:", riepilogo)
+
+    # Finché il pod resta acceso, Aehtra continua a controllare da sola se
+    # ci sono abbastanza correzioni nuove e, in caso, si riaddestra di nuovo
+    # e riavvia il proprio server — senza bisogno di spegnere e riaccendere.
+    log(f"Ciclo di auto-riaddestramento attivo: controllo ogni {INTERVALLO/3600:g} ore.")
+    while True:
+        time.sleep(INTERVALLO)
+        try:
+            ritira_feedback()
+        except Exception as e:
+            log("Feedback non ritirati (ciclo):", e)
+            continue
+        try:
+            if riaddestra():
+                id_modello, processo = riavvia_server(processo)
+                registra_pod()
+        except Exception as e:
+            log("Riaddestramento del ciclo non riuscito, Aehtra resta com'è:", e)
 
 
 if __name__ == "__main__":

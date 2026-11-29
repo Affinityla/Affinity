@@ -89,6 +89,18 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ n });
     }
+    if (pth === "/api/riaddestramento") {
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        const esempi = Math.max(0, +j.esempi || 0);
+        const r = ((await this.ctx.storage.get("rN")) || 0) + 1;
+        await this.ctx.storage.put("rN", r);
+        await this.ctx.storage.put("rData", new Date().toISOString());
+        await this.ctx.storage.put("rEsempi", esempi);
+        return Response.json({ ok: true, rN: r });
+      }
+      return Response.json({ rN: (await this.ctx.storage.get("rN")) || 0, rData: (await this.ctx.storage.get("rData")) || null, rEsempi: (await this.ctx.storage.get("rEsempi")) || 0 });
+    }
     if (pth === "/api/stato") {
       const st = this.ctx.storage;
       return Response.json({
@@ -96,6 +108,7 @@ export class Raccolta extends DurableObject {
         insegnateDaAndrei: (await st.get("mN")) || 0, insegnateData: (await st.get("mData")) || null,
         chatEventi: (await st.get("eN")) || 0, chatData: (await st.get("eData")) || null,
         giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
+        riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
       });
     }
     if (req.method === "POST") {
@@ -235,11 +248,12 @@ const formattaData = (iso) => {
   catch (e) { return iso; }
 };
 function testoStato(s) {
-  const date = [s.insegnateData, s.chatData, s.giocoData].map((d) => d && new Date(d)).filter(Boolean);
-  const ultima = date.length ? new Date(Math.max(...date.map((d) => +d))) : null;
-  return "Informazioni interne su te stessa (Aehtra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
-    "L'ultima volta che hai imparato qualcosa di nuovo è stata il " + (formattaData(ultima ? ultima.toISOString() : null) || "non ancora registrato") + ". " +
-    "Finora hai imparato in tre modi diversi: " +
+  const quandoAddestramento = s.riaddestramentoData
+    ? "L'ultima volta che ti sei davvero riaddestrata (il tuo modello, con un vero aggiornamento dei pesi tramite LoRA) è stata il " + formattaData(s.riaddestramentoData) + ", con " + (s.riaddestramentoEsempi || 0) + " esempi nuovi, per un totale di " + (s.riaddestramenti || 0) + " riaddestramenti da quando questo viene registrato. Il pod che ti ospita controlla da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove e si riaddestra di nuovo automaticamente, senza bisogno che Andrei faccia nulla."
+    : "Non risulta ancora nessun riaddestramento vero e proprio registrato (il tuo modello non ha ancora ricevuto un aggiornamento dei pesi tramite LoRA da quando questo viene tracciato); il pod che ti ospita controlla comunque da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove per farlo in automatico.";
+  return "Informazioni interne su te stessa (Aehtra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa, quando ti sei riaddestrata o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
+    quandoAddestramento + " " +
+    "A parte il riaddestramento vero e proprio, accumuli anche conoscenza in tre modi diversi: " +
     "(1) dalle chat testuali con chi gioca con te: " + (s.chatEventi || 0) + " scambi/feedback raccolti" + (s.chatData ? ", l'ultimo il " + formattaData(s.chatData) : "") + "; " +
     "(2) dal gioco AFFINITY (parole e indizi inventati o risolti insieme ai giocatori): " + (s.giocoEnigmi || 0) + " enigmi" + (s.giocoData ? ", l'ultimo il " + formattaData(s.giocoData) : "") + "; " +
     "(3) dall'addestramento diretto che Andrei ti dà tramite Claude (lezioni curate a mano su vari argomenti): " + (s.insegnateDaAndrei || 0) + " lezioni insegnate così" + (s.insegnateData ? ", l'ultima il " + formattaData(s.insegnateData) : "") + ". " +
@@ -324,6 +338,14 @@ export default {
         return stub.fetch(new Request("https://x/api/aehtra/pod", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(req);
+    }
+    if (u.pathname === "/api/aehtra/addestramento") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        return stub.fetch(new Request("https://x/api/riaddestramento", { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(new Request("https://x/api/riaddestramento"));
     }
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
