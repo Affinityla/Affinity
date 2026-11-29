@@ -28,6 +28,7 @@ flutter:
     - assets/grafica/
     - assets/grafica/personaggi/
     - assets/grafica/medaglie/
+    - assets/grafica/arte/
 flutter_launcher_icons:
   android: true
   ios: true
