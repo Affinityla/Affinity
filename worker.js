@@ -33,6 +33,7 @@ export class Raccolta extends DurableObject {
           salvati++;
         }
         await st.put("qN", n);
+        if (salvati > 0) await st.put("qData", new Date().toISOString());
         return Response.json({ n, salvati });
       }
       const da = +(new URL(req.url).searchParams.get("da") || 0);
@@ -54,6 +55,7 @@ export class Raccolta extends DurableObject {
           await st.put(lotto);
         }
         await st.put("eN", n);
+        if (arr.length > 0) await st.put("eData", new Date().toISOString());
         return Response.json({ n, salvati: arr.length });
       }
       const da = +(new URL(req.url).searchParams.get("da") || 0);
@@ -73,12 +75,28 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ url: (await this.ctx.storage.get("podurl")) || "", aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
     }
-    if (pth === "/api/lezioni-add") {
+    if (pth === "/api/lezioni-add" || pth === "/api/lezioni-add-insegnato") {
       const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
       if (n > 8000) return Response.json({ n, pieno: true });
-      for (const it of items) { const dk = "d:" + it.q.toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, " ").trim().slice(0, 80); if (await this.ctx.storage.get(dk)) continue; await this.ctx.storage.put(dk, 1); n++; await this.ctx.storage.put("l:" + String(n).padStart(7, "0"), it); }
+      let aggiunte = 0;
+      for (const it of items) { const dk = "d:" + it.q.toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, " ").trim().slice(0, 80); if (await this.ctx.storage.get(dk)) continue; await this.ctx.storage.put(dk, 1); n++; aggiunte++; await this.ctx.storage.put("l:" + String(n).padStart(7, "0"), it); }
       await this.ctx.storage.put("lN", n);
+      if (aggiunte > 0) await this.ctx.storage.put("lData", new Date().toISOString());
+      if (pth === "/api/lezioni-add-insegnato" && aggiunte > 0) {
+        const m = ((await this.ctx.storage.get("mN")) || 0) + aggiunte;
+        await this.ctx.storage.put("mN", m);
+        await this.ctx.storage.put("mData", new Date().toISOString());
+      }
       return Response.json({ n });
+    }
+    if (pth === "/api/stato") {
+      const st = this.ctx.storage;
+      return Response.json({
+        lezioniTotali: (await st.get("lN")) || 0, lezioniData: (await st.get("lData")) || null,
+        insegnateDaAndrei: (await st.get("mN")) || 0, insegnateData: (await st.get("mData")) || null,
+        chatEventi: (await st.get("eN")) || 0, chatData: (await st.get("eData")) || null,
+        giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
+      });
     }
     if (req.method === "POST") {
       const b = await req.text();
@@ -211,6 +229,22 @@ export class Utenti extends DurableObject {
   }
 }
 
+const formattaData = (iso) => {
+  if (!iso) return null;
+  try { return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }); }
+  catch (e) { return iso; }
+};
+function testoStato(s) {
+  const date = [s.insegnateData, s.chatData, s.giocoData].map((d) => d && new Date(d)).filter(Boolean);
+  const ultima = date.length ? new Date(Math.max(...date.map((d) => +d))) : null;
+  return "Informazioni interne su te stessa (Aehtra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
+    "L'ultima volta che hai imparato qualcosa di nuovo è stata il " + (formattaData(ultima ? ultima.toISOString() : null) || "non ancora registrato") + ". " +
+    "Finora hai imparato in tre modi diversi: " +
+    "(1) dalle chat testuali con chi gioca con te: " + (s.chatEventi || 0) + " scambi/feedback raccolti" + (s.chatData ? ", l'ultimo il " + formattaData(s.chatData) : "") + "; " +
+    "(2) dal gioco AFFINITY (parole e indizi inventati o risolti insieme ai giocatori): " + (s.giocoEnigmi || 0) + " enigmi" + (s.giocoData ? ", l'ultimo il " + formattaData(s.giocoData) : "") + "; " +
+    "(3) dall'addestramento diretto che Andrei ti dà tramite Claude (lezioni curate a mano su vari argomenti): " + (s.insegnateDaAndrei || 0) + " lezioni insegnate così" + (s.insegnateData ? ", l'ultima il " + formattaData(s.insegnateData) : "") + ". " +
+    "In totale la tua base di conoscenza conta " + (s.lezioniTotali || 0) + " lezioni. Quando rispondi su questo, usa questi numeri con naturalezza, in italiano, senza elencare dati tecnici inutili.";
+}
 
 const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "programmazione intermedia (Python, JavaScript, strutture dati, debug, test, buone pratiche)", "sicurezza informatica difensiva e hacking etico: concetti, tipi di vulnerabilita note (OWASP), come difendersi, password, cifratura, CTF per imparare, sempre con autorizzazione e nel rispetto della legge (niente codice offensivo)", "strumenti e metodo del penetration test autorizzato: fasi, report, scansione solo su sistemi propri o con permesso, laboratori legali per esercitarsi", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice", "parlare bene in italiano: frasi chiare, naturali e corrette, come esprimersi con piu varieta", "comprensione del testo: capire il senso di una frase o un breve racconto, rispondere a domande su cosa si e letto, riassumere", "enigmi e indovinelli semplici: indovinelli brevi e facili con la soluzione spiegata", "enigmi e indovinelli complessi: indovinelli piu elaborati, enigmi logici, giochi di parole difficili, con la soluzione spiegata passo passo", "creare indizi per il gioco AFFINITY: come inventare un indizio collegato a una parola segreta, dal piu facile al piu difficile"];
 const gUrl = (env, m) => String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + m + ":generateContent" : "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
@@ -302,6 +336,10 @@ export default {
         return J({ pronto: false, acceso: false, errore: "Il pod non risponde." });
       }
     }
+    if (u.pathname === "/api/aehtra/stato") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/stato"));
+    }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
@@ -309,8 +347,15 @@ export default {
       const len = +(req.headers.get("content-length") || 0);
       if (len > 20000) return new Response("grande", { status: 413 });
       try {
+        let corpo;
+        try { corpo = await req.json(); } catch (e) { corpo = null; }
+        if (corpo && Array.isArray(corpo.messages)) {
+          const stato = await (await stub.fetch(new Request("https://x/api/stato"))).json();
+          corpo.messages = [{ role: "system", content: testoStato(stato) }, ...corpo.messages];
+        }
         const r = await fetch(info.url + "/v1/chat/completions", {
-          method: "POST", headers: { "content-type": "application/json" }, body: await req.text(),
+          method: "POST", headers: { "content-type": "application/json" },
+          body: corpo ? JSON.stringify(corpo) : await req.text(),
           signal: AbortSignal.timeout(30000),
         });
         const t = await r.text();
@@ -329,7 +374,7 @@ export default {
       if (d.length < 3 || r.length < 3) return J({ errore: "Scrivi sia la domanda sia la risposta." }, 400);
       if (d.length > 200 || r.length > 500) return J({ errore: "Troppo lungo." }, 400);
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      await stub.fetch(new Request("https://x/api/lezioni-add", {
+      await stub.fetch(new Request("https://x/api/lezioni-add-insegnato", {
         method: "POST",
         body: JSON.stringify([{ q: d, a: r, arg: "insegnato da Andrei" }]),
       }));
@@ -347,7 +392,7 @@ export default {
         .slice(0, 500);
       if (!puliti.length) return J({ errore: "Nessuna voce valida." }, 400);
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      const r = await stub.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(puliti) }));
+      const r = await stub.fetch(new Request("https://x/api/lezioni-add-insegnato", { method: "POST", body: JSON.stringify(puliti) }));
       const j = await r.json();
       return J({ ok: true, ricevute: puliti.length, ...j });
     }
