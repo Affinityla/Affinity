@@ -1,5 +1,5 @@
 {
- "versione": 2,
+ "versione": 3,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -633,6 +633,810 @@
   {
    "nome": "unit_surfista_w3.png",
    "v": 1
+  }
+ ],
+ "carte": [
+  {
+   "id": "bagnino_elite",
+   "name": "Bagnino d’élite",
+   "base": "bagnino",
+   "cost": 5,
+   "hp": 1050,
+   "dmg": 110,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 44,
+   "radius": 12,
+   "rarity": 2,
+   "desc": "Veterano del lido: più resistente, il primo fischio stordisce.",
+   "color": [
+    0.9,
+    0.15,
+    0.15
+   ]
+  },
+  {
+   "id": "maestra_surf",
+   "name": "Maestra di surf",
+   "base": "surfista",
+   "cost": 4,
+   "hp": 520,
+   "dmg": 100,
+   "rate": 1.3,
+   "range": 14,
+   "speed": 84,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Corre dritta agli edifici. Primo colpo doppio.",
+   "color": [
+    0.1,
+    0.7,
+    0.7
+   ],
+   "buildingsOnly": true
+  },
+  {
+   "id": "chitarrista",
+   "name": "Chitarrista da spiaggia",
+   "base": "animatore",
+   "cost": 3,
+   "hp": 300,
+   "dmg": 38,
+   "rate": 1.0,
+   "range": 80,
+   "speed": 46,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Suona da lontano e dà il ritmo agli alleati vicini.",
+   "color": [
+    1,
+    0.55,
+    0.2
+   ],
+   "hitsAir": true
+  },
+  {
+   "id": "maestro_racchettoni",
+   "name": "Maestro di racchettoni",
+   "base": "racchettoni",
+   "cost": 4,
+   "hp": 420,
+   "dmg": 70,
+   "rate": 1.1,
+   "range": 75,
+   "speed": 48,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Colpi da lontano che rimbalzano su chi sta vicino.",
+   "color": [
+    1,
+    0.55,
+    0.2
+   ],
+   "hitsAir": true,
+   "splash": 18
+  },
+  {
+   "id": "cocco",
+   "name": "Venditore di cocco",
+   "base": "scimmia",
+   "cost": 3,
+   "hp": 280,
+   "dmg": 60,
+   "rate": 1.2,
+   "range": 95,
+   "speed": 44,
+   "radius": 10,
+   "rarity": 0,
+   "desc": "Lancia noci di cocco ad area, anche in aria.",
+   "color": [
+    0.55,
+    0.35,
+    0.2
+   ],
+   "hitsAir": true,
+   "splash": 16
+  },
+  {
+   "id": "acquagym",
+   "name": "Istruttrice di acquagym",
+   "base": "sirena",
+   "cost": 4,
+   "hp": 450,
+   "dmg": 40,
+   "rate": 1.0,
+   "range": 85,
+   "speed": 44,
+   "radius": 10,
+   "rarity": 2,
+   "desc": "Ogni 3 secondi cura gli alleati vicini. Nuota.",
+   "color": [
+    0.1,
+    0.7,
+    0.7
+   ],
+   "hitsAir": true,
+   "swims": true
+  },
+  {
+   "id": "pompiere",
+   "name": "Pompiere estivo",
+   "base": "cuoco",
+   "cost": 5,
+   "hp": 800,
+   "dmg": 70,
+   "rate": 1.1,
+   "range": 60,
+   "speed": 40,
+   "radius": 12,
+   "rarity": 2,
+   "desc": "Getto d’acqua ad area sulle truppe vicine.",
+   "color": [
+    0.9,
+    0.15,
+    0.15
+   ],
+   "splash": 36
+  },
+  {
+   "id": "guardiano_faro",
+   "name": "Guardiano del faro",
+   "base": "fotografo",
+   "cost": 4,
+   "hp": 360,
+   "dmg": 50,
+   "rate": 1.5,
+   "range": 110,
+   "speed": 40,
+   "radius": 10,
+   "rarity": 2,
+   "desc": "Lampi di luce da lontanissimo che accecano i nemici.",
+   "color": [
+    1,
+    0.8,
+    0.2
+   ],
+   "hitsAir": true
+  },
+  {
+   "id": "piratessa",
+   "name": "Piratessa",
+   "base": "pirata",
+   "cost": 4,
+   "hp": 800,
+   "dmg": 100,
+   "rate": 1.1,
+   "range": 16,
+   "speed": 52,
+   "radius": 12,
+   "rarity": 1,
+   "desc": "Agile all’arrembaggio: la sciabola colpisce in area.",
+   "color": [
+    0.75,
+    0.2,
+    0.25
+   ],
+   "splash": 18
+  },
+  {
+   "id": "beach_soccer",
+   "name": "Campione di beach soccer",
+   "base": "pallavolista",
+   "cost": 4,
+   "hp": 440,
+   "dmg": 68,
+   "rate": 1.3,
+   "range": 85,
+   "speed": 50,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Tiri potenti ad area, anche contro chi vola.",
+   "color": [
+    0.2,
+    0.7,
+    0.4
+   ],
+   "hitsAir": true,
+   "splash": 26
+  },
+  {
+   "id": "windsurf",
+   "name": "Windsurfista",
+   "base": "surfista",
+   "cost": 3,
+   "hp": 380,
+   "dmg": 80,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 92,
+   "radius": 10,
+   "rarity": 0,
+   "desc": "Sfreccia sull’acqua dritto agli edifici.",
+   "color": [
+    0.2,
+    0.5,
+    0.9
+   ],
+   "swims": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "kitesurf",
+   "name": "Kitesurfista",
+   "base": "aquilone",
+   "cost": 4,
+   "hp": 400,
+   "dmg": 75,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 80,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Vola trascinato dal vento verso gli edifici.",
+   "color": [
+    0.95,
+    0.4,
+    0.6
+   ],
+   "flying": true,
+   "hitsAir": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "kayak",
+   "name": "Kayakista",
+   "base": "moto",
+   "cost": 3,
+   "hp": 420,
+   "dmg": 70,
+   "rate": 1.1,
+   "range": 14,
+   "speed": 70,
+   "radius": 11,
+   "rarity": 0,
+   "desc": "Pagaia ovunque, anche sull’acqua.",
+   "color": [
+    1,
+    0.8,
+    0.2
+   ],
+   "swims": true
+  },
+  {
+   "id": "venditore_anguria",
+   "name": "Venditore di anguria",
+   "base": "gelataio",
+   "cost": 3,
+   "hp": 330,
+   "dmg": 48,
+   "rate": 1.0,
+   "range": 85,
+   "speed": 46,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Fette di anguria che rallentano e colpiscono in area.",
+   "color": [
+    0.9,
+    0.25,
+    0.3
+   ],
+   "hitsAir": true,
+   "splash": 20
+  },
+  {
+   "id": "maestra_nuoto",
+   "name": "Maestra di nuoto",
+   "base": "bagnina",
+   "cost": 3,
+   "hp": 350,
+   "dmg": 42,
+   "rate": 1.1,
+   "range": 85,
+   "speed": 48,
+   "radius": 10,
+   "rarity": 1,
+   "desc": "Il suo salvagente rallenta. Nuota ovunque.",
+   "color": [
+    0.2,
+    0.5,
+    0.9
+   ],
+   "hitsAir": true,
+   "swims": true
+  },
+  {
+   "id": "giocoliere",
+   "name": "Giocoliere",
+   "base": "pistola",
+   "cost": 3,
+   "hp": 260,
+   "dmg": 30,
+   "rate": 0.6,
+   "range": 85,
+   "speed": 50,
+   "radius": 9,
+   "rarity": 0,
+   "desc": "Lancia palline a raffica, anche in aria.",
+   "color": [
+    0.6,
+    0.35,
+    0.85
+   ],
+   "hitsAir": true
+  },
+  {
+   "id": "barista",
+   "name": "Barista del lido",
+   "base": "animatore",
+   "cost": 4,
+   "hp": 500,
+   "dmg": 45,
+   "rate": 1.0,
+   "range": 14,
+   "speed": 46,
+   "radius": 11,
+   "rarity": 1,
+   "desc": "Offre da bere: gli alleati vicini vanno più veloci.",
+   "color": [
+    0.1,
+    0.7,
+    0.7
+   ]
+  },
+  {
+   "id": "costruttore_sabbia",
+   "name": "Costruttore di sabbia",
+   "base": "bodybuilder",
+   "cost": 4,
+   "hp": 1000,
+   "dmg": 50,
+   "rate": 1.4,
+   "range": 14,
+   "speed": 30,
+   "radius": 12,
+   "rarity": 0,
+   "desc": "Muro di sabbia ambulante: resistentissimo.",
+   "color": [
+    0.85,
+    0.7,
+    0.45
+   ]
+  },
+  {
+   "id": "esploratrice",
+   "name": "Esploratrice delle dune",
+   "base": "ciclista",
+   "cost": 3,
+   "hp": 360,
+   "dmg": 60,
+   "rate": 1.0,
+   "range": 14,
+   "speed": 88,
+   "radius": 10,
+   "rarity": 0,
+   "desc": "Velocissima tra le dune.",
+   "color": [
+    0.8,
+    0.6,
+    0.3
+   ]
+  },
+  {
+   "id": "meccanico",
+   "name": "Meccanico nautico",
+   "base": "sirena",
+   "cost": 4,
+   "hp": 600,
+   "dmg": 50,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 44,
+   "radius": 11,
+   "rarity": 1,
+   "desc": "Ripara e cura gli alleati vicini ogni 3 secondi.",
+   "color": [
+    0.4,
+    0.45,
+    0.55
+   ]
+  },
+  {
+   "id": "gabbiano_alfa",
+   "name": "Gabbiano ladro alfa",
+   "base": "pellicano",
+   "cost": 4,
+   "hp": 520,
+   "dmg": 85,
+   "rate": 1.1,
+   "range": 14,
+   "speed": 70,
+   "radius": 11,
+   "rarity": 2,
+   "desc": "Il capo dei ladri di patatine: vola e colpisce forte.",
+   "color": [
+    0.85,
+    0.85,
+    0.9
+   ],
+   "flying": true,
+   "hitsAir": true
+  },
+  {
+   "id": "granchi_veloci",
+   "name": "Branco di granchi veloci",
+   "base": "granchi",
+   "cost": 3,
+   "hp": 75,
+   "dmg": 26,
+   "rate": 0.7,
+   "range": 12,
+   "speed": 80,
+   "radius": 7,
+   "rarity": 0,
+   "desc": "Quattro granchi rapidissimi.",
+   "color": [
+    1,
+    0.45,
+    0.2
+   ],
+   "count": 4
+  },
+  {
+   "id": "tartaruga_corazzata",
+   "name": "Tartaruga corazzata",
+   "base": "tartaruga",
+   "cost": 5,
+   "hp": 1900,
+   "dmg": 60,
+   "rate": 1.4,
+   "range": 12,
+   "speed": 24,
+   "radius": 14,
+   "rarity": 1,
+   "desc": "Una fortezza che nuota.",
+   "color": [
+    0.2,
+    0.7,
+    0.4
+   ],
+   "swims": true
+  },
+  {
+   "id": "squalo_saltatore",
+   "name": "Squalo saltatore",
+   "base": "delfino",
+   "cost": 5,
+   "hp": 800,
+   "dmg": 170,
+   "rate": 1.3,
+   "range": 14,
+   "speed": 86,
+   "radius": 13,
+   "rarity": 2,
+   "desc": "Salta tra le onde dritto alle torri.",
+   "color": [
+    0.4,
+    0.5,
+    0.65
+   ],
+   "swims": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "polpo_gigante",
+   "name": "Polpo gigante",
+   "base": "polpo",
+   "cost": 7,
+   "hp": 2000,
+   "dmg": 95,
+   "rate": 1.1,
+   "range": 18,
+   "speed": 34,
+   "radius": 17,
+   "rarity": 3,
+   "desc": "Otto tentacoli enormi: colpisce tutti attorno.",
+   "color": [
+    0.7,
+    0.2,
+    0.5
+   ],
+   "swims": true
+  },
+  {
+   "id": "orca_ariete",
+   "name": "Orca da sfondamento",
+   "base": "orca",
+   "cost": 8,
+   "hp": 2800,
+   "dmg": 260,
+   "rate": 1.6,
+   "range": 16,
+   "speed": 46,
+   "radius": 19,
+   "rarity": 3,
+   "desc": "Sfonda tutto ciò che trova sulla rotta verso le torri.",
+   "color": [
+    0.15,
+    0.15,
+    0.2
+   ],
+   "swims": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "banana_boat",
+   "name": "Banana boat",
+   "base": "bagnanti",
+   "cost": 4,
+   "hp": 150,
+   "dmg": 34,
+   "rate": 0.9,
+   "range": 12,
+   "speed": 70,
+   "radius": 7,
+   "rarity": 1,
+   "desc": "Cinque bagnanti scatenati sulla banana.",
+   "color": [
+    1,
+    0.8,
+    0.2
+   ],
+   "count": 5,
+   "swims": true
+  },
+  {
+   "id": "moto_turbo",
+   "name": "Moto d’acqua turbo",
+   "base": "moto",
+   "cost": 5,
+   "hp": 700,
+   "dmg": 130,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 110,
+   "radius": 12,
+   "rarity": 2,
+   "desc": "Ancora più veloce: sfreccia verso le torri.",
+   "color": [
+    0.95,
+    0.75,
+    0.1
+   ],
+   "swims": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "pedalo_corazzato",
+   "name": "Pedalò corazzato",
+   "base": "pedalo",
+   "cost": 6,
+   "hp": 1300,
+   "dmg": 70,
+   "rate": 1.2,
+   "range": 14,
+   "speed": 38,
+   "radius": 16,
+   "rarity": 2,
+   "desc": "Corazzato: attraversa l’acqua verso gli edifici.",
+   "color": [
+    0.9,
+    0.3,
+    0.3
+   ],
+   "swims": true,
+   "buildingsOnly": true
+  },
+  {
+   "id": "barca_capitano",
+   "name": "Barca del capitano",
+   "base": "capitano",
+   "cost": 7,
+   "hp": 1500,
+   "dmg": 130,
+   "rate": 1.6,
+   "range": 110,
+   "speed": 30,
+   "radius": 17,
+   "rarity": 3,
+   "desc": "Cannonate ad area dal mare.",
+   "color": [
+    0.2,
+    0.3,
+    0.6
+   ],
+   "swims": true,
+   "hitsAir": true,
+   "splash": 34
+  },
+  {
+   "id": "tsunami",
+   "name": "Onda gigante",
+   "base": "maremoto",
+   "cost": 8,
+   "hp": 0,
+   "dmg": 300,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 11,
+   "isSpell": true,
+   "rarity": 3,
+   "desc": "Un muro d’acqua che travolge tutta la spiaggia.",
+   "color": [
+    0.2,
+    0.5,
+    0.9
+   ]
+  },
+  {
+   "id": "crema_scudo",
+   "name": "Crema solare protettiva",
+   "base": "crema",
+   "cost": 4,
+   "hp": 0,
+   "dmg": 340,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 11,
+   "isSpell": true,
+   "rarity": 2,
+   "desc": "Cura ancora di più le tue truppe e i tuoi edifici.",
+   "color": [
+    1,
+    0.8,
+    0.2
+   ]
+  },
+  {
+   "id": "tempesta",
+   "name": "Tempesta tropicale",
+   "base": "temporale",
+   "cost": 5,
+   "hp": 0,
+   "dmg": 190,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 11,
+   "isSpell": true,
+   "rarity": 2,
+   "desc": "Fulmini ad area e sabbia bagnata che rallenta.",
+   "color": [
+    0.6,
+    0.35,
+    0.85
+   ]
+  },
+  {
+   "id": "sabbie_mobili",
+   "name": "Sabbie mobili",
+   "base": "granita",
+   "cost": 4,
+   "hp": 0,
+   "dmg": 60,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 11,
+   "isSpell": true,
+   "rarity": 2,
+   "desc": "Intrappola tutti i nemici nell’area.",
+   "color": [
+    0.8,
+    0.65,
+    0.4
+   ]
+  },
+  {
+   "id": "fortezza_sabbia",
+   "name": "Fortezza di sabbia",
+   "base": "castello",
+   "cost": 5,
+   "hp": 1300,
+   "dmg": 55,
+   "rate": 1.0,
+   "range": 110,
+   "speed": 0,
+   "radius": 17,
+   "isBuilding": true,
+   "life": 35,
+   "rarity": 2,
+   "desc": "Difesa più robusta del castello, attira i nemici.",
+   "color": [
+    0.85,
+    0.7,
+    0.45
+   ],
+   "hitsAir": true
+  },
+  {
+   "id": "faro_prismatico",
+   "name": "Faro prismatico",
+   "base": "faro",
+   "cost": 7,
+   "hp": 1700,
+   "dmg": 95,
+   "rate": 1.2,
+   "range": 170,
+   "speed": 0,
+   "radius": 16,
+   "isBuilding": true,
+   "life": 40,
+   "rarity": 3,
+   "desc": "Raggi di luce dalla gittata enorme.",
+   "color": [
+    0.6,
+    0.85,
+    1
+   ],
+   "hitsAir": true
+  },
+  {
+   "id": "cabina_medica",
+   "name": "Cabina medica",
+   "base": "cabina",
+   "cost": 5,
+   "hp": 900,
+   "dmg": 0,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 15,
+   "isBuilding": true,
+   "life": 40,
+   "rarity": 2,
+   "desc": "Fa uscire una Bagnina ogni 10 secondi.",
+   "color": [
+    0.9,
+    0.15,
+    0.15
+   ],
+   "spawnId": "bagnina",
+   "spawnEvery": 10
+  },
+  {
+   "id": "chiosco_gelati",
+   "name": "Chiosco gelati",
+   "base": "carretto",
+   "cost": 5,
+   "hp": 700,
+   "dmg": 0,
+   "rate": 0,
+   "range": 0,
+   "speed": 0,
+   "radius": 15,
+   "isBuilding": true,
+   "life": 45,
+   "rarity": 2,
+   "desc": "Più resistente del carretto: +1 ghiacciolo ogni 8 secondi.",
+   "color": [
+    1,
+    0.6,
+    0.75
+   ]
+  },
+  {
+   "id": "torre_ombrellone",
+   "name": "Torretta ombrellone",
+   "base": "castello",
+   "cost": 4,
+   "hp": 750,
+   "dmg": 65,
+   "rate": 0.9,
+   "range": 95,
+   "speed": 0,
+   "radius": 14,
+   "isBuilding": true,
+   "life": 30,
+   "rarity": 1,
+   "desc": "Piccola difesa veloce, anche contro chi vola.",
+   "color": [
+    1,
+    0.45,
+    0.5
+   ],
+   "hitsAir": true
   }
  ]
 }
