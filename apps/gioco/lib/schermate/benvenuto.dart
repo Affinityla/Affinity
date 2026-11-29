@@ -46,7 +46,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       g.progressi.nome = 'Ospite';
       await g.progressi.salva();
     }
-    _apriHome();
+    if (mounted) _apriHome();
   }
 
   Future<void> _verificaNick() async {
