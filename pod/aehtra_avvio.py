@@ -5,7 +5,10 @@ All'accensione:
   1. ritira dal server i feedback nuovi (dall'ultima volta);
   2. se ci sono abbastanza correzioni, fa un breve riaddestramento (LoRA);
   3. avvia Aehtra (porta 8000);
-  4. le fa creare un lotto di enigmi, li controlla e li carica sul server;
+  4. le fa creare un lotto di enigmi, li controlla e li carica sul server
+     (vanno ai giocatori solo dopo l'approvazione dell'admin nell'app);
+     poi riscrive gli indizi che l'admin ha segnalato come sbagliati (anche
+     ogni 10 minuti finché il pod è acceso) e impara dagli errori;
   5. finché il pod resta acceso, ripete i passi 1-2-4 a intervalli (senza
      bisogno di spegnere e riaccendere): se ci sono abbastanza correzioni
      nuove, si riaddestra di nuovo da sola e riavvia il proprio server con
@@ -77,6 +80,23 @@ def ritira_feedback():
         q, a = e.get("domanda"), e.get("risposta_giusta") or (e.get("risposta") if e.get("tipo") == "conferma" else None)
         if e.get("tipo") in ("correzione", "conferma") and isinstance(q, str) and isinstance(a, str) and a.strip():
             esempi.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a.strip()}]})
+    # indizi corretti da Aehtra dopo una segnalazione dell'admin e poi approvati:
+    # diventano esempi per riconoscere l'errore e per scrivere l'indizio giusto
+    for e in nuovi:
+        if e.get("tipo") != "indizio_corretto":
+            continue
+        parola, prima, dopo, motivo = e.get("parola"), e.get("prima"), e.get("dopo"), e.get("motivo")
+        if not all(isinstance(x, str) and x.strip() for x in (parola, prima, dopo, motivo)):
+            continue
+        indizi = e.get("indizi") or []
+        k = int(e.get("indice", 0)) + 1
+        esempi.append({"messages": [
+            {"role": "user", "content": f"Controlla questo indizio di AFFINITY per la parola «{parola}»: «{prima}». Va bene?"},
+            {"role": "assistant", "content": f"No: {motivo}. Meglio così: «{dopo}»."}]})
+        esempi.append({"messages": [
+            {"role": "user", "content": f"Scrivi l'indizio numero {k} di 5 (dal più vago al più preciso) per la parola «{parola}» di AFFINITY."
+                + (" Gli altri indizi sono: " + " | ".join(x for j, x in enumerate(indizi) if j != k - 1) if indizi else "")},
+            {"role": "assistant", "content": dopo}]})
     if esempi:
         with open(FB + "/esempi_da_imparare.jsonl", "a") as f:
             for x in esempi:
@@ -249,12 +269,14 @@ def chiedi(id_modello, prompt):
 def crea_enigmi(id_modello):
     gia = set()
     try:
-        r = http("GET", f"{SERVER}/api/enigmi?da=0")
+        # tutti gli enigmi (anche quelli non ancora approvati o scartati), per non rifarli
+        r = http("GET", f"{SERVER}/api/enigmi?da=0&tutti=1&k={TOKEN_URL}")
         while r.get("enigmi"):
             gia |= {e.get("parola", "").lower() for e in r["enigmi"]}
-            r = http("GET", f"{SERVER}/api/enigmi?da={r['n']}")
+            r = http("GET", f"{SERVER}/api/enigmi?da={r['n']}&tutti=1&k={TOKEN_URL}")
     except Exception as e:
         log("Non riesco a leggere gli enigmi già pronti:", e)
+    lezione = errori_da_non_ripetere()
     buoni, scarti = [], {}
     tentativi = 0
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
@@ -269,6 +291,7 @@ def crea_enigmi(id_modello):
             "Nessun indizio contiene la parola o una sua parte. Niente parole inglesi.\n"
             "Esempi dello stile:\n" + json.dumps(ESEMPI, ensure_ascii=False) + "\n"
             + (f"Non usare queste parole già fatte: {evita}.\n" if evita else "")
+            + lezione
             + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\"} dove «forme» sono singolare e plurale."
         )
         try:
@@ -292,6 +315,87 @@ def crea_enigmi(id_modello):
     return len(buoni)
 
 
+def errori_da_non_ripetere():
+    """Gli indizi che l'admin ha segnalato come sbagliati, con il motivo: Aehtra li legge
+    prima di creare o rivedere, così evita subito di ripetere lo stesso tipo di errore."""
+    try:
+        er = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}").get("errori", [])
+    except Exception:
+        return ""
+    if not er:
+        return ""
+    righe = [f"- «{x.get('indizio')}» (parola «{x.get('parola')}»): {x.get('motivo')}" for x in er[-15:]]
+    return "Errori che hai già fatto e che NON devi ripetere (indizio sbagliato → perché):\n" + "\n".join(righe) + "\n"
+
+
+def indizio_ok(testo, parola, forme, altri):
+    low = testo.lower()
+    if not (12 <= len(testo) <= 160):
+        return "troppo corto o lungo"
+    if VIETATE.search(testo):
+        return "frase da schedario"
+    if any(re.search(r"\b" + re.escape(f) + r"\b", low) for f in forme | {parola}) or radice(parola) in low:
+        return "rivela la parola"
+    if STRANIERE.search(re.sub(r"[^a-zàèéìòù ]", "", low)):
+        return "parole straniere"
+    if testo.strip().lower() in {a.strip().lower() for a in altri}:
+        return "uguale a un altro indizio"
+    return None
+
+
+def rivedi_enigmi(id_modello):
+    """Enigmi rimandati dall'admin: Aehtra riscrive gli indizi segnalati tenendo conto del motivo."""
+    try:
+        da_rivedere = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}").get("enigmi", [])
+    except Exception as e:
+        log("Non riesco a leggere gli enigmi da rivedere:", e)
+        return 0
+    lezione = errori_da_non_ripetere()
+    fatti = 0
+    for e in da_rivedere:
+        parola, indizi = e.get("parola", ""), list(e.get("indizi") or [])
+        forme = {f.lower() for f in e.get("forme", [])}
+        nuovi = {}
+        for s in e.get("segnalati") or []:
+            i = int(s.get("indice", -1))
+            if not (0 <= i < len(indizi)):
+                continue
+            numerati = "\n".join(f"{j + 1}. {x}" for j, x in enumerate(indizi))
+            prompt = (
+                f"Sei Aehtra, l'autrice degli enigmi di AFFINITY. Nell'enigma della parola «{parola}» l'indizio numero {i + 1} "
+                f"è stato segnalato come sbagliato.\nIndizi attuali (dal più vago al più preciso):\n{numerati}\n"
+                f"Indizio sbagliato: «{s.get('indizio')}»\nMotivo: {s.get('motivo')}\n" + lezione +
+                f"Riscrivi SOLO l'indizio numero {i + 1}: deve correggere quell'errore, restare al suo posto nella scala "
+                "dal vago al preciso, non contenere la parola né una sua parte, essere una frase elegante in italiano. "
+                "Rispondi SOLO con l'indizio, senza virgolette e senza spiegazioni."
+            )
+            for _ in range(3):
+                try:
+                    r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+                        "model": id_modello, "messages": [{"role": "user", "content": prompt + " /no_think"}],
+                        "temperature": 0.8, "max_tokens": 200}, attesa=180)
+                    t = re.sub(r"<think>[\s\S]*?</think>", "", r["choices"][0]["message"]["content"]).strip()
+                    t = t.strip().strip("«»\"'").splitlines()[0].strip() if t.strip() else ""
+                except Exception as err:
+                    log("Revisione: risposta non valida:", err)
+                    continue
+                altri = [x for j, x in enumerate(indizi) if j != i] + [s.get("indizio", "")]
+                if not indizio_ok(t, parola, forme, altri):
+                    nuovi[i] = t
+                    indizi[i] = t
+                    break
+        if nuovi:
+            try:
+                http("POST", f"{SERVER}/api/enigmi-rivisto?k={TOKEN_URL}", {"id": e["id"], "nuovi": {str(k): v for k, v in nuovi.items()}})
+                fatti += 1
+                log(f"Rivisto «{parola}»: indizi {[k + 1 for k in nuovi]}")
+            except Exception as err:
+                log("Revisione non caricata:", err)
+        else:
+            log(f"Revisione di «{parola}» non riuscita: ci riprovo più tardi.")
+    return fatti
+
+
 def main():
     if not TOKEN:
         raise SystemExit("Manca AFFINITY_TOKEN: impostalo nelle variabili del pod.")
@@ -308,6 +412,10 @@ def main():
         riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
     except Exception as e:
         log("Enigmi non creati:", e)
+    try:
+        riepilogo["enigmi_rivisti"] = rivedi_enigmi(id_modello)
+    except Exception as e:
+        log("Revisioni non fatte:", e)
     riepilogo["fine"] = time.strftime("%Y-%m-%d %H:%M")
     try:
         http("POST", f"{SERVER}/api/fb/eventi", [{"tipo": "avvio_pod", "dispositivo": "runpod", **riepilogo}])
@@ -319,8 +427,17 @@ def main():
     # ci sono abbastanza correzioni nuove e, in caso, si riaddestra di nuovo
     # e riavvia il proprio server — senza bisogno di spegnere e riaccendere.
     log(f"Ciclo di auto-riaddestramento attivo: controllo ogni {INTERVALLO/3600:g} ore.")
+    ultimo = time.time()
     while True:
-        time.sleep(INTERVALLO)
+        # ogni 10 minuti: gli enigmi rimandati dall'admin vengono rivisti subito
+        time.sleep(600)
+        try:
+            rivedi_enigmi(id_modello)
+        except Exception as e:
+            log("Revisioni non fatte (ciclo):", e)
+        if time.time() - ultimo < INTERVALLO:
+            continue
+        ultimo = time.time()
         try:
             ritira_feedback()
         except Exception as e:
