@@ -1,11 +1,16 @@
 import { DurableObject } from "cloudflare:workers";
-const TOKEN = "9EY4DA-hObtHiWN_nQqaxq24olHfLHMU";
-// Parola d'ordine per insegnare qualcosa ad Aehtra da /insegna.html (da qualunque telefono o
-// browser, senza bisogno dell'app): separata dal TOKEN sopra, così non dà accesso all'admin.
-const PAROLA_MAESTRO = "AEHTRA-ANDREI-27NOV";
+// I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
+// AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
+// Se mancano, nessuno entra.
+let TOKEN = "";
+const casuale = () => crypto.randomUUID() + crypto.randomUUID();
+function prendiSegreti(env) {
+  TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
+  RUNPOD_API_KEY = String((env && env.RUNPOD_API_KEY) || "");
+}
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
-const RUNPOD_API_KEY = "rpa_1ZOALZJVKE452J5L1D5YVI4R8OBNPZ5PCRFB1C6712bzvd";
+let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
 // Trova da solo il pod giusto (quello acceso, o il più recente se sono tutti spenti):
 // così quando Andrei ne crea uno nuovo (il vecchio finisce le GPU libere) non serve
 // aggiornare a mano nessun id.
@@ -29,6 +34,7 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 
 export class Raccolta extends DurableObject {
   async fetch(req) {
+    prendiSegreti(this.env);
     const pth = new URL(req.url).pathname;
     if (pth === "/api/lezioni") {
       const da = +(new URL(req.url).searchParams.get("da") || 0);
@@ -203,6 +209,7 @@ export class Utenti extends DurableObject {
     return f;
   }
   async fetch(req) {
+    prendiSegreti(this.env);
     const u = new URL(req.url), p = u.pathname.replace("/api/acc/", ""), st = this.ctx.storage;
     if (p === "nick" && req.method === "GET") {
       const n = (u.searchParams.get("n") || "").toLowerCase();
@@ -301,59 +308,20 @@ function testoStato(s) {
     "In totale la tua base di conoscenza conta " + (s.lezioniTotali || 0) + " lezioni. Quando rispondi su questo, usa questi numeri con naturalezza, in italiano, senza elencare dati tecnici inutili.";
 }
 
-const ARGOMENTI = ["informatica di base (computer, file, memoria, processore)", "programmazione per principianti (variabili, cicli, funzioni, errori)", "programmazione intermedia (Python, JavaScript, strutture dati, debug, test, buone pratiche)", "sicurezza informatica difensiva e hacking etico: concetti, tipi di vulnerabilita note (OWASP), come difendersi, password, cifratura, CTF per imparare, sempre con autorizzazione e nel rispetto della legge (niente codice offensivo)", "strumenti e metodo del penetration test autorizzato: fasi, report, scansione solo su sistemi propri o con permesso, laboratori legali per esercitarsi", "internet, reti e sicurezza di base", "intelligenza artificiale e reti neurali spiegate semplici", "il gioco AFFINITY: associazioni di parole, indizi, punteggio", "come si gioca bene a un gioco di parole e indovinelli", "cultura generale italiana", "geografia", "storia", "scienze e natura", "cucina italiana", "sport", "conversazione di tutti i giorni (saluti, gentilezza, piccoli consigli)", "lingua italiana: sinonimi, contrari, modi di dire", "matematica semplice", "parlare bene in italiano: frasi chiare, naturali e corrette, come esprimersi con piu varieta", "comprensione del testo: capire il senso di una frase o un breve racconto, rispondere a domande su cosa si e letto, riassumere", "enigmi e indovinelli semplici: indovinelli brevi e facili con la soluzione spiegata", "enigmi e indovinelli complessi: indovinelli piu elaborati, enigmi logici, giochi di parole difficili, con la soluzione spiegata passo passo", "creare indizi per il gioco AFFINITY: come inventare un indizio collegato a una parola segreta, dal piu facile al piu difficile"];
-const gUrl = (env, m) => String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + m + ":generateContent" : "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
-const MODELLI_CF = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b", "@cf/meta/llama-4-scout-17b-16e-instruct"];
 const testoDi = (o) => {
   if (!o) return "";
   let t = o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content) || o.result || "";
   if (!t && Array.isArray(o.output)) t = o.output.map(x => (x.content || []).map(c => c.text || "").join("")).join("");
   return String(t || "");
 };
-const ANGOLI = ["domande semplici da principiante", "domande curiose e insolite", "domande pratiche di tutti i giorni", "domande da bambino curioso", "domande più tecniche", "errori comuni e come evitarli", "confronti tra due cose", "perché succedono le cose"];
-async function salvaLezioni(env, arr, arg) {
-  const st = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-  const ok = arr.filter(x => x && typeof x.q === "string" && typeof x.a === "string" && x.q.length > 5 && x.a.length > 15).slice(0, 12).map(x => ({ q: x.q.slice(0, 200), a: x.a.slice(0, 500), arg }));
-  if (!ok.length) return false;
-  await st.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(ok) }));
-  return true;
-}
 function estraiJson(t) {
   t = String(t || "").replace(/<think>[\s\S]*?<\/think>/g, "");
   const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) return null;
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
-async function generaLezioni(env, quale) {
-  const arg = ARGOMENTI[Math.floor(Math.random() * ARGOMENTI.length)], ang = ANGOLI[Math.floor(Math.random() * ANGOLI.length)];
-  const p = "Scrivi 10 coppie domanda-risposta in italiano su: " + arg + " (" + ang + "). Le domande sono quelle che farebbe un giocatore a un'assistente curiosa di nome Aehtra. Le risposte sono corrette, semplici, di 1-3 frasi complete. Rispondi SOLO con un array JSON: [{\"q\":\"...\",\"a\":\"...\"}]. Niente altro testo.";
-  if (quale === "gemini") {
-    if (!env.GEMINI_API_KEY) return "gemini: chiave mancante";
-    try {
-      const g = await fetch(gUrl(env, env.GEMINI_MODEL || "gemini-2.5-flash"), { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: p }] }], generationConfig: { maxOutputTokens: 3000, temperature: 0.9, responseMimeType: "application/json" } }) });
-      if (!g.ok) return "gemini " + g.status + ": " + (await g.text()).slice(0, 160);
-      const d = await g.json(); const parts = (((d.candidates || [])[0] || {}).content || {}).parts || [];
-      const arr = estraiJson(parts.map(x => x.text || "").join(""));
-      return arr ? ((await salvaLezioni(env, arr, arg)) || "gemini: nessuna coppia valida") : "gemini: risposta non JSON";
-    } catch (e) { return "gemini: " + String((e && e.message) || e).slice(0, 120); }
-  }
-  if (!env.AI) return "qwen: AI non collegata";
-  const er = [];
-  for (const m of MODELLI_CF) {
-    try {
-      const o = await env.AI.run(m, { messages: [{ role: "user", content: p }], max_tokens: 3000 });
-      const arr = estraiJson(testoDi(o));
-      if (arr && await salvaLezioni(env, arr, arg)) return true;
-      er.push(m.split("/").pop() + ": risposta non JSON");
-    } catch (e) { er.push(m.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 100)); }
-  }
-  return "qwen: " + er.join(" | ");
-}
 export default {
-  async scheduled(ev, env, ctx) {
-    const min = new Date(ev.scheduledTime || Date.now()).getUTCMinutes();
-    ctx.waitUntil((async () => { await generaLezioni(env, "gemini"); await generaLezioni(env, "gemini"); if (min % 5 === 0) await generaLezioni(env, "qwen"); })());
-  },
   async fetch(req, env) {
+    prendiSegreti(env);
     const u = new URL(req.url);
     if (u.pathname === "/api/enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -528,22 +496,6 @@ export default {
         return J({ errore: "Il pod non risponde: " + String((e && e.message) || e).slice(0, 140) }, 502);
       }
     }
-    if (u.pathname === "/api/aehtra/insegna") {
-      let b = {};
-      if (req.method === "POST") { try { b = await req.json(); } catch (e) { b = {}; } }
-      const k = String(b.k ?? u.searchParams.get("k") ?? "");
-      const d = String(b.d ?? u.searchParams.get("d") ?? "").trim();
-      const r = String(b.r ?? u.searchParams.get("r") ?? "").trim();
-      if (k !== PAROLA_MAESTRO) return J({ errore: "Parola d'ordine sbagliata." }, 403);
-      if (d.length < 3 || r.length < 3) return J({ errore: "Scrivi sia la domanda sia la risposta." }, 400);
-      if (d.length > 200 || r.length > 500) return J({ errore: "Troppo lungo." }, 400);
-      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      await stub.fetch(new Request("https://x/api/lezioni-add-insegnato", {
-        method: "POST",
-        body: JSON.stringify([{ q: d, a: r, arg: "insegnato da Andrei" }]),
-      }));
-      return J({ ok: true });
-    }
     if (u.pathname === "/api/aehtra/insegna-blocco") {
       // Import in blocco di lezioni (uso interno/admin): array di {q,a,arg}, protetto dal TOKEN admin.
       let b = {};
@@ -570,64 +522,7 @@ export default {
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
     }
-    if (u.pathname === "/api/maestro" && req.method === "POST") {
-      if (!env.ANTHROPIC_API_KEY && !env.GEMINI_API_KEY && !env.GROQ_API_KEY && !env.CEREBRAS_API_KEY && !env.MISTRAL_API_KEY && !env.OPENROUTER_API_KEY && !env.NVIDIA_API_KEY && !env.AI) return J({ off: true });
-      const len = +(req.headers.get("content-length") || 0);
-      if (len > 6000) return new Response("grande", { status: 413 });
-      const day = new Date().toISOString().slice(0, 10);
-      if (globalThis.__mk !== day) { globalThis.__mk = day; globalThis.__mn = 0; }
-      if (++globalThis.__mn > (+env.MAESTRO_MAX || 300)) return J({ limite: true });
-      let b; try { b = await req.json(); } catch (e) { return new Response("no", { status: 400 }); }
-      const q = String(b.q || "").slice(0, 600); if (!q) return new Response("no", { status: 400 });
-      const sys = "Sei il Maestro di Aehtra, una piccola rete neurale italiana dentro un gioco di associazioni di parole (AFFINITY). Rispondi SEMPRE in italiano, con frasi semplici, corte e complete (massimo 3 frasi), in modo che Aehtra possa imparare dal tuo testo. Per domande di informatica spiega in modo chiaro e corretto. Niente elenchi, niente markdown.";
-      if (!env.ANTHROPIC_API_KEY && env.GEMINI_API_KEY) {
-        try {
-          const g = await fetch(gUrl(env, env.GEMINI_MODEL || "gemini-2.5-flash"), { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: q }] }], generationConfig: { maxOutputTokens: 400 } }) });
-          if (g.ok) { const d = await g.json(); const a = (((d.candidates || [])[0] || {}).content || {}).parts; const t = a ? a.map(x => x.text || "").join("").trim() : ""; if (t) return J({ a: t }); }
-        } catch (e) {}
-        if (!env.AI) return J({ errore: "gemini" });
-      }
-      if (!env.ANTHROPIC_API_KEY) {
-        const PROV = [["GROQ_API_KEY", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"], ["CEREBRAS_API_KEY", "https://api.cerebras.ai/v1", "gpt-oss-120b"], ["MISTRAL_API_KEY", "https://api.mistral.ai/v1", "mistral-small-latest"], ["OPENROUTER_API_KEY", "https://openrouter.ai/api/v1", "openai/gpt-oss-120b:free"], ["NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct"]];
-        for (const [k, base, mod] of PROV) {
-          if (!env[k]) continue;
-          try {
-            const r = await fetch(base + "/chat/completions", { method: "POST", headers: { authorization: "Bearer " + env[k], "content-type": "application/json" }, body: JSON.stringify({ model: env[k.replace("_API_KEY", "_MODEL")] || mod, max_tokens: 400, messages: [{ role: "system", content: sys }, { role: "user", content: q }] }) });
-            if (!r.ok) continue;
-            const d = await r.json(); const a = String((((d.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-            if (a) return J({ a, m: k });
-          } catch (e) {}
-        }
-      }
-      if (!env.ANTHROPIC_API_KEY && env.AI) {
-        const modelli = env.MAESTRO_CF ? [env.MAESTRO_CF] : MODELLI_CF;
-        const er = [];
-        for (const m of modelli) {
-          try {
-            const o = await env.AI.run(m, { messages: [{ role: "system", content: sys }, { role: "user", content: q }], max_tokens: 1500 });
-            let a = testoDi(o);
-            a = String(a || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<think>[\s\S]*$/, "").trim();
-            if (a) return J({ a, m });
-            er.push(m.split("/").pop() + ": vuoto");
-          } catch (e) { er.push(m.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 140)); }
-        }
-        return J({ errore: "ai", det: er.join(" | ") });
-      }
-      try {
-        const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: env.MAESTRO_MODEL || "claude-haiku-5-5", max_tokens: 300, system: sys, messages: [{ role: "user", content: q }] }) });
-        if (!r.ok) return J({ errore: r.status });
-        const d = await r.json(); const a = ((d.content || []).find(x => x.type === "text") || {}).text || "";
-        return J({ a: a.trim() });
-      } catch (e) { return J({ errore: "rete" }); }
-    }
-    if (u.pathname === "/api/lezioni" && req.method === "GET" && u.searchParams.get("prova") === "1") {
-      if (Date.now() - (globalThis.__pv || 0) < 45000) return J({ attendi: true });
-      globalThis.__pv = Date.now();
-      const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen");
-      return J({ gemini: r1, qwen: r2, chiaveGemini: env.GEMINI_API_KEY ? String(env.GEMINI_API_KEY).slice(0, 3) + "…" : null, tipoChiave: String(env.GEMINI_API_KEY || "").startsWith("AQ.") ? "vertex" : "studio" });
-    }
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
-      if (u.searchParams.get("genera") === TOKEN) { const r1 = await generaLezioni(env, "gemini"), r2 = await generaLezioni(env, "qwen"); return J({ gemini: r1, qwen: r2 }); }
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     if (u.pathname === "/api/admin") {

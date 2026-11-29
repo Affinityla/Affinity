@@ -103,3 +103,4 @@ v1.71 Nessuna nuova fonte (archivio feedback che si accumula: /api/fb/eventi, le
 v1.72 Nessuna nuova fonte (magazzino enigmi di Aehtra /api/enigmi; script di avvio automatico del pod in /pod)
 v1.73 Nessuna nuova fonte (allineamento: /api/aehtra/salute; enigmi a lotti di 3; riaddestramento in 4-bit; nome Aehtra nel server del pod)
 v1.74 Nessuna nuova fonte (pagina /api/admin: progressi dell'app nativa per ogni account)
+v1.75 Nessuna nuova fonte (segreti AFFINITY_TOKEN e RUNPOD_API_KEY su Cloudflare, non più nel codice; tolto il Maestro: /api/maestro, /insegna, lezioni automatiche ogni minuto)
