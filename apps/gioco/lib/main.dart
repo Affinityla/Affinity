@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'schermate/home.dart';
+import 'servizi/dati.dart';
+import 'tema.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  runApp(const AffinityApp());
+}
+
+class AffinityApp extends StatelessWidget {
+  /// Per le prove: si può passare un gioco già caricato.
+  final Future<Gioco>? gioco;
+  const AffinityApp({super.key, this.gioco});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'AFFINITY',
+        debugShowCheckedModeBanner: false,
+        theme: temaAffinity,
+        home: _Avvio(gioco: gioco),
+      );
+}
+
+/// Carica dati e percentuali (un secondo circa), poi apre la home.
+class _Avvio extends StatefulWidget {
+  final Future<Gioco>? gioco;
+  const _Avvio({this.gioco});
+  @override
+  State<_Avvio> createState() => _AvvioState();
+}
+
+class _AvvioState extends State<_Avvio> {
+  late final Future<Gioco> _g = widget.gioco ?? Gioco.carica();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Gioco>(
+        future: _g,
+        builder: (c, s) {
+          if (s.hasData) return SchermataHome(gioco: s.data!);
+          return Scaffold(
+            body: Cosmo(
+              child: Center(
+                child: s.hasError
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text('Non riesco ad aprire il gioco:\n${s.error}', textAlign: TextAlign.center),
+                      )
+                    : const Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('AFFINITY', style: TextStyle(fontSize: 40, letterSpacing: 10, color: kOro, fontWeight: FontWeight.w300)),
+                        SizedBox(height: 20),
+                        SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2, color: kAzzurro)),
+                      ]),
+              ),
+            ),
+          );
+        },
+      );
+}

@@ -1,0 +1,62 @@
+/// Un enigma: la parola da indovinare e 5 indizi, dal più vago alla definizione.
+class Enigma {
+  final String id;
+  final String parola;
+  final String difficolta;
+  final List<String> indizi;
+  final List<String> forme;
+  final bool daily;
+  final String autore;
+  final String? tema;
+
+  const Enigma({
+    required this.id,
+    required this.parola,
+    required this.indizi,
+    this.difficolta = 'normal',
+    this.forme = const [],
+    this.daily = false,
+    this.autore = 'catalogo',
+    this.tema,
+  });
+
+  /// L'ultimo indizio è quasi una definizione: si mostra a fine partita.
+  String get definizione => indizi.isEmpty ? '' : indizi.last;
+
+  factory Enigma.daJson(Map<String, dynamic> j) {
+    final parola = (j['parola'] as String).trim().toLowerCase();
+    return Enigma(
+      id: (j['id'] ?? 'x-$parola').toString(),
+      parola: parola,
+      difficolta: (j['difficolta'] as String?) ?? 'normal',
+      indizi: [for (final i in j['indizi'] as List) i.toString()],
+      forme: {parola, for (final f in (j['forme'] as List? ?? const [])) f.toString().toLowerCase()}.toList(),
+      daily: j['daily'] == true,
+      autore: (j['autore'] as String?) ?? 'catalogo',
+      tema: j['tema'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'parola': parola,
+        'difficolta': difficolta,
+        'indizi': indizi,
+        'forme': forme,
+        'daily': daily,
+        'autore': autore,
+        if (tema != null) 'tema': tema,
+      };
+
+  static const nomiDifficolta = {
+    'easy': 'Facile',
+    'normal': 'Normale',
+    'hard': 'Difficile',
+    'expert': 'Esperto',
+    'legendary': 'Leggendario',
+    'mythic': 'Mitico',
+    'impossible': 'Impossibile',
+  };
+
+  String get nomeDifficolta => nomiDifficolta[difficolta] ?? difficolta;
+}

@@ -1,0 +1,78 @@
+name: build-gioco
+on:
+  push:
+    branches: [app-nativa, 'struttura-*']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - name: Prove del motore di gioco (SASD, partita, daily)
+        working-directory: packages/motore_gioco
+        run: |
+          dart pub get
+          dart analyze
+          dart test --reporter expanded
+      - name: Controllo dell'app AFFINITY
+        working-directory: apps/gioco
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+  android:
+    needs: verifica
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/gioco } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
+      - name: Permessi e nome
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:label="[^"]*"#android:label="AFFINITY"#' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - name: Icona e schermata di avvio
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - run: flutter build apk --release
+      - name: Pubblica nelle Release
+        if: github.ref == 'refs/heads/app-nativa'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk AFFINITY.apk
+          gh release create "affinity-android-${{ github.run_number }}" AFFINITY.apk --title "AFFINITY Android ${{ github.run_number }}" --notes "Il gioco AFFINITY per Android (da installare a mano)."
+  ios:
+    needs: verifica
+    runs-on: macos-latest
+    defaults: { run: { working-directory: apps/gioco } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
+      - name: Nome app
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AFFINITY" ios/Runner/Info.plist
+      - run: flutter pub get
+      - name: Icona e schermata di avvio
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - run: flutter build ios --release --no-codesign
+      - name: Crea l'.ipa
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr AFFINITY.ipa Payload
+      - name: Pubblica nelle Release
+        if: github.ref == 'refs/heads/app-nativa'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "affinity-ios-${{ github.run_number }}" AFFINITY.ipa --title "AFFINITY iOS ${{ github.run_number }}" --notes "Il gioco AFFINITY per iPhone, non firmato: da installare con Sideloadly o AltStore."

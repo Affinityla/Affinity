@@ -1,0 +1,102 @@
+import 'dart:io';
+import 'package:motore_gioco/motore_gioco.dart';
+import 'package:test/test.dart';
+
+const dati = '../../apps/gioco/assets/dati';
+
+void main() {
+  late Sasd sasd;
+  late Catalogo cat;
+
+  setUpAll(() {
+    sasd = Sasd.daDati(
+      vocabolario: File('$dati/vocabolario.txt').readAsStringSync(),
+      vettori: File('$dati/vettori.bin').readAsBytesSync(),
+      relazioni: File('$dati/relazioni.json').readAsStringSync(),
+      plurali: File('$dati/plurali.json').readAsStringSync(),
+      sinonimi: File('$dati/sinonimi.json').readAsStringSync(),
+    );
+    cat = Catalogo.daJson(File('$dati/enigmi.json').readAsStringSync());
+  });
+
+  Enigma per(String parola) => cat.base.firstWhere((e) => e.parola == parola);
+  double pct(String parola, String t) => sasd.valuta(per(parola), t).percentuale!;
+
+  test('catalogo completo', () {
+    expect(cat.base.length, 390);
+    expect(sasd.parole, greaterThan(70000));
+  });
+
+  test('100% per parola, plurale, maiuscole e refusi', () {
+    expect(pct('candela', 'candela'), 100);
+    expect(pct('candela', 'Candele '), 100);
+    expect(pct('candela', 'candla'), 100);
+    expect(sasd.valuta(per('candela'), 'candla').parola, 'candela');
+  });
+
+  test('sinonimi rigorosi valgono, i quasi-sinonimi no', () {
+    const auto = Enigma(id: 'x', parola: 'automobile', indizi: ['a', 'b', 'c'], forme: ['automobile', 'automobili']);
+    expect(sasd.valuta(auto, 'auto').percentuale, 100);
+    const gatto = Enigma(id: 'y', parola: 'gatto', indizi: ['a', 'b', 'c'], forme: ['gatto', 'gatti']);
+    expect(sasd.valuta(gatto, 'micio').percentuale, lessThan(100));
+  });
+
+  test('«case» non è il plurale di «caso»', () {
+    const caso = Enigma(id: 'z', parola: 'caso', indizi: ['a', 'b', 'c'], forme: ['caso', 'casi']);
+    expect(sasd.valuta(caso, 'casi').percentuale, 100);
+    expect(sasd.valuta(caso, 'case').percentuale, lessThan(100));
+  });
+
+  test('le percentuali seguono il significato, come nel gioco web', () {
+    final lampada = pct('candela', 'lampada'), auto = pct('candela', 'automobile');
+    print('candela→lampada $lampada · candela→automobile $auto · bicchiere→bottiglia ${pct('bicchiere', 'bottiglia')} · '
+        'bicchiere→montagna ${pct('bicchiere', 'montagna')}');
+    expect(lampada, inInclusiveRange(50, 80));
+    expect(auto, lessThan(20));
+    expect(pct('bicchiere', 'bottiglia'), greaterThan(pct('bicchiere', 'montagna') + 30));
+    expect(pct('bicchiere', 'tazza'), greaterThan(40));
+  });
+
+  test('parole sconosciute', () {
+    expect(sasd.valuta(per('candela'), 'qzxwt').percentuale, isNull);
+  });
+
+  test('partita: tentativi, ripetuti, punteggio e stelle', () {
+    final p = Partita(per('candela'), sasd);
+    expect(p.prova('automobile').tipo, TipoEsito.valido);
+    expect(p.prova('automobile').tipo, TipoEsito.ripetuto);
+    expect(p.prova('qzxwt').tipo, TipoEsito.sconosciuta);
+    final e = p.prova('lampada');
+    expect(e.salto, greaterThan(20));
+    expect(e.combo, 1);
+    p.mostraIndizio();
+    expect(p.indiziVisibili, 2);
+    final r = p.prova('candele');
+    expect(r.tipo, TipoEsito.risolto);
+    expect(p.finita, isTrue);
+    expect(p.punti, greaterThan(100));
+    expect(p.stelle, 3);
+    expect(p.classifica.first.percentuale, 100);
+  });
+
+  test('daily uguale per tutti nello stesso giorno', () {
+    expect(cat.daily(DateTime(2026, 12, 1, 8)).id, cat.daily(DateTime(2026, 12, 1, 23)).id);
+    expect(cat.daily(DateTime(2026, 12, 1)).id, isNot(cat.daily(DateTime(2026, 12, 2)).id));
+  });
+
+  test('enigmi di Aehtra: doppioni scartati', () {
+    final n = cat.aggiungiAehtra([
+      Enigma.daJson({'id': 'aehtra-1', 'parola': 'astronave', 'indizi': ['a', 'b', 'c', 'd', 'e'], 'autore': 'aehtra'}),
+      Enigma.daJson({'id': 'aehtra-2', 'parola': 'candela', 'indizi': ['a', 'b', 'c', 'd', 'e']}),
+    ]);
+    expect(n, 1);
+    expect(cat.nuovoAehtra({})!.parola, 'astronave');
+  });
+
+  test('il regista commenta la soluzione', () {
+    final p = Partita(per('candela'), sasd);
+    final c = Regista().dopo(p, p.prova('candela'));
+    expect(c, isNotNull);
+    expect(c!.frase, isNotEmpty);
+  });
+}

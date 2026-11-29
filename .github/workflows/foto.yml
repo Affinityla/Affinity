@@ -8,17 +8,20 @@ permissions:
 jobs:
   foto:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: apps/lab } }
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
-      - run: flutter pub get
-      - run: flutter test --update-goldens test/foto_test.dart
+      - name: Prove del motore di gioco
+        working-directory: packages/motore_gioco
+        run: dart pub get && dart test
+      - name: Foto del gioco
+        working-directory: apps/gioco
+        run: flutter pub get && flutter test --update-goldens test/foto_test.dart
       - name: Salva le foto nel ramo
         run: |
           git config user.name "foto-bot"
           git config user.email "foto-bot@users.noreply.github.com"
-          git add -f test/foto/*.png
+          git add -f apps/gioco/test/foto/*.png
           git commit -m "Foto dell'app" || true
           git push

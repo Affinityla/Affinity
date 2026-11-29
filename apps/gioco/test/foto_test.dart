@@ -1,0 +1,116 @@
+// Foto dell'app AFFINITY in formato iPhone 14 Pro Max (1290x2796).
+// flutter test --update-goldens test/foto_test.dart
+import 'dart:io';
+import 'package:affinity/main.dart';
+import 'package:affinity/schermate/partita.dart';
+import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/tema.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Percorsi extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
+  final String d;
+  _Percorsi(this.d);
+  @override
+  Future<String?> getApplicationSupportPath() async => d;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => d;
+  @override
+  Future<String?> getTemporaryPath() async => d;
+}
+
+Future<void> _font(String famiglia, List<String> file) async {
+  final l = FontLoader(famiglia);
+  var n = 0;
+  for (final f in file) {
+    final x = File(f);
+    if (x.existsSync()) {
+      l.addFont(Future.value(ByteData.view(x.readAsBytesSync().buffer)));
+      n++;
+    }
+  }
+  if (n > 0) await l.load();
+}
+
+void main() {
+  setUpAll(() async {
+    final d = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    await _font('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Italic.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf'].map((f) => '$d/$f').toList());
+    await _font('MaterialIcons', ['$d/MaterialIcons-Regular.otf']);
+  });
+
+  testWidgets('foto del gioco', (tester) async {
+    tester.view.physicalSize = const Size(1290, 2796);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    PathProviderPlatform.instance = _Percorsi(Directory.systemTemp.createTempSync('gioco').path);
+    SharedPreferences.setMockInitialValues({
+      'affinity-progressi-v1': '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":14,"serie":3,"record":5}',
+    });
+
+    Future<void> aspetta([int ms = 600]) async {
+      await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+      await tester.pump(const Duration(milliseconds: 950));
+    }
+
+    Future<void> immagini() async {
+      final ctx = tester.element(find.byType(Scaffold).first);
+      await tester.runAsync(() async {
+        await precacheImage(const AssetImage(kImgSfondo), ctx);
+        for (final p in ['nova', 'atlas', 'loki', 'nyx', 'echo']) {
+          for (final x in ['base', 'parla']) {
+            await precacheImage(AssetImage(kImgPersonaggio(p, x)), ctx);
+          }
+        }
+      });
+      await tester.pump();
+    }
+
+    Future<void> foto(String nome) => expectLater(find.byType(MaterialApp), matchesGoldenFile('foto/$nome.png'));
+
+    late Gioco g;
+    await tester.runAsync(() async => g = await Gioco.carica());
+    await tester.pumpWidget(AffinityApp(gioco: Future.value(g)));
+    await tester.pump();
+    await immagini();
+    await aspetta();
+    await foto('1_home');
+
+    final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
+    await immagini();
+    Future<void> scrivi(String parola) async {
+      for (final l in parola.split('')) {
+        await tester.tap(find.text(l.toUpperCase()).last);
+        await tester.pump();
+      }
+      await tester.tap(find.text('PROVA'));
+      await aspetta(200);
+    }
+
+    await scrivi('torta');
+    await scrivi('fiamma');
+    await tester.tap(find.byIcon(Icons.lightbulb_outline));
+    await aspetta(200);
+    await scrivi('lampada');
+    await tester.pump(const Duration(seconds: 1));
+    await foto('2_partita');
+
+    await scrivi('cer');
+    await foto('3_scrivendo');
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    await scrivi('candela');
+    await aspetta(1200);
+    await tester.pump(const Duration(seconds: 2));
+    await foto('4_trovata');
+    await tester.pump(const Duration(seconds: 6));
+  });
+}
