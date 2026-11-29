@@ -235,12 +235,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   ? const SizedBox.shrink()
                                   : Container(
                                       key: ValueKey(_chiaveCommento),
-                                      padding: const EdgeInsets.fromLTRB(4, 16, 4, 2),
-                                      decoration: const BoxDecoration(
-                                        gradient: LinearGradient(
-                                            begin: Alignment.bottomCenter,
-                                            end: Alignment.topCenter,
-                                            colors: [Color(0xF5130F29), Color(0x00130F29)]),
+                                      padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFA16122F),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: kBordoOro),
+                                        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 16)],
                                       ),
                                       child: PersonaggioCheParla(commento: _commento!, destra: _destra),
                                     ),
