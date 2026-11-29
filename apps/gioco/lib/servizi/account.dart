@@ -139,6 +139,28 @@ class Account {
     await progressi.salva();
   }
 
+  /// Ritira i regali mandati dalla pagina admin (monete, cornici, titoli) e li aggiunge ai progressi.
+  Future<List<Regalo>> ritiraRegali() async {
+    if (!registrato) return const [];
+    final (j, e) = await _chiama('regali', null);
+    if (e != null) return const [];
+    final l = <Regalo>[];
+    for (final x in j!['regali'] as List? ?? const []) {
+      try {
+        l.add(Regalo.daJson(x as Map<String, dynamic>));
+      } catch (_) {}
+    }
+    if (l.isEmpty) return l;
+    for (final r in l) {
+      progressi.monete += r.monete;
+      if (r.oggetto.isNotEmpty) progressi.posseduti.add(r.oggetto);
+    }
+    await progressi.salva();
+    await salvaSulServer();
+    await _chiama('regali-ok', {'ids': [for (final r in l) r.id]});
+    return l;
+  }
+
   /// Manda i progressi all'account.
   Future<bool> salvaSulServer() async {
     _attesa?.cancel();
@@ -181,4 +203,17 @@ class Account {
     ultimoSalvataggio = null;
     await _p.remove(_k);
   }
+}
+
+/// Un regalo arrivato dalla pagina admin.
+class Regalo {
+  final String id, oggetto, messaggio;
+  final int monete;
+  const Regalo(this.id, this.monete, this.oggetto, this.messaggio);
+  factory Regalo.daJson(Map<String, dynamic> j) => Regalo(
+        j['id'].toString(),
+        (j['monete'] as num? ?? 0).toInt(),
+        (j['oggetto'] ?? '').toString(),
+        (j['messaggio'] ?? '').toString(),
+      );
 }

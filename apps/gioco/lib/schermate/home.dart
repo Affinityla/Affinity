@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widget/regali.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -29,8 +30,10 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
-    g.account.aggiorna().then((_) {
-      if (mounted) setState(() {});
+    g.account.aggiorna().then((_) => g.account.ritiraRegali()).then((l) {
+      if (!mounted) return;
+      setState(() {});
+      if (l.isNotEmpty) mostraRegali(context, l);
     });
   }
 

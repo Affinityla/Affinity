@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import '../servizi/account.dart';
+import '../tema.dart';
+import 'avatar.dart';
+
+String _nomeOggetto(String id) {
+  for (final c in Cornice.tutte) {
+    if (c.id == id) return 'Cornice «${c.nome}»';
+  }
+  for (final t in Titolo.tutti) {
+    if (t.id == id) return 'Titolo «${t.testo}»';
+  }
+  return id;
+}
+
+/// Finestra «Regalo da AFFINITY» con tutto quello che è arrivato.
+Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
+  final monete = regali.fold<int>(0, (s, r) => s + r.monete);
+  final oggetti = [for (final r in regali) if (r.oggetto.isNotEmpty) _nomeOggetto(r.oggetto)];
+  final messaggi = [for (final r in regali) if (r.messaggio.isNotEmpty) r.messaggio];
+  return showDialog<void>(
+    context: context,
+    builder: (c) => Dialog(
+      backgroundColor: Colors.transparent,
+      child: Pannello(
+        raggio: 22,
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('🎁', style: TextStyle(fontSize: 54)),
+          const SizedBox(height: 6),
+          Text(regali.length == 1 ? 'Un regalo per te!' : '${regali.length} regali per te!', style: serif(24)),
+          const SizedBox(height: 4),
+          const Text('da AFFINITY', style: TextStyle(color: kSmorto)),
+          const SizedBox(height: 16),
+          if (monete > 0) Monete(monete, dimensione: 26),
+          for (final o in oggetti)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(o, style: const TextStyle(color: kCiano, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+          for (final m in messaggi)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text('«$m»',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
+            ),
+          const SizedBox(height: 18),
+          PulsanteOro('Grazie!', altezza: 46, dimensione: 16, onTap: () => Navigator.pop(c)),
+        ]),
+      ),
+    ),
+  );
+}
