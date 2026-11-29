@@ -10,19 +10,23 @@ class Turno {
   const Turno(this.io, this.testo);
 }
 
-/// Il modello di Aehtra (Qwen3-8B affinato) che gira sul pod RunPod.
+/// Il modello linguistico di Aehtra, addestrato e affinato appositamente, che gira sul pod RunPod.
 ///
 /// Di norma l'app passa dal server AFFINITY (`/api/aehtra/chat`): il pod registra
 /// da solo il proprio indirizzo quando si accende, quindi non c'è niente da incollare.
-/// Un indirizzo manuale resta possibile per le prove.
+/// Un indirizzo manuale resta possibile per le prove: se però quell'indirizzo non
+/// risponde (per esempio perché il pod è cambiato), si torna da soli al collegamento
+/// automatico invece di restare bloccati su un indirizzo morto.
 class Modello {
   static const _kUrl = 'aehtra-url';
   static const _kChiave = 'aehtra-chiave';
 
   static const istruzioni =
       'Sei Aehtra, la IA di AFFINITY, un gioco di associazioni di parole. '
-      'Ti ha creata Andrei. Rispondi in italiano, in modo breve e naturale, '
-      'senza frasi fatte né saluti di rito.';
+      'Ti ha creata Andrei, il tuo unico creatore: è lui che ti ha fatta nascere. '
+      'Sei nata il 27 novembre 2026. Se ti chiedono chi ti ha creata o quando sei nata, '
+      'rispondi con questi fatti, con naturalezza. Rispondi in italiano, in modo breve '
+      'e naturale, senza frasi fatte né saluti di rito.';
 
   final Archivio _archivio;
   final http.Client _http;
@@ -50,48 +54,54 @@ class Modello {
     await _archivio.scrivi(_kChiave, chiave.trim());
   }
 
-  Map<String, String> get _intestazioni => {
+  Map<String, String> get _intestazioniManuali => {
         'content-type': 'application/json',
-        if (manuale && chiave.isNotEmpty) 'authorization': 'Bearer $chiave',
+        if (chiave.isNotEmpty) 'authorization': 'Bearer $chiave',
       };
 
-  Uri get _chat => Uri.parse(manuale ? '$url/v1/chat/completions' : '$serverBase/api/aehtra/chat');
+  static const _intestazioniAutomatiche = {'content-type': 'application/json'};
 
-  /// Controlla se Aehtra è accesa e pronta. Lancia il motivo se non lo è.
-  Future<String> prova() async {
-    final r = await _http
-        .get(Uri.parse(manuale ? '$url/salute' : '$serverBase/api/aehtra/salute'), headers: _intestazioni)
-        .timeout(const Duration(seconds: 20));
+  /// Toglie il ragionamento interno del modello (<think>…</think>) dalla risposta.
+  static String pulisci(String s) =>
+      s.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').replaceAll(RegExp(r'^[\s\S]*</think>'), '').trim();
+
+  String _leggiSalute(http.Response r, String idSeOk) {
     Map<String, dynamic> j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
       throw 'Il server risponde con errore ${r.statusCode}.';
     }
-    if (j['pronto'] == true) return manuale ? 'collegamento manuale' : 'collegamento automatico';
+    if (j['pronto'] == true) return idSeOk;
     if (j['acceso'] == false) throw 'Aehtra è spenta: accendi il pod su RunPod.';
     throw (j['errore'] as String?) ?? 'Aehtra si sta ancora caricando, riprova tra poco.';
   }
 
-  /// Toglie il ragionamento interno di Qwen3 (<think>…</think>) dalla risposta.
-  static String pulisci(String s) =>
-      s.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').replaceAll(RegExp(r'^[\s\S]*</think>'), '').trim();
-
-  /// Risponde all'ultima domanda tenendo conto della conversazione.
-  Future<String> chiedi(List<Turno> storia) async {
+  /// Controlla se Aehtra è accesa e pronta. Lancia il motivo se non lo è.
+  ///
+  /// Se c'è un indirizzo manuale ma non va bene (non risponde, risponde con
+  /// qualcos'altro, o è semplicemente sbagliato), si ripiega sempre sul
+  /// collegamento automatico invece di restare bloccati su un indirizzo
+  /// vecchio o scritto per errore (per esempio il link della dashboard di
+  /// RunPod invece di quello del pod).
+  Future<String> prova() async {
+    if (manuale) {
+      try {
+        final r = await _http
+            .get(Uri.parse('$url/salute'), headers: _intestazioniManuali)
+            .timeout(const Duration(seconds: 8));
+        return _leggiSalute(r, 'collegamento manuale');
+      } catch (_) {
+        // qualunque problema con l'indirizzo manuale: si prova comunque quello automatico
+      }
+    }
     final r = await _http
-        .post(_chat,
-            headers: _intestazioni,
-            body: jsonEncode({
-              'model': 'aehtra',
-              'messages': [
-                {'role': 'system', 'content': istruzioni},
-                for (final t in storia) {'role': t.io ? 'user' : 'assistant', 'content': t.testo},
-              ],
-              'temperature': 0.7,
-              'max_tokens': 400,
-            }))
-        .timeout(const Duration(seconds: 60));
+        .get(Uri.parse('$serverBase/api/aehtra/salute'), headers: _intestazioniAutomatiche)
+        .timeout(const Duration(seconds: 20));
+    return _leggiSalute(r, 'collegamento automatico');
+  }
+
+  String _leggiChat(http.Response r) {
     Map<String, dynamic> j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
@@ -103,5 +113,36 @@ class Modello {
     if (testo.isEmpty) throw 'Il modello ha dato una risposta vuota.';
     if (testo.startsWith('Il modello si sta ancora caricando')) throw testo;
     return testo;
+  }
+
+  /// Risponde all'ultima domanda tenendo conto della conversazione.
+  ///
+  /// Come in [prova]: qualunque problema con l'indirizzo manuale fa ripiegare
+  /// sul collegamento automatico, in modo che un indirizzo vecchio o sbagliato
+  /// dimenticato nelle impostazioni non blocchi Aehtra.
+  Future<String> chiedi(List<Turno> storia) async {
+    final corpo = jsonEncode({
+      'model': 'aehtra',
+      'messages': [
+        {'role': 'system', 'content': istruzioni},
+        for (final t in storia) {'role': t.io ? 'user' : 'assistant', 'content': t.testo},
+      ],
+      'temperature': 0.7,
+      'max_tokens': 400,
+    });
+    if (manuale) {
+      try {
+        final r = await _http
+            .post(Uri.parse('$url/v1/chat/completions'), headers: _intestazioniManuali, body: corpo)
+            .timeout(const Duration(seconds: 60));
+        return _leggiChat(r);
+      } catch (_) {
+        // qualunque problema con l'indirizzo manuale: si prova comunque quello automatico
+      }
+    }
+    final r = await _http
+        .post(Uri.parse('$serverBase/api/aehtra/chat'), headers: _intestazioniAutomatiche, body: corpo)
+        .timeout(const Duration(seconds: 60));
+    return _leggiChat(r);
   }
 }
