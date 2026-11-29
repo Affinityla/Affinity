@@ -90,14 +90,17 @@ void main() {
     await foto('1_home');
 
     await tester.tap(find.text('Shop'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await immagini();
     await aspetta();
     await foto('5_negozio');
     await tester.tap(find.text('Indietro'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Profilo'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
       final ctx = tester.element(find.byType(Scaffold).last);
       for (var i = 1; i <= 6; i++) {
@@ -107,7 +110,8 @@ void main() {
     await aspetta();
     await foto('6_profilo');
     await tester.tap(find.text('Indietro'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
