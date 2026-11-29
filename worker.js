@@ -1,5 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 const TOKEN = "9EY4DA-hObtHiWN_nQqaxq24olHfLHMU";
+// Parola d'ordine per insegnare qualcosa ad Aehtra da /insegna.html (da qualunque telefono o
+// browser, senza bisogno dell'app): separata dal TOKEN sopra, così non dà accesso all'admin.
+const PAROLA_MAESTRO = "AEHTRA-ANDREI-27NOV";
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
@@ -315,6 +318,22 @@ export default {
       } catch (e) {
         return J({ errore: "Il pod non risponde: " + String((e && e.message) || e).slice(0, 140) }, 502);
       }
+    }
+    if (u.pathname === "/api/aehtra/insegna") {
+      let b = {};
+      if (req.method === "POST") { try { b = await req.json(); } catch (e) { b = {}; } }
+      const k = String(b.k ?? u.searchParams.get("k") ?? "");
+      const d = String(b.d ?? u.searchParams.get("d") ?? "").trim();
+      const r = String(b.r ?? u.searchParams.get("r") ?? "").trim();
+      if (k !== PAROLA_MAESTRO) return J({ errore: "Parola d'ordine sbagliata." }, 403);
+      if (d.length < 3 || r.length < 3) return J({ errore: "Scrivi sia la domanda sia la risposta." }, 400);
+      if (d.length > 200 || r.length > 500) return J({ errore: "Troppo lungo." }, 400);
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      await stub.fetch(new Request("https://x/api/lezioni-add", {
+        method: "POST",
+        body: JSON.stringify([{ q: d, a: r, arg: "insegnato da Andrei" }]),
+      }));
+      return J({ ok: true });
     }
     if (u.pathname === "/api/fb") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
