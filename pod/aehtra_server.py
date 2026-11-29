@@ -21,7 +21,7 @@ MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Kokkob/aertha-qwen3-8b-merge
 # Adattatore LoRA creato da un riaddestramento incrementale (pod/aehtra_addestra.py),
 # se presente viene applicato sopra il modello di base già caricato.
 ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
-SYSTEM_PROMPT = "Sei Aertha, l'intelligenza artificiale e regista di AFFINITY, un gioco di associazioni di parole. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
+SYSTEM_PROMPT = "Sei Aehtra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
 
 app = FastAPI()
 _stato = {"pronto": False, "errore": None, "tok": None, "model": None}
@@ -88,7 +88,7 @@ def chat(req: RichiestaChat):
     with torch.no_grad():
         out = model.generate(
             **enc,
-            max_new_tokens=min(int(req.max_tokens or 300), 500),
+            max_new_tokens=min(int(req.max_tokens or 300), int(os.environ.get("MAX_TOKENS", "1500"))),
             do_sample=(req.temperature or 0) > 0.01,
             temperature=max(req.temperature or 0.7, 0.01),
         )
@@ -96,5 +96,5 @@ def chat(req: RichiestaChat):
     return {
         "choices": [{"message": {"role": "assistant", "content": risposta}}],
         "created": int(time.time()),
-        "model": "aertha-qwen3-8b",
+        "model": "aehtra",
     }

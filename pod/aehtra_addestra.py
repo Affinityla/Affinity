@@ -8,13 +8,14 @@ import json, os, random, subprocess, sys
 
 try:
     import torch
-    from peft import LoraConfig, PeftModel, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import bitsandbytes  # noqa: F401
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "peft", "transformers", "accelerate"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "peft", "transformers", "accelerate", "bitsandbytes"])
     import torch
-    from peft import LoraConfig, PeftModel, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 MODELLO = os.environ["MODELLO"]
 ADATTATORE = os.environ["ADATTATORE"]
@@ -34,9 +35,11 @@ random.shuffle(dati)
 print(f"Esempi: {len(nuovi)} nuovi, {min(len(vecchi), len(nuovi))} di ripasso", flush=True)
 
 tok = AutoTokenizer.from_pretrained(MODELLO)
-base = AutoModelForCausalLM.from_pretrained(MODELLO, torch_dtype=torch.bfloat16, device_map="cuda")
-base.gradient_checkpointing_enable()
-base.enable_input_require_grads()
+# 4-bit (QLoRA): il modello intero in bf16 non sta nei 16 GB della GPU del pod
+bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+                         bnb_4bit_use_double_quant=True)
+base = AutoModelForCausalLM.from_pretrained(MODELLO, quantization_config=bnb, torch_dtype=torch.bfloat16, device_map="cuda")
+base = prepare_model_for_kbit_training(base, use_gradient_checkpointing=True)
 if os.path.exists(ADATTATORE + "/adapter_config.json"):
     model = PeftModel.from_pretrained(base, ADATTATORE, is_trainable=True)
 else:

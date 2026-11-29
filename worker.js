@@ -288,6 +288,17 @@ export default {
       }
       return stub.fetch(req);
     }
+    if (u.pathname === "/api/aehtra/salute") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+      if (!info.url) return J({ pronto: false, acceso: false, errore: "Pod spento." });
+      try {
+        const r = await fetch(info.url + "/salute", { signal: AbortSignal.timeout(8000) });
+        return J({ acceso: true, aggiornato: info.aggiornato, ...(await r.json()) });
+      } catch (e) {
+        return J({ pronto: false, acceso: false, errore: "Il pod non risponde." });
+      }
+    }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();

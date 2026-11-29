@@ -101,3 +101,4 @@ v1.69 Nessuna nuova fonte (generazione lezioni ogni minuto, 2 blocchi per esecuz
 v1.70 Nessuna nuova fonte (nuovi argomenti: parlare meglio, comprensione testo, enigmi semplici e complessi, indizi AFFINITY)
 v1.71 Nessuna nuova fonte (archivio feedback che si accumula: /api/fb/eventi, letto da Aehtra quando si accende)
 v1.72 Nessuna nuova fonte (magazzino enigmi di Aehtra /api/enigmi; script di avvio automatico del pod in /pod)
+v1.73 Nessuna nuova fonte (allineamento: /api/aehtra/salute; enigmi a lotti di 3; riaddestramento in 4-bit; nome Aehtra nel server del pod)

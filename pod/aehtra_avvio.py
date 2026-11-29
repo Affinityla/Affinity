@@ -9,7 +9,7 @@ All'accensione:
 
 Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   AFFINITY_TOKEN   chiave del server (obbligatoria)
-  MODELLO          cartella del modello di Aehtra (default /workspace/aehtra/modello)
+  MODELLO          cartella del modello di Aehtra (default /workspace/aertha/aertha-qwen3-8b-merged)
   MIN_ESEMPI       correzioni minime per riaddestrare (default 20)
   ENIGMI           quanti enigmi creare a ogni avvio (default 30)
 """
@@ -18,7 +18,7 @@ import json, os, re, subprocess, sys, time, urllib.request, urllib.error
 SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
 TOKEN = os.environ.get("AFFINITY_TOKEN", "")
 BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
-MODELLO = os.environ.get("MODELLO", BASE + "/modello")
+MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
 ADATTATORE = BASE + "/adattatore"
 FB = BASE + "/feedback"
 MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
@@ -186,7 +186,7 @@ def chiedi(id_modello, prompt):
     r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
         "model": id_modello,
         "messages": [{"role": "user", "content": prompt + " /no_think"}],
-        "temperature": 0.9, "max_tokens": 3000,
+        "temperature": 0.9, "max_tokens": 1400,
     }, attesa=300)
     t = r["choices"][0]["message"]["content"]
     t = re.sub(r"<think>[\s\S]*?</think>", "", t)
@@ -205,12 +205,12 @@ def crea_enigmi(id_modello):
         log("Non riesco a leggere gli enigmi già pronti:", e)
     buoni, scarti = [], {}
     tentativi = 0
-    while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 5 + 6:
+    while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
         tentativi += 1
         tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
         evita = ", ".join(sorted(gia)[-80:])
         prompt = (
-            "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 8 enigmi in italiano sul tema «" + tema + "».\n"
+            "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
             "Ogni enigma: una parola comune (un solo sostantivo, senza articolo) e 5 indizi. "
             "Gli indizi vanno dal più vago al più preciso: il primo è generico, l'ultimo è quasi una definizione. "
             "Sono frasi da enigma eleganti, mai etichette (niente «Categoria:», «Definizione:», «Spesso compare con»). "
