@@ -37,6 +37,9 @@ class Partita {
   final DateTime inizio = DateTime.now();
   final List<Tentativo> tentativi = [];
   int indiziVisibili = 1;
+
+  /// Indizi usati davvero dal giocatore (a fine partita si mostrano tutti, ma non contano).
+  int indiziUsati = 1;
   bool risolta = false;
   bool arresa = false;
   int _combo = 0, comboMassima = 0;
@@ -53,7 +56,7 @@ class Partita {
   List<Tentativo> get classifica => [...tentativi]..sort((a, b) => b.percentuale.compareTo(a.percentuale));
 
   void mostraIndizio() {
-    if (altriIndizi && !finita) indiziVisibili++;
+    if (altriIndizi && !finita) indiziUsati = ++indiziVisibili;
   }
 
   void arrenditi() {
@@ -89,7 +92,7 @@ class Partita {
     if (!risolta) return 0;
     final base = _base[enigma.difficolta] ?? 100;
     final n = tentativi.length;
-    final perIndizi = const [1.0, .8, .6, .4, .2][(indiziVisibili - 1).clamp(0, 4)];
+    final perIndizi = const [1.0, .8, .6, .4, .2][(indiziUsati - 1).clamp(0, 4)];
     final perTentativi = n == 1 ? 2.0 : n <= 3 ? 1.5 : n <= 5 ? 1.25 : n <= 10 ? 1.0 : n <= 20 ? .9 : .8;
     // percorso: quanto in media i tentativi si sono avvicinati prima della soluzione
     final altri = tentativi.where((t) => t.percentuale < 100).map((t) => t.percentuale).toList();
@@ -102,8 +105,8 @@ class Partita {
   int get stelle {
     if (!risolta) return 0;
     final n = tentativi.length;
-    if (n <= 3 && indiziVisibili <= 2) return 3;
-    if (n <= 10 && indiziVisibili <= 4) return 2;
+    if (n <= 3 && indiziUsati <= 2) return 3;
+    if (n <= 10 && indiziUsati <= 4) return 2;
     return 1;
   }
 

@@ -53,7 +53,7 @@ class _Fine extends StatelessWidget {
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           _Dato('Tentativi', '${p.tentativi.length}'),
-          _Dato('Indizi', '${p.indiziVisibili}/${p.indiziTotali}'),
+          _Dato('Indizi', '${p.indiziUsati}/${p.indiziTotali}'),
           _Dato('Punti', '+${p.punti}'),
           if (p.comboMassima >= 2) _Dato('Combo', '×${p.comboMassima + 1}'),
         ]),

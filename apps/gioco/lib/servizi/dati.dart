@@ -164,7 +164,7 @@ class Gioco {
       'parola': p.enigma.parola,
       'autore': p.enigma.autore,
       'risolta': p.risolta,
-      'indizi': p.indiziVisibili,
+      'indizi': p.indiziUsati,
       'secondi': p.durata.inSeconds,
       'tentativi': [for (final t in p.tentativi) [t.parola, t.percentuale]],
     });
