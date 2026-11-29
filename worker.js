@@ -222,9 +222,23 @@ export class Utenti extends DurableObject {
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
-      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa; out.push({ nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
+      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa, rg = (await st.get("r:" + v.id)) || []; out.push({ regali: rg.length, nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
       out.sort((a, b) => String(b.creato).localeCompare(String(a.creato)));
       return J({ totale: out.length, utenti: out });
+    }
+    if (p === "admin-regalo") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      const monete = Math.max(0, Math.min(100000, Math.floor(+b.monete || 0)));
+      const oggetto = String(b.oggetto || "").replace(/[^a-z_]/g, "").slice(0, 30);
+      const messaggio = String(b.messaggio || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 140);
+      if (!monete && !oggetto) return J({ errore: "Scegli monete o un oggetto." }, 400);
+      let ids = [];
+      if (b.tutti) { const m = await st.list({ prefix: "u:" }); for (const [, v] of m) ids.push(v.id); }
+      else { const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()); if (id) ids.push(id); }
+      if (!ids.length) return J({ errore: "Giocatore non trovato." }, 404);
+      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, oggetto, messaggio, quando: new Date().toISOString() };
+      for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
+      return J({ ok: true, a: ids.length });
     }
     if (p === "registra") {
       const email = String(b.email || "").trim().toLowerCase(), nick = String(b.nick || "").trim().toLowerCase(), nome = pulisciNome(b.nome), pw = String(b.password || "");
@@ -283,6 +297,13 @@ export class Utenti extends DurableObject {
       const d = b.dati;
       if (!d || typeof d !== "object" || JSON.stringify(d).length > 1500000) return J({ errore: "Dati non validi o troppo grandi." }, 413);
       await st.put("d:" + s.id, { quando: new Date().toISOString(), dati: d });
+      return J({ ok: true });
+    }
+    if (p === "regali") return J({ regali: (await st.get("r:" + s.id)) || [] });
+    if (p === "regali-ok") {
+      const via = new Set((Array.isArray(b.ids) ? b.ids : []).map(String));
+      const l = ((await st.get("r:" + s.id)) || []).filter((x) => !via.has(x.id));
+      if (l.length) await st.put("r:" + s.id, l); else await st.delete("r:" + s.id);
       return J({ ok: true });
     }
     if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
@@ -527,10 +548,26 @@ export default {
     }
     if (u.pathname === "/api/admin") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
-      const r = await env.UTENTI.get(env.UTENTI.idFromName("utenti")).fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
+      const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
+      let avviso = "";
+      if (req.method === "POST") {
+        const f = await req.formData();
+        const chi = String(f.get("nick") || "");
+        const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ tutti: chi === "*", nick: chi, monete: f.get("monete"), oggetto: f.get("oggetto"), messaggio: f.get("messaggio") }) }));
+        const x = await r.json();
+        avviso = x.ok ? "🎁 Regalo inviato a " + (chi === "*" ? "tutti (" + x.a + " giocatori)" : "@" + chi) + ". Arriva la prossima volta che apre il gioco." : "Errore: " + (x.errore || r.status);
+      }
+      const r = await ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
       const d = await r.json(); const e = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      const righe = d.utenti.map(x => "<tr><td>" + e(x.nick) + "</td><td>" + e(x.nome) + "</td><td>" + e(x.codice) + "</td><td>" + e(x.email) + "</td><td>" + e(x.provider) + "</td><td>" + e(String(x.creato).slice(0, 16).replace("T", " ")) + "</td><td>" + e(String(x.salvataggio).slice(0, 16).replace("T", " ")) + "</td><td>" + (x.app ? "Liv. " + e(x.app.livello) + " · " + e(x.app.punti) + " punti · " + e(x.app.monete) + " monete · " + e(x.app.parole) + " parole" : "—") + "</td></tr>").join("");
-      return new Response("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><style>body{font:14px system-ui;background:#0b0a1c;color:#eee;padding:12px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}th{color:#e9cf93}</style><h2>Account AFFINITY: " + d.totale + "</h2><table><tr><th>Nick</th><th>Nome</th><th>Codice</th><th>Email</th><th>Via</th><th>Iscritto</th><th>Salvataggio</th><th>App iPhone/Android</th></tr>" + righe + "</table>", { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
+      const dt = (s) => e(String(s || "").slice(0, 16).replace("T", " "));
+      const righe = d.utenti.map(x => "<tr><td><b>@" + e(x.nick) + "</b><br><small>" + e(x.email) + "</small></td><td>" + e(x.codice) + "</td><td>" + (x.app ? "Liv. " + e(x.app.livello) + "<br><small>" + e(x.app.punti) + " punti · " + e(x.app.parole) + " parole</small>" : "—") + "</td><td>" + (x.app ? "🪙 " + e(x.app.monete) : "—") + "</td><td>" + dt(x.creato) + "</td><td>" + dt(x.salvataggio) + "</td><td>" + (x.regali ? "🎁 " + e(x.regali) + " in arrivo" : "") + "</td></tr>").join("");
+      const scelte = "<option value='*'>Tutti i giocatori</option>" + d.utenti.map(x => "<option value='" + e(x.nick) + "'>@" + e(x.nick) + "</option>").join("");
+      const oggetti = [["", "Nessun oggetto"], ["aurora", "Cornice Aurora"], ["brace", "Cornice Brace"], ["nebulosa", "Cornice Nebulosa"], ["smeraldo", "Cornice Smeraldo"], ["stella", "Cornice Stella d'oro"], ["cosmo", "Cornice Mente cosmica"], ["cacciatore", "Titolo Cacciatore di parole"], ["brillante", "Titolo Mente brillante"], ["cosmico", "Titolo Esploratore cosmico"], ["connessioni", "Titolo Re delle connessioni"], ["leggenda", "Titolo Leggenda di AFFINITY"]].map(([v, n]) => "<option value='" + v + "'>" + e(n) + "</option>").join("");
+      const html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><title>AFFINITY admin</title><style>body{font:15px system-ui;background:#09091a;color:#f8f3ff;padding:14px;max-width:1100px;margin:auto}h1,h2{font-family:Georgia,serif;color:#ffefc9;font-weight:600}.box{border:1px solid #b68b57;border-radius:16px;padding:14px;background:#16132d;margin:12px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2e2860;padding:8px;text-align:left;vertical-align:top}th{color:#e9c88d}small{color:#c0bbda}label{display:block;margin:8px 0 4px;color:#c0bbda}select,input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #4e4392;background:#110e26;color:#f8f3ff;font-size:15px}button{margin-top:12px;padding:12px 18px;border:1px solid #ffdf9a;border-radius:12px;background:linear-gradient(#f9e3b1,#c69755);color:#21132a;font-weight:800;font-size:16px;cursor:pointer}.ok{background:#1e3a2c;border:1px solid #66e9ae;padding:10px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.scroll{overflow-x:auto}</style>" +
+        "<h1>AFFINITY · Account (" + d.totale + ")</h1>" + (avviso ? "<p class=ok>" + e(avviso) + "</p>" : "") +
+        "<div class=box><h2>🎁 Manda un regalo</h2><form method=post><div class=grid><div><label>A chi</label><select name=nick>" + scelte + "</select></div><div><label>Monete</label><input name=monete type=number min=0 max=100000 value=100></div><div><label>Oggetto (facoltativo)</label><select name=oggetto>" + oggetti + "</select></div></div><label>Messaggio (facoltativo)</label><input name=messaggio maxlength=140 placeholder='Grazie per giocare ad AFFINITY!'><button>Invia regalo</button></form></div>" +
+        "<div class='box scroll'><table><tr><th>Giocatore</th><th>Codice</th><th>Livello</th><th>Monete</th><th>Iscritto</th><th>Ultimo salvataggio</th><th>Regali</th></tr>" + righe + "</table></div>";
+      return new Response(html, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
     if (u.pathname.startsWith("/api/acc/")) {
