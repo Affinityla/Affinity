@@ -1,7 +1,27 @@
 {
- "versione": 1,
+ "versione": 2,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
+  {
+   "nome": "arena_bg.png",
+   "v": 1
+  },
+  {
+   "nome": "bar_0.png",
+   "v": 1
+  },
+  {
+   "nome": "bar_1.png",
+   "v": 1
+  },
+  {
+   "nome": "torre_0.png",
+   "v": 1
+  },
+  {
+   "nome": "torre_1.png",
+   "v": 1
+  },
   {
    "nome": "unit_animatore.png",
    "v": 1
@@ -23,7 +43,95 @@
    "v": 1
   },
   {
+   "nome": "unit_bagnanti.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w3.png",
+   "v": 1
+  },
+  {
    "nome": "unit_bagnina.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side3.png",
    "v": 1
   },
   {
@@ -111,6 +219,190 @@
    "v": 1
   },
   {
+   "nome": "unit_bodybuilder.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cabina.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_castello.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_crema.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_dj.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_faro.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fenicottero.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_fuochi.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa.png",
+   "v": 1
+  },
+  {
    "nome": "unit_nonna.png",
    "v": 1
   },
@@ -128,6 +420,14 @@
   },
   {
    "nome": "unit_nonna_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_onda.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro.png",
    "v": 1
   },
   {
@@ -151,6 +451,10 @@
    "v": 1
   },
   {
+   "nome": "unit_pallone.png",
+   "v": 1
+  },
+  {
    "nome": "unit_pescatore.png",
    "v": 1
   },
@@ -168,6 +472,30 @@
   },
   {
    "nome": "unit_pescatore_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_w3.png",
    "v": 1
   },
   {
@@ -208,6 +536,82 @@
   },
   {
    "nome": "unit_racchettoni_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_w3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_a.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_w0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_w1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_w2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_w3.png",
    "v": 1
   },
   {
