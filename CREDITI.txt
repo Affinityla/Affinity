@@ -107,3 +107,4 @@ v1.75 Nessuna nuova fonte (segreti AFFINITY_TOKEN e RUNPOD_API_KEY su Cloudflare
 v1.76 Nessuna nuova fonte (pagina admin: regali di monete, cornici e titoli a un giocatore o a tutti; /api/acc/regali per l'app)
 v1.77 Nessuna nuova fonte (ruolo admin sugli account; /api/gestione per revisione enigmi di Aehtra e regali dall'app; enigmi scartati esclusi; gettoni indizio nei regali)
 v1.78 Nessuna nuova fonte (enigmi di Aehtra opt-in: ai giocatori solo quelli approvati; indizi segnalati dall'admin rivisti da Aehtra; correzioni approvate diventano esempi di addestramento ed errori da non ripetere)
+v1.79 Nessuna nuova fonte (Mappa universale: contatori mondiali per parola, sblocco a 5, scopritore, obiettivo della settimana)

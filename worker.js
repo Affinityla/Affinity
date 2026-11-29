@@ -71,9 +71,40 @@ async function trovaPod() {
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
+const SOGLIA_MAPPA = 5, OBIETTIVO_SETTIMANA = 100;
+function settimana(d = new Date()) {
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const g = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - g);
+  const inizio = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+  return x.getUTCFullYear() + "-" + String(Math.ceil(((x - inizio) / 86400000 + 1) / 7)).padStart(2, "0");
+}
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export class Raccolta extends DurableObject {
+  // ---- Mappa universale: ogni parola degli enigmi si accende per tutti dopo SOGLIA_MAPPA scoperte o usi
+  async aggiornaMappa(eventi) {
+    const st = this.ctx.storage, ora = new Date().toISOString(), sett = settimana();
+    let trovateSett = 0;
+    for (const e of eventi) {
+      if (!e || e.tipo !== "partita" || typeof e.parola !== "string") continue;
+      const p = e.parola.toLowerCase().trim().slice(0, 40);
+      if (!p) continue;
+      const chi = typeof e.giocatore === "string" && /^[a-z0-9_.]{3,16}$/.test(e.giocatore) ? e.giocatore : "";
+      const k = "m:" + p, v = (await st.get(k)) || { c: 0, f: 0, t: {} };
+      if (e.risolta) { v.c++; v.f++; trovateSett++; }
+      for (const x of (Array.isArray(e.tentativi) ? e.tentativi : []).slice(0, 40)) {
+        const w = String(Array.isArray(x) ? x[0] : x).toLowerCase().trim().slice(0, 30);
+        if (!w || w === p || !/^[a-zàèéìòù' ]{2,30}$/.test(w)) continue;
+        v.t[w] = (v.t[w] || 0) + 1;
+        const ku = "m:" + w, u = await st.get(ku);
+        if (u) { u.c++; if (!u.s && u.c >= SOGLIA_MAPPA) { u.s = true; u.chi = chi; u.quando = ora; } await st.put(ku, u); }
+      }
+      const top = Object.entries(v.t).sort((a, b) => b[1] - a[1]).slice(0, 40); v.t = Object.fromEntries(top);
+      if (!v.s && v.c >= SOGLIA_MAPPA) { v.s = true; v.chi = chi; v.quando = ora; }
+      await st.put(k, v);
+    }
+    if (trovateSett) await st.put("mw:" + sett, ((await st.get("mw:" + sett)) || 0) + trovateSett);
+  }
   async evento(x) {
     const st = this.ctx.storage, n = ((await st.get("eN")) || 0) + 1;
     await st.put("e:" + String(n).padStart(9, "0"), { ...x, ricevuto: new Date().toISOString() });
@@ -123,6 +154,16 @@ export class Raccolta extends DurableObject {
       const nonOk = [];
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
+    }
+    if (pth === "/api/mappa") {
+      const st = this.ctx.storage, m = await st.list({ prefix: "m:" }), parole = {};
+      for (const [k, v] of m) parole[k.slice(2)] = v.s ? { c: v.c, s: true, chi: v.chi || "", quando: v.quando } : { c: v.c };
+      return Response.json({ soglia: SOGLIA_MAPPA, settimana: { trovate: (await st.get("mw:" + settimana())) || 0, obiettivo: OBIETTIVO_SETTIMANA }, parole });
+    }
+    if (pth === "/api/mappa/parola") {
+      const p = String(new URL(req.url).searchParams.get("p") || "").toLowerCase().trim(), v = await this.ctx.storage.get("m:" + p);
+      if (!v || !v.s) return Response.json({ errore: "Parola ancora da scoprire." }, { status: 404 });
+      return Response.json({ parola: p, c: v.c, trovata: v.f, chi: v.chi || "", quando: v.quando, dentro: Object.entries(v.t || {}).slice(0, 16).map(([w, n]) => ({ parola: w, n })) });
     }
     if (pth === "/api/enigmi-da-rivedere") {
       const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), out = [];
@@ -201,6 +242,7 @@ export class Raccolta extends DurableObject {
         }
         await st.put("eN", n);
         if (arr.length > 0) await st.put("eData", new Date().toISOString());
+        try { await this.aggiornaMappa(arr); } catch (e) {}
         return Response.json({ n, salvati: arr.length });
       }
       const da = +(new URL(req.url).searchParams.get("da") || 0);
@@ -480,6 +522,9 @@ export default {
       }
       if (u.searchParams.get("tutti") === "1" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return stub.fetch(req);
+    }
+    if (u.pathname === "/api/mappa" || u.pathname === "/api/mappa/parola") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname + u.search));
     }
     if (u.pathname === "/api/enigmi-da-rivedere" || u.pathname === "/api/enigmi-rivisto") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
