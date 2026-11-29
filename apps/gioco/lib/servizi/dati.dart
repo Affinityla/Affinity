@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'account.dart';
 import 'acquisti.dart';
 import 'pubblicita.dart';
 
@@ -31,7 +32,7 @@ class Ricompensa {
   int get totale => monete + bonusDaily + bonusLivello;
 }
 
-/// I progressi del giocatore (sul telefono; la sincronizzazione con l'account arriverà dopo).
+/// I progressi del giocatore: sul telefono e, per chi ha un account, anche sul server.
 class Progressi {
   static const _k = 'affinity-progressi-v1';
   static const videoAlGiorno = 5;
@@ -49,28 +50,35 @@ class Progressi {
   String? giornoVideo;
   int videoOggi = 0;
 
+  /// Chiamato dopo ogni salvataggio (per mandare i progressi all'account).
+  void Function()? dopoSalvataggio;
+
   Progressi(this._p) {
     try {
-      final j = jsonDecode(_p.getString(_k) ?? '{}') as Map<String, dynamic>;
-      risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
-      punti = (j['punti'] ?? 0) as int;
-      partite = (j['partite'] ?? 0) as int;
-      vittorie = (j['vittorie'] ?? risolti.length) as int;
-      tentativiTotali = (j['tentativi'] ?? 0) as int;
-      indiziTotali = (j['indizi'] ?? 0) as int;
-      perfetti = (j['perfetti'] ?? 0) as int;
-      serieDaily = (j['serie'] ?? 0) as int;
-      recordSerie = (j['record'] ?? 0) as int;
-      monete = (j['monete'] ?? 120) as int;
-      ultimaDaily = j['ultimaDaily'] as String?;
-      nome = (j['nome'] as String?) ?? 'Giocatore';
-      cornice = (j['cornice'] as String?) ?? 'nessuna';
-      titolo = (j['titolo'] as String?) ?? '';
-      posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
-      ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
-      giornoVideo = j['giornoVideo'] as String?;
-      videoOggi = (j['videoOggi'] ?? 0) as int;
+      applica(jsonDecode(_p.getString(_k) ?? '{}') as Map<String, dynamic>);
     } catch (_) {}
+  }
+
+  /// Carica i progressi da un JSON (dal telefono o dall'account).
+  void applica(Map<String, dynamic> j) {
+    risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
+    punti = (j['punti'] ?? 0) as int;
+    partite = (j['partite'] ?? 0) as int;
+    vittorie = (j['vittorie'] ?? risolti.length) as int;
+    tentativiTotali = (j['tentativi'] ?? 0) as int;
+    indiziTotali = (j['indizi'] ?? 0) as int;
+    perfetti = (j['perfetti'] ?? 0) as int;
+    serieDaily = (j['serie'] ?? 0) as int;
+    recordSerie = (j['record'] ?? 0) as int;
+    monete = (j['monete'] ?? 120) as int;
+    ultimaDaily = j['ultimaDaily'] as String?;
+    nome = (j['nome'] as String?) ?? 'Giocatore';
+    cornice = (j['cornice'] as String?) ?? 'nessuna';
+    titolo = (j['titolo'] as String?) ?? '';
+    posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
+    ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
+    giornoVideo = j['giornoVideo'] as String?;
+    videoOggi = (j['videoOggi'] ?? 0) as int;
   }
 
   /// Livello: 400 punti per livello, come una scala lenta.
@@ -154,7 +162,7 @@ class Progressi {
     return Ricompensa(monete: m, bonusDaily: daily, bonusLivello: bonusLiv, nuovoLivello: livello > livelloPrima);
   }
 
-  Future<void> salva() => _p.setString(_k, jsonEncode({
+  Map<String, dynamic> toJson() => {
         'risolti': risolti.toList(),
         'punti': punti,
         'partite': partite,
@@ -173,7 +181,12 @@ class Progressi {
         'ultime': ultime,
         'giornoVideo': giornoVideo,
         'videoOggi': videoOggi,
-      }));
+      };
+
+  Future<void> salva() async {
+    await _p.setString(_k, jsonEncode(toJson()));
+    dopoSalvataggio?.call();
+  }
 }
 
 /// Tutto quello che serve per giocare, caricato all'avvio.
@@ -188,8 +201,10 @@ class Gioco {
   final Regista regista = Regista();
   final Pubblicita pubblicita = Pubblicita();
   final Acquisti acquisti = Acquisti();
+  final Account account;
 
-  Gioco._(this.sasd, this.catalogo, this.progressi, this.feedback, this.server, this.cartella, this.prefs);
+  Gioco._(this.sasd, this.catalogo, this.progressi, this.feedback, this.server, this.cartella, this.prefs)
+      : account = Account(prefs, server, progressi);
 
   static Future<Gioco> carica() async {
     final prefs = await SharedPreferences.getInstance();

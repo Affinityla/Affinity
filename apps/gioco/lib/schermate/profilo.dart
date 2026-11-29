@@ -3,6 +3,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import 'benvenuto.dart';
 import 'negozio.dart';
 
 /// Il profilo: avatar con cornice, nome e titolo, livello con barra, statistiche,
@@ -27,36 +28,162 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     [250, 'Mente cosmica'],
   ];
 
+  void _alBenvenuto() => Navigator.of(context).pushAndRemoveUntil(rottaBenvenuto(g), (_) => false);
+
+  /// Solo chi ha un account sceglie il nickname; l'ospite viene invitato a crearne uno.
   Future<void> _rinomina() async {
-    final ctl = TextEditingController(text: pr.nome);
-    final n = await showDialog<String>(
+    if (!g.account.registrato) {
+      _alBenvenuto();
+      return;
+    }
+    final ctl = TextEditingController(text: g.account.nick);
+    String? errore;
+    var occupato = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, aggiorna) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordoOro)),
+          title: Text('Il tuo nickname', style: serif(20)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+              controller: ctl,
+              maxLength: 16,
+              autofocus: true,
+              autocorrect: false,
+              decoration: InputDecoration(
+                prefixText: '@',
+                helperText: 'Lettere minuscole, numeri, _ e .',
+                filled: true,
+                fillColor: const Color(0xFF110E26),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            if (errore != null) Text(errore!, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 13)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
+            SizedBox(
+              width: 110,
+              child: PulsanteOro(occupato ? '…' : 'Salva', altezza: 42, dimensione: 15, onTap: occupato
+                  ? null
+                  : () async {
+                      aggiorna(() => occupato = true);
+                      final e = await g.account.cambiaNick(ctl.text);
+                      if (e == null) {
+                        if (c.mounted) Navigator.pop(c, true);
+                      } else {
+                        aggiorna(() {
+                          occupato = false;
+                          errore = e;
+                        });
+                      }
+                    }),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctl.dispose();
+    if (ok == true && mounted) setState(() {});
+  }
+
+  Future<void> _esci() async {
+    final si = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1C1838),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordoOro)),
-        title: Text('Il tuo nome', style: serif(20)),
-        content: TextField(
-          controller: ctl,
-          maxLength: 20,
-          autofocus: true,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: const Color(0xFF110E26),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
+        title: Text('Esci dall\'account?', style: serif(20)),
+        content: const Text('I tuoi progressi restano salvati sull\'account: li ritrovi quando rientri.',
+            style: TextStyle(color: kSmorto)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
-          SizedBox(width: 110, child: PulsanteOro('Salva', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c, ctl.text.trim()))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Esci', style: TextStyle(color: kOro))),
         ],
       ),
     );
-    ctl.dispose();
-    if (n != null && n.isNotEmpty) {
-      pr.nome = n;
-      await pr.salva();
-      setState(() {});
+    if (si != true) return;
+    await g.account.esci();
+    if (mounted) _alBenvenuto();
+  }
+
+  Future<void> _salvaOra() async {
+    final ok = await g.account.salvaSulServer();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok ? 'Progressi salvati sull\'account.' : 'Nessuna connessione: riprovo più tardi.'),
+    ));
+  }
+
+  static String _quando(String? iso) {
+    if (iso == null) return 'non ancora';
+    final d = DateTime.tryParse(iso)?.toLocal();
+    if (d == null) return iso;
+    String due(int n) => n.toString().padLeft(2, '0');
+    return '${due(d.day)}/${due(d.month)}/${d.year} alle ${due(d.hour)}:${due(d.minute)}';
+  }
+
+  Widget _rigaAccount(IconData icona, String etichetta, String valore) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Icon(icona, color: kViola, size: 18),
+          const SizedBox(width: 10),
+          Text(etichetta, style: const TextStyle(color: kSmorto, fontSize: 13.5)),
+          const Spacer(),
+          Flexible(
+            child: Text(valore,
+                textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 13.5)),
+          ),
+        ]),
+      );
+
+  Widget _account() {
+    final a = g.account;
+    if (!a.registrato) {
+      return Pannello(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Row(children: [
+            Icon(Icons.person_outline, color: kOro),
+            SizedBox(width: 8),
+            Text('Stai giocando come ospite', style: TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 6),
+          const Text('Crea un account per scegliere il tuo nickname e non perdere i progressi. Quelli fatti finora passano all\'account.',
+              style: TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
+          const SizedBox(height: 12),
+          PulsanteOro('Crea account o entra', altezza: 46, dimensione: 16, onTap: _alBenvenuto),
+        ]),
+      );
     }
+    return Pannello(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _rigaAccount(Icons.alternate_email, 'Nickname', '@${a.nick}'),
+        _rigaAccount(Icons.mail_outline, 'Email', a.email),
+        _rigaAccount(Icons.qr_code_2, 'Codice giocatore', a.codice),
+        _rigaAccount(Icons.cloud_done_outlined, 'Ultimo salvataggio', _quando(a.ultimoSalvataggio)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: PulsanteOro('Salva ora', altezza: 44, dimensione: 15, onTap: _salvaOra)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                side: const BorderSide(color: Color(0xFF8A7049)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: _esci,
+              child: const Text('Esci', style: TextStyle(color: kOroChiaro, fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ]),
+    );
   }
 
   Widget _sezione(String t) => Padding(padding: const EdgeInsets.fromLTRB(2, 18, 2, 8), child: Text(t, style: serif(20, spacing: .03)));
@@ -91,9 +218,11 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                           GestureDetector(
                             onTap: _rinomina,
                             child: Row(children: [
-                              Flexible(child: Text(pr.nome, overflow: TextOverflow.ellipsis, style: serif(24, spacing: .02))),
+                              Flexible(
+                                  child: Text(g.account.registrato ? '@${g.account.nick}' : 'Ospite',
+                                      overflow: TextOverflow.ellipsis, style: serif(24, spacing: .02))),
                               const SizedBox(width: 6),
-                              const Icon(Icons.edit_outlined, size: 16, color: kSmorto),
+                              Icon(g.account.registrato ? Icons.edit_outlined : Icons.person_add_alt, size: 16, color: kSmorto),
                             ]),
                           ),
                           if (pr.titolo.isNotEmpty) Text(pr.titolo, style: const TextStyle(color: kCiano, fontSize: 13.5)),
@@ -128,6 +257,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     ]),
                   ]),
                 ),
+                _sezione('Account'),
+                _account(),
                 _sezione('Statistiche'),
                 GridView.count(
                   crossAxisCount: 2,

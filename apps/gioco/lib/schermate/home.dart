@@ -29,6 +29,9 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
+    g.account.aggiorna().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _gioca(Modo modo) async {

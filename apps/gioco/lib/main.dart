@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'schermate/benvenuto.dart';
 import 'schermate/home.dart';
 import 'servizi/dati.dart';
 import 'tema.dart';
@@ -24,7 +25,8 @@ class AffinityApp extends StatelessWidget {
       );
 }
 
-/// Carica dati e percentuali (un secondo circa), poi apre la home.
+/// Carica dati e percentuali (un secondo circa), poi apre la home
+/// (o il benvenuto con «Crea account · Entra · Ospite» se non hai fatto l'accesso).
 class _Avvio extends StatefulWidget {
   final Future<Gioco>? gioco;
   const _Avvio({this.gioco});
@@ -39,7 +41,11 @@ class _AvvioState extends State<_Avvio> {
   Widget build(BuildContext context) => FutureBuilder<Gioco>(
         future: _g,
         builder: (c, s) {
-          if (s.hasData) return SchermataHome(gioco: s.data!);
+          if (s.hasData) {
+            final g = s.data!;
+            if (!g.account.registrato) return SchermataBenvenuto(gioco: g);
+            return SchermataHome(gioco: g);
+          }
           return Scaffold(
             body: Cosmo(
               child: Center(

@@ -87,6 +87,23 @@ void main() {
     await tester.pump();
     await immagini();
     await aspetta();
+    await foto('0_benvenuto');
+
+    await tester.tap(find.text('Crea account').first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField).at(1), 'andrei@esempio.it');
+    await tester.enterText(find.byType(TextField).at(2), 'parolasegreta');
+    await tester.enterText(find.byType(TextField).at(0), 'andrei');
+    await tester.pump(const Duration(seconds: 1));
+    await foto('0_crea_account');
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('Entra come ospite'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await immagini();
+    await aspetta();
     await foto('1_home');
 
     await tester.tap(find.text('Shop'));

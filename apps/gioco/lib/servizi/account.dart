@@ -1,0 +1,184 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:aehtra_core/aehtra_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dati.dart';
+
+/// Account AFFINITY: registrazione, accesso, nickname e salvataggio dei progressi
+/// sul server di AFFINITY (rotte /api/acc/ del worker, Durable Object «Utenti»).
+/// Chi entra come ospite gioca solo sul telefono.
+class Account {
+  static const _k = 'affinity-account-v1';
+  static final nickValido = RegExp(r'^[a-z0-9_.]{3,16}$');
+
+  final SharedPreferences _p;
+  final Server _s;
+  final Progressi progressi;
+
+  String? token;
+  String nick = '', codice = '', email = '';
+  String? ultimoSalvataggio;
+
+  /// Altri dati già presenti sull'account (per esempio quelli di un'altra versione del gioco): si conservano.
+  Map<String, dynamic> _altri = {};
+  Timer? _attesa;
+
+  Account(this._p, this._s, this.progressi) {
+    try {
+      final j = jsonDecode(_p.getString(_k) ?? '{}') as Map<String, dynamic>;
+      token = j['token'] as String?;
+      nick = (j['nick'] as String?) ?? '';
+      codice = (j['codice'] as String?) ?? '';
+      email = (j['email'] as String?) ?? '';
+      ultimoSalvataggio = j['ultimo'] as String?;
+      _altri = (j['altri'] as Map<String, dynamic>?) ?? {};
+    } catch (_) {}
+    progressi.dopoSalvataggio = () {
+      if (!registrato) return;
+      _attesa?.cancel();
+      _attesa = Timer(const Duration(seconds: 3), salvaSulServer);
+    };
+  }
+
+  bool get registrato => token != null;
+  Map<String, String> get _auth => token == null ? const {} : {'authorization': 'Bearer $token'};
+
+  Future<void> _ricorda() => _p.setString(
+      _k,
+      jsonEncode({
+        'token': token,
+        'nick': nick,
+        'codice': codice,
+        'email': email,
+        'ultimo': ultimoSalvataggio,
+        'altri': _altri,
+      }));
+
+  /// Risposta del server, oppure un errore leggibile.
+  Future<(Map<String, dynamic>?, String?)> _chiama(String rotta, Map<String, dynamic>? dati) async {
+    try {
+      final r = dati == null
+          ? await _s.get('/api/acc/$rotta', intestazioni: _auth, attesa: const Duration(seconds: 20))
+          : await _s.post('/api/acc/$rotta', dati, intestazioni: _auth, attesa: const Duration(seconds: 20));
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      if (r.statusCode >= 400 || j['errore'] != null) return (null, (j['errore'] ?? 'Errore del server.').toString());
+      return (j, null);
+    } catch (_) {
+      return (null, 'Nessuna connessione con il server. Riprova tra poco.');
+    }
+  }
+
+  void _profilo(Map<String, dynamic> p) {
+    nick = (p['nick'] ?? '').toString();
+    codice = (p['codice'] ?? '').toString();
+    email = (p['email'] ?? '').toString();
+    progressi.nome = nick;
+  }
+
+  /// Controlla se un nickname è libero. Restituisce null se va bene, altrimenti il motivo.
+  Future<String?> controllaNick(String n) async {
+    n = n.trim().toLowerCase();
+    if (!nickValido.hasMatch(n)) return 'Da 3 a 16 caratteri: lettere minuscole, numeri, _ e .';
+    final (j, e) = await _chiama('nick?n=${Uri.encodeQueryComponent(n)}', null);
+    if (e != null) return e;
+    return j!['libero'] == true ? null : 'Nickname già preso, scegline un altro.';
+  }
+
+  /// Crea un account nuovo. I progressi fatti da ospite passano all'account.
+  Future<String?> registra({required String email, required String password, required String nick}) async {
+    final n = nick.trim().toLowerCase();
+    final (j, e) = await _chiama('registra', {'email': email.trim(), 'password': password, 'nick': n, 'nome': n});
+    if (e != null) return e;
+    token = j!['token'] as String;
+    _altri = {};
+    _profilo(j['profilo'] as Map<String, dynamic>);
+    await _ricorda();
+    await progressi.salva();
+    await salvaSulServer();
+    return null;
+  }
+
+  /// Entra con email (o nickname) e password, e riprende i progressi salvati sull'account.
+  Future<String?> entra({required String chi, required String password}) async {
+    final (j, e) = await _chiama('entra', {'chi': chi.trim(), 'password': password});
+    if (e != null) return e;
+    token = j!['token'] as String;
+    _profilo(j['profilo'] as Map<String, dynamic>);
+    _riprendi(j['salvataggio']);
+    await _ricorda();
+    await progressi.salva();
+    return null;
+  }
+
+  /// Usa i progressi dell'account se sono più avanti di quelli sul telefono.
+  void _riprendi(Object? salvataggio) {
+    if (salvataggio is! Map) return;
+    final d = salvataggio['dati'];
+    if (d is! Map) return;
+    _altri = Map<String, dynamic>.from(d)..remove('nativa');
+    final n = d['nativa'];
+    if (n is Map<String, dynamic> && ((n['punti'] ?? 0) as int) >= progressi.punti) {
+      final mio = nick;
+      progressi.applica(n);
+      progressi.nome = mio;
+    }
+    ultimoSalvataggio = salvataggio['quando']?.toString();
+  }
+
+  /// Aggiorna profilo e progressi dal server (all'avvio).
+  Future<void> aggiorna() async {
+    if (!registrato) return;
+    final (j, e) = await _chiama('io', null);
+    if (e != null) {
+      if (e.contains('Sessione')) await _dimentica();
+      return;
+    }
+    _profilo(j!['profilo'] as Map<String, dynamic>);
+    _riprendi(j['salvataggio']);
+    await _ricorda();
+    await progressi.salva();
+  }
+
+  /// Manda i progressi all'account.
+  Future<bool> salvaSulServer() async {
+    _attesa?.cancel();
+    if (!registrato) return false;
+    final (_, e) = await _chiama('salva', {
+      'dati': {..._altri, 'nativa': progressi.toJson()}
+    });
+    if (e != null) return false;
+    ultimoSalvataggio = DateTime.now().toUtc().toIso8601String();
+    await _ricorda();
+    return true;
+  }
+
+  /// Cambia nickname (solo per gli account registrati).
+  Future<String?> cambiaNick(String n) async {
+    n = n.trim().toLowerCase();
+    if (!nickValido.hasMatch(n)) return 'Da 3 a 16 caratteri: lettere minuscole, numeri, _ e .';
+    final (j, e) = await _chiama('profilo', {'nick': n, 'nome': n});
+    if (e != null) return e;
+    _profilo(j!['profilo'] as Map<String, dynamic>);
+    await _ricorda();
+    await progressi.salva();
+    return null;
+  }
+
+  /// Esce dall'account: i progressi restano salvati sul server, il telefono torna ospite.
+  Future<void> esci() async {
+    await salvaSulServer();
+    await _chiama('esci', {});
+    await _dimentica();
+    progressi.applica({});
+    progressi.nome = 'Ospite';
+    await progressi.salva();
+  }
+
+  Future<void> _dimentica() async {
+    token = null;
+    nick = codice = email = '';
+    _altri = {};
+    ultimoSalvataggio = null;
+    await _p.remove(_k);
+  }
+}
