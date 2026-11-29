@@ -400,13 +400,14 @@ export class Utenti extends DurableObject {
       const monete = Math.max(0, Math.min(100000, Math.floor(+b.monete || 0)));
       const oggetto = String(b.oggetto || "").replace(/[^a-z_]/g, "").slice(0, 30);
       const gettoni = Math.max(0, Math.min(100, Math.floor(+b.gettoni || 0)));
+      const scudi = Math.max(0, Math.min(3, Math.floor(+b.scudi || 0)));
       const messaggio = String(b.messaggio || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 140);
-      if (!monete && !oggetto && !gettoni) return J({ errore: "Scegli monete, gettoni o un oggetto." }, 400);
+      if (!monete && !oggetto && !gettoni && !scudi) return J({ errore: "Scegli monete, gettoni, scudi o un oggetto." }, 400);
       let ids = [];
       if (b.tutti) { const m = await st.list({ prefix: "u:" }); for (const [, v] of m) ids.push(v.id); }
       else { const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()); if (id) ids.push(id); }
       if (!ids.length) return J({ errore: "Giocatore non trovato." }, 404);
-      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, gettoni, oggetto, messaggio, quando: new Date().toISOString() };
+      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, gettoni, scudi, oggetto, messaggio, quando: new Date().toISOString() };
       for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
       return J({ ok: true, a: ids.length });
     }
@@ -681,7 +682,11 @@ export default {
       try {
         let corpo;
         try { corpo = await req.json(); } catch (e) { corpo = null; }
-        if (corpo && Array.isArray(corpo.messages)) {
+        // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Aehtra
+        const gioco = corpo && corpo.gioco === true;
+        if (corpo) delete corpo.gioco;
+        if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 300);
+        if (corpo && !gioco && Array.isArray(corpo.messages)) {
           const stato = await (await stub.fetch(new Request("https://x/api/stato"))).json();
           corpo.messages = [{ role: "system", content: testoStato(stato) }, ...corpo.messages];
         }
@@ -752,7 +757,7 @@ export default {
           const x = await r.json();
           avviso = x.ok ? (x.admin ? "⭐ @" + chi + " ora è admin: nell'app vede la sezione Admin." : "@" + chi + " non è più admin.") : "Errore: " + (x.errore || r.status);
         } else {
-        const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ tutti: chi === "*", nick: chi, monete: f.get("monete"), gettoni: f.get("gettoni"), oggetto: f.get("oggetto"), messaggio: f.get("messaggio") }) }));
+        const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ tutti: chi === "*", nick: chi, monete: f.get("monete"), gettoni: f.get("gettoni"), scudi: f.get("scudi"), oggetto: f.get("oggetto"), messaggio: f.get("messaggio") }) }));
         const x = await r.json();
         avviso = x.ok ? "🎁 Regalo inviato a " + (chi === "*" ? "tutti (" + x.a + " giocatori)" : "@" + chi) + ". Arriva la prossima volta che apre il gioco." : "Errore: " + (x.errore || r.status);
         }
@@ -768,7 +773,7 @@ export default {
         ...[["ritratto_nova", "NOVA"], ["ritratto_atlas", "ATLAS"], ["ritratto_loki", "LOKI"], ["ritratto_nyx", "NYX"], ["ritratto_echo", "ECHO"]].map(([v, n]) => [v, "Ritratto " + n])].map(([v, n]) => "<option value='" + v + "'>" + e(n) + "</option>").join("");
       const html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><title>AFFINITY admin</title><style>body{font:15px system-ui;background:#09091a;color:#f8f3ff;padding:14px;max-width:1100px;margin:auto}h1,h2{font-family:Georgia,serif;color:#ffefc9;font-weight:600}.box{border:1px solid #b68b57;border-radius:16px;padding:14px;background:#16132d;margin:12px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2e2860;padding:8px;text-align:left;vertical-align:top}th{color:#e9c88d}small{color:#c0bbda}label{display:block;margin:8px 0 4px;color:#c0bbda}select,input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #4e4392;background:#110e26;color:#f8f3ff;font-size:15px}button{margin-top:12px;padding:12px 18px;border:1px solid #ffdf9a;border-radius:12px;background:linear-gradient(#f9e3b1,#c69755);color:#21132a;font-weight:800;font-size:16px;cursor:pointer}.ok{background:#1e3a2c;border:1px solid #66e9ae;padding:10px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.scroll{overflow-x:auto}</style>" +
         "<h1>AFFINITY · Account (" + d.totale + ")</h1>" + (avviso ? "<p class=ok>" + e(avviso) + "</p>" : "") +
-        "<div class=box><h2>🎁 Manda un regalo</h2><form method=post><div class=grid><div><label>A chi</label><select name=nick>" + scelte + "</select></div><div><label>Monete</label><input name=monete type=number min=0 max=100000 value=100></div><div><label>Gettoni indizio</label><input name=gettoni type=number min=0 max=100 value=0></div><div><label>Oggetto (facoltativo)</label><select name=oggetto>" + oggetti + "</select></div></div><label>Messaggio (facoltativo)</label><input name=messaggio maxlength=140 placeholder='Grazie per giocare ad AFFINITY!'><button>Invia regalo</button></form></div>" +
+        "<div class=box><h2>🎁 Manda un regalo</h2><form method=post><div class=grid><div><label>A chi</label><select name=nick>" + scelte + "</select></div><div><label>Monete</label><input name=monete type=number min=0 max=100000 value=100></div><div><label>Gettoni indizio</label><input name=gettoni type=number min=0 max=100 value=0></div><div><label>Scudi serie (max 3)</label><input name=scudi type=number min=0 max=3 value=0></div><div><label>Oggetto (facoltativo)</label><select name=oggetto>" + oggetti + "</select></div></div><label>Messaggio (facoltativo)</label><input name=messaggio maxlength=140 placeholder='Grazie per giocare ad AFFINITY!'><button>Invia regalo</button></form></div>" +
         "<div class='box scroll'><table><tr><th>Giocatore</th><th>Codice</th><th>Livello</th><th>Monete</th><th>Iscritto</th><th>Ultimo salvataggio</th><th>Regali</th><th>Ruolo</th></tr>" + righe + "</table></div>";
       return new Response(html, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
     }
