@@ -15,6 +15,27 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
       return Response.json({ n: ult, lezioni: out });
     }
+    if (pth === "/api/fb/eventi") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let arr; try { arr = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        if (!Array.isArray(arr)) arr = [arr];
+        arr = arr.filter(x => x && typeof x === "object").slice(0, 300);
+        let n = (await st.get("eN")) || 0; const ora = new Date().toISOString();
+        for (let i = 0; i < arr.length; i += 100) {
+          const lotto = {};
+          for (const x of arr.slice(i, i + 100)) lotto["e:" + String(++n).padStart(9, "0")] = { ...x, ricevuto: ora };
+          await st.put(lotto);
+        }
+        await st.put("eN", n);
+        return Response.json({ n, salvati: arr.length });
+      }
+      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const m = await st.list({ prefix: "e:", start: "e:" + String(da + 1).padStart(9, "0"), limit: 1000 });
+      const out = []; let ult = da;
+      for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
+      return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
+    }
     if (pth === "/api/lezioni-add") {
       const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
       if (n > 8000) return Response.json({ n, pieno: true });
@@ -208,6 +229,15 @@ export default {
   },
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === "/api/fb/eventi") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (+(req.headers.get("content-length") || 0) > 400000) return new Response("grande", { status: 413 });
+        return stub.fetch(req);
+      }
+      if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
+      return new Response("no", { status: 403 });
+    }
     if (u.pathname === "/api/fb") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
