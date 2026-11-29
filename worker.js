@@ -78,6 +78,28 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ url: (await this.ctx.storage.get("podurl")) || "", aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
     }
+    if (pth === "/api/bc/partita") {
+      // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const n = ((await st.get("bcN")) || 0) + 1;
+      await st.put("bc:" + String(n).padStart(8, "0"), { ...j, ricevuto: new Date().toISOString() });
+      await st.put("bcN", n);
+      return Response.json({ ok: true, n });
+    }
+    if (pth === "/api/bc/partite") {
+      const st = this.ctx.storage;
+      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const m = await st.list({ prefix: "bc:", start: "bc:" + String(da + 1).padStart(8, "0"), limit: 300 });
+      const out = []; let ult = da;
+      for (const [k, v] of m) { out.push(v); ult = +k.slice(3); }
+      return Response.json({ n: ult, totale: (await st.get("bcN")) || 0, partite: out });
+    }
+    if (pth === "/api/bc/lezioni-flag") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") { await st.put("bcLez", new Date().toISOString()); return Response.json({ ok: true }); }
+      return Response.json({ fatto: (await st.get("bcLez")) || null });
+    }
     if (pth === "/api/lezioni-add" || pth === "/api/lezioni-add-insegnato") {
       const items = await req.json(); let n = (await this.ctx.storage.get("lN")) || 0;
       if (n > 8000) return Response.json({ n, pieno: true });
@@ -380,6 +402,81 @@ export default {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
       }
     }
+    // ---------------- Beach Clash: Aehtra nel gioco ----------------
+    if (u.pathname.startsWith("/api/bc/")) {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (u.pathname === "/api/bc/partita" && req.method === "POST") {
+        if (+(req.headers.get("content-length") || 0) > 30000) return new Response("grande", { status: 413 });
+        return stub.fetch(new Request("https://x/api/bc/partita", { method: "POST", body: await req.text() }));
+      }
+      if (u.pathname === "/api/bc/partite") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        return stub.fetch(new Request("https://x/api/bc/partite?da=" + (u.searchParams.get("da") || 0)));
+      }
+      if (u.pathname === "/api/bc/stato") {
+        // la prima volta insegna ad Aehtra le carte e le regole di Beach Clash (lezioni che usa al prossimo addestramento)
+        try {
+          const f = await (await stub.fetch(new Request("https://x/api/bc/lezioni-flag"))).json();
+          if (!f.fatto && env.ASSETS) {
+            const r = await env.ASSETS.fetch(new Request("https://x/contenuti/beachclash_lezioni.json"));
+            if (r.ok) {
+              const voci = await r.json();
+              await stub.fetch(new Request("https://x/api/lezioni-add-insegnato", { method: "POST", body: JSON.stringify(voci) }));
+              await stub.fetch(new Request("https://x/api/bc/lezioni-flag", { method: "POST" }));
+            }
+          }
+        } catch (e) {}
+        const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+        if (!info.url) return J({ aehtra: false });
+        try {
+          const r = await fetch(info.url + "/salute", { signal: AbortSignal.timeout(5000) });
+          const j = await r.json();
+          return J({ aehtra: !!j.pronto });
+        } catch (e) { return J({ aehtra: false }); }
+      }
+      if (u.pathname === "/api/bc/aehtra" && req.method === "POST") {
+        if (+(req.headers.get("content-length") || 0) > 30000) return new Response("grande", { status: 413 });
+        let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+        const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+        if (!info.url) return J({ offline: true }, 503);
+        const dati = JSON.stringify(b.dati || {}).slice(0, 12000);
+        const COMPITI = {
+          coach: "Sei il coach di Andrei. Analizza questa partita appena finita e dai 3 consigli pratici, brevi (massimo 22 parole ciascuno), specifici per le carte usate. Rispondi SOLO con JSON: {\"consigli\":[\"...\",\"...\",\"...\"]}",
+          mazzo: "Costruisci un mazzo di esattamente 8 carte diverse, scelte SOLO tra gli id nella lista carteDisponibili, pensato per battere il mazzo del giocatore (contrasta le sue carte, includi una truppa resistente, una difesa aerea e un incantesimo, costo medio tra 3 e 4,5). Rispondi SOLO con JSON: {\"mazzo\":[\"id1\",...8 id],\"nome\":\"nome breve del mazzo\",\"strategia\":\"una frase su come lo giocherai\"}",
+          bilancia: "Sei la bilanciatrice delle carte. Guarda le statistiche (giocate, percentuale di vittorie, danni per ghiacciolo, moltiplicatore attuale) e indica al massimo 3 carte da correggere, solo se c'è un motivo chiaro. cambio è un numero intero tra -5 e 5 (percentuale su danni e vita). Rispondi SOLO con JSON: {\"modifiche\":[{\"id\":\"...\",\"cambio\":-5,\"motivo\":\"frase breve\"}]}",
+          profilo: "Studia lo stile di gioco di Andrei dai dati e prepara il comportamento del bot avversario per metterlo in difficoltà in modo leale. corsia_da_attaccare è sinistra o destra (di solito quella dove lui difende meno), aggressivita è un numero da 0 a 1, carte_counter sono fino a 4 id dalla lista carteDisponibili che contrastano le sue carte preferite, frase è un breve avviso per Andrei. Rispondi SOLO con JSON: {\"corsia_da_attaccare\":\"sinistra\",\"aggressivita\":0.6,\"carte_counter\":[\"id\"],\"frase\":\"...\"}",
+          battute: "Scrivi per ogni carta 2 battute brevissime (massimo 5 parole ciascuna), simpatiche e adatte a tutti, che il personaggio dice quando entra in campo, coerenti con la sua descrizione. Usa come chiave l'id della carta. Rispondi SOLO con JSON: {\"battute\":{\"id\":[\"...\",\"...\"]}}",
+          voto_mazzo: "Valuta il mazzo da 1 a 10 (equilibrio dei costi, difesa aerea, truppa resistente, incantesimo, carte per attaccare le torri) e proponi UNO scambio: togli è l'id di una carta del mazzo, metti è l'id di una carta di carteDisponibili. Rispondi SOLO con JSON: {\"voto\":7.5,\"commento\":\"una o due frasi\",\"togli\":\"id\",\"metti\":\"id\",\"motivo\":\"una frase\"}",
+          gazzetta: "Scrivi l'edizione di oggi della Gazzetta del Lido, il giornalino comico del gioco: 3 articoli brevi in stile giornale di spiaggia basati sui dati (risultati, serie di vittorie, carte preferite, modifiche al bilanciamento). Titoli massimo 7 parole, testi massimo 40 parole. Rispondi SOLO con JSON: {\"articoli\":[{\"titolo\":\"...\",\"testo\":\"...\"}]}",
+          rapporto: "Sei la consulente di Andrei, il creatore del gioco. Dai dati di utilizzo scrivi una sintesi di massimo 2 frasi e 3 priorità concrete per migliorare il gioco (carte da ritoccare o rendere più interessanti, problemi di stile o difficoltà). Rispondi SOLO con JSON: {\"sintesi\":\"...\",\"priorita\":[\"...\",\"...\",\"...\"]}",
+          missioni: "Scrivi 3 missioni giornaliere per Andrei in base a come gioca (carte che usa poco, punti deboli). tipo deve essere uno tra win, towers, deploy, spells, card; per tipo card indica l'id della carta in carta. obiettivo è un numero tra 1 e 30, premio tra 50 e 120. Rispondi SOLO con JSON: {\"missioni\":[{\"testo\":\"...\",\"tipo\":\"...\",\"carta\":\"\",\"obiettivo\":3,\"premio\":80}]}"
+        };
+        const compito = COMPITI[b.compito];
+        if (!compito) return J({ errore: "compito sconosciuto" }, 400);
+        const messaggi = [
+          { role: "system", content: "Sei Aehtra, l'intelligenza artificiale creata da Andrei. Adesso lavori dentro Beach Clash, il suo gioco per iPhone in stile Clash Royale ambientato in spiaggia: si giocano carte pagando ghiaccioli per abbattere le torrette da bagnino e il bar avversario. Rispondi sempre in italiano e, quando ti chiedono un JSON, restituisci solo il JSON valido, senza altro testo." },
+          { role: "user", content: compito + "\n\nDati:\n" + dati }
+        ];
+        try {
+          const r = await fetch(info.url + "/v1/chat/completions", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ messages: messaggi, max_tokens: 700, temperature: 0.6 }),
+            signal: AbortSignal.timeout(45000),
+          });
+          if (!r.ok) return J({ offline: true, errore: "pod " + r.status }, 503);
+          const o = await r.json();
+          let t = String(testoDi(o) || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+          const i = t.indexOf("{"), k = t.lastIndexOf("}");
+          let json = null;
+          if (i >= 0 && k > i) { try { json = JSON.parse(t.slice(i, k + 1)); } catch (e) { json = null; } }
+          return J({ ok: true, json, testo: t.slice(0, 2000) });
+        } catch (e) {
+          return J({ offline: true, errore: String((e && e.message) || e).slice(0, 140) }, 503);
+        }
+      }
+      return J({ errore: "non trovato" }, 404);
+    }
+
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();

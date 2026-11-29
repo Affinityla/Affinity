@@ -1,0 +1,552 @@
+[
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Granchi?",
+"a": "Granchi è una truppa di rarità comune che costa 2 ghiaccioli. Tre granchi veloci: ottimi contro i tank.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Granchi?",
+"a": "Contro i Granchi l'Onda o il Pallone li spazzano via.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pallone?",
+"a": "Pallone è un incantesimo di rarità comune che costa 2 ghiaccioli. Rimbalza su 3 nemici vicini.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pallone?",
+"a": "Il Pallone colpisce solo 3 bersagli: dividi le truppe.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Bagnino?",
+"a": "Bagnino è una truppa di rarità comune che costa 3 ghiaccioli. Il primo fischio stordisce il nemico.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Bagnino?",
+"a": "Il Bagnino stordisce al primo colpo: fermalo con i Granchi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Scimmia?",
+"a": "Scimmia è una truppa di rarità comune che costa 3 ghiaccioli. Lancia cocchi da lontano, anche in aria.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Scimmia?",
+"a": "La Scimmia ha pochi punti vita: i Gabbiani la raggiungono in fretta.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Gabbiani?",
+"a": "Gabbiani è una truppa volante di rarità comune che costa 3 ghiaccioli. Stormo volante che ignora le passerelle.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Gabbiani?",
+"a": "I Gabbiani volano: rispondi con la Scimmia o con un Castello.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Fenicottero?",
+"a": "Fenicottero è un edificio di rarità comune che costa 3 ghiaccioli. Gonfiabile gigante: attira i nemici e li tiene occupati.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Fenicottero?",
+"a": "Il Fenicottero è solo un'esca: ignoralo con truppe che puntano agli edifici.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Animatore?",
+"a": "Animatore è una truppa di rarità rara che costa 3 ghiaccioli. Ballo di gruppo: alleati vicini +30% velocità.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Animatore?",
+"a": "L'Animatore velocizza gli alleati: eliminalo per primo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Castello?",
+"a": "Castello è un edificio di rarità rara che costa 4 ghiaccioli. Difesa che attira i nemici. Dura 30 s.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Castello?",
+"a": "Il Castello si sgretola da solo in 30 secondi: a volte basta aspettare.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Surfista?",
+"a": "Surfista è una truppa di rarità rara che costa 4 ghiaccioli. Corre dritto agli edifici. Primo colpo doppio.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Surfista?",
+"a": "Il Surfista punta solo gli edifici: un Castello di sabbia al centro lo devia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Nonna?",
+"a": "Nonna è una truppa di rarità rara che costa 5 ghiaccioli. Tank lento che rallenta chi le sta vicino.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Nonna?",
+"a": "Contro la Nonna usa i Granchi o una Medusa: tanti colpi battono un tank lento.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pedalò?",
+"a": "Pedalò è una truppa che nuota di rarità rara che costa 5 ghiaccioli. Attraversa l'acqua ovunque. Rotto, libera 2 Granchi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pedalò?",
+"a": "Il Pedalò arriva dal mare: tieni una difesa vicino ai lettini.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pescatore?",
+"a": "Pescatore è una truppa di rarità rara che costa 4 ghiaccioli. Lancia l'amo da molto lontano, anche contro chi vola.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pescatore?",
+"a": "Il Pescatore colpisce da lontano: mandagli contro Gabbiani o Surfista.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Moto d'acqua?",
+"a": "Moto d'acqua è una truppa che nuota di rarità rara che costa 4 ghiaccioli. Velocissima: sfreccia anche sull'acqua verso gli edifici.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Moto d'acqua?",
+"a": "La Moto d'acqua è velocissima: tieni un Castello o una Medusa pronti.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Onda?",
+"a": "Onda è un incantesimo di rarità epica che costa 3 ghiaccioli. Danneggia e respinge i nemici nell'area.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Onda?",
+"a": "L'Onda fa poco danno alle torri: non ammassare le truppe.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Medusa?",
+"a": "Medusa è un edificio di rarità epica che costa 3 ghiaccioli. Trappola nascosta: esplode quando la calpestano.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Medusa?",
+"a": "Le Meduse sono quasi invisibili: manda prima un'unità sacrificabile.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Gelati?",
+"a": "Gelati è un edificio di rarità epica che costa 4 ghiaccioli. Carretto: +1 ghiacciolo ogni 8 secondi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Gelati?",
+"a": "Il carretto dei Gelati dà ghiaccioli al bot: distruggilo presto.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Squalo?",
+"a": "Squalo è una truppa che nuota di rarità epica che costa 5 ghiaccioli. Nuota ovunque e morde fortissimo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Squalo?",
+"a": "Lo Squalo nuota ovunque: Granchi e Medusa lo fermano bene.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Crema solare?",
+"a": "Crema solare è un incantesimo di rarità epica che costa 3 ghiaccioli. Cura le tue truppe e i tuoi ombrelloni nell'area.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Crema solare?",
+"a": "Il bot cura le torri con la Crema: concentra i danni su un solo ombrellone.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Tromba d'aria?",
+"a": "Tromba d'aria è un incantesimo di rarità epica che costa 4 ghiaccioli. Risucchia i nemici al centro per 3 secondi e li danneggia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Tromba d'aria?",
+"a": "La Tromba d'aria raggruppa le truppe: entra da più direzioni.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Temporale?",
+"a": "Temporale è un incantesimo di rarità leggendaria che costa 6 ghiaccioli. Fulmini ad area e sabbia bagnata che rallenta 5 s.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Temporale?",
+"a": "Il Temporale colpisce un'area grande: non tenere tutto vicino.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Re del Lido?",
+"a": "Re del Lido è una truppa di rarità leggendaria che costa 7 ghiaccioli. Boss che chiama un Bagnino ogni 7 secondi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Re del Lido?",
+"a": "Il Re del Lido chiama Bagnini: attaccalo con tanti colpi rapidi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Polpo?",
+"a": "Polpo è una truppa che nuota di rarità leggendaria che costa 6 ghiaccioli. Otto tentacoli: colpisce tutti i nemici attorno a sé.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Polpo?",
+"a": "Il Polpo colpisce tutti attorno: usa truppe a distanza come la Scimmia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Paguro?",
+"a": "Paguro è una truppa di rarità comune che costa 1 ghiaccioli. Costa solo 1: piccolo ma corazzato dalla conchiglia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Paguro?",
+"a": "Il Paguro costa poco ma resiste: non sprecare carte costose contro di lui.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pistola d'acqua?",
+"a": "Pistola d'acqua è una truppa di rarità comune che costa 2 ghiaccioli. Spruzzi rapidi da distanza, anche in aria.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pistola d'acqua?",
+"a": "La Pistola d'acqua ha pochi punti vita: un Pallone la elimina.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Zanzare?",
+"a": "Zanzare è una truppa volante di rarità comune che costa 3 ghiaccioli. Sciame di 5 zanzare velocissime e fastidiose.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Zanzare?",
+"a": "Le Zanzare cadono con un colpo ad area: Pallone, Secchiata o Pallavolista.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Secchiata?",
+"a": "Secchiata è un incantesimo di rarità comune che costa 2 ghiaccioli. Un secchio d'acqua gelata: danno e stordimento breve.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Secchiata?",
+"a": "La Secchiata stordisce poco: rischiera subito dopo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Racchettoni?",
+"a": "Racchettoni è una truppa di rarità comune che costa 3 ghiaccioli. Due giocatori di racchettoni che lavorano in coppia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Racchettoni?",
+"a": "I Racchettoni sono due: un colpo ad area li ferma entrambi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Vongole?",
+"a": "Vongole è una truppa di rarità comune che costa 2 ghiaccioli. Sei vongole che mordono tutto quello che incontrano.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Vongole?",
+"a": "Le Vongole sono tante e fragili: usa danni ad area.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pallavolista?",
+"a": "Pallavolista è una truppa di rarità rara che costa 4 ghiaccioli. Schiacciate ad area: colpisce anche chi sta vicino.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pallavolista?",
+"a": "La Pallavolista colpisce ad area: non ammassare truppe piccole.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Cabina?",
+"a": "Cabina è un edificio di rarità rara che costa 5 ghiaccioli. Cabina del lido: fa uscire un Bagnino ogni 9 secondi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Cabina?",
+"a": "La Cabina sforna Bagnini: distruggila con i Fuochi o con truppe da edificio.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Aquilone?",
+"a": "Aquilone è una truppa volante di rarità rara che costa 4 ghiaccioli. Vola e attacca da lontano trascinato dal vento.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Aquilone?",
+"a": "L'Aquilone vola: serve chi colpisce in aria, come la Scimmia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Bodybuilder?",
+"a": "Bodybuilder è una truppa di rarità rara che costa 5 ghiaccioli. Muscoli da spiaggia: tanta vita e pugni pesanti.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Bodybuilder?",
+"a": "Il Bodybuilder è lento: le Zanzare o i Granchi lo logorano.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Grigliatore?",
+"a": "Grigliatore è una truppa di rarità rara che costa 4 ghiaccioli. Colpi di paletta ad area sulle truppe vicine.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Grigliatore?",
+"a": "Il Grigliatore colpisce ad area: usa truppe singole e resistenti.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Sub?",
+"a": "Sub è una truppa che nuota di rarità rara che costa 4 ghiaccioli. Nuota ovunque e colpisce con il fucile da sub.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Sub?",
+"a": "Il Sub arriva dall'acqua: tieni la Scimmia vicino agli ombrelloni.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Barbecue?",
+"a": "Barbecue è un edificio di rarità epica che costa 4 ghiaccioli. Brucia tutti i nemici di terra vicini. Dura 30 s.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Barbecue?",
+"a": "Il Barbecue brucia a terra ma non in aria: usa i Gabbiani.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Granita?",
+"a": "Granita è un incantesimo di rarità epica che costa 4 ghiaccioli. Congela tutto nell'area per 2,5 secondi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Granita?",
+"a": "La Granita congela: tieni ghiaccioli per dopo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Fuochi d'artificio?",
+"a": "Fuochi d'artificio è un incantesimo di rarità epica che costa 5 ghiaccioli. Il razzo di Ferragosto: danno enorme in un'area piccola.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Fuochi d'artificio?",
+"a": "I Fuochi fanno danni enormi in poco spazio: tieni le truppe sparse.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Delfino?",
+"a": "Delfino è una truppa che nuota di rarità epica che costa 5 ghiaccioli. Salta tra le onde dritto verso gli edifici.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Delfino?",
+"a": "Il Delfino punta gli edifici: una Medusa o un Fenicottero lo fermano.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Retata?",
+"a": "Retata è un incantesimo di rarità epica che costa 3 ghiaccioli. Lancia 3 Granchi ovunque, anche nella metà nemica.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Retata?",
+"a": "La Retata lancia Granchi vicino alle torri: tieni un Pallone pronto.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Sirena?",
+"a": "Sirena è una truppa che nuota di rarità leggendaria che costa 5 ghiaccioli. Canta da lontano e ogni 3 s cura gli alleati vicini.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Sirena?",
+"a": "La Sirena cura i compagni: eliminala per prima.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Balena?",
+"a": "Balena è una truppa che nuota di rarità leggendaria che costa 8 ghiaccioli. Gigantesca. Quando cade, l'onda colpisce tutti attorno.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Balena?",
+"a": "Quando cade, la Balena colpisce tutti attorno: allontanati prima.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta DJ del Lido?",
+"a": "DJ del Lido è un edificio di rarità leggendaria che costa 5 ghiaccioli. La musica carica gli alleati: più veloci e colpi più rapidi.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta DJ del Lido?",
+"a": "Il DJ potenzia gli alleati: distruggilo prima che arrivino le truppe.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Anguria?",
+"a": "Anguria è un incantesimo di rarità comune che costa 2 ghiaccioli. Rotola e spinge indietro le truppe piccole.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Anguria?",
+"a": "L'Anguria respinge le truppe piccole: schiera più indietro.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Bagnanti?",
+"a": "Bagnanti è una truppa che nuota di rarità comune che costa 3 ghiaccioli. Quattro nuotatori che attraversano l'acqua ovunque.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Bagnanti?",
+"a": "I Bagnanti arrivano dall'acqua: un colpo ad area li ferma.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Tartaruga?",
+"a": "Tartaruga è una truppa che nuota di rarità comune che costa 3 ghiaccioli. Lenta ma corazzata: un muro che nuota.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Tartaruga?",
+"a": "La Tartaruga è lenta: ignorala e attacca l'altra corsia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Riccio di mare?",
+"a": "Riccio di mare è un edificio di rarità comune che costa 2 ghiaccioli. Trappola nascosta: punge chi lo calpesta.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Riccio di mare?",
+"a": "I Ricci sono nascosti: manda avanti un'unità economica.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Pellicano?",
+"a": "Pellicano è una truppa volante di rarità rara che costa 4 ghiaccioli. Grande uccello resistente che colpisce in volo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Pellicano?",
+"a": "Il Pellicano vola ed è resistente: usa più truppe anti-aeree.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Fotografo?",
+"a": "Fotografo è una truppa di rarità rara che costa 4 ghiaccioli. Il flash acceca: ogni scatto stordisce il bersaglio.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Fotografo?",
+"a": "Il Fotografo stordisce col flash: attaccalo con truppe veloci.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Granchio gigante?",
+"a": "Granchio gigante è una truppa di rarità epica che costa 6 ghiaccioli. Chele enormi che colpiscono tutto attorno.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Granchio gigante?",
+"a": "Il Granchio gigante colpisce ad area: usa truppe singole resistenti.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Cocktail?",
+"a": "Cocktail è un incantesimo di rarità epica che costa 3 ghiaccioli. Le tue truppe nell'area diventano più veloci per 6 s.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Cocktail?",
+"a": "Il Cocktail velocizza il bot: rispondi subito, non aspettare.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Faro?",
+"a": "Faro è un edificio di rarità leggendaria che costa 6 ghiaccioli. Difesa dalla gittata enorme, illumina tutta la spiaggia.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Faro?",
+"a": "Il Faro tira lontanissimo: attaccalo con incantesimi o truppe resistenti.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Nel gioco Beach Clash, cosa fa la carta Maremoto?",
+"a": "Maremoto è un incantesimo di rarità leggendaria che costa 7 ghiaccioli. Un'onda larga quanto la spiaggia travolge tutto.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si gioca contro la carta Maremoto?",
+"a": "Il Maremoto prende tutta la larghezza: non ammassare le truppe.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "Che cos'è Beach Clash?",
+"a": "Beach Clash è un gioco per iPhone creato da Andrei, in stile Clash Royale ma ambientato in spiaggia: due giocatori schierano carte per abbattere le torrette da bagnino e il bar dell'avversario.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, cosa sono i ghiaccioli?",
+"a": "Sono la risorsa per giocare le carte: si ricaricano da soli fino a 10 e nell'ultimo minuto della partita si ricaricano al doppio.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, come si vince una partita?",
+"a": "Ogni torretta da bagnino abbattuta vale una corona; se cade il bar avversario si vince subito. Dopo 3 minuti vince chi ha più corone, altrimenti si va ai supplementari.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, cosa sono gli Eroi?",
+"a": "Sono carte speciali (Bagnino, Nonna, Squalo, Sirena e Re del Lido) che in campo possono usare un'abilità una volta, pagando qualche ghiacciolo.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, qual è il ruolo di Aehtra?",
+"a": "Aehtra fa da coach dopo le partite, costruisce mazzi per sfidare Andrei, propone le correzioni di bilanciamento delle carte e scrive le missioni del giorno.",
+"arg": "gioco Beach Clash"
+},
+{
+"q": "In Beach Clash, cos'è un buon mazzo?",
+"a": "Un buon mazzo ha costo medio tra 3 e 4 ghiaccioli, almeno una truppa resistente, una difesa contro chi vola, un incantesimo e qualche carta economica per rispondere in fretta.",
+"arg": "gioco Beach Clash"
+}
+]
