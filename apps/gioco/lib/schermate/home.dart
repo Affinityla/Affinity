@@ -6,6 +6,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import 'admin.dart';
+import 'mappa.dart';
 import 'negozio.dart';
 import 'partita.dart';
 import 'profilo.dart';
@@ -231,6 +232,18 @@ class _SchermataHomeState extends State<SchermataHome> {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 11),
+                  _SchedaArte(
+                    arte: 'passaporto',
+                    titolo: 'MAPPA UNIVERSALE',
+                    testo: 'Le parole che tutti i giocatori accendono insieme',
+                    bordo: kOro,
+                    altezza: 112,
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataMappa(gioco: g)));
+                      if (mounted) setState(() {});
+                    },
+                  ),
                   const SizedBox(height: 11),
                   Material(
                     color: Colors.transparent,

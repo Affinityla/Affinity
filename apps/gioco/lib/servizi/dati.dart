@@ -291,11 +291,34 @@ class Gioco {
     }
   }
 
+  /// Mappa universale: contatori mondiali di tutte le parole (dal server).
+  Future<Map<String, dynamic>?> scaricaMappa() async {
+    try {
+      final r = await server.get('/api/mappa', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) return null;
+      return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Dettaglio di una parola accesa: scopritore e parole usate per arrivarci.
+  Future<Map<String, dynamic>?> parolaMappa(String parola) async {
+    try {
+      final r = await server.get('/api/mappa/parola?p=${Uri.encodeQueryComponent(parola)}', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) return null;
+      return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
     final r = await progressi.registra(p);
     await feedback.aggiungi({
       'tipo': 'partita',
+      if (account.registrato) 'giocatore': account.nick,
       'modo': p.modo.name,
       'enigma': p.enigma.id,
       'parola': p.enigma.parola,

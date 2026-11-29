@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'package:affinity/main.dart';
 import 'package:affinity/schermate/admin.dart';
+import 'package:affinity/schermate/mappa.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/tema.dart';
@@ -67,7 +68,7 @@ void main() {
       final ctx = tester.element(find.byType(Scaffold).first);
       await tester.runAsync(() async {
         await precacheImage(const AssetImage(kImgSfondo), ctx);
-        for (final a in ['carte', 'avventura', 'arena', 'castello', 'neurale', 'avatar']) {
+        for (final a in ['carte', 'avventura', 'arena', 'castello', 'neurale', 'avatar', 'passaporto']) {
           await precacheImage(AssetImage(kImgArte(a)), ctx);
         }
         await precacheImage(const AssetImage('assets/grafica/icona.png'), ctx);
@@ -183,6 +184,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('8_admin_regali');
+
+    final parolePr = [for (final e in g.catalogo.base) e.parola];
+    final mondo = <String, dynamic>{};
+    for (var i = 0; i < parolePr.length; i++) {
+      if (i % 9 == 0) {
+        mondo[parolePr[i]] = {'c': 5 + i % 4, 's': true, 'chi': i % 2 == 0 ? 'andrei' : 'giulia.b', 'quando': '2026-11-29T20:00:00Z'};
+      } else if (i % 13 == 0) {
+        mondo[parolePr[i]] = {'c': 4};
+      } else if (i % 5 == 0) {
+        mondo[parolePr[i]] = {'c': 1 + i % 2};
+      }
+    }
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: temaAffinity,
+      home: SchermataMappa(gioco: g, prova: {'soglia': 5, 'settimana': {'trovate': 63, 'obiettivo': 100}, 'parole': mondo}),
+    ));
+    await aspetta();
+    await aspetta();
+    await foto('9_mappa');
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));
