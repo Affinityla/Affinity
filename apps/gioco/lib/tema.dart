@@ -1,46 +1,238 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Stile «cosmico luminoso» di AFFINITY.
-const kNotte = Color(0xFF0D1020);
-const kNotte2 = Color(0xFF161233);
-const kVela = Color(0xCC161233);
-const kAzzurro = Color(0xFF4FC3F7);
-const kArancio = Color(0xFFFF9E40);
-const kViola = Color(0xFF9B7BFF);
-const kOro = Color(0xFFE9CF93);
-const kBordo = Color(0x33FFFFFF);
+/// Stile del gioco web AFFINITY «Costellazione», ripreso tale e quale.
+const kInchiostro = Color(0xFF09091A);
+const kPannello = Color(0xFF16132D);
+const kOro = Color(0xFFE9C88D);
+const kOroChiaro = Color(0xFFFFF0C7);
+const kOroTitolo = Color(0xFFFFEFC9);
+const kSmorto = Color(0xFFC0BBDA);
+const kCiano = Color(0xFF71E1F4);
+const kViola = Color(0xFFA28BFF);
+const kTesto = Color(0xFFF8F3FF);
+const kBordoOro = Color(0x99B68B57);
+const kBordoTasto = Color(0x808E6E9A);
 
-const kImgSfondo = 'assets/grafica/sfondo.jpg';
+// compatibilità con i nomi usati nelle altre schermate
+const kNotte = kInchiostro;
+const kAzzurro = kCiano;
+const kArancio = Color(0xFFF6C76C);
+
+const kImgSfondo = 'assets/grafica/arte/orizzonte.webp';
+String kImgArte(String nome) => 'assets/grafica/arte/$nome.webp';
 String kImgPersonaggio(String id, String posa) => 'assets/grafica/personaggi/${id}_$posa.png';
+
+/// Titoli in Georgia, come nel web (su Android ripiega su un serif).
+TextStyle serif(double size, {Color color = kOroTitolo, double spacing = .06, FontWeight weight = FontWeight.w600}) => TextStyle(
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['Times New Roman', 'serif'],
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: size * spacing,
+    );
 
 final temaAffinity = ThemeData(
   brightness: Brightness.dark,
-  scaffoldBackgroundColor: kNotte,
-  colorScheme: const ColorScheme.dark(primary: kAzzurro, secondary: kArancio, surface: kNotte2),
+  scaffoldBackgroundColor: kInchiostro,
+  colorScheme: const ColorScheme.dark(primary: kOro, secondary: kViola, surface: kPannello),
   useMaterial3: true,
   fontFamilyFallback: const ['NotoColorEmoji'],
+  textTheme: const TextTheme().apply(bodyColor: kTesto, displayColor: kTesto),
 );
 
-/// Colore dell'affinità: freddo (azzurro) → viola → caldo (arancio) → oro (risolto).
+/// Colore dell'affinità come nel web: viola freddo → oro caldo → verde-oro a 100.
 Color coloreAffinita(double p) {
-  if (p >= 100) return kOro;
-  if (p < 40) return Color.lerp(kAzzurro, kViola, p / 40)!;
-  return Color.lerp(kViola, kArancio, ((p - 40) / 60).clamp(0, 1))!;
+  if (p >= 100) return const Color(0xFF66E9AE);
+  if (p >= 75) return const Color(0xFFF6C76C);
+  if (p >= 40) return const Color(0xFFAD96FC);
+  return const Color(0xFF7582AC);
 }
 
 String formattaPct(double p) => '${p.toStringAsFixed(2).replaceAll('.', ',')}%';
 
-/// Sfondo cosmico comune a tutte le schermate.
+/// Sfondo: cielo stellato con bagliori viola e l'orizzonte luminoso in basso.
 class Cosmo extends StatelessWidget {
   final Widget child;
   final double opacita;
-  const Cosmo({super.key, required this.child, this.opacita = .7});
+  const Cosmo({super.key, required this.child, this.opacita = .65});
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF0E1028), Color(0xFF17102E), kInchiostro],
+              stops: [0, .55, 1],
+            ),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(center: Alignment(.72, -.6), radius: .9, colors: [Color(0x772D256C), Color(0x002D256C)]),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x6644206B), Color(0x0044206B)]),
+          ),
+        ),
+        const CustomPaint(painter: _Stelle()),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: MediaQuery.of(context).size.height * .22,
+          child: Opacity(
+            opacity: opacita,
+            child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.white],
+                stops: [0, .55],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Image.asset(kImgSfondo, fit: BoxFit.cover, alignment: Alignment.bottomCenter),
+            ),
+          ),
+        ),
+        child,
+      ]);
+}
+
+class _Stelle extends CustomPainter {
+  const _Stelle();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = math.Random(7);
+    final p = Paint();
+    for (var i = 0; i < 140; i++) {
+      final x = r.nextDouble() * size.width, y = r.nextDouble() * size.height;
+      final a = .25 + r.nextDouble() * .6;
+      p.color = Color.fromRGBO(220, 215, 255, a);
+      canvas.drawCircle(Offset(x, y), r.nextDouble() < .1 ? 1.4 : .7, p);
+    }
+    // qualche linea di costellazione, come nel web
+    p
+      ..color = const Color(0x22B9B2DF)
+      ..strokeWidth = .7;
+    final punti = [for (var i = 0; i < 10; i++) Offset(r.nextDouble() * size.width, r.nextDouble() * size.height * .45)];
+    for (var i = 0; i < punti.length - 1; i += 2) {
+      canvas.drawLine(punti[i], punti[i + 1], p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Pannello del web: sfumatura scura, bordo oro sottile e riflesso dorato in alto.
+class Pannello extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  final EdgeInsets margin;
+  final double raggio;
+  const Pannello({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.margin = EdgeInsets.zero, this.raggio = 16});
   @override
   Widget build(BuildContext context) => Container(
+        margin: margin,
         decoration: BoxDecoration(
-          color: kNotte,
-          image: DecorationImage(image: const AssetImage(kImgSfondo), fit: BoxFit.cover, opacity: opacita),
+          borderRadius: BorderRadius.circular(raggio),
+          border: Border.all(color: kBordoOro),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xEB222041), Color(0xF2100E24), Color(0xE821153C)],
+            stops: [0, .64, 1],
+          ),
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 10))],
         ),
-        child: child,
+        child: Stack(children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: FractionallySizedBox(
+              widthFactor: .6,
+              child: Container(
+                height: 1,
+                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFEDB9), Color(0xFFFFEDB9), Color(0x00FFEDB9)])),
+              ),
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ]),
+      );
+}
+
+/// Pulsante principale dorato del web.
+class PulsanteOro extends StatelessWidget {
+  final String testo;
+  final VoidCallback? onTap;
+  final double altezza;
+  final double dimensione;
+  const PulsanteOro(this.testo, {super.key, this.onTap, this.altezza = 50, this.dimensione = 18});
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: onTap == null ? .5 : 1,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Ink(
+              height: altezza,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFFDF9A)),
+                gradient: const LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9E3B1), Color(0xFFC69755)]),
+                boxShadow: const [BoxShadow(color: Color(0x40D7A663), blurRadius: 13, offset: Offset(0, 4))],
+              ),
+              child: Center(
+                child: Text(testo,
+                    style: TextStyle(color: const Color(0xFF21132A), fontWeight: FontWeight.w800, fontSize: dimensione)),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Pulsante secondario: viola scuro con bordo, come «Indizio · Rivela · Salta» nel web.
+class PulsanteScuro extends StatelessWidget {
+  final IconData icona;
+  final String testo;
+  final VoidCallback? onTap;
+  final bool evidenziato;
+  const PulsanteScuro({super.key, required this.icona, required this.testo, this.onTap, this.evidenziato = false});
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: onTap == null ? .45 : 1,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Ink(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2A2260),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: evidenziato ? kOro : const Color(0xFF4E4392), width: evidenziato ? 1.5 : 1),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icona, color: evidenziato ? kOroChiaro : const Color(0xFFD7D0F5), size: 22),
+                const SizedBox(height: 3),
+                Text(testo,
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600, color: evidenziato ? kOroChiaro : const Color(0xFFD7D0F5))),
+              ]),
+            ),
+          ),
+        ),
       );
 }

@@ -4,13 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
-import '../widget/barra_affinita.dart';
+import '../widget/orbi.dart';
 import '../widget/personaggio.dart';
 import '../widget/tastiera.dart';
 import 'fine.dart';
 
-/// La partita a tutto schermo (idea 41): indizi in alto, barra e tentativi al centro,
-/// tastiera fissa in basso. Niente da scorrere per scrivere.
+/// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
+/// e tutti i tentativi restano sempre a vista sopra la tastiera.
 class SchermataPartita extends StatefulWidget {
   final Gioco gioco;
   final Enigma enigma;
@@ -23,6 +23,8 @@ class SchermataPartita extends StatefulWidget {
 class _SchermataPartitaState extends State<SchermataPartita> {
   late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo);
   final _rnd = math.Random();
+  final _scroll = ScrollController();
+  final Map<int, bool> _voti = {};
   String _scritto = '';
   String? _avviso;
   Commento? _commento;
@@ -31,6 +33,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   Regista get _regista => widget.gioco.regista;
   int get _risolti => widget.gioco.progressi.risolti.length;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _mostra(Commento? c) {
     if (c == null) return;
@@ -44,6 +52,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       if (mounted && chiave == _chiaveCommento) setState(() => _commento = null);
     });
   }
+
+  void _inCima() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      });
 
   Future<void> _prova() async {
     final t = _scritto.trim();
@@ -59,21 +73,24 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     });
     if (e.tipo == TipoEsito.risolto) {
       HapticFeedback.heavyImpact();
-    } else if (e.tipo == TipoEsito.valido && e.tentativo!.percentuale >= 70) {
-      HapticFeedback.mediumImpact();
     } else if (e.tipo == TipoEsito.valido) {
-      HapticFeedback.lightImpact();
+      e.tentativo!.percentuale >= 70 ? HapticFeedback.mediumImpact() : HapticFeedback.lightImpact();
     }
     _mostra(_regista.dopo(_p, e, risolti: _risolti));
+    _inCima();
     if (_p.finita) await _concludi();
   }
 
-  Future<void> _concludi() async {
+  Future<void> _concludi({bool mostraFine = true}) async {
     await widget.gioco.fine(_p);
     if (!mounted) return;
+    if (!mostraFine) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final prossimo = await mostraFine(context, _p, widget.gioco);
+    final prossimo = await mostraFineGioco(context, _p, widget.gioco);
     if (!mounted) return;
     Navigator.of(context).pop(prossimo);
   }
@@ -82,222 +99,359 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!_p.altriIndizi || _p.finita) return;
     setState(_p.mostraIndizio);
     _mostra(_regista.indizio(_p.indiziVisibili));
+    _inCima();
   }
 
-  Future<void> _menu() async {
-    final scelta = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: kNotte2,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-              leading: const Icon(Icons.flag_outlined, color: kArancio),
-              title: const Text('Arrenditi e scopri la parola'),
-              onTap: () => Navigator.pop(c, 'resa')),
-          ListTile(
-              leading: const Icon(Icons.home_outlined, color: kAzzurro),
-              title: const Text('Torna alla home'),
-              onTap: () => Navigator.pop(c, 'home')),
-        ]),
-      ),
-    );
-    if (!mounted || scelta == null) return;
-    if (scelta == 'home') {
-      Navigator.of(context).pop();
-      return;
-    }
-    final sicuro = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: kNotte2,
-        title: const Text('Sei sicuro?'),
-        content: const Text('La parola verrà rivelata e la partita non darà punti.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Rivela')),
-        ],
-      ),
-    );
-    if (sicuro == true) {
+  Future<bool> _conferma(String titolo, String testo, String si) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordoOro)),
+          title: Text(titolo, style: serif(20)),
+          content: Text(testo, style: const TextStyle(color: kSmorto)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
+            SizedBox(width: 110, child: PulsanteOro(si, altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c, true))),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _rivela() async {
+    if (_p.finita) return;
+    if (await _conferma('Sei sicuro?', 'La parola verrà rivelata e la partita non darà punti.', 'Rivela')) {
       setState(_p.arrenditi);
       await _concludi();
     }
   }
 
+  Future<void> _salta() async {
+    if (_p.finita) return;
+    if (await _conferma('Saltare l\'enigma?', 'Passi al prossimo senza scoprire la parola.', 'Salta')) {
+      _p.arrenditi();
+      await _concludi(mostraFine: false);
+    }
+  }
+
+  void _vota(int i, bool buono) {
+    setState(() => _voti[i] = buono);
+    widget.gioco.feedback.aggiungi({
+      'tipo': 'indizio_voto',
+      'enigma': widget.enigma.id,
+      'indizio': i + 1,
+      'testo': widget.enigma.indizi[i],
+      'voto': buono ? 1 : -1,
+    });
+  }
+
   String get _titolo => switch (widget.modo) {
         Modo.daily => 'DAILY',
         Modo.aehtra => 'NUOVO ENIGMA',
-        Modo.classic => 'CLASSIC',
+        Modo.classic => 'CLASSICA · ${_risolti + 1}',
       };
 
   @override
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
-    final lista = _p.classifica;
+    final pr = widget.gioco.progressi;
     return Scaffold(
+      backgroundColor: kInchiostro,
       body: Cosmo(
-        opacita: .55,
         child: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            // barra in alto
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-              child: Row(children: [
-                IconButton(icon: const Icon(Icons.close), onPressed: _menu),
-                Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+            child: Column(children: [
+              // intestazione come nel web
+              Container(
+                padding: const EdgeInsets.only(bottom: 6),
+                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
+                child: Row(children: [
+                  _Indietro(onTap: () => Navigator.of(context).pop()),
+                  const Spacer(),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('${pr.punti} punti', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700, fontSize: 14)),
+                    Text('LV ${pr.livello} · ${pr.grado.toUpperCase()}',
+                        style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Pannello(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Column(children: [
-                    Text(_titolo, style: const TextStyle(letterSpacing: 3, fontSize: 13, color: kOro, fontWeight: FontWeight.w700)),
-                    Text('${widget.enigma.nomeDifficolta} · ${_p.tentativi.length} tentativi',
-                        style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                    Row(children: [
+                      Text(_titolo, style: serif(17, color: kOro)),
+                      const Spacer(),
+                      Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
+                    ]),
+                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
+                    _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
+                    const SizedBox(height: 6),
+                    // indizi e tentativi sempre a vista
+                    Expanded(
+                      child: Stack(children: [
+                        ListView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.only(bottom: 96),
+                          children: [
+                            for (var i = _p.indiziVisibili - 1; i >= 0; i--)
+                              _Indizio(
+                                numero: i + 1,
+                                testo: widget.enigma.indizi[i],
+                                recente: i == _p.indiziVisibili - 1,
+                                voto: _voti[i],
+                                onVoto: _p.finita ? null : (b) => _vota(i, b),
+                              ),
+                            if (_p.tentativi.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
+                                child: Row(children: [
+                                  Text('TENTATIVI', style: serif(12, color: kOro, spacing: .2)),
+                                  const SizedBox(width: 8),
+                                  const Expanded(child: Divider(color: Color(0x45D5AF6A))),
+                                  const SizedBox(width: 8),
+                                  Text('${_p.tentativi.length}', style: const TextStyle(color: kSmorto, fontSize: 12)),
+                                ]),
+                              ),
+                              for (final t in _p.classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
+                            ],
+                          ],
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 350),
+                              transitionBuilder: (c, a) => FadeTransition(
+                                  opacity: a,
+                                  child: SlideTransition(
+                                      position: Tween(begin: Offset(_destra ? .15 : -.15, 0), end: Offset.zero).animate(a),
+                                      child: c)),
+                              child: _commento == null
+                                  ? const SizedBox.shrink()
+                                  : Container(
+                                      key: ValueKey(_chiaveCommento),
+                                      padding: const EdgeInsets.fromLTRB(4, 16, 4, 2),
+                                      decoration: const BoxDecoration(
+                                        gradient: LinearGradient(
+                                            begin: Alignment.bottomCenter,
+                                            end: Alignment.topCenter,
+                                            colors: [Color(0xF5130F29), Color(0x00130F29)]),
+                                      ),
+                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 6),
+                    // campo parola + Invia dorato
+                    Row(children: [
+                      Expanded(
+                        child: Container(
+                          height: 50,
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF110E26),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: _avviso != null ? kArancio : const Color(0xFF6B5638)),
+                          ),
+                          child: Text(
+                            _avviso ?? (_scritto.isEmpty ? 'Inserisci una parola…' : _scritto),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: _avviso != null ? 14 : 19,
+                              color: _avviso != null ? kArancio : (_scritto.isEmpty ? const Color(0xFF8D86AB) : kTesto),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(width: 92, child: PulsanteOro('Invia', onTap: _p.finita ? null : _prova)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Tastiera(
+                      attiva: !_p.finita,
+                      onLettera: (l) => setState(() {
+                        _avviso = null;
+                        if (_scritto.length < 30) _scritto += l;
+                      }),
+                      onCancella: () => setState(() {
+                        _avviso = null;
+                        if (_scritto.isNotEmpty) _scritto = _scritto.substring(0, _scritto.length - 1);
+                      }),
+                      onInvio: _prova,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                          child: PulsanteScuro(
+                              icona: Icons.lightbulb_outline,
+                              testo: 'Indizio',
+                              evidenziato: _p.altriIndizi,
+                              onTap: _p.altriIndizi && !_p.finita ? _indizio : null)),
+                      const SizedBox(width: 8),
+                      Expanded(child: PulsanteScuro(icona: Icons.visibility_outlined, testo: 'Rivela', onTap: _p.finita ? null : _rivela)),
+                      if (widget.modo != Modo.daily) ...[
+                        const SizedBox(width: 8),
+                        Expanded(child: PulsanteScuro(icona: Icons.skip_next_outlined, testo: 'Salta', onTap: _p.finita ? null : _salta)),
+                      ],
+                    ]),
                   ]),
                 ),
-                IconButton(
-                  tooltip: 'Nuovo indizio',
-                  icon: Icon(Icons.lightbulb_outline, color: _p.altriIndizi ? kOro : Colors.white24),
-                  onPressed: _p.altriIndizi ? _indizio : null,
-                ),
-              ]),
-            ),
-            // indizi
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Column(children: [
-                for (var i = 0; i < _p.indiziTotali; i++)
-                  if (i < _p.indiziVisibili)
-                    _Indizio(numero: i + 1, testo: widget.enigma.indizi[i])
-                  else if (i == _p.indiziVisibili)
-                    _IndizioBloccato(numero: i + 1, onTap: _indizio),
-              ]),
-            ),
-            // barra affinità + tentativi
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: BarraAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola),
-            ),
-            Expanded(
-              child: Stack(children: [
-                ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 110),
-                  children: [
-                    for (final t in lista)
-                      RigaTentativo(parola: t.parola, percentuale: t.percentuale, ordine: t.ordine, ultimo: identical(t, ultimo)),
-                  ],
-                ),
-                // il personaggio che commenta spunta in basso, sopra la parola, e poi sparisce
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 350),
-                      transitionBuilder: (c, a) => FadeTransition(
-                          opacity: a,
-                          child: SlideTransition(
-                              position: Tween(begin: Offset(_destra ? .15 : -.15, 0), end: Offset.zero).animate(a), child: c)),
-                      child: _commento == null
-                          ? const SizedBox.shrink()
-                          : Container(
-                              key: ValueKey(_chiaveCommento),
-                              padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                    begin: Alignment.bottomCenter,
-                                    end: Alignment.topCenter,
-                                    colors: [Color(0xF00D1020), Color(0x000D1020)]),
-                              ),
-                              child: PersonaggioCheParla(commento: _commento!, destra: _destra),
-                            ),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-            // parola che si sta scrivendo
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: const Color(0xCC0B0A1C),
-              child: Column(children: [
-                if (_avviso != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(_avviso!, style: const TextStyle(color: kArancio, fontSize: 13)),
-                  ),
-                Text(_scritto.isEmpty ? 'Scrivi una parola…' : _scritto.toUpperCase(),
-                    style: TextStyle(
-                        fontSize: 24,
-                        letterSpacing: 3,
-                        fontWeight: FontWeight.w600,
-                        color: _scritto.isEmpty ? Colors.white30 : Colors.white)),
-              ]),
-            ),
-            Tastiera(
-              attiva: !_p.finita,
-              onLettera: (l) => setState(() {
-                _avviso = null;
-                if (_scritto.length < 30) _scritto += l;
-              }),
-              onCancella: () => setState(() {
-                _avviso = null;
-                if (_scritto.isNotEmpty) _scritto = _scritto.substring(0, _scritto.length - 1);
-              }),
-              onInvio: _prova,
-            ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom, child: const ColoredBox(color: Color(0xE60B0A1C))),
-          ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );
   }
 }
 
-class _Indizio extends StatelessWidget {
-  final int numero;
-  final String testo;
-  const _Indizio({required this.numero, required this.testo});
+class _Indietro extends StatelessWidget {
+  final VoidCallback onTap;
+  const _Indietro({required this.onTap});
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 500),
-        builder: (c, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child)),
-        child: Container(
-          margin: const EdgeInsets.only(top: 5),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: kVela,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: kAzzurro.withValues(alpha: .35)),
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF8A7049)),
+              color: const Color(0x55241C3A),
+            ),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.arrow_back, color: kOroChiaro, size: 18),
+              SizedBox(width: 6),
+              Text('Indietro', style: TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
+            ]),
           ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$numero', style: const TextStyle(color: kAzzurro, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(testo, style: const TextStyle(fontSize: 14.5, height: 1.25))),
-          ]),
         ),
       );
 }
 
-class _IndizioBloccato extends StatelessWidget {
+/// Le gemme a rombo degli indizi (hintgems del web).
+class _Gemme extends StatelessWidget {
+  final int totali, accese;
+  const _Gemme({required this.totali, required this.accese});
+  @override
+  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < totali; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: Transform.rotate(
+              angle: math.pi / 4,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  color: i < accese ? null : const Color(0xFF201C38),
+                  gradient: i < accese ? const LinearGradient(colors: [Color(0xFFB9A0FF), Color(0xFF5334A4)]) : null,
+                  border: Border.all(color: i < accese ? const Color(0xFFE0CEFF) : const Color(0xFF8D7BA8)),
+                  boxShadow: i < accese ? const [BoxShadow(color: Color(0xFFA581FF), blurRadius: 9)] : null,
+                ),
+              ),
+            ),
+          ),
+      ]);
+}
+
+class _Indizio extends StatelessWidget {
   final int numero;
+  final String testo;
+  final bool recente;
+  final bool? voto;
+  final void Function(bool)? onVoto;
+  const _Indizio({required this.numero, required this.testo, required this.recente, this.voto, this.onVoto});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF242047), Color(0xFF18152D)]),
+          border: Border.all(color: recente ? const Color(0xCCB79BE0) : kBordoTasto),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          SizedBox(width: 30, child: Text(numero.toString().padLeft(2, '0'), style: serif(17, color: const Color(0xFFE8C68B), spacing: 0))),
+          Expanded(
+            child: Text(testo,
+                style: TextStyle(fontSize: recente ? 17 : 15.5, height: 1.3, color: recente ? kTesto : const Color(0xFFDAD4EE))),
+          ),
+          if (onVoto != null && recente) ...[
+            _Pollice(icona: Icons.thumb_up_alt_outlined, scelto: voto == true, onTap: () => onVoto!(true)),
+            const SizedBox(width: 4),
+            _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: voto == false, onTap: () => onVoto!(false)),
+          ],
+        ]),
+      );
+}
+
+class _Pollice extends StatelessWidget {
+  final IconData icona;
+  final bool scelto;
   final VoidCallback onTap;
-  const _IndizioBloccato({required this.numero, required this.onTap});
+  const _Pollice({required this.icona, required this.scelto, required this.onTap});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: Container(
-          margin: const EdgeInsets.only(top: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          width: 34,
+          height: 38,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: kBordo),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: scelto ? kOro : const Color(0xFF3F3578)),
+            color: scelto ? const Color(0x33E9C88D) : const Color(0xFF1B1738),
           ),
-          child: Row(children: [
-            const Icon(Icons.lock_outline, size: 16, color: Colors.white38),
-            const SizedBox(width: 10),
-            Text('Indizio $numero · tocca per svelarlo', style: const TextStyle(color: Colors.white38, fontSize: 13)),
-          ]),
+          child: Icon(icona, size: 17, color: scelto ? kOro : const Color(0xFFF6C76C)),
         ),
       );
+}
+
+class _RigaTentativo extends StatelessWidget {
+  final Tentativo t;
+  final bool ultimo;
+  const _RigaTentativo({required this.t, required this.ultimo});
+  @override
+  Widget build(BuildContext context) {
+    final col = coloreAffinita(t.percentuale);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2.5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: ultimo ? const Color(0x553B2E7A) : const Color(0x33161230),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: ultimo ? col.withValues(alpha: .8) : const Color(0x403F3578)),
+      ),
+      child: Row(children: [
+        Expanded(child: Text(t.parola, style: const TextStyle(fontSize: 17, color: kTesto))),
+        SizedBox(
+          width: 70,
+          height: 6,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: LinearProgressIndicator(value: t.percentuale / 100, color: col, backgroundColor: const Color(0x22FFFFFF)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 74,
+          child: Text(formattaPct(t.percentuale),
+              textAlign: TextAlign.right, style: TextStyle(color: col, fontWeight: FontWeight.w700, fontSize: 16)),
+        ),
+      ]),
+    );
+  }
 }

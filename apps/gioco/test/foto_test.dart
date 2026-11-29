@@ -42,6 +42,7 @@ void main() {
     final d = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
     await _font('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Italic.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf'].map((f) => '$d/$f').toList());
     await _font('MaterialIcons', ['$d/MaterialIcons-Regular.otf']);
+    await _font('Georgia', ['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf']);
   });
 
   testWidgets('foto del gioco', (tester) async {
@@ -62,6 +63,10 @@ void main() {
       final ctx = tester.element(find.byType(Scaffold).first);
       await tester.runAsync(() async {
         await precacheImage(const AssetImage(kImgSfondo), ctx);
+        for (final a in ['carte', 'avventura', 'arena', 'castello', 'neurale', 'avatar']) {
+          await precacheImage(AssetImage(kImgArte(a)), ctx);
+        }
+        await precacheImage(const AssetImage('assets/grafica/icona.png'), ctx);
         for (final p in ['nova', 'atlas', 'loki', 'nyx', 'echo']) {
           for (final x in ['base', 'parla']) {
             await precacheImage(AssetImage(kImgPersonaggio(p, x)), ctx);
@@ -86,10 +91,10 @@ void main() {
     await immagini();
     Future<void> scrivi(String parola) async {
       for (final l in parola.split('')) {
-        await tester.tap(find.text(l.toUpperCase()).last);
+        await tester.tap(find.text(l).last);
         await tester.pump();
       }
-      await tester.tap(find.text('PROVA'));
+      await tester.tap(find.text('Invia').last);
       await aspetta(200);
     }
 
@@ -103,16 +108,16 @@ void main() {
 
     await scrivi('cera');
     for (final l in 'cand'.split('')) {
-      await tester.tap(find.text(l.toUpperCase()).last);
+      await tester.tap(find.text(l).last);
       await tester.pump();
     }
     await tester.pump(const Duration(seconds: 1));
     await foto('3_scrivendo');
     for (final l in 'ela'.split('')) {
-      await tester.tap(find.text(l.toUpperCase()).last);
+      await tester.tap(find.text(l).last);
       await tester.pump();
     }
-    await tester.tap(find.text('PROVA'));
+    await tester.tap(find.text('Invia').last);
     for (var i = 0; i < 4; i++) {
       await aspetta(800);
     }

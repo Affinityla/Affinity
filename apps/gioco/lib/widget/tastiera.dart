@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../tema.dart';
 
-/// Tastiera interna di AFFINITY, con le vocali accentate. Si adatta alla larghezza
-/// dell'iPhone: niente da scorrere.
+/// Tastiera interna di AFFINITY nello stile del gioco web: tasti con bordo,
+/// riga delle vocali accentate, «spazio» e «Invia» viola. Si adatta alla larghezza.
 class Tastiera extends StatelessWidget {
   final void Function(String lettera) onLettera;
   final VoidCallback onCancella;
@@ -16,52 +15,63 @@ class Tastiera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (c, box) {
-      final w = (box.maxWidth - 6) / 10;
-      final h = w * 1.12;
-      Widget tasto(String etichetta, VoidCallback f, {double larghezza = 1, Color? colore, Color? testo, IconData? icona}) => SizedBox(
-            width: w * larghezza,
-            height: h,
-            child: Padding(
-              padding: const EdgeInsets.all(2.5),
-              child: Material(
-                color: colore ?? const Color(0xFF221B4A),
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: attiva
-                      ? () {
-                          HapticFeedback.selectionClick();
-                          f();
-                        }
-                      : null,
-                  child: Center(
-                    child: icona != null
-                        ? Icon(icona, color: testo ?? Colors.white, size: h * .42)
-                        : Text(etichetta,
-                            style: TextStyle(fontSize: h * .4, fontWeight: FontWeight.w600, color: testo ?? Colors.white)),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF3A3170)),
+        color: const Color(0xCC171331),
+      ),
+      child: LayoutBuilder(builder: (c, box) {
+        final u = box.maxWidth / 10;
+        final h = (u * 1.02).clamp(34.0, 46.0);
+        Widget tasto(String t, VoidCallback f, {double flex = 1, IconData? icona, Gradient? sfondo}) => SizedBox(
+              width: u * flex,
+              height: h,
+              child: Padding(
+                padding: const EdgeInsets.all(2.5),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(11),
+                    onTap: attiva
+                        ? () {
+                            HapticFeedback.selectionClick();
+                            f();
+                          }
+                        : null,
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(11),
+                        color: sfondo == null ? const Color(0xFF221C45) : null,
+                        gradient: sfondo,
+                        border: Border.all(color: sfondo == null ? const Color(0xFF3F3578) : Colors.transparent),
+                      ),
+                      child: Center(
+                        child: icona != null
+                            ? Icon(icona, color: Colors.white, size: h * .45)
+                            : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w500, color: Colors.white)),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-      Widget riga(List<Widget> t) => Row(mainAxisAlignment: MainAxisAlignment.center, children: t);
-      return Container(
-        padding: const EdgeInsets.fromLTRB(3, 6, 3, 4),
-        color: const Color(0xE60B0A1C),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          riga([for (final a in _accenti) tasto(a.toUpperCase(), () => onLettera(a), colore: const Color(0xFF2B2160), testo: kOro)]),
-          for (final r in _righe.take(2)) riga([for (final l in r.split('')) tasto(l.toUpperCase(), () => onLettera(l))]),
+            );
+        Widget riga(List<Widget> t) => Row(mainAxisAlignment: MainAxisAlignment.center, children: t);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          riga([for (final a in _accenti) tasto(a, () => onLettera(a), flex: 10 / 7)]),
+          riga([for (final l in _righe[0].split('')) tasto(l, () => onLettera(l))]),
+          riga([for (final l in _righe[1].split('')) tasto(l, () => onLettera(l), flex: 10 / 9)]),
           riga([
-            for (final l in _righe[2].split('')) tasto(l.toUpperCase(), () => onLettera(l)),
-            tasto('', onCancella, larghezza: 1.5, icona: Icons.backspace_outlined, colore: const Color(0xFF2B2160)),
+            for (final l in _righe[2].split('')) tasto(l, () => onLettera(l), flex: 1.08),
+            tasto('', onCancella, flex: 10 - 7 * 1.08, icona: Icons.backspace_outlined),
           ]),
           riga([
-            tasto('SPAZIO', () => onLettera(' '), larghezza: 4, colore: const Color(0xFF1A1540), testo: Colors.white54),
-            tasto('PROVA', onInvio, larghezza: 5, colore: kArancio, testo: kNotte),
+            tasto('spazio', () => onLettera(' '), flex: 6.2),
+            tasto('Invia', onInvio, flex: 3.8, sfondo: const LinearGradient(colors: [Color(0xFF8A5CFF), Color(0xFFB04DFF)])),
           ]),
-        ]),
-      );
-    });
+        ]);
+      }),
+    );
   }
 }

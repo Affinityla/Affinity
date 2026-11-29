@@ -1,0 +1,204 @@
+import 'dart:ui' show FontFeature;
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../tema.dart';
+
+/// Ellisse d'orbita dorata inclinata, con qualche puntino luminoso (come nel web).
+class _Orbita extends CustomPainter {
+  final double inclinazione;
+  final double schiacciamento;
+  final double fase;
+  _Orbita({this.inclinazione = -12, this.schiacciamento = .4, this.fase = 0});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(inclinazione * math.pi / 180);
+    canvas.scale(1, schiacciamento);
+    final r = Rect.fromCenter(center: Offset.zero, width: s.width, height: s.width);
+    canvas.drawOval(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = const Color(0xBDCBA16F));
+    final p = Paint()..color = const Color(0xFFBFD7FF);
+    for (var i = 0; i < 6; i++) {
+      final a = fase + i * math.pi / 3;
+      canvas.drawCircle(Offset(math.cos(a) * s.width / 2, math.sin(a) * s.width / 2), 3, p);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _Orbita o) => o.fase != fase;
+}
+
+/// Il grande GIOCA della home (playorb del web).
+class OrbGioca extends StatefulWidget {
+  final double dimensione;
+  final VoidCallback onTap;
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap});
+  @override
+  State<OrbGioca> createState() => _OrbGiocaState();
+}
+
+class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin {
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.dimensione;
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: _a,
+        builder: (c, _) => SizedBox(
+          width: d * 1.5,
+          height: d * 1.12,
+          child: Stack(alignment: Alignment.center, children: [
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFEFD29A), width: 2),
+                image: const DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
+                boxShadow: [
+                  const BoxShadow(color: Color(0x30DCA454), spreadRadius: 5),
+                  BoxShadow(color: const Color(0x669B64E9), blurRadius: 26 + 10 * _a.value),
+                ],
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Color(0x7518102B), Color(0xC817112C)]),
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDDE6F5),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF3B4A6B), size: 26),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('GIOCA', style: serif(d * .2, spacing: .04)),
+                  Text('QUICK PLAY', style: TextStyle(fontSize: d * .075, letterSpacing: 2, color: const Color(0xFFE3D8F6))),
+                ]),
+              ),
+            ),
+            IgnorePointer(
+              child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// L'orbe dell'affinità della partita (meter del web), con anello colorato.
+class OrbAffinita extends StatelessWidget {
+  final double percentuale;
+  final String? parola;
+  final double dimensione;
+  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dimensione;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: percentuale),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (c, v, _) {
+        final col = coloreAffinita(percentuale);
+        final vinto = percentuale >= 100;
+        return SizedBox(
+          width: d * 1.5,
+          height: d * 1.05,
+          child: Stack(alignment: Alignment.center, children: [
+            IgnorePointer(child: CustomPaint(size: Size(d * 1.4, d * 1.4), painter: _Orbita(inclinazione: -17, schiacciamento: .42))),
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFF4DBA4)),
+                boxShadow: vinto
+                    ? const [BoxShadow(color: Color(0x9CF4D78C), blurRadius: 42), BoxShadow(color: Color(0x55F5D992), spreadRadius: 6, blurRadius: 8)]
+                    : const [BoxShadow(color: Color(0x44000000), blurRadius: 18)],
+              ),
+              child: CustomPaint(
+                painter: _Anello(v / 100, col),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x75F8D3A0)),
+                      image: const DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
+                    ),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [Color(0x661D123A), Color(0xAD1A1033)], stops: [0, .7]),
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text(
+                          parola == null ? '—' : v.toStringAsFixed(2).replaceAll('.', ','),
+                          style: serif(d * (v >= 100 ? .22 : .24), color: const Color(0xFFFFF4D2), spacing: -.03).copyWith(
+                            shadows: const [Shadow(color: Color(0xFF9865EF), blurRadius: 18), Shadow(color: kInchiostro, blurRadius: 5)],
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Text(
+                          parola == null ? 'AFFINITÀ' : '% AFFINITÀ',
+                          style: const TextStyle(fontSize: 10, letterSpacing: 2, color: Color(0xFFF0E9FA)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// Anello di avanzamento attorno all'orbe (il conic-gradient del web).
+class _Anello extends CustomPainter {
+  final double frazione;
+  final Color colore;
+  _Anello(this.frazione, this.colore);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Rect.fromLTWH(2, 2, s.width - 4, s.height - 4);
+    canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * frazione.clamp(0.0, 1.0),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = colore);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Anello o) => o.frazione != frazione || o.colore != colore;
+}
