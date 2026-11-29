@@ -452,6 +452,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   String _oggetto = '';
   final _monete = TextEditingController(text: '100');
   final _gettoni = TextEditingController(text: '0');
+  final _scudi = TextEditingController(text: '0');
   final _messaggio = TextEditingController();
 
   @override
@@ -476,6 +477,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   void dispose() {
     _monete.dispose();
     _gettoni.dispose();
+    _scudi.dispose();
     _messaggio.dispose();
     super.dispose();
   }
@@ -504,6 +506,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   Future<void> _invia() async {
     FocusScope.of(context).unfocus();
     final monete = int.tryParse(_monete.text.trim()) ?? 0, gettoni = int.tryParse(_gettoni.text.trim()) ?? 0;
+    final scudi = (int.tryParse(_scudi.text.trim()) ?? 0).clamp(0, 3);
     final a = _chi == '*' ? 'tutti i giocatori (${_utenti.length})' : '@$_chi';
     final si = await showDialog<bool>(
       context: context,
@@ -514,7 +517,8 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         content: Text(
             'A $a:\n${[
               if (monete > 0) '$monete monete',
-              if (gettoni > 0) '$gettoni gettoni',
+              if (gettoni > 0) '$gettoni gettoni indizio',
+              if (scudi > 0) '$scudi scudi serie',
               if (_oggetto.isNotEmpty) _oggetti.firstWhere((o) => o.$1 == _oggetto).$2,
             ].join(' + ')}',
             style: const TextStyle(color: kSmorto, height: 1.4)),
@@ -533,6 +537,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         'nick': _chi,
         'monete': monete,
         'gettoni': gettoni,
+        'scudi': scudi,
         'oggetto': _oggetto,
         'messaggio': _messaggio.text.trim(),
       });
@@ -595,6 +600,11 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
               Expanded(
                 child: TextField(
                     controller: _gettoni, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Gettoni')),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                    controller: _scudi, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Scudi (max 3)')),
               ),
             ]),
             const SizedBox(height: 10),

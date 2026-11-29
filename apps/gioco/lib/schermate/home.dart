@@ -6,6 +6,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import 'admin.dart';
+import 'filo.dart';
 import 'mappa.dart';
 import 'negozio.dart';
 import 'partita.dart';
@@ -35,6 +36,22 @@ class _SchermataHomeState extends State<SchermataHome> {
       _daApprovare = (c['nuovo'] as num? ?? 0).toInt();
       _inRevisione = (c['revisione'] as num? ?? 0).toInt();
     });
+  }
+
+  Future<void> _sfidaLoki(Enigma e) async {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'SFIDA DI LOKI'),
+    ));
+    if (!mounted) return;
+    final vinta = await g.chiudiSfidaLoki(e);
+    if (!mounted) return;
+    setState(() {});
+    if (vinta) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: const Color(0xFF1E3A2C),
+        content: Text('LOKI: «Va bene, stavolta hai vinto tu.» +${Gioco.premioLoki} monete'),
+      ));
+    }
   }
 
   Future<void> _apriAdmin() async {
@@ -69,7 +86,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       final Enigma? e = switch (modo) {
         Modo.daily => g.catalogo.daily(DateTime.now()),
         Modo.aehtra => g.catalogo.nuovoAehtra(g.progressi.risolti),
-        Modo.classic => g.catalogo.classic(g.progressi.risolti, livello: g.progressi.livello),
+        Modo.classic || Modo.filo => g.catalogo.classic(g.progressi.risolti, livello: g.progressi.livello),
       };
       if (e == null) break;
       final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
@@ -210,6 +227,39 @@ class _SchermataHomeState extends State<SchermataHome> {
                     altezza: 118,
                     onTap: nuovo == null ? null : () => _gioca(Modo.aehtra),
                   ),
+                  if (g.sfidaLoki() case final loki?) ...[
+                    const SizedBox(height: 14),
+                    GestureDetector(
+                      onTap: () => _sfidaLoki(loki),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: const LinearGradient(colors: [Color(0xFF3A1430), Color(0xFF1B1738)]),
+                          border: Border.all(color: const Color(0xFFE0245E)),
+                        ),
+                        child: Row(children: [
+                          ClipOval(child: Image.asset(kImgPersonaggio('loki', 'base'), width: 58, height: 58, fit: BoxFit.cover)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('LOKI TI SFIDA', style: serif(16, color: const Color(0xFFFF8FB1), spacing: .12)),
+                              Text(
+                                  g.temaDebole != null
+                                      ? '«Ho scelto una parola dove inciampi spesso. Scommetto che non la trovi.»'
+                                      : '«Una parola difficile, solo per te. Vediamo.»',
+                                  style: const TextStyle(color: kTesto, fontSize: 13, fontStyle: FontStyle.italic, height: 1.3)),
+                            ]),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(children: [
+                            Monete(Gioco.premioLoki, dimensione: 14),
+                            const Text('questa settimana', style: TextStyle(color: kSmorto, fontSize: 10)),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Text('Gioca a modo tuo', style: serif(26, color: kOroTitolo, spacing: .04)),
                   const SizedBox(height: 10),
@@ -232,6 +282,18 @@ class _SchermataHomeState extends State<SchermataHome> {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 11),
+                  _SchedaArte(
+                    arte: 'trofei',
+                    titolo: 'FILO TEMATICO',
+                    testo: '5 parole, un tema nascosto: scoprilo prima della fine',
+                    bordo: kViola,
+                    altezza: 112,
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataFilo(gioco: g)));
+                      if (mounted) setState(() {});
+                    },
+                  ),
                   const SizedBox(height: 11),
                   _SchedaArte(
                     arte: 'passaporto',

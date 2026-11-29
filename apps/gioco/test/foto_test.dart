@@ -2,7 +2,9 @@
 // flutter test --update-goldens test/foto_test.dart
 import 'dart:io';
 import 'package:affinity/main.dart';
+import 'dart:math' as math;
 import 'package:affinity/schermate/admin.dart';
+import 'package:affinity/schermate/filo.dart';
 import 'package:affinity/schermate/mappa.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/servizi/dati.dart';
@@ -68,7 +70,7 @@ void main() {
       final ctx = tester.element(find.byType(Scaffold).first);
       await tester.runAsync(() async {
         await precacheImage(const AssetImage(kImgSfondo), ctx);
-        for (final a in ['carte', 'avventura', 'arena', 'castello', 'neurale', 'avatar', 'passaporto']) {
+        for (final a in ['carte', 'avventura', 'arena', 'castello', 'neurale', 'avatar', 'passaporto', 'trofei']) {
           await precacheImage(AssetImage(kImgArte(a)), ctx);
         }
         await precacheImage(const AssetImage('assets/grafica/icona.png'), ctx);
@@ -204,6 +206,13 @@ void main() {
     await aspetta();
     await aspetta();
     await foto('9_mappa');
+
+    final filo = Filo.crea(g.catalogo.base, g.temaDi, {}, rnd: math.Random(5))!;
+    filo.registra(true);
+    filo.registra(false);
+    await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataFilo(gioco: g, filo: filo)));
+    await aspetta();
+    await foto('10_filo');
 
     final candela = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: SchermataPartita(gioco: g, enigma: candela, modo: Modo.classic)));

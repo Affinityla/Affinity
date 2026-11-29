@@ -174,6 +174,7 @@ class Account {
     for (final r in nuovi) {
       progressi.monete += r.monete;
       progressi.gettoni += r.gettoni;
+      progressi.scudi = (progressi.scudi + r.scudi).clamp(0, Progressi.maxScudi);
       if (r.oggetto.isNotEmpty) progressi.posseduti.add(r.oggetto);
     }
     await progressi.salva();
@@ -229,13 +230,14 @@ class Account {
 /// Un regalo arrivato dalla pagina admin.
 class Regalo {
   final String id, oggetto, messaggio;
-  final int monete, gettoni;
-  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0});
+  final int monete, gettoni, scudi;
+  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0, this.scudi = 0});
   factory Regalo.daJson(Map<String, dynamic> j) => Regalo(
         j['id'].toString(),
         (j['monete'] as num? ?? 0).toInt(),
         (j['oggetto'] ?? '').toString(),
         (j['messaggio'] ?? '').toString(),
         gettoni: (j['gettoni'] as num? ?? 0).toInt(),
+        scudi: (j['scudi'] as num? ?? 0).toInt(),
       );
 }

@@ -20,6 +20,7 @@ String _nomeOggetto(String id) {
 Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
   final monete = regali.fold<int>(0, (s, r) => s + r.monete);
   final gettoni = regali.fold<int>(0, (s, r) => s + r.gettoni);
+  final scudi = regali.fold<int>(0, (s, r) => s + r.scudi);
   final oggetti = [for (final r in regali) if (r.oggetto.isNotEmpty) _nomeOggetto(r.oggetto)];
   final messaggi = [for (final r in regali) if (r.messaggio.isNotEmpty) r.messaggio];
   return showDialog<void>(
@@ -41,6 +42,12 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text('🎟 $gettoni gettoni indizio', style: const TextStyle(color: kCiano, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+          if (scudi > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('🛡 $scudi ${scudi == 1 ? 'scudo' : 'scudi'} serie',
+                  style: const TextStyle(color: Color(0xFFFFB566), fontSize: 16, fontWeight: FontWeight.w600)),
             ),
           for (final o in oggetti)
             Padding(

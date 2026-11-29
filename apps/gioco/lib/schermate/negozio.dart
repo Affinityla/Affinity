@@ -114,7 +114,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     setState(() {});
   }
 
-  static const maxScudi = 3;
+  static const maxScudi = Progressi.maxScudi;
 
   Future<void> _aiuto({int gettoni = 0, int scudi = 0, required int prezzo}) async {
     if (scudi > 0 && pr.scudi + scudi > maxScudi) {

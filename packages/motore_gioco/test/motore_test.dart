@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:test/test.dart';
@@ -115,5 +116,29 @@ void main() {
     p.prova('candela');
     expect(p.monete, 2); // 1 tentativo, 5 indizi = 4 monete, dimezzate per l'extra
     expect(p.stelle, 1);
+  });
+
+  test('filo tematico', () {
+    final temi = ['mare', 'casa', 'sport', 'cibo'];
+    final cat = [
+      for (final t in temi)
+        for (var i = 0; i < 6; i++) Enigma(id: '$t$i', parola: '$t$i', indizi: const ['a', 'b', 'c'], tema: t),
+    ];
+    final f = Filo.crea(cat, (e) => e.tema, {}, rnd: math.Random(3))!;
+    expect(f.enigmi.length, 5);
+    expect(f.enigmi.every((e) => e.tema == f.tema), isTrue);
+    expect(f.scelte.length, 4);
+    expect(f.scelte.contains(f.tema), isTrue);
+    expect(f.puoIndovinare, isFalse);
+    f.registra(true);
+    f.registra(true);
+    expect(f.puoIndovinare, isTrue);
+    expect(f.indovina(f.tema), isTrue);
+    expect(f.puoIndovinare, isFalse);
+    for (var i = 0; i < 3; i++) {
+      f.registra(true);
+    }
+    expect(f.finito, isTrue);
+    expect(f.bonus, Filo.bonusIpotesi[2]! + Filo.bonusCompleto);
   });
 }

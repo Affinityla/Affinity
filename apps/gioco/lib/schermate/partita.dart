@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
+import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
@@ -16,7 +17,10 @@ class SchermataPartita extends StatefulWidget {
   final Gioco gioco;
   final Enigma enigma;
   final Modo modo;
-  const SchermataPartita({super.key, required this.gioco, required this.enigma, required this.modo});
+
+  /// Titolo da mostrare al posto di quello della modalità (es. «FILO · 2/5», «SFIDA DI LOKI»).
+  final String? titolo;
+  const SchermataPartita({super.key, required this.gioco, required this.enigma, required this.modo, this.titolo});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -35,6 +39,37 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Regista get _regista => widget.gioco.regista;
   int get _risolti => widget.gioco.progressi.risolti.length;
 
+  /// Frasi di Aehtra che partono dai tentativi sbagliati (idea 2): (tentativo, frase).
+  final List<(String, String)> _ponti = [];
+  static int _partiteAperte = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _partiteAperte++;
+    // i personaggi ricordano le partite passate (idea 7): un saluto ogni tanto, non sempre
+    if (_partiteAperte % 3 == 1) {
+      Future<void>.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted && _p.tentativi.isEmpty) _mostra(_saluto());
+      });
+    }
+  }
+
+  Commento? _saluto() {
+    final pr = widget.gioco.progressi;
+    final r = pr.ricordi.where((x) => x['parola'] != widget.enigma.parola).firstOrNull;
+    if (r == null) return null;
+    final w = r['parola'], n = r['tentativi'] as int? ?? 0;
+    final quando = r['quando'] == Progressi.giorno(DateTime.now()) ? 'Poco fa' : 'L\'ultima volta';
+    if (r['risolta'] != true) {
+      return Commento(Personaggio.loki, '$quando «$w» ti ha battuto. Vediamo se questa la trovi.');
+    }
+    if (n <= 3) return Commento(Personaggio.nova, '$quando hai trovato «$w» in $n tentativi. Stesso passo?');
+    if (n >= 10) return Commento(Personaggio.atlas, '«$w» ti chiese $n tentativi. Oggi guarda bene gli indizi.');
+    if (pr.serieDaily >= 3) return Commento(Personaggio.nova, 'Serie di ${pr.serieDaily} giorni: si vede che ci tieni.');
+    return Commento(Personaggio.atlas, '$quando: «$w» in $n tentativi. Ricomincio a contare.');
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -52,6 +87,28 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     Future<void>.delayed(const Duration(milliseconds: 4500), () {
       if (mounted && chiave == _chiaveCommento) setState(() => _commento = null);
     });
+    _voceDiAehtra(c, chiave);
+  }
+
+  /// Il regista (Aehtra) riscrive la battuta nella voce del personaggio, se risponde in tempo.
+  /// Ad Aehtra non si dice mai la parola segreta: così la battuta non può svelarla.
+  Future<void> _voceDiAehtra(Commento c, int chiave) async {
+    final a = widget.gioco.aehtra;
+    if (!a.forseAccesa) return;
+    final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
+    final contesto = ultimo == null
+        ? 'La partita è appena iniziata.'
+        : 'Il giocatore ha appena provato «${ultimo.parola}» (${ultimo.percentuale.round()}% di affinità con la parola segreta).';
+    final t = await a.chiedi(
+      'Sei ${c.chi.nome}, un personaggio del gioco di parole AFFINITY: ${c.chi.carattere}. $contesto '
+      'Riscrivi questa battuta con la tua voce, in italiano, al massimo 14 parole, senza emoji: «${c.frase}». '
+      'Rispondi solo con la battuta.',
+      massimo: 60,
+      attesa: const Duration(seconds: 4),
+    );
+    if (t == null || !mounted || chiave != _chiaveCommento || t.length > 140) return;
+    if (!AehtraGioco.nonSvela(t, widget.enigma.parola, widget.enigma.forme)) return;
+    setState(() => _commento = Commento(c.chi, t));
   }
 
   void _inCima() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,6 +157,29 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!_p.altriIndizi || _p.finita) return;
     setState(_p.mostraIndizio);
     _mostra(_regista.indizio(_p.indiziVisibili));
+    _inCima();
+    _ponteDalTentativo();
+  }
+
+  /// Idea 2: Aehtra scrive una frase che parte dal tuo ultimo tentativo sbagliato
+  /// e ti orienta verso la parola, senza svelarla.
+  Future<void> _ponteDalTentativo() async {
+    final a = widget.gioco.aehtra;
+    if (_p.tentativi.isEmpty || !a.forseAccesa) return;
+    final t = _p.tentativi.last;
+    if (_ponti.any((x) => x.$1 == t.parola)) return;
+    final e = widget.enigma;
+    final r = await a.chiedi(
+      'Sei Aehtra, l\'autrice degli enigmi di AFFINITY. La parola segreta è «${e.parola}»: non scriverla mai, né una sua parte. '
+      'Il giocatore ha provato «${t.parola}» (${t.percentuale.round()}% di affinità). '
+      'Indizi già visti: ${e.indizi.take(_p.indiziVisibili).join(' | ')}. '
+      'Scrivi UNA frase breve (massimo 18 parole) che parta da «${t.parola}» e lo orienti verso la parola segreta senza rivelarla: '
+      'cosa c\'è di giusto e cosa di sbagliato in quel tentativo. Rispondi solo con la frase.',
+      massimo: 80,
+    );
+    if (r == null || !mounted || _p.finita || r.length > 200) return;
+    if (!AehtraGioco.nonSvela(r, e.parola, e.forme)) return;
+    setState(() => _ponti.add((t.parola, r)));
     _inCima();
   }
 
@@ -207,7 +287,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     });
   }
 
-  String get _titolo => switch (widget.modo) {
+  String get _titolo => widget.titolo ?? switch (widget.modo) {
+        Modo.filo => 'FILO TEMATICO',
         Modo.daily => 'DAILY',
         Modo.aehtra => 'NUOVO ENIGMA',
         Modo.classic => 'CLASSICA · ${_risolti + 1}',
@@ -259,6 +340,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           controller: _scroll,
                           padding: const EdgeInsets.only(bottom: 96),
                           children: [
+                            for (final (tentato, frase) in _ponti.reversed) _Ponte(tentativo: tentato, frase: frase),
                             for (var k = _p.extraSvelati - 1; k >= 0; k--)
                               _Indizio(numero: 6 + k, testo: _p.indiziExtra[k], recente: k == _p.extraSvelati - 1, extra: true),
                             for (var i = _p.indiziVisibili - 1; i >= 0; i--)
@@ -363,7 +445,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   testo: 'Indizio',
                                   evidenziato: _p.altriIndizi,
                                   onTap: _p.altriIndizi && !_p.finita ? _indizio : null)
-                              : PulsanteScuro(icona: Icons.add_circle_outline, testo: 'Extra', evidenziato: true, onTap: _extra)),
+                              : PulsanteScuro(
+                                  icona: Icons.add_circle_outline,
+                                  testo: pr.gettoni > 0 ? 'Extra · 🎟${pr.gettoni}' : 'Extra',
+                                  evidenziato: true,
+                                  onTap: _extra)),
                       const SizedBox(width: 8),
                       Expanded(child: PulsanteScuro(icona: Icons.visibility_outlined, testo: 'Rivela', onTap: _p.finita ? null : _rivela)),
                       if (widget.modo != Modo.daily) ...[
@@ -432,6 +518,27 @@ class _Gemme extends StatelessWidget {
             ),
           ),
       ]);
+}
+
+/// Frase di Aehtra che parte da un tentativo sbagliato (idea 2).
+class _Ponte extends StatelessWidget {
+  final String tentativo, frase;
+  const _Ponte({required this.tentativo, required this.frase});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: const Color(0x2271E1F4),
+          border: Border.all(color: kCiano.withValues(alpha: .6)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('AEHTRA · DA «${tentativo.toUpperCase()}»', style: const TextStyle(color: kCiano, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(frase, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
+        ]),
+      );
 }
 
 class _Indizio extends StatelessWidget {

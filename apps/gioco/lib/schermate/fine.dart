@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -56,7 +57,9 @@ class _Fine extends StatelessWidget {
             ),
             child: Text(e.definizione, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4, color: kTesto)),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          _Racconto(p: p, g: g),
+          const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _Dato('Tentativi', '${p.tentativi.length}'),
             _Dato('Indizi', '${p.indiziUsati}/${p.indiziTotali}'),
@@ -80,6 +83,11 @@ class _Fine extends StatelessWidget {
               ]),
             ),
           ],
+          if (r.scudiUsati > 0) ...[
+            const SizedBox(height: 8),
+            Text('🛡 ${r.scudiUsati == 1 ? 'Uno scudo ha salvato' : '${r.scudiUsati} scudi hanno salvato'} la tua serie Daily: ${g.progressi.serieDaily} giorni!',
+                textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFB566), fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ],
           const SizedBox(height: 8),
           Text('Livello ${g.progressi.livello} · ${g.progressi.grado} · ${g.progressi.monete} monete',
               style: const TextStyle(color: kSmorto, fontSize: 13)),
@@ -99,7 +107,10 @@ class _Fine extends StatelessWidget {
             ),
             if (p.modo != Modo.daily) ...[
               const SizedBox(width: 12),
-              Expanded(flex: 2, child: PulsanteOro('Prossimo enigma', onTap: () => Navigator.pop(context, true), dimensione: 16)),
+              Expanded(
+                  flex: 2,
+                  child: PulsanteOro(p.modo == Modo.filo ? 'Continua il filo' : 'Prossimo enigma',
+                      onTap: () => Navigator.pop(context, true), dimensione: 16)),
             ],
           ]),
         ]),
@@ -116,4 +127,115 @@ class _Dato extends StatelessWidget {
         Text(valore, style: serif(21, color: kOroTitolo, spacing: 0)),
         Text(etichetta, style: const TextStyle(fontSize: 12, color: kSmorto)),
       ]);
+}
+
+/// Idea 9: due righe su come hai ragionato. Subito quelle del gioco, poi (se il pod è acceso)
+/// quelle scritte da Aehtra. Si possono condividere senza svelare la parola.
+class _Racconto extends StatefulWidget {
+  final Partita p;
+  final Gioco g;
+  const _Racconto({required this.p, required this.g});
+  @override
+  State<_Racconto> createState() => _RaccontoState();
+}
+
+class _RaccontoState extends State<_Racconto> {
+  late String _testo = _locale();
+  bool _diAehtra = false;
+
+  Partita get p => widget.p;
+
+  String _pct(double x) => '${x.round()}%';
+
+  String _locale() {
+    final t = p.tentativi;
+    final w = p.enigma.parola;
+    if (t.isEmpty) return 'Questa volta «$w» è rimasta nell\'ombra: nessun tentativo.';
+    final primo = t.first;
+    // il salto più grande del percorso
+    var salto = 0.0;
+    Tentativo? chiave;
+    for (var i = 1; i < t.length; i++) {
+      final d = t[i].percentuale - t[i - 1].percentuale;
+      if (d > salto && t[i].percentuale < 100) {
+        salto = d;
+        chiave = t[i];
+      }
+    }
+    if (!p.risolta) {
+      final migliore = p.classifica.first;
+      return 'Hai girato intorno a «$w»: il tentativo più vicino è stato «${migliore.parola}» (${_pct(migliore.percentuale)}). '
+          'La prossima volta parti da lì.';
+    }
+    if (t.length == 1) return 'Un colpo solo: hai letto ${p.indiziUsati == 1 ? 'il primo indizio' : '${p.indiziUsati} indizi'} e sei andato dritto a «$w».';
+    return 'Sei partito da «${primo.parola}» (${_pct(primo.percentuale)})'
+        '${chiave != null && salto >= 10 ? ', poi «${chiave.parola}» ti ha fatto salire al ${_pct(chiave.percentuale)}' : ''}, '
+        'e in ${t.length} tentativi con ${p.indiziUsati} indizi hai trovato «$w».';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _chiediAehtra();
+  }
+
+  Future<void> _chiediAehtra() async {
+    final a = widget.g.aehtra;
+    if (!a.forseAccesa || p.tentativi.isEmpty) return;
+    final percorso = p.tentativi.map((t) => '${t.parola} ${_pct(t.percentuale)}').join(' → ');
+    final r = await a.chiedi(
+      'Sei Aehtra, la voce di AFFINITY. Un giocatore cercava la parola «${p.enigma.parola}» '
+      '(${p.risolta ? 'trovata' : 'non trovata'}, ${p.indiziUsati} indizi usati). Il suo percorso: $percorso. '
+      'Racconta in 2 frasi brevi e calde come ha ragionato, citando una delle sue parole. In italiano, senza emoji. '
+      'Rispondi solo con le 2 frasi.',
+      massimo: 110,
+      attesa: const Duration(seconds: 9),
+    );
+    if (r == null || !mounted || r.length > 320) return;
+    setState(() {
+      _testo = r;
+      _diAehtra = true;
+    });
+  }
+
+  /// Testo da condividere: la parola segreta viene nascosta per non rovinarla agli altri.
+  String get _condiviso {
+    final e = p.enigma;
+    var t = _testo;
+    for (final f in {...e.forme, e.parola}..removeWhere((x) => x.length < 3)) {
+      t = t.replaceAll(RegExp(RegExp.escape(f), caseSensitive: false), '★' * f.length);
+    }
+    final esito = p.risolta ? '✦ trovata in ${p.tentativi.length} tentativi e ${p.indiziUsati} indizi' : '✦ non trovata';
+    return 'AFFINITY · ${p.modo == Modo.daily ? 'Daily' : 'una parola'} $esito\n\n$t';
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: const Color(0x1A71E1F4),
+          border: Border.all(color: kCiano.withValues(alpha: .45)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_diAehtra ? 'IL RACCONTO DI AEHTRA' : 'IL TUO PERCORSO',
+                  style: const TextStyle(color: kCiano, fontSize: 10.5, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                child: Text(_testo,
+                    key: ValueKey(_testo), style: const TextStyle(color: kTesto, fontSize: 14, height: 1.35, fontStyle: FontStyle.italic)),
+              ),
+            ]),
+          ),
+          IconButton(
+            tooltip: 'Condividi',
+            onPressed: () => Share.share(_condiviso),
+            icon: const Icon(Icons.ios_share, color: kCiano, size: 21),
+          ),
+        ]),
+      );
 }

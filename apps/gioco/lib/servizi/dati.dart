@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'account.dart';
 import 'acquisti.dart';
+import 'aehtra_gioco.dart';
 import 'pubblicita.dart';
 
 /// Archivio sul telefono.
@@ -26,9 +27,9 @@ class ArchivioTelefono implements Archivio {
 
 /// Ricompensa di una partita.
 class Ricompensa {
-  final int monete, bonusDaily, bonusLivello;
+  final int monete, bonusDaily, bonusLivello, scudiUsati;
   final bool nuovoLivello;
-  const Ricompensa({this.monete = 0, this.bonusDaily = 0, this.bonusLivello = 0, this.nuovoLivello = false});
+  const Ricompensa({this.monete = 0, this.bonusDaily = 0, this.bonusLivello = 0, this.nuovoLivello = false, this.scudiUsati = 0});
   int get totale => monete + bonusDaily + bonusLivello;
 }
 
@@ -36,6 +37,7 @@ class Ricompensa {
 class Progressi {
   static const _k = 'affinity-progressi-v1';
   static const videoAlGiorno = 5;
+  static const maxScudi = 3;
   final SharedPreferences _p;
   Set<String> risolti = {};
   int punti = 0, partite = 0, vittorie = 0, tentativiTotali = 0, indiziTotali = 0, perfetti = 0;
@@ -48,6 +50,16 @@ class Progressi {
   String ritratto = 'avatar';
   int gettoni = 0, scudi = 0;
   Set<String> offerte = {};
+
+  /// Per tema: [partite, vittorie, indizi usati] (per i punti deboli e la sfida di LOKI).
+  Map<String, List<int>> perTema = {};
+
+  /// Le ultime partite, per la memoria dei personaggi.
+  List<Map<String, dynamic>> ricordi = [];
+
+  /// Sfida settimanale di LOKI.
+  String? lokiSettimana, lokiEnigma;
+  bool lokiFatta = false;
   Set<String> posseduti = {'nessuna'};
   List<String> ultime = [];
   String? giornoVideo;
@@ -82,6 +94,14 @@ class Progressi {
     gettoni = (j['gettoni'] ?? 0) as int;
     scudi = (j['scudi'] ?? 0) as int;
     offerte = {for (final x in j['offerte'] as List? ?? const []) x.toString()};
+    perTema = {
+      for (final e in (j['perTema'] as Map? ?? const {}).entries)
+        e.key.toString(): [for (final n in e.value as List) (n as num).toInt()]
+    };
+    ricordi = [for (final r in j['ricordi'] as List? ?? const []) Map<String, dynamic>.from(r as Map)];
+    lokiSettimana = j['lokiSett'] as String?;
+    lokiEnigma = j['lokiEnigma'] as String?;
+    lokiFatta = j['lokiFatta'] == true;
     posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
     ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
     giornoVideo = j['giornoVideo'] as String?;
@@ -144,8 +164,27 @@ class Progressi {
     return true;
   }
 
-  Future<Ricompensa> registra(Partita p) async {
+  Future<Ricompensa> registra(Partita p, {String? tema}) async {
     partite++;
+    var scudiUsati = 0;
+    if (tema != null) {
+      final x = perTema[tema] ?? [0, 0, 0];
+      x[0]++;
+      if (p.risolta) x[1]++;
+      x[2] += p.indiziUsati;
+      perTema[tema] = x;
+    }
+    ricordi = [
+      {
+        'parola': p.enigma.parola,
+        'risolta': p.risolta,
+        'tentativi': p.tentativi.length,
+        'indizi': p.indiziUsati,
+        'quando': giorno(DateTime.now()),
+        if (p.tentativi.isNotEmpty) 'migliore': p.classifica.first.parola,
+      },
+      ...ricordi,
+    ].take(12).toList();
     final livelloPrima = livello;
     var m = 0, daily = 0, bonusLiv = 0;
     if (p.risolta) {
@@ -163,15 +202,19 @@ class Progressi {
     if (p.modo == Modo.daily) {
       final oggi = DateTime.now();
       final ieri = giorno(oggi.subtract(const Duration(days: 1)));
-      // giorno di grazia: niente serie punitive; uno scudo copre un giorno saltato
-      final altroIeri = giorno(oggi.subtract(const Duration(days: 2)));
+      // giorno di grazia: niente serie punitive; ogni scudo copre un giorno saltato
       if (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) {
         serieDaily++;
-      } else if (ultimaDaily == altroIeri && scudi > 0 && serieDaily > 0) {
-        scudi--;
-        serieDaily++;
       } else {
-        serieDaily = 1;
+        final ultima = ultimaDaily == null ? null : DateTime.tryParse(ultimaDaily!);
+        final saltati = ultima == null ? 999 : DateTime(oggi.year, oggi.month, oggi.day).difference(ultima).inDays - 1;
+        if (serieDaily > 0 && saltati >= 1 && saltati <= scudi) {
+          scudi -= saltati;
+          scudiUsati = saltati;
+          serieDaily++;
+        } else {
+          serieDaily = 1;
+        }
       }
       if (serieDaily > recordSerie) recordSerie = serieDaily;
       ultimaDaily = giorno(oggi);
@@ -182,7 +225,7 @@ class Progressi {
     }
     monete += m + daily + bonusLiv;
     await salva();
-    return Ricompensa(monete: m, bonusDaily: daily, bonusLivello: bonusLiv, nuovoLivello: livello > livelloPrima);
+    return Ricompensa(monete: m, bonusDaily: daily, bonusLivello: bonusLiv, nuovoLivello: livello > livelloPrima, scudiUsati: scudiUsati);
   }
 
   Map<String, dynamic> toJson() => {
@@ -204,6 +247,11 @@ class Progressi {
         'gettoni': gettoni,
         'scudi': scudi,
         'offerte': offerte.toList(),
+        'perTema': perTema,
+        'ricordi': ricordi,
+        'lokiSett': lokiSettimana,
+        'lokiEnigma': lokiEnigma,
+        'lokiFatta': lokiFatta,
         'posseduti': posseduti.toList(),
         'ultime': ultime,
         'giornoVideo': giornoVideo,
@@ -229,6 +277,61 @@ class Gioco {
   final Pubblicita pubblicita = Pubblicita();
   final Acquisti acquisti = Acquisti();
   final Account account;
+  late final AehtraGioco aehtra = AehtraGioco(server);
+
+  /// Tema di ogni parola del catalogo (per il Filo e i punti deboli).
+  final Map<String, String> temi = {};
+  String? temaDi(Enigma e) => (e.tema != null && e.tema!.isNotEmpty) ? e.tema : temi[e.parola];
+
+  static const premioLoki = 60;
+
+  /// Il tema in cui il giocatore va peggio (meno vittorie, più indizi), se ha giocato abbastanza.
+  String? get temaDebole {
+    String? peggiore;
+    var punteggio = double.infinity;
+    progressi.perTema.forEach((t, x) {
+      if (x[0] < 2) return;
+      final v = x[1] / x[0] - (x[2] / x[0]) / 10;
+      if (v < punteggio) {
+        punteggio = v;
+        peggiore = t;
+      }
+    });
+    return peggiore;
+  }
+
+  /// La sfida di LOKI della settimana: un enigma non ancora risolto sul tema più debole.
+  /// Null se questa settimana è già stata vinta.
+  Enigma? sfidaLoki() {
+    final oggi = DateTime.now();
+    final sett = Progressi.giorno(oggi.subtract(Duration(days: oggi.weekday - 1)));
+    final pr = progressi;
+    if (pr.lokiSettimana != sett) {
+      final debole = temaDebole;
+      final liberi = catalogo.tutti.where((e) => !pr.risolti.contains(e.id)).toList();
+      if (liberi.isEmpty) return null;
+      final sulTema = debole == null ? <Enigma>[] : liberi.where((e) => temaDi(e) == debole).toList();
+      final scelta = (sulTema.isNotEmpty ? sulTema : liberi)..shuffle();
+      scelta.sort((a, b) => Enigma.nomiDifficolta.keys.toList().indexOf(b.difficolta).compareTo(Enigma.nomiDifficolta.keys.toList().indexOf(a.difficolta)));
+      pr.lokiSettimana = sett;
+      pr.lokiEnigma = scelta.first.id;
+      pr.lokiFatta = false;
+      pr.salva();
+    }
+    if (pr.lokiFatta) return null;
+    for (final e in catalogo.tutti) {
+      if (e.id == pr.lokiEnigma) return e;
+    }
+    return null;
+  }
+
+  /// Da chiamare dopo la partita della sfida: se è stata vinta dà il premio. Vero se vinta.
+  Future<bool> chiudiSfidaLoki(Enigma e) async {
+    if (progressi.lokiFatta || e.id != progressi.lokiEnigma || !progressi.risolti.contains(e.id)) return false;
+    progressi.lokiFatta = true;
+    await progressi.aggiungiMonete(premioLoki);
+    return true;
+  }
 
   Gioco._(this.sasd, this.catalogo, this.progressi, this.feedback, this.server, this.cartella, this.prefs)
       : account = Account(prefs, server, progressi);
@@ -245,10 +348,15 @@ class Gioco {
     final plu = await testo('plurali.json');
     final sin = await testo('sinonimi.json');
     final cat = await testo('enigmi.json');
+    Map<String, String> temi = {};
+    try {
+      temi = {for (final e in (jsonDecode(await testo('temi.json')) as Map).entries) e.key.toString(): e.value.toString()};
+    } catch (_) {}
     final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, relazioni: rel, plurali: plu, sinonimi: sin));
     final catalogo = Catalogo.daJson(cat);
     final server = Server();
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
+    g.temi.addAll(temi);
     g._caricaAehtraLocali();
     return g;
   }
@@ -315,7 +423,7 @@ class Gioco {
 
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
-    final r = await progressi.registra(p);
+    final r = await progressi.registra(p, tema: temaDi(p.enigma));
     await feedback.aggiungi({
       'tipo': 'partita',
       if (account.registrato) 'giocatore': account.nick,

@@ -1,7 +1,7 @@
 import 'enigma.dart';
 import 'sasd.dart';
 
-enum Modo { classic, daily, aehtra }
+enum Modo { classic, daily, aehtra, filo }
 
 /// Esito di un tentativo.
 enum TipoEsito { valido, risolto, ripetuto, sconosciuta, vuoto, finita }
