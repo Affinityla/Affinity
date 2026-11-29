@@ -335,6 +335,22 @@ export default {
       }));
       return J({ ok: true });
     }
+    if (u.pathname === "/api/aehtra/insegna-blocco") {
+      // Import in blocco di lezioni (uso interno/admin): array di {q,a,arg}, protetto dal TOKEN admin.
+      let b = {};
+      try { b = await req.json(); } catch (e) { b = {}; }
+      if (String(b.k || "") !== TOKEN) return J({ errore: "Token sbagliato." }, 403);
+      const arr = Array.isArray(b.voci) ? b.voci : [];
+      const puliti = arr
+        .map((x) => ({ q: String(x.q || "").trim(), a: String(x.a || "").trim(), arg: String(x.arg || "informatica").trim().slice(0, 80) }))
+        .filter((x) => x.q.length >= 3 && x.q.length <= 300 && x.a.length >= 3 && x.a.length <= 800)
+        .slice(0, 500);
+      if (!puliti.length) return J({ errore: "Nessuna voce valida." }, 400);
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const r = await stub.fetch(new Request("https://x/api/lezioni-add", { method: "POST", body: JSON.stringify(puliti) }));
+      const j = await r.json();
+      return J({ ok: true, ricevute: puliti.length, ...j });
+    }
     if (u.pathname === "/api/fb") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
