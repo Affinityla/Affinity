@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Avvio automatico di Aehtra sul pod RunPod.
+
+All'accensione:
+  1. ritira dal server i feedback nuovi (dall'ultima volta);
+  2. se ci sono abbastanza correzioni, fa un breve riaddestramento (LoRA);
+  3. avvia Aehtra (vLLM, porta 8000);
+  4. le fa creare un lotto di enigmi, li controlla e li carica sul server.
+
+Variabili (impostale in RunPod → Edit Pod → Environment Variables):
+  AFFINITY_TOKEN   chiave del server (obbligatoria)
+  MODELLO          cartella del modello di Aehtra (default /workspace/aehtra/modello)
+  MIN_ESEMPI       correzioni minime per riaddestrare (default 20)
+  ENIGMI           quanti enigmi creare a ogni avvio (default 30)
+"""
+import json, os, re, subprocess, sys, time, urllib.request, urllib.error
+
+SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
+TOKEN = os.environ.get("AFFINITY_TOKEN", "")
+BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
+MODELLO = os.environ.get("MODELLO", BASE + "/modello")
+ADATTATORE = BASE + "/adattatore"
+FB = BASE + "/feedback"
+MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
+N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
+PORTA = int(os.environ.get("PORTA", "8000"))
+NOME = "aehtra"
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def http(metodo, url, dati=None, attesa=60):
+    corpo = None if dati is None else json.dumps(dati, ensure_ascii=False).encode()
+    req = urllib.request.Request(url, data=corpo, method=metodo, headers={"content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=attesa) as r:
+        return json.loads(r.read().decode())
+
+
+# ---------------------------------------------------------------- 1. feedback
+def ritira_feedback():
+    os.makedirs(FB, exist_ok=True)
+    f_cur = FB + "/cursore.txt"
+    da = int(open(f_cur).read().strip()) if os.path.exists(f_cur) else 0
+    nuovi = []
+    while True:
+        r = http("GET", f"{SERVER}/api/fb/eventi?da={da}&k={TOKEN}")
+        ev = r.get("eventi", [])
+        if not ev:
+            break
+        nuovi += ev
+        da = r["n"]
+    if nuovi:
+        with open(FB + "/feedback.jsonl", "a") as f:
+            for e in nuovi:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        open(f_cur, "w").write(str(da))
+    # le correzioni e le conferme diventano esempi per imparare
+    esempi = []
+    for e in nuovi:
+        q, a = e.get("domanda"), e.get("risposta_giusta") or (e.get("risposta") if e.get("tipo") == "conferma" else None)
+        if e.get("tipo") in ("correzione", "conferma") and isinstance(q, str) and isinstance(a, str) and a.strip():
+            esempi.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a.strip()}]})
+    if esempi:
+        with open(FB + "/esempi_da_imparare.jsonl", "a") as f:
+            for x in esempi:
+                f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    log(f"Feedback nuovi: {len(nuovi)} (esempi da imparare: {len(esempi)})")
+    return len(nuovi)
+
+
+def esempi_in_attesa():
+    p = FB + "/esempi_da_imparare.jsonl"
+    return sum(1 for _ in open(p)) if os.path.exists(p) else 0
+
+
+# ---------------------------------------------------------------- 2. riaddestramento
+def riaddestra():
+    n = esempi_in_attesa()
+    if n < MIN_ESEMPI:
+        log(f"Riaddestramento saltato: {n} esempi in attesa (servono {MIN_ESEMPI}).")
+        return False
+    log(f"Riaddestramento con {n} esempi…")
+    qui = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, qui + "/aehtra_addestra.py"], env={**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE, "FB": FB})
+    if r.returncode != 0:
+        log("Riaddestramento non riuscito: Aehtra parte con la versione di prima.")
+        return False
+    p = FB + "/esempi_da_imparare.jsonl"
+    with open(FB + "/esempi_imparati.jsonl", "a") as out, open(p) as inp:
+        out.write(inp.read())
+    os.remove(p)
+    log("Riaddestramento finito.")
+    return True
+
+
+# ---------------------------------------------------------------- 3. avvio di Aehtra
+def avvia_vllm():
+    cmd = ["vllm", "serve", MODELLO, "--served-model-name", NOME, "--host", "0.0.0.0", "--port", str(PORTA), "--max-model-len", "8192"]
+    if os.path.exists(ADATTATORE + "/adapter_config.json"):
+        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"{NOME}-nuova={ADATTATORE}"]
+    log("Avvio Aehtra:", " ".join(cmd))
+    subprocess.Popen(cmd, stdout=open(BASE + "/vllm.log", "a"), stderr=subprocess.STDOUT)
+    for _ in range(180):
+        try:
+            m = http("GET", f"http://127.0.0.1:{PORTA}/v1/models", attesa=5)
+            ids = [x["id"] for x in m.get("data", [])]
+            log("Aehtra è pronta:", ids)
+            return f"{NOME}-nuova" if f"{NOME}-nuova" in ids else NOME
+        except Exception:
+            time.sleep(10)
+    raise SystemExit("Aehtra non è partita: guarda " + BASE + "/vllm.log")
+
+
+# ---------------------------------------------------------------- 4. enigmi
+ESEMPI = [
+    {"parola": "candela", "indizi": ["La mia vita si accorcia mentre svolgo il mio compito.", "Il calore trasforma parte del mio corpo in liquido.", "Posso accompagnare un rito o un compleanno.", "Una piccola fibra alimenta la mia fiamma.", "Sono una fonte luminosa di cera e stoppino."], "forme": ["candela", "candele"]},
+    {"parola": "faro", "indizi": ["La sua posizione viene scelta per renderlo riconoscibile a distanza.", "Può funzionare anche in condizioni di scarsa visibilità.", "È spesso situato in prossimità di coste o punti pericolosi.", "Emette segnali luminosi con caratteristiche riconoscibili.", "È una struttura che aiuta le imbarcazioni a orientarsi durante la navigazione."], "forme": ["faro", "fari"]},
+    {"parola": "bicchiere", "indizi": ["Il mio contenuto cambia, ma il mio compito rimane lo stesso.", "Posso essere fragile e trasparente oppure resistente e opaco.", "La mia capacità si misura spesso in millilitri.", "Di solito non ho un manico e mi si afferra direttamente.", "Sono un recipiente aperto da cui si beve."], "forme": ["bicchiere", "bicchieri"]},
+]
+TEMI = ["natura", "casa", "cucina", "corpo umano", "sport", "musica", "mestieri", "mare", "città", "scienza",
+        "animali", "trasporti", "tempo e stagioni", "emozioni", "scuola", "storia", "geografia", "giochi", "vestiti", "tecnologia"]
+
+VIETATE = re.compile(r"^\s*[\wàèéìòù ]{2,25}:|spesso compare con|più in dettaglio|completa la frase|tra le sue parole vicine|pensa a|lo associ a|sta all'incrocio|appartiene all'ambito|categoria", re.I)
+STRANIERE = re.compile(r"[kwxyj]|th|sh|ck", re.I)
+
+
+def radice(p):
+    p = p.lower()
+    return p[:max(4, len(p) - 2)]
+
+
+def enigma_ok(e, gia):
+    try:
+        parola = e["parola"].strip().lower()
+        indizi = [i.strip() for i in e["indizi"]]
+    except Exception:
+        return "formato"
+    if not re.fullmatch(r"[a-zàèéìòù]{3,20}", parola):
+        return "parola non valida"
+    if parola in gia:
+        return "doppione"
+    if len(indizi) != 5:
+        return "non 5 indizi"
+    forme = {f.strip().lower() for f in e.get("forme", [])} | {parola}
+    r = radice(parola)
+    for i in indizi:
+        low = i.lower()
+        if not (12 <= len(i) <= 160):
+            return "indizio troppo corto o lungo"
+        if VIETATE.search(i):
+            return "frase da schedario"
+        if any(re.search(r"\b" + re.escape(f) + r"\b", low) for f in forme) or r in low:
+            return "indizio rivela la parola"
+        if STRANIERE.search(re.sub(r"[^a-zàèéìòù ]", "", low)):
+            return "parole straniere"
+    if len(set(indizi)) < 5:
+        return "indizi ripetuti"
+    return None
+
+
+def chiedi(id_modello, prompt):
+    r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+        "model": id_modello,
+        "messages": [{"role": "user", "content": prompt + " /no_think"}],
+        "temperature": 0.9, "max_tokens": 3000,
+    }, attesa=300)
+    t = r["choices"][0]["message"]["content"]
+    t = re.sub(r"<think>[\s\S]*?</think>", "", t)
+    i, k = t.find("["), t.rfind("]")
+    return json.loads(t[i:k + 1]) if i >= 0 and k > i else []
+
+
+def crea_enigmi(id_modello):
+    gia = set()
+    try:
+        r = http("GET", f"{SERVER}/api/enigmi?da=0")
+        while r.get("enigmi"):
+            gia |= {e.get("parola", "").lower() for e in r["enigmi"]}
+            r = http("GET", f"{SERVER}/api/enigmi?da={r['n']}")
+    except Exception as e:
+        log("Non riesco a leggere gli enigmi già pronti:", e)
+    buoni, scarti = [], {}
+    tentativi = 0
+    while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 5 + 6:
+        tentativi += 1
+        tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
+        evita = ", ".join(sorted(gia)[-80:])
+        prompt = (
+            "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 8 enigmi in italiano sul tema «" + tema + "».\n"
+            "Ogni enigma: una parola comune (un solo sostantivo, senza articolo) e 5 indizi. "
+            "Gli indizi vanno dal più vago al più preciso: il primo è generico, l'ultimo è quasi una definizione. "
+            "Sono frasi da enigma eleganti, mai etichette (niente «Categoria:», «Definizione:», «Spesso compare con»). "
+            "Nessun indizio contiene la parola o una sua parte. Niente parole inglesi.\n"
+            "Esempi dello stile:\n" + json.dumps(ESEMPI, ensure_ascii=False) + "\n"
+            + (f"Non usare queste parole già fatte: {evita}.\n" if evita else "")
+            + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\"} dove «forme» sono singolare e plurale."
+        )
+        try:
+            lotto = chiedi(id_modello, prompt)
+        except Exception as e:
+            log("Risposta non valida:", e)
+            continue
+        for e in lotto:
+            motivo = enigma_ok(e, gia)
+            if motivo:
+                scarti[motivo] = scarti.get(motivo, 0) + 1
+                continue
+            p = e["parola"].strip().lower()
+            gia.add(p)
+            buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),
+                          "tema": tema, "difficolta": "normal", "autore": "aehtra"})
+    if buoni:
+        r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN}", buoni[:N_ENIGMI])
+        log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")
+    log("Scartati:", scarti or "nessuno")
+    return len(buoni)
+
+
+def main():
+    if not TOKEN:
+        raise SystemExit("Manca AFFINITY_TOKEN: impostalo nelle variabili del pod.")
+    os.makedirs(BASE, exist_ok=True)
+    riepilogo = {"inizio": time.strftime("%Y-%m-%d %H:%M")}
+    try:
+        riepilogo["feedback_nuovi"] = ritira_feedback()
+    except Exception as e:
+        log("Feedback non ritirati:", e)
+    riepilogo["riaddestrata"] = riaddestra()
+    id_modello = avvia_vllm()
+    try:
+        riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
+    except Exception as e:
+        log("Enigmi non creati:", e)
+    riepilogo["fine"] = time.strftime("%Y-%m-%d %H:%M")
+    try:
+        http("POST", f"{SERVER}/api/fb/eventi", [{"tipo": "avvio_pod", "dispositivo": "runpod", **riepilogo}])
+    except Exception:
+        pass
+    log("Tutto pronto:", riepilogo)
+
+
+if __name__ == "__main__":
+    main()

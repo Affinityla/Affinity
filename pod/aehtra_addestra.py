@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Breve riaddestramento di Aehtra con i feedback (LoRA sopra il suo modello).
+
+Impara gli esempi nuovi (esempi_da_imparare.jsonl) ripassando anche una parte
+di quelli già imparati, così non dimentica. Continua l'adattatore esistente.
+"""
+import json, os, random, subprocess, sys
+
+try:
+    import torch
+    from peft import LoraConfig, PeftModel, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "peft", "transformers", "accelerate"])
+    import torch
+    from peft import LoraConfig, PeftModel, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+MODELLO = os.environ["MODELLO"]
+ADATTATORE = os.environ["ADATTATORE"]
+FB = os.environ["FB"]
+PASSI_PER_ESEMPIO = 2
+LR = 1e-4
+
+
+def leggi(p):
+    return [json.loads(r) for r in open(p)] if os.path.exists(p) else []
+
+
+nuovi = leggi(FB + "/esempi_da_imparare.jsonl")
+vecchi = leggi(FB + "/esempi_imparati.jsonl")
+dati = nuovi * PASSI_PER_ESEMPIO + random.sample(vecchi, min(len(vecchi), len(nuovi)))
+random.shuffle(dati)
+print(f"Esempi: {len(nuovi)} nuovi, {min(len(vecchi), len(nuovi))} di ripasso", flush=True)
+
+tok = AutoTokenizer.from_pretrained(MODELLO)
+base = AutoModelForCausalLM.from_pretrained(MODELLO, torch_dtype=torch.bfloat16, device_map="cuda")
+base.gradient_checkpointing_enable()
+base.enable_input_require_grads()
+if os.path.exists(ADATTATORE + "/adapter_config.json"):
+    model = PeftModel.from_pretrained(base, ADATTATORE, is_trainable=True)
+else:
+    model = get_peft_model(base, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM",
+                                            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+model.train()
+opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=LR)
+
+for i, es in enumerate(dati):
+    msgs = es["messages"]
+    prima = tok.apply_chat_template(msgs[:-1], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    tutto = tok.apply_chat_template(msgs, tokenize=False, enable_thinking=False)
+    ids_p = tok(prima, add_special_tokens=False)["input_ids"]
+    ids = tok(tutto, add_special_tokens=False, truncation=True, max_length=1024)["input_ids"]
+    etichette = [-100] * min(len(ids_p), len(ids)) + ids[len(ids_p):]
+    x = torch.tensor([ids], device="cuda")
+    y = torch.tensor([etichette], device="cuda")
+    loss = model(input_ids=x, labels=y).loss
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    opt.step()
+    opt.zero_grad()
+    if i % 10 == 0:
+        print(f"passo {i + 1}/{len(dati)} perdita {loss.item():.3f}", flush=True)
+
+os.makedirs(ADATTATORE, exist_ok=True)
+model.save_pretrained(ADATTATORE)
+print("Adattatore salvato in", ADATTATORE, flush=True)

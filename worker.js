@@ -15,6 +15,29 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
       return Response.json({ n: ult, lezioni: out });
     }
+    if (pth === "/api/enigmi" || pth === "/api/enigmi-add") {
+      const st = this.ctx.storage;
+      if (pth === "/api/enigmi-add") {
+        let arr; try { arr = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        if (!Array.isArray(arr)) arr = [arr];
+        let n = (await st.get("qN")) || 0, salvati = 0; const ora = new Date().toISOString();
+        for (const x of arr.slice(0, 200)) {
+          if (!x || typeof x.parola !== "string" || !Array.isArray(x.indizi) || x.indizi.length < 3) continue;
+          const dk = "qd:" + x.parola.toLowerCase().trim().slice(0, 60);
+          if (await st.get(dk)) continue;
+          await st.put(dk, 1);
+          await st.put("q:" + String(++n).padStart(9, "0"), { ...x, id: "aehtra-" + n, creato: x.creato || ora });
+          salvati++;
+        }
+        await st.put("qN", n);
+        return Response.json({ n, salvati });
+      }
+      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const m = await st.list({ prefix: "q:", start: "q:" + String(da + 1).padStart(9, "0"), limit: 500 });
+      const out = []; let ult = da;
+      for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
+      return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out });
+    }
     if (pth === "/api/fb/eventi") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -229,6 +252,14 @@ export default {
   },
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === "/api/enigmi") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        return stub.fetch(new Request("https://x/api/enigmi-add", { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(req);
+    }
     if (u.pathname === "/api/fb/eventi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
