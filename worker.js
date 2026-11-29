@@ -11,9 +11,47 @@ function prendiSegreti(env) {
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
+// Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
+// recenti, riprova la DNS fino a 10 volte prima di arrendersi. Va messo come
+// "Container Start Command" di ogni pod: qui lo mettiamo da soli.
+const COMANDO_AVVIO_POD =
+  'bash -c "for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsSL https://affinity.sascau1607.workers.dev/pod/avvio.sh -o /tmp/avvio.sh && break; sleep 5; done; bash /tmp/avvio.sh & /start.sh"';
+
+// Controlla che un pod abbia la porta 8000, il token giusto e il comando di
+// avvio giusto; se manca qualcosa lo sistema da solo con una PATCH, così un
+// pod appena creato (o uno a cui è cambiato il token) non serve più sistemarlo
+// a mano uno per uno. Se il pod era già acceso con le impostazioni sbagliate,
+// lo riavvia da solo: porta e comando valgono solo dal prossimo avvio del
+// container, altrimenti la correzione resterebbe scritta ma inattiva.
+async function assicuraImpostazioniPod(pod) {
+  const portaOk = (pod.ports || []).includes("8000/http");
+  const tokenOk = ((pod.env || {}).AFFINITY_TOKEN || "") === TOKEN;
+  const comandoOk = pod.args === COMANDO_AVVIO_POD;
+  if (portaOk && tokenOk && comandoOk) return pod;
+  const porteNuove = Array.from(new Set([...(pod.ports || []), "8000/http"]));
+  const envNuovo = { ...(pod.env || {}), AFFINITY_TOKEN: TOKEN };
+  const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ ports: porteNuove, env: envNuovo, args: COMANDO_AVVIO_POD }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error("Non riesco a sistemare le impostazioni del pod: " + r.status + " " + (await r.text()).slice(0, 300));
+  const sistemato = { ...pod, ports: porteNuove, env: envNuovo, args: COMANDO_AVVIO_POD };
+  if (pod.status === "RUNNING") {
+    await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "restart" }),
+      signal: AbortSignal.timeout(15000),
+    });
+    sistemato.status = "RESTARTING";
+  }
+  return sistemato;
+}
 // Trova da solo il pod giusto (quello acceso, o il più recente se sono tutti spenti):
 // così quando Andrei ne crea uno nuovo (il vecchio finisce le GPU libere) non serve
-// aggiornare a mano nessun id.
+// aggiornare a mano nessun id, e lo sistema subito con le impostazioni giuste.
 async function trovaPod() {
   const r = await fetch("https://api.runpod.io/v2/pods", {
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
@@ -24,9 +62,12 @@ async function trovaPod() {
   const pod = j.pods || [];
   if (!pod.length) throw new Error("Non risulta nessun pod sull'account RunPod.");
   const acceso = pod.find((p) => p.status === "RUNNING");
-  if (acceso) return acceso;
-  pod.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  return pod[0];
+  let scelto = acceso;
+  if (!scelto) {
+    pod.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    scelto = pod[0];
+  }
+  return assicuraImpostazioniPod(scelto);
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
