@@ -32,8 +32,13 @@ def log(*a):
 
 
 def http(metodo, url, dati=None, attesa=60):
+    # Cloudflare blocca le richieste con lo user-agent di default di urllib
+    # ("Python-urllib/3.x") con un 403: ne mettiamo uno realistico.
     corpo = None if dati is None else json.dumps(dati, ensure_ascii=False).encode()
-    req = urllib.request.Request(url, data=corpo, method=metodo, headers={"content-type": "application/json"})
+    req = urllib.request.Request(url, data=corpo, method=metodo, headers={
+        "content-type": "application/json",
+        "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AehtraPod/1.0",
+    })
     with urllib.request.urlopen(req, timeout=attesa) as r:
         return json.loads(r.read().decode())
 
