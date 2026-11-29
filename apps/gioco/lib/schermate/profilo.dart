@@ -284,9 +284,21 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     ]),
                     const SizedBox(height: 8),
                     Row(children: [
-                      Expanded(child: _Capsula(figlio: Text('🎟 ${pr.gettoni}', style: serif(18, spacing: 0)), etichetta: 'gettoni indizio')),
+                      Expanded(child: _Capsula(
+                          figlio: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.confirmation_number_outlined, color: kCiano, size: 18),
+                            const SizedBox(width: 6),
+                            Text('${pr.gettoni}', style: serif(18, spacing: 0)),
+                          ]),
+                          etichetta: 'gettoni indizio')),
                       const SizedBox(width: 8),
-                      Expanded(child: _Capsula(figlio: Text('🛡 ${pr.scudi}', style: serif(18, spacing: 0)), etichetta: 'scudi serie')),
+                      Expanded(child: _Capsula(
+                          figlio: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.shield_outlined, color: Color(0xFFFF9E40), size: 18),
+                            const SizedBox(width: 6),
+                            Text('${pr.scudi}', style: serif(18, spacing: 0)),
+                          ]),
+                          etichetta: 'scudi serie')),
                     ]),
                   ]),
                 ),
