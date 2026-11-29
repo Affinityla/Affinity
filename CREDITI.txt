@@ -105,3 +105,4 @@ v1.73 Nessuna nuova fonte (allineamento: /api/aehtra/salute; enigmi a lotti di 3
 v1.74 Nessuna nuova fonte (pagina /api/admin: progressi dell'app nativa per ogni account)
 v1.75 Nessuna nuova fonte (segreti AFFINITY_TOKEN e RUNPOD_API_KEY su Cloudflare, non più nel codice; tolto il Maestro: /api/maestro, /insegna, lezioni automatiche ogni minuto)
 v1.76 Nessuna nuova fonte (pagina admin: regali di monete, cornici e titoli a un giocatore o a tutti; /api/acc/regali per l'app)
+v1.77 Nessuna nuova fonte (ruolo admin sugli account; /api/gestione per revisione enigmi di Aehtra e regali dall'app; enigmi scartati esclusi; gettoni indizio nei regali)

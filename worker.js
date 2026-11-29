@@ -64,8 +64,32 @@ export class Raccolta extends DurableObject {
       const da = +(new URL(req.url).searchParams.get("da") || 0);
       const m = await st.list({ prefix: "q:", start: "q:" + String(da + 1).padStart(9, "0"), limit: 500 });
       const out = []; let ult = da;
-      for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
-      return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out });
+      for (const [k, v] of m) { if (v.stato !== "no") out.push(v); ult = +k.slice(2); }
+      return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: (await st.get("qScartati")) || [] });
+    }
+    if (pth === "/api/enigmi-revisione") {
+      const st = this.ctx.storage, f = new URL(req.url).searchParams.get("filtro") || "nuovi";
+      const m = await st.list({ prefix: "q:", reverse: true, limit: 2000 });
+      const out = [];
+      for (const [, v] of m) {
+        const s = v.stato || "nuovo";
+        if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no")) out.push({ ...v, stato: s });
+        if (out.length >= 300) break;
+      }
+      let conta = { nuovo: 0, ok: 0, no: 0 };
+      for (const [, v] of m) conta[v.stato || "nuovo"] = (conta[v.stato || "nuovo"] || 0) + 1;
+      return Response.json({ enigmi: out, conta });
+    }
+    if (pth === "/api/enigmi-stato" && req.method === "POST") {
+      const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const n = +String(b.id || "").replace("aehtra-", ""), stato = ["ok", "no", "nuovo"].includes(b.stato) ? b.stato : null;
+      if (!n || !stato) return Response.json({ errore: "dati" }, { status: 400 });
+      const k = "q:" + String(n).padStart(9, "0"), v = await st.get(k);
+      if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      v.stato = stato; v.revisionato = new Date().toISOString(); await st.put(k, v);
+      let sc = new Set((await st.get("qScartati")) || []); if (stato === "no") sc.add(v.id); else sc.delete(v.id);
+      await st.put("qScartati", [...sc]);
+      return Response.json({ ok: true });
     }
     if (pth === "/api/fb/eventi") {
       const st = this.ctx.storage;
@@ -202,7 +226,7 @@ export class Utenti extends DurableObject {
     return "AFF-" + hex(crypto.getRandomValues(new Uint8Array(6))).toUpperCase();
   }
   async conCodice(u) { if (!u.codice) { u.codice = await this.nuovoCodice(); await this.ctx.storage.put("u:" + u.id, u); await this.ctx.storage.put("c:" + u.codice, u.id); } return u; }
-  pub(u) { return { id: u.id, codice: u.codice, email: u.email, nick: u.nick, nome: u.nome, provider: u.provider || "email" }; }
+  pub(u) { return { id: u.id, codice: u.codice, email: u.email, nick: u.nick, nome: u.nome, provider: u.provider || "email", admin: !!u.admin }; }
   async tentativi(chiave) {
     const f = (await this.ctx.storage.get("f:" + chiave)) || { n: 0, t: Date.now() };
     if (Date.now() - f.t > 600000) { f.n = 0; f.t = Date.now(); }
@@ -222,21 +246,29 @@ export class Utenti extends DurableObject {
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
-      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa, rg = (await st.get("r:" + v.id)) || []; out.push({ regali: rg.length, nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
+      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa, rg = (await st.get("r:" + v.id)) || []; out.push({ regali: rg.length, admin: !!v.admin, nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
       out.sort((a, b) => String(b.creato).localeCompare(String(a.creato)));
       return J({ totale: out.length, utenti: out });
+    }
+    if (p === "admin-ruolo") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()), v = id && (await st.get("u:" + id));
+      if (!v) return J({ errore: "Giocatore non trovato." }, 404);
+      v.admin = !!b.admin; await st.put("u:" + id, v);
+      return J({ ok: true, admin: v.admin });
     }
     if (p === "admin-regalo") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const monete = Math.max(0, Math.min(100000, Math.floor(+b.monete || 0)));
       const oggetto = String(b.oggetto || "").replace(/[^a-z_]/g, "").slice(0, 30);
+      const gettoni = Math.max(0, Math.min(100, Math.floor(+b.gettoni || 0)));
       const messaggio = String(b.messaggio || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 140);
-      if (!monete && !oggetto) return J({ errore: "Scegli monete o un oggetto." }, 400);
+      if (!monete && !oggetto && !gettoni) return J({ errore: "Scegli monete, gettoni o un oggetto." }, 400);
       let ids = [];
       if (b.tutti) { const m = await st.list({ prefix: "u:" }); for (const [, v] of m) ids.push(v.id); }
       else { const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()); if (id) ids.push(id); }
       if (!ids.length) return J({ errore: "Giocatore non trovato." }, 404);
-      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, oggetto, messaggio, quando: new Date().toISOString() };
+      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, gettoni, oggetto, messaggio, quando: new Date().toISOString() };
       for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
       return J({ ok: true, a: ids.length });
     }
@@ -546,6 +578,20 @@ export default {
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
+    if (u.pathname.startsWith("/api/gestione/")) {
+      // pannello admin dentro l'app: serve un account con il ruolo admin (dato dalla pagina /api/admin)
+      const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
+      const io = await ut.fetch(new Request("https://x/api/acc/io", { headers: { authorization: req.headers.get("authorization") || "" } }));
+      const chi = io.ok ? await io.json() : null;
+      if (!chi || !chi.profilo || !chi.profilo.admin) return J({ errore: "Solo per gli admin." }, 403);
+      const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const cosa = u.pathname.slice("/api/gestione/".length);
+      if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
+      if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
+      if (cosa === "utenti") return ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
+      if (cosa === "regalo" && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
+      return J({ errore: "non trovato" }, 404);
+    }
     if (u.pathname === "/api/admin") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
@@ -553,20 +599,29 @@ export default {
       if (req.method === "POST") {
         const f = await req.formData();
         const chi = String(f.get("nick") || "");
-        const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ tutti: chi === "*", nick: chi, monete: f.get("monete"), oggetto: f.get("oggetto"), messaggio: f.get("messaggio") }) }));
+        if (f.get("azione") === "ruolo") {
+          const r = await ut.fetch(new Request("https://x/api/acc/admin-ruolo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ nick: chi, admin: f.get("admin") === "1" }) }));
+          const x = await r.json();
+          avviso = x.ok ? (x.admin ? "⭐ @" + chi + " ora è admin: nell'app vede la sezione Admin." : "@" + chi + " non è più admin.") : "Errore: " + (x.errore || r.status);
+        } else {
+        const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ tutti: chi === "*", nick: chi, monete: f.get("monete"), gettoni: f.get("gettoni"), oggetto: f.get("oggetto"), messaggio: f.get("messaggio") }) }));
         const x = await r.json();
         avviso = x.ok ? "🎁 Regalo inviato a " + (chi === "*" ? "tutti (" + x.a + " giocatori)" : "@" + chi) + ". Arriva la prossima volta che apre il gioco." : "Errore: " + (x.errore || r.status);
+        }
       }
       const r = await ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
       const d = await r.json(); const e = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const dt = (s) => e(String(s || "").slice(0, 16).replace("T", " "));
-      const righe = d.utenti.map(x => "<tr><td><b>@" + e(x.nick) + "</b><br><small>" + e(x.email) + "</small></td><td>" + e(x.codice) + "</td><td>" + (x.app ? "Liv. " + e(x.app.livello) + "<br><small>" + e(x.app.punti) + " punti · " + e(x.app.parole) + " parole</small>" : "—") + "</td><td>" + (x.app ? "🪙 " + e(x.app.monete) : "—") + "</td><td>" + dt(x.creato) + "</td><td>" + dt(x.salvataggio) + "</td><td>" + (x.regali ? "🎁 " + e(x.regali) + " in arrivo" : "") + "</td></tr>").join("");
+      const righe = d.utenti.map(x => "<tr><td><b>@" + e(x.nick) + "</b><br><small>" + e(x.email) + "</small></td><td>" + e(x.codice) + "</td><td>" + (x.app ? "Liv. " + e(x.app.livello) + "<br><small>" + e(x.app.punti) + " punti · " + e(x.app.parole) + " parole</small>" : "—") + "</td><td>" + (x.app ? "🪙 " + e(x.app.monete) : "—") + "</td><td>" + dt(x.creato) + "</td><td>" + dt(x.salvataggio) + "</td><td>" + (x.regali ? "🎁 " + e(x.regali) + " in arrivo" : "") + "</td><td><form method=post style=margin:0><input type=hidden name=azione value=ruolo><input type=hidden name=nick value='" + e(x.nick) + "'><input type=hidden name=admin value='" + (x.admin ? "0" : "1") + "'><button style='margin:0;padding:6px 10px;font-size:13px'>" + (x.admin ? "⭐ Admin · togli" : "Rendi admin") + "</button></form></td></tr>").join("");
       const scelte = "<option value='*'>Tutti i giocatori</option>" + d.utenti.map(x => "<option value='" + e(x.nick) + "'>@" + e(x.nick) + "</option>").join("");
-      const oggetti = [["", "Nessun oggetto"], ["aurora", "Cornice Aurora"], ["brace", "Cornice Brace"], ["nebulosa", "Cornice Nebulosa"], ["smeraldo", "Cornice Smeraldo"], ["stella", "Cornice Stella d'oro"], ["cosmo", "Cornice Mente cosmica"], ["cacciatore", "Titolo Cacciatore di parole"], ["brillante", "Titolo Mente brillante"], ["cosmico", "Titolo Esploratore cosmico"], ["connessioni", "Titolo Re delle connessioni"], ["leggenda", "Titolo Leggenda di AFFINITY"]].map(([v, n]) => "<option value='" + v + "'>" + e(n) + "</option>").join("");
+      const oggetti = [["", "Nessun oggetto"],
+        ...[["aurora", "Aurora"], ["brace", "Brace"], ["nebulosa", "Nebulosa"], ["smeraldo", "Smeraldo"], ["ghiaccio", "Cristallo"], ["sakura", "Sakura"], ["lava", "Magma"], ["zaffiro", "Zaffiro"], ["tempesta", "Tempesta"], ["stella", "Stella d'oro"], ["prisma", "Prisma"], ["eclissi", "Eclissi"], ["galassia", "Galassia"], ["cosmo", "Mente cosmica"], ["corona", "Corona reale"]].map(([v, n]) => [v, "Cornice " + n]),
+        ...[["cacciatore", "Cacciatore di parole"], ["brillante", "Mente brillante"], ["poeta", "Poeta delle parole"], ["cosmico", "Esploratore cosmico"], ["stratega", "Stratega del lessico"], ["connessioni", "Re delle connessioni"], ["oracolo", "Oracolo"], ["leggenda", "Leggenda di AFFINITY"]].map(([v, n]) => [v, "Titolo " + n]),
+        ...[["ritratto_nova", "NOVA"], ["ritratto_atlas", "ATLAS"], ["ritratto_loki", "LOKI"], ["ritratto_nyx", "NYX"], ["ritratto_echo", "ECHO"]].map(([v, n]) => [v, "Ritratto " + n])].map(([v, n]) => "<option value='" + v + "'>" + e(n) + "</option>").join("");
       const html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><title>AFFINITY admin</title><style>body{font:15px system-ui;background:#09091a;color:#f8f3ff;padding:14px;max-width:1100px;margin:auto}h1,h2{font-family:Georgia,serif;color:#ffefc9;font-weight:600}.box{border:1px solid #b68b57;border-radius:16px;padding:14px;background:#16132d;margin:12px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2e2860;padding:8px;text-align:left;vertical-align:top}th{color:#e9c88d}small{color:#c0bbda}label{display:block;margin:8px 0 4px;color:#c0bbda}select,input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #4e4392;background:#110e26;color:#f8f3ff;font-size:15px}button{margin-top:12px;padding:12px 18px;border:1px solid #ffdf9a;border-radius:12px;background:linear-gradient(#f9e3b1,#c69755);color:#21132a;font-weight:800;font-size:16px;cursor:pointer}.ok{background:#1e3a2c;border:1px solid #66e9ae;padding:10px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.scroll{overflow-x:auto}</style>" +
         "<h1>AFFINITY · Account (" + d.totale + ")</h1>" + (avviso ? "<p class=ok>" + e(avviso) + "</p>" : "") +
-        "<div class=box><h2>🎁 Manda un regalo</h2><form method=post><div class=grid><div><label>A chi</label><select name=nick>" + scelte + "</select></div><div><label>Monete</label><input name=monete type=number min=0 max=100000 value=100></div><div><label>Oggetto (facoltativo)</label><select name=oggetto>" + oggetti + "</select></div></div><label>Messaggio (facoltativo)</label><input name=messaggio maxlength=140 placeholder='Grazie per giocare ad AFFINITY!'><button>Invia regalo</button></form></div>" +
-        "<div class='box scroll'><table><tr><th>Giocatore</th><th>Codice</th><th>Livello</th><th>Monete</th><th>Iscritto</th><th>Ultimo salvataggio</th><th>Regali</th></tr>" + righe + "</table></div>";
+        "<div class=box><h2>🎁 Manda un regalo</h2><form method=post><div class=grid><div><label>A chi</label><select name=nick>" + scelte + "</select></div><div><label>Monete</label><input name=monete type=number min=0 max=100000 value=100></div><div><label>Gettoni indizio</label><input name=gettoni type=number min=0 max=100 value=0></div><div><label>Oggetto (facoltativo)</label><select name=oggetto>" + oggetti + "</select></div></div><label>Messaggio (facoltativo)</label><input name=messaggio maxlength=140 placeholder='Grazie per giocare ad AFFINITY!'><button>Invia regalo</button></form></div>" +
+        "<div class='box scroll'><table><tr><th>Giocatore</th><th>Codice</th><th>Livello</th><th>Monete</th><th>Iscritto</th><th>Ultimo salvataggio</th><th>Regali</th><th>Ruolo</th></tr>" + righe + "</table></div>";
       return new Response(html, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
