@@ -66,7 +66,13 @@ class _Enigmi extends StatefulWidget {
 }
 
 class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
-  static const _filtri = [('nuovi', 'Da vedere', 'nuovo'), ('tenuti', 'Tenuti', 'ok'), ('scartati', 'Scartati', 'no'), ('tutti', 'Tutti', '')];
+  static const _filtri = [
+    ('nuovi', 'Da approvare', 'nuovo'),
+    ('revisione', 'Da Aehtra', 'revisione'),
+    ('tenuti', 'Approvati', 'ok'),
+    ('scartati', 'Scartati', 'no'),
+    ('tutti', 'Tutti', ''),
+  ];
   String _filtro = 'nuovi';
   List<Map<String, dynamic>> _enigmi = [];
   Map<String, dynamic> _conta = {};
@@ -89,7 +95,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     });
     if (widget.prova != null) {
       _enigmi = [for (final e in widget.prova!) if (_filtro == 'tutti' || _stato(e) == _filtri.firstWhere((f) => f.$1 == _filtro).$3) e];
-      _conta = {'nuovo': widget.prova!.where((e) => _stato(e) == 'nuovo').length, 'ok': 0, 'no': 0};
+      _conta = {for (final k in ['nuovo', 'ok', 'no', 'revisione']) k: widget.prova!.where((e) => _stato(e) == k).length};
       setState(() => _carica = false);
       return;
     }
@@ -121,6 +127,98 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: const Color(0xFF5A1F2A)));
       _aggiorna();
     }
+  }
+
+  static const _motiviRapidi = [
+    'Rivela la parola',
+    'Troppo vago',
+    'Troppo facile',
+    'Falso o impreciso',
+    'Fuori posto nella scala',
+    'Italiano non corretto',
+  ];
+
+  /// Segnala un indizio sbagliato: l'enigma torna ad Aehtra, che lo riscrive e impara dall'errore.
+  Future<void> _segnala(Map<String, dynamic> e, int indice) async {
+    final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
+    final ctl = TextEditingController();
+    String? scelto;
+    final motivo = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (c) => StatefulBuilder(
+        builder: (c, aggiorna) => Padding(
+          padding: EdgeInsets.fromLTRB(10, 10, 10, 10 + MediaQuery.of(c).viewInsets.bottom),
+          child: Pannello(
+            raggio: 22,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Indizio ${indice + 1} sbagliato', style: serif(21)),
+              const SizedBox(height: 6),
+              Text('«${indizi[indice]}»', style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
+              const SizedBox(height: 12),
+              const Text('Perché? Aehtra lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final m in _motiviRapidi)
+                  ChoiceChip(
+                    selected: scelto == m,
+                    onSelected: (_) => aggiorna(() => scelto = scelto == m ? null : m),
+                    label: Text(m),
+                    labelStyle: TextStyle(color: scelto == m ? const Color(0xFF21132A) : kTesto, fontSize: 13),
+                    selectedColor: kOro,
+                    backgroundColor: const Color(0xFF1B1738),
+                    side: const BorderSide(color: Color(0xFF4E4392)),
+                    showCheckmark: false,
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ctl,
+                maxLength: 160,
+                maxLines: 2,
+                minLines: 1,
+                style: const TextStyle(color: kTesto),
+                decoration: InputDecoration(
+                  hintText: 'Spiega meglio (facoltativo)',
+                  hintStyle: const TextStyle(color: kSmorto),
+                  filled: true,
+                  fillColor: const Color(0xCC110E26),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              PulsanteOro('Manda ad Aehtra', onTap: () {
+                final t = [if (scelto != null) scelto!, if (ctl.text.trim().isNotEmpty) ctl.text.trim()].join(': ');
+                if (t.length >= 3) Navigator.pop(c, t);
+              }),
+            ]),
+          ),
+        ),
+      ),
+    );
+    ctl.dispose();
+    if (motivo == null || !mounted) return;
+    final prima = _stato(e);
+    setState(() {
+      e['stato'] = 'revisione';
+      e['segnalati'] = [
+        ...[for (final x in e['segnalati'] as List? ?? const []) x].where((x) => x is Map && x['indice'] != indice),
+        {'indice': indice, 'indizio': indizi[indice], 'motivo': motivo},
+      ];
+      if (_filtro != 'tutti' && _filtro != 'revisione' && prima != 'revisione') {
+        _enigmi.remove(e);
+        _conta[prima] = ((_conta[prima] as num?) ?? 1) - 1;
+        _conta['revisione'] = ((_conta['revisione'] as num?) ?? 0) + 1;
+      }
+    });
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('segnala', {'id': e['id'], 'indice': indice, 'motivo': motivo});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? 'Mandato ad Aehtra: lo riscrive appena il pod è acceso, poi torna qui da approvare.'),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+    if (err != null) _aggiorna();
   }
 
   @override
@@ -157,7 +255,11 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                 : _enigmi.isEmpty
                     ? _Messaggio(
                         icona: Icons.task_alt,
-                        testo: _filtro == 'nuovi' ? 'Nessun enigma nuovo da controllare.\nAehtra ne crea altri quando accendi il pod.' : 'Nessun enigma qui.',
+                        testo: switch (_filtro) {
+                          'nuovi' => 'Nessun enigma da approvare.\nAehtra ne crea altri quando accendi il pod.',
+                          'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato ad Aehtra.',
+                          _ => 'Nessun enigma qui.',
+                        },
                         onRiprova: _aggiorna)
                     : RefreshIndicator(
                         color: kOro,
@@ -169,6 +271,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                             e: _enigmi[i],
                             onTieni: () => _decidi(_enigmi[i], 'ok'),
                             onScarta: () => _decidi(_enigmi[i], 'no'),
+                            onSegnala: (k) => _segnala(_enigmi[i], k),
                           ),
                         ),
                       ),
@@ -180,55 +283,99 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
 class _CartaEnigma extends StatelessWidget {
   final Map<String, dynamic> e;
   final VoidCallback onTieni, onScarta;
-  const _CartaEnigma({required this.e, required this.onTieni, required this.onScarta});
+  final void Function(int indice) onSegnala;
+  const _CartaEnigma({required this.e, required this.onTieni, required this.onScarta, required this.onSegnala});
 
   @override
   Widget build(BuildContext context) {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
     final stato = (e['stato'] ?? 'nuovo').toString();
+    final segnalati = {
+      for (final x in e['segnalati'] as List? ?? const [])
+        if (x is Map) (x['indice'] as num).toInt(): x['motivo'].toString()
+    };
+    // ultima revisione di Aehtra per ogni indizio (prima → dopo)
+    final rivisti = <int, Map>{};
+    for (final x in e['storia'] as List? ?? const []) {
+      if (x is Map) rivisti[(x['indice'] as num).toInt()] = x;
+    }
     final extra = [
-      if (e['categoria'] != null) e['categoria'].toString(),
-      if (e['difficolta'] != null) 'difficoltà ${e['difficolta']}',
+      if (e['tema'] != null) e['tema'].toString(),
       if (e['creato'] != null) e['creato'].toString().split('T').first,
+      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra',
     ];
+    final (etichetta, colore) = switch (stato) {
+      'ok' => ('APPROVATO', const Color(0xFF7BE0A0)),
+      'no' => ('SCARTATO', const Color(0xFFFF9B9B)),
+      'revisione' => ('DA AEHTRA', const Color(0xFFFFC46B)),
+      _ => ('', kSmorto),
+    };
     return Pannello(
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(e['parola'].toString().toUpperCase(), style: serif(24, spacing: .12))),
-          if (stato != 'nuovo')
+          if (etichetta.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: stato == 'ok' ? const Color(0x3366E9AE) : const Color(0x33FF6B6B),
-              ),
-              child: Text(stato == 'ok' ? 'TENUTO' : 'SCARTATO',
-                  style: TextStyle(color: stato == 'ok' ? const Color(0xFF7BE0A0) : const Color(0xFFFF9B9B), fontSize: 11, fontWeight: FontWeight.w800)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: colore.withValues(alpha: .18)),
+              child: Text(etichetta, style: TextStyle(color: colore, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
         ]),
         if (extra.isNotEmpty) Text(extra.join(' · '), style: const TextStyle(color: kSmorto, fontSize: 12.5)),
         const SizedBox(height: 10),
         for (var i = 0; i < indizi.length; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2.5),
+            padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 26, child: Text('${i + 1}', style: serif(15, color: kOro, spacing: 0))),
-              Expanded(child: Text(indizi[i], style: const TextStyle(color: kTesto, fontSize: 15, height: 1.3))),
+              SizedBox(width: 24, child: Text('${i + 1}', style: serif(15, color: kOro, spacing: 0))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (rivisti[i] != null && stato != 'revisione')
+                    Text(rivisti[i]!['prima'].toString(),
+                        style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 13, decoration: TextDecoration.lineThrough, height: 1.3)),
+                  Text(indizi[i],
+                      style: TextStyle(
+                          color: segnalati.containsKey(i) ? const Color(0xFFFFC46B) : (rivisti[i] != null ? const Color(0xFF7BE0A0) : kTesto),
+                          fontSize: 15,
+                          height: 1.3)),
+                  if (segnalati.containsKey(i))
+                    Text('⚠ ${segnalati[i]}', style: const TextStyle(color: Color(0xFFFFC46B), fontSize: 12.5)),
+                  if (rivisti[i] != null && stato != 'revisione')
+                    Text('Aehtra ha corretto: ${rivisti[i]!['motivo']}', style: const TextStyle(color: kSmorto, fontSize: 12)),
+                ]),
+              ),
+              if (stato != 'revisione')
+                GestureDetector(
+                  onTap: () => onSegnala(i),
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 6, top: 1),
+                    child: Icon(Icons.flag_outlined, color: Color(0xFFFFC46B), size: 21),
+                  ),
+                ),
             ]),
           ),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: _Bottone(
-                testo: 'Scarta', icona: Icons.close_rounded, colore: const Color(0xFFFF7A7A), attivo: stato != 'no', onTap: onScarta),
+        if (stato == 'revisione')
+          const Text('Aehtra sta riscrivendo gli indizi segnalati: appena ha finito l\'enigma torna in «Da approvare».',
+              style: TextStyle(color: kSmorto, fontSize: 13, height: 1.35))
+        else
+          Row(children: [
+            Expanded(
+              child: _Bottone(
+                  testo: 'Scarta', icona: Icons.close_rounded, colore: const Color(0xFFFF7A7A), attivo: stato != 'no', onTap: onScarta),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Bottone(
+                  testo: 'Approva', icona: Icons.check_rounded, colore: const Color(0xFF66E9AE), attivo: stato != 'ok', onTap: onTieni),
+            ),
+          ]),
+        if (stato != 'revisione')
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('🚩 su un indizio = rimandalo ad Aehtra senza scartare l\'enigma', style: TextStyle(color: kSmorto, fontSize: 11.5)),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _Bottone(
-                testo: 'Tieni', icona: Icons.check_rounded, colore: const Color(0xFF66E9AE), attivo: stato != 'ok', onTap: onTieni),
-          ),
-        ]),
       ]),
     );
   }

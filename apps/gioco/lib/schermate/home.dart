@@ -5,6 +5,7 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
+import 'admin.dart';
 import 'negozio.dart';
 import 'partita.dart';
 import 'profilo.dart';
@@ -21,6 +22,29 @@ class SchermataHome extends StatefulWidget {
 class _SchermataHomeState extends State<SchermataHome> {
   Gioco get g => widget.gioco;
   int _nuoviArrivati = 0;
+  int _daApprovare = 0, _inRevisione = 0;
+
+  /// Solo per l'admin: quanti enigmi di Aehtra aspettano una decisione.
+  Future<void> _contaRevisione() async {
+    if (!g.account.admin) return;
+    final (j, e) = await g.account.gestione('enigmi?filtro=nuovi');
+    if (e != null || j == null || !mounted) return;
+    final c = j['conta'] as Map? ?? const {};
+    setState(() {
+      _daApprovare = (c['nuovo'] as num? ?? 0).toInt();
+      _inRevisione = (c['revisione'] as num? ?? 0).toInt();
+    });
+  }
+
+  Future<void> _apriAdmin() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataAdmin(gioco: g)));
+    if (!mounted) return;
+    setState(() {});
+    _contaRevisione();
+    g.scaricaEnigmiAehtra().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void initState() {
@@ -33,6 +57,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.account.aggiorna().then((_) => g.account.ritiraRegali()).then((l) {
       if (!mounted) return;
       setState(() {});
+      _contaRevisione();
       if (l.isNotEmpty) mostraRegali(context, l);
     });
   }
@@ -141,6 +166,36 @@ class _SchermataHomeState extends State<SchermataHome> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
+                  if (g.account.admin && (_daApprovare > 0 || _inRevisione > 0)) ...[
+                    GestureDetector(
+                      onTap: _apriAdmin,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          gradient: const LinearGradient(colors: [Color(0xFF3B2A78), Color(0xFF241C4A)]),
+                          border: Border.all(color: kViola),
+                        ),
+                        child: Row(children: [
+                          const Text('🧩', style: TextStyle(fontSize: 26)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(_daApprovare > 0 ? '$_daApprovare enigmi da approvare' : 'Nessun enigma da approvare',
+                                  style: const TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                              Text(
+                                  _inRevisione > 0
+                                      ? '$_inRevisione rimandati ad Aehtra · ai giocatori vanno solo quelli approvati'
+                                      : 'Ai giocatori vanno solo quelli che approvi',
+                                  style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                            ]),
+                          ),
+                          const Icon(Icons.chevron_right, color: kOroChiaro),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   _Hero(onGioca: () => _gioca(Modo.classic)),
                   const SizedBox(height: 14),
                   _SchedaArte(

@@ -257,39 +257,34 @@ class Gioco {
 
   void _caricaAehtraLocali() {
     try {
+      // dalla 0.5 valgono solo gli enigmi approvati: quelli scaricati prima si buttano una volta
+      if (prefs.getBool('affinity-enigmi-optin') != true) {
+        if (_fileAehtra.existsSync()) _fileAehtra.deleteSync();
+        prefs.setBool('affinity-enigmi-optin', true);
+        return;
+      }
       if (!_fileAehtra.existsSync()) return;
       final l = jsonDecode(_fileAehtra.readAsStringSync()) as List;
       catalogo.aggiungiAehtra([for (final e in l) Enigma.daJson(e as Map<String, dynamic>)]);
     } catch (_) {}
   }
 
-  /// Scarica dal server gli enigmi nuovi creati da Aehtra. Restituisce quanti ne sono arrivati.
+  /// Scarica dal server gli enigmi di Aehtra approvati dall'admin (opt-in: solo quelli).
+  /// Sostituisce quelli sul telefono, così valgono anche le correzioni e le esclusioni.
+  /// Restituisce quanti sono arrivati di nuovo.
   Future<int> scaricaEnigmiAehtra() async {
     try {
-      var da = prefs.getInt('affinity-enigmi-da') ?? 0;
-      final nuovi = <Enigma>[];
-      final scartati = <String>{};
-      for (var giri = 0; giri < 10; giri++) {
-        final r = await server.get('/api/enigmi?da=$da');
-        if (r.statusCode != 200) break;
-        final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-        for (final x in j['scartati'] as List? ?? const []) {
-          scartati.add(x.toString());
-        }
-        final l = j['enigmi'] as List? ?? const [];
-        if (l.isEmpty) break;
-        for (final e in l) {
-          try {
-            nuovi.add(Enigma.daJson({...e as Map<String, dynamic>, 'autore': 'aehtra'}));
-          } catch (_) {}
-        }
-        da = (j['n'] as num).toInt();
+      final r = await server.get('/api/enigmi?approvati=1');
+      if (r.statusCode != 200) return 0;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      final approvati = <Enigma>[];
+      for (final e in j['enigmi'] as List? ?? const []) {
+        try {
+          approvati.add(Enigma.daJson({...Map<String, dynamic>.from(e as Map), 'autore': 'aehtra'}));
+        } catch (_) {}
       }
-      nuovi.removeWhere((e) => scartati.contains(e.id));
-      final n = catalogo.aggiungiAehtra(nuovi);
-      final tolti = catalogo.togliAehtra(scartati);
-      await prefs.setInt('affinity-enigmi-da', da);
-      if (n > 0 || tolti > 0) await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
+      final n = catalogo.sostituisciAehtra(approvati);
+      await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
       return n;
     } catch (_) {
       return 0;

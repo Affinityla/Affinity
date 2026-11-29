@@ -141,9 +141,34 @@ void main() {
       home: SchermataAdmin(
         gioco: g,
         enigmiProva: [
-          {'id': 'aehtra-41', 'parola': 'faro', 'indizi': ['luce', 'mare', 'notte', 'scogliera', 'guardiano'], 'creato': '2026-11-29T21:10:00Z'},
+          {
+            'id': 'aehtra-41',
+            'parola': 'faro',
+            'tema': 'mare',
+            'rivisto': 1,
+            'indizi': [
+              'Resta sveglio quando tutti dormono.',
+              'Il mare lo conosce meglio della terra.',
+              'Gira la testa senza mai muoversi.',
+              'Sta in alto, dove il vento è più forte.',
+              'Indica la rotta alle navi con la sua luce.'
+            ],
+            'storia': [
+              {'indice': 2, 'prima': 'È una torre.', 'dopo': 'Gira la testa senza mai muoversi.', 'motivo': 'Troppo vago'}
+            ],
+            'creato': '2026-11-29T21:10:00Z'
+          },
           {'id': 'aehtra-42', 'parola': 'ombrello', 'indizi': ['pioggia', 'manico', 'aprire', 'tela', 'riparo'], 'creato': '2026-11-29T21:10:00Z'},
-          {'id': 'aehtra-43', 'parola': 'chiave', 'indizi': ['porta', 'serratura', 'girare', 'mazzo', 'casa'], 'creato': '2026-11-29T21:11:00Z'},
+          {
+            'id': 'aehtra-43',
+            'parola': 'chiave',
+            'stato': 'revisione',
+            'indizi': ['porta', 'serratura', 'girare', 'mazzo', 'casa'],
+            'segnalati': [
+              {'indice': 0, 'indizio': 'porta', 'motivo': 'Troppo facile: è il primo indizio'}
+            ],
+            'creato': '2026-11-29T21:11:00Z'
+          },
         ],
         utentiProva: [
           {'nick': 'andrei', 'admin': true, 'regali': 0, 'app': {'livello': 7, 'punti': 2650, 'monete': 340, 'parole': 12}},

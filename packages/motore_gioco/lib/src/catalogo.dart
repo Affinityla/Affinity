@@ -23,6 +23,17 @@ class Catalogo {
   List<Enigma> get tutti => [...base, ...aehtra];
   int get totale => base.length + aehtra.length;
 
+  /// Sostituisce gli enigmi di Aehtra con quelli approvati dall'admin (anche con indizi corretti).
+  /// Restituisce quanti sono nuovi rispetto a prima.
+  int sostituisciAehtra(Iterable<Enigma> approvati) {
+    final prima = {for (final e in aehtra) e.id};
+    final paroleBase = {for (final e in base) e.parola};
+    aehtra
+      ..clear()
+      ..addAll(approvati.where((e) => e.indizi.length >= 3 && !paroleBase.contains(e.parola)));
+    return aehtra.where((e) => !prima.contains(e.id)).length;
+  }
+
   /// Toglie gli enigmi di Aehtra scartati dall'admin. Restituisce quanti ne ha tolti.
   int togliAehtra(Iterable<String> ids) {
     final via = ids.toSet();
