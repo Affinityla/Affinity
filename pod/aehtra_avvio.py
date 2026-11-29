@@ -32,7 +32,7 @@ TOKEN_URL = urllib.parse.quote(TOKEN, safe="")
 BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
 MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
 ADATTATORE = BASE + "/adattatore"
-ADATTATORE_BACKUP = BASE + "/adattatore_backup"  # ultima versione buona nota, per tornare indietro
+N_BACKUP = 2  # quante versioni precedenti tenere a rotazione (oltre non serve: occupano solo spazio)
 STATO_RIADDESTRAMENTO = BASE + "/stato_riaddestramento.json"  # letto da aehtra_server.py per /salute
 FB = BASE + "/feedback"
 MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
@@ -40,6 +40,10 @@ N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
 PORTA = int(os.environ.get("PORTA", "8000"))
 INTERVALLO = float(os.environ.get("INTERVALLO_ORE", "2")) * 3600
 NOME = "aehtra"
+
+
+def cartella_backup(i):
+    return BASE + f"/adattatore_backup_{i}"
 
 
 def log(*a):
@@ -124,28 +128,56 @@ def scrivi_stato(esito, dettagli=None):
 
 
 def backup_adattatore():
-    """Copia l'adattatore attuale (se c'è) prima di riaddestrare, così si può
-    tornare indietro se il nuovo risultasse peggiore."""
-    if os.path.exists(ADATTATORE + "/adapter_config.json"):
-        shutil.rmtree(ADATTATORE_BACKUP, ignore_errors=True)
-        shutil.copytree(ADATTATORE, ADATTATORE_BACKUP)
+    """Copia l'adattatore attuale (se c'è) prima di riaddestrare, ruotando le
+    versioni precedenti (la _1 è sempre la più recente), così si può tornare
+    indietro anche se gli ultimi due riaddestramenti di fila fossero andati
+    male. Oltre N_BACKUP le versioni più vecchie vengono eliminate, per non
+    occupare spazio disco all'infinito."""
+    if not os.path.exists(ADATTATORE + "/adapter_config.json"):
+        return
+    for i in range(N_BACKUP, 1, -1):
+        piu_vecchia, piu_recente = cartella_backup(i), cartella_backup(i - 1)
+        shutil.rmtree(piu_vecchia, ignore_errors=True)
+        if os.path.exists(piu_recente):
+            shutil.move(piu_recente, piu_vecchia)
+    shutil.rmtree(cartella_backup(1), ignore_errors=True)
+    shutil.copytree(ADATTATORE, cartella_backup(1))
 
 
 def ripristina_backup():
-    """Torna all'ultima versione buona nota. Se non ce n'era una (primo
+    """Torna all'ultima versione buona nota, provando le versioni via via più
+    vecchie se la più recente non ci fosse. Se non ce n'era nessuna (primo
     riaddestramento in assoluto), toglie l'adattatore: Aehtra riparte dal
     modello di base invece di tenere una versione che ha dato segni sospetti."""
     shutil.rmtree(ADATTATORE, ignore_errors=True)
-    if os.path.exists(ADATTATORE_BACKUP + "/adapter_config.json"):
-        shutil.copytree(ADATTATORE_BACKUP, ADATTATORE)
-        return True
+    for i in range(1, N_BACKUP + 1):
+        cartella = cartella_backup(i)
+        if os.path.exists(cartella + "/adapter_config.json"):
+            shutil.copytree(cartella, ADATTATORE)
+            return True
     return False
+
+
+# Un piccolo insieme di parole italiane comuni: serve solo a controllare che la
+# risposta della domanda generica (vedi verifica_adattatore) sia almeno
+# vagamente italiana e non un testo a caso o in un'altra lingua.
+_PAROLE_ITALIANE_COMUNI = {
+    "il", "lo", "la", "i", "gli", "le", "di", "che", "e", "un", "una", "per",
+    "con", "non", "sono", "mi", "ti", "si", "ho", "del", "della", "anche",
+    "come", "questo", "questa", "cosa", "fare", "faccio", "mio", "mia",
+}
+
+
+def _sembra_italiano(testo):
+    parole = re.findall(r"[a-zàèéìòù]+", testo.lower())
+    return len(parole) >= 3 and any(p in _PAROLE_ITALIANE_COMUNI for p in parole)
 
 
 def verifica_adattatore(id_modello):
     """Un piccolo controllo dopo il riaddestramento, prima di fidarsi del nuovo
-    adattatore: un paio di domande di base a cui Aehtra deve rispondere giusto.
-    Se risponde in modo chiaramente sbagliato, meglio non tenerlo."""
+    adattatore: un paio di domande di base a cui Aehtra deve rispondere giusto,
+    più una domanda generica per controllare che risponda ancora in modo
+    sensato e in italiano. Se qualcosa risulta sospetto, meglio non tenerlo."""
     controlli = [
         ("Come ti chiami?", "aehtra"),
         ("Chi ti ha creata?", "andrei"),
@@ -164,7 +196,30 @@ def verifica_adattatore(id_modello):
         if atteso not in risposta:
             log(f"Verifica adattatore: risposta sospetta a «{q}»: {risposta!r}")
             return False, f"a «{q}» ha risposto in modo sospetto: «{risposta}»"
+    domanda_generale = "Raccontami in una frase di cosa ti occupi."
+    try:
+        r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+            "model": id_modello,
+            "messages": [{"role": "user", "content": domanda_generale}],
+            "temperature": 0.5, "max_tokens": 80,
+        }, attesa=60)
+        risposta = r["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        log("Verifica adattatore: la domanda generale non ha risposto:", e)
+        return False, f"la domanda generale non ha risposto: {e}"
+    if not risposta or not _sembra_italiano(risposta):
+        log(f"Verifica adattatore: risposta generale non sensata: {risposta!r}")
+        return False, f"risposta generale non sensata o non in italiano: «{risposta}»"
     return True, None
+
+
+def segnala_evento(tipo, **dati):
+    """Manda un evento al server (lo stesso canale di avvio_pod), così si vede
+    tra gli eventi senza dover aprire /salute. Mai critico: se fallisce pazienza."""
+    try:
+        http("POST", f"{SERVER}/api/fb/eventi", [{"tipo": tipo, "dispositivo": "runpod", **dati}])
+    except Exception as e:
+        log(f"Non sono riuscito a segnalare l'evento «{tipo}»:", e)
 
 
 def riaddestra():
@@ -474,7 +529,9 @@ def main():
             log("Verifica post-riaddestramento fallita, torno alla versione precedente:", motivo)
             ripristinato = ripristina_backup()
             id_modello, processo = avvia_server()
-            scrivi_stato("annullato", motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)"))
+            dettagli = motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)")
+            scrivi_stato("annullato", dettagli)
+            segnala_evento("riaddestramento_annullato", dettagli=dettagli)
     registra_pod()
     try:
         riepilogo["enigmi_creati"] = crea_enigmi(id_modello)
@@ -543,7 +600,9 @@ def main():
                 log("Verifica post-riaddestramento (ciclo) fallita, torno alla versione precedente:", motivo)
                 ripristinato = ripristina_backup()
                 id_modello, processo = avvia_server()
-                scrivi_stato("annullato", motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)"))
+                dettagli = motivo + (" (ripristinata la versione precedente)" if ripristinato else " (nessuna versione precedente, torno al modello di base)")
+                scrivi_stato("annullato", dettagli)
+                segnala_evento("riaddestramento_annullato", dettagli=dettagli)
         registra_pod()
 
 
