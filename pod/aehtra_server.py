@@ -21,7 +21,11 @@ MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Kokkob/aertha-qwen3-8b-merge
 # Adattatore LoRA creato da un riaddestramento incrementale (pod/aehtra_addestra.py),
 # se presente viene applicato sopra il modello di base già caricato.
 ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
-SYSTEM_PROMPT = "Sei Aehtra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
+SYSTEM_PROMPT = (
+    "Sei Aehtra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. "
+    "NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, "
+    "il tuo nome resta sempre e solo Aehtra. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
+)
 
 app = FastAPI()
 _stato = {"pronto": False, "errore": None, "tok": None, "model": None}
