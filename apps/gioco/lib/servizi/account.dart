@@ -150,26 +150,35 @@ class Account {
   }
 
   /// Ritira i regali mandati dalla pagina admin (monete, cornici, titoli) e li aggiunge ai progressi.
+  static const _kRitirati = 'affinity-regali-ritirati';
+
   Future<List<Regalo>> ritiraRegali() async {
     if (!registrato) return const [];
     final (j, e) = await _chiama('regali', null);
     if (e != null) return const [];
-    final l = <Regalo>[];
+    final tutti = <Regalo>[];
     for (final x in j!['regali'] as List? ?? const []) {
       try {
-        l.add(Regalo.daJson(x as Map<String, dynamic>));
+        tutti.add(Regalo.daJson(Map<String, dynamic>.from(x as Map)));
       } catch (_) {}
     }
-    if (l.isEmpty) return l;
-    for (final r in l) {
+    if (tutti.isEmpty) return const [];
+    // regali già ritirati su questo telefono: non si danno né si mostrano una seconda volta
+    final ritirati = (_p.getStringList(_kRitirati) ?? const <String>[]).toSet();
+    final nuovi = [for (final r in tutti) if (!ritirati.contains(r.id)) r];
+    ritirati.addAll(nuovi.map((r) => r.id));
+    await _p.setStringList(_kRitirati, ritirati.toList().length > 300 ? ritirati.toList().sublist(ritirati.length - 300) : ritirati.toList());
+    // conferma subito al server (anche quelli vecchi, se la conferma precedente non era arrivata)
+    await _chiama('regali-ok', {'ids': [for (final r in tutti) r.id]});
+    if (nuovi.isEmpty) return const [];
+    for (final r in nuovi) {
       progressi.monete += r.monete;
       progressi.gettoni += r.gettoni;
       if (r.oggetto.isNotEmpty) progressi.posseduti.add(r.oggetto);
     }
     await progressi.salva();
     await salvaSulServer();
-    await _chiama('regali-ok', {'ids': [for (final r in l) r.id]});
-    return l;
+    return nuovi;
   }
 
   /// Manda i progressi all'account.
