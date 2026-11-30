@@ -2862,6 +2862,28 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return J({ errore: "non trovato" }, 404);
     }
 
+    // Diagnostica temporanea (30/11/2026): il proxy RunPod risponde 404 vuoto
+    // al worker ma 200 al browser. Prova la stessa richiesta con intestazioni
+    // diverse per capire cosa cambia. Da togliere appena capito.
+    if (u.pathname === "/api/aehtra/diag-pod") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+      const prove = {
+        nessuna: {},
+        ua_browser: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" },
+        ua_semplice: { "user-agent": "aehtra-worker/1.0" },
+        accept_json: { accept: "application/json", "user-agent": "aehtra-worker/1.0" },
+      };
+      const out = { url: info.url };
+      for (const [nome, h] of Object.entries(prove)) {
+        try {
+          const r = await fetch(info.url + "/salute", { headers: h, signal: AbortSignal.timeout(8000) });
+          const testo = await r.text();
+          out[nome] = { stato: r.status, server: r.headers.get("server"), cfray: r.headers.get("cf-ray"), testo: testo.slice(0, 80) };
+        } catch (e) { out[nome] = { errore: String(e) }; }
+      }
+      return J(out);
+    }
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
