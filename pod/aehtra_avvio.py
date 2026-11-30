@@ -590,13 +590,20 @@ def errori_da_non_ripetere():
     """Gli indizi che l'admin ha segnalato come sbagliati, con il motivo: Aehtra li legge
     prima di creare o rivedere, così evita subito di ripetere lo stesso tipo di errore."""
     try:
-        er = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}").get("errori", [])
+        d = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}")
     except Exception:
         return ""
-    if not er:
-        return ""
-    righe = [f"- «{x.get('indizio')}» (parola «{x.get('parola')}»): {x.get('motivo')}" for x in er[-15:]]
-    return "Errori che hai già fatto e che NON devi ripetere (indizio sbagliato → perché):\n" + "\n".join(righe) + "\n"
+    er, el = d.get("errori", []) or [], d.get("eliminati", []) or []
+    testo = ""
+    if er:
+        righe = [f"- «{x.get('indizio')}» (parola «{x.get('parola')}»): {x.get('motivo')}" for x in er[-15:]]
+        testo += "Errori che hai già fatto e che NON devi ripetere (indizio sbagliato → perché):\n" + "\n".join(righe) + "\n"
+    if el:
+        # enigmi eliminati per sempre dall'admin: la loro struttura non va più usata
+        righe = [f"- «{x.get('parola')}»: {' / '.join(x.get('indizi') or [])} → {x.get('perche')}" for x in el[-6:]]
+        testo += ("Enigmi ELIMINATI dall'admin perché non andavano bene nemmeno dopo le correzioni. "
+                  "Non usare più quella struttura né quelle formule di indizi:\n" + "\n".join(righe) + "\n")
+    return testo
 
 
 def indizio_ok(testo, parola, forme, altri):

@@ -265,6 +265,28 @@ export class Raccolta extends DurableObject {
         v.n++; v.ultimo = ora; await st.put(k, v);
         continue;
       }
+      // 👍/👎 dei giocatori su tutto l'enigma: con troppi 👎 torna da solo ad Aehtra e l'admin lo vede
+      if (e && e.tipo === "enigma_voto" && (e.voto === 1 || e.voto === -1) && typeof e.enigma === "string") {
+        const id = e.enigma.slice(0, 80), vk = "ev:" + id, vv = (await st.get(vk)) || { id, parola: String(e.parola || "").slice(0, 60), su: 0, giu: 0, tsu: 0, tgiu: 0, chi: [] };
+        const chi = String(e.giocatore || e.dispositivo || "").slice(0, 40);
+        if (chi && vv.chi.includes(chi)) continue; // un voto a testa
+        if (chi) vv.chi = [...vv.chi, chi].slice(-300);
+        if (e.voto === 1) { vv.su++; vv.tsu++; } else { vv.giu++; vv.tgiu++; }
+        vv.ultimo = ora;
+        if (vv.giu >= 3 && vv.giu >= 2 * vv.su) {
+          const k = chiaveEnigma(id);
+          let v = k && (await st.get(k));
+          if (!v && k && k.startsWith("cb:") && Array.isArray(e.indizi) && e.indizi.length >= 3)
+            v = { id, parola: String(e.parola || "").toLowerCase().slice(0, 60), difficolta: String(e.difficolta || "normal").slice(0, 20), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), originali: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo", creato: ora };
+          if (v && v.stato !== "revisione" && v.stato !== "no") {
+            v.bocciato = { su: vv.su, giu: vv.giu, quando: ora };
+            await this.rifaiEnigma(k, v, `ai giocatori non piace (👍 ${vv.su} · 👎 ${vv.giu}): riscrivi l'enigma con indizi più chiari e più giusti`);
+            vv.inviati = (vv.inviati || 0) + 1; vv.su = 0; vv.giu = 0;
+          }
+        }
+        await st.put(vk, vv);
+        continue;
+      }
       if (!e || e.tipo !== "partita" || typeof e.parola !== "string") continue;
       const p = e.parola.toLowerCase().trim().slice(0, 40);
       if (!p) continue;
@@ -291,6 +313,16 @@ export class Raccolta extends DurableObject {
       await st.put(k, v);
     }
     if (trovateSett) await st.put("mw:" + sett, ((await st.get("mw:" + sett)) || 0) + trovateSett);
+  }
+  // tutto l'enigma torna ad Aehtra: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
+  async rifaiEnigma(k, v, motivo) {
+    const st = this.ctx.storage, ora = new Date().toISOString();
+    v.segnalati = (v.indizi || []).map((x, i) => ({ indice: i, indizio: x, motivo, quando: ora, tutto: true }));
+    v.stato = "revisione"; v.rifatto = (v.rifatto || 0) + 1; v.tornato = false;
+    await st.put(k, v);
+    await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
+    const er = (await st.get("qErrori")) || []; er.push({ parola: v.parola, indizio: (v.indizi || []).join(" / ").slice(0, 400), motivo: "tutto l'enigma: " + motivo }); await st.put("qErrori", er.slice(-200));
+    await this.evento({ tipo: "enigma_rifare", enigma: v.id, parola: v.parola, motivo, indizi: v.indizi });
   }
   async evento(x) {
     const st = this.ctx.storage, n = ((await st.get("eN")) || 0) + 1;
@@ -468,7 +500,7 @@ export class Raccolta extends DurableObject {
       for (const [, v] of m) if (v.stato === "revisione") out.push(v);
       // anche gli enigmi del catalogo dell'app che l'admin ha mandato in revisione
       for (const [, v] of await st.list({ prefix: "cb:" })) if (v.stato === "revisione") out.push(v);
-      return Response.json({ enigmi: out, errori: ((await st.get("qErrori")) || []).slice(-40) });
+      return Response.json({ enigmi: out, errori: ((await st.get("qErrori")) || []).slice(-40), eliminati: ((await st.get("qEliminati")) || []).slice(-20) });
     }
     if (pth === "/api/enigmi-segnala" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -485,6 +517,40 @@ export class Raccolta extends DurableObject {
       return Response.json({ ok: true });
     }
     // enigmi del catalogo dell'app (quelli scritti prima di Aehtra): l'admin li controlla e, se serve, li manda in revisione
+    // «Scarta» = tutto l'enigma torna ad Aehtra da rifare; quando torna l'admin lo trova in «Tornati da Aehtra»
+    if (pth === "/api/enigmi-rifai" && req.method === "POST") {
+      const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
+      const e = b.enigma || {};
+      if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi) && e.indizi.length >= 3)
+        v = { id: String(b.id).slice(0, 80), parola: e.parola.toLowerCase().trim().slice(0, 60), difficolta: String(e.difficolta || "normal").slice(0, 20), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), originali: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo", creato: new Date().toISOString() };
+      if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200) || "scartato dall'admin: rifallo meglio";
+      await this.rifaiEnigma(k, v, motivo);
+      return Response.json({ ok: true });
+    }
+    // «Elimina» = via per sempre; Aehtra riceve il perché e la storia, per non ripetere quella struttura
+    if (pth === "/api/enigmi-elimina" && req.method === "POST") {
+      const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
+      const e = b.enigma || {};
+      if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi))
+        v = { id: String(b.id).slice(0, 80), parola: e.parola.toLowerCase().trim().slice(0, 60), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo" };
+      if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200);
+      const giri = (v.rivisto || 0) + (v.rifatto || 0);
+      const perche = (motivo ? motivo + ". " : "") + (giri >= 2 ? `Riscritto ${giri} volte senza diventare buono: quella struttura di indizi non funziona.` : "La struttura o la formula di questi indizi non va bene.");
+      const el = (await st.get("qEliminati")) || [];
+      el.push({ parola: v.parola, indizi: v.indizi, giri, perche, storia: (v.storia || []).slice(-6), quando: new Date().toISOString() });
+      await st.put("qEliminati", el.slice(-100));
+      const er = (await st.get("qErrori")) || []; er.push({ parola: v.parola, indizio: (v.indizi || []).join(" / ").slice(0, 400), motivo: "ELIMINATO: " + perche }); await st.put("qErrori", er.slice(-200));
+      await this.evento({ tipo: "enigma_eliminato", enigma: v.id, parola: v.parola, indizi: v.indizi, giri, perche, storia: v.storia || [] });
+      if (k.startsWith("cb:")) { v.stato = "no"; v.eliminato = true; v.revisionato = new Date().toISOString(); await st.put(k, v); } // i telefoni devono sapere di toglierlo
+      else await st.delete(k);
+      await st.delete("ev:" + v.id);
+      await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
+      return Response.json({ ok: true });
+    }
     if (pth === "/api/catalogo-segnala" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       const e = b.enigma || {}, id = String(e.id || "").replace(/[^\w.-]/g, "").slice(0, 80);
@@ -510,8 +576,11 @@ export class Raccolta extends DurableObject {
     }
     if (pth === "/api/catalogo-revisione") {
       const out = [];
-      for (const [, v] of await this.ctx.storage.list({ prefix: "cb:" })) out.push(v);
-      return Response.json({ enigmi: out });
+      const voti = {};
+      for (const [, x] of await this.ctx.storage.list({ prefix: "ev:" })) voti[x.id] = { su: x.tsu || 0, giu: x.tgiu || 0, inviati: x.inviati || 0 };
+      for (const [, v] of await this.ctx.storage.list({ prefix: "cb:" })) out.push(voti[v.id] ? { ...v, voti: voti[v.id] } : v);
+      // anche i voti degli enigmi del catalogo mai toccati, per vedere quelli che non piacciono
+      return Response.json({ enigmi: out, voti });
     }
     // per i telefoni: quali enigmi del catalogo sono fermi, tolti o corretti
     if (pth === "/api/catalogo-modifiche") {
@@ -535,26 +604,32 @@ export class Raccolta extends DurableObject {
         v.storia.push({ indice: s.indice, prima: v.indizi[s.indice], dopo: testo, motivo: s.motivo, quando: ora });
         v.indizi[s.indice] = testo;
       }
-      v.segnalati = []; v.stato = "nuovo"; v.rivisto = (v.rivisto || 0) + 1; await st.put(k, v);
+      v.segnalati = []; v.stato = "nuovo"; v.rivisto = (v.rivisto || 0) + 1; v.tornato = true; v.tornatoQuando = ora; await st.put(k, v);
       return Response.json({ ok: true });
     }
     if (pth === "/api/enigmi-revisione") {
       const st = this.ctx.storage, f = new URL(req.url).searchParams.get("filtro") || "nuovi";
       const m = await st.list({ prefix: "q:", reverse: true, limit: 2000 });
-      const out = [];
-      for (const [, v] of m) {
+      const out = [], voti = {};
+      for (const [, x] of await st.list({ prefix: "ev:" })) voti[x.id] = { su: x.tsu || 0, giu: x.tgiu || 0, inviati: x.inviati || 0 };
+      for (const [, v0] of m) {
+        const v = voti[v0.id] ? { ...v0, voti: voti[v0.id] } : v0;
         const s = v.stato || "nuovo";
+        if ((f === "tornati" && s === "nuovo" && v.tornato) || (f === "bocciati" && v.voti && v.voti.giu > 0)) { out.push({ ...v, stato: s }); if (out.length >= 300) break; continue; }
         // «rimandati»: tutti quelli mai mandati ad Aehtra per un indizio sbagliato (in revisione, riscritti o già decisi)
         const rimandato = s === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0;
         if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no") || (f === "revisione" && s === "revisione") || (f === "rimandati" && rimandato)) out.push({ ...v, stato: s });
         if (out.length >= 300) break;
       }
       let conta = { nuovo: 0, ok: 0, no: 0, revisione: 0 };
-      conta.rimandati = 0;
+      conta.rimandati = 0; conta.tornati = 0; conta.bocciati = 0;
       for (const [, v] of m) {
+        if ((v.stato || "nuovo") === "nuovo" && v.tornato) conta.tornati++;
+        if (voti[v.id] && voti[v.id].giu > 0) conta.bocciati++;
         conta[v.stato || "nuovo"] = (conta[v.stato || "nuovo"] || 0) + 1;
         if (v.stato === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0) conta.rimandati++;
       }
+      if (f === "bocciati") out.sort((a, b) => b.voti.giu - a.voti.giu);
       return Response.json({ enigmi: out, conta });
     }
     if (pth === "/api/enigmi-stato" && req.method === "POST") {
@@ -563,7 +638,7 @@ export class Raccolta extends DurableObject {
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
-      v.stato = stato; v.revisionato = new Date().toISOString();
+      v.stato = stato; v.revisionato = new Date().toISOString(); v.tornato = false;
       // approvata una revisione di Aehtra: le correzioni diventano esempi per il riaddestramento
       if (stato === "ok") for (const s of v.storia || []) if (!s.insegnato) {
         await this.evento({ tipo: "indizio_corretto", enigma: v.id, parola: v.parola, indice: s.indice, prima: s.prima, dopo: s.dopo, motivo: s.motivo, indizi: v.indizi });
@@ -1695,6 +1770,7 @@ export default {
       if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
+      if ((cosa === "rifai" || cosa === "elimina") && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-" + cosa, { method: "POST", body: await req.text() }));
       if (cosa === "catalogo") return rac.fetch(new Request("https://x/api/catalogo-revisione"));
       if (cosa === "catalogo-segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/catalogo-segnala", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
