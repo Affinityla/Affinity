@@ -228,6 +228,15 @@ async function inviaNotifichePush(stub, titolo, corpo) {
   }
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+// Manda al DO il log di un'azione fatta dal pannello admin (idea "registro
+// di chi fa cosa nel pannello"). Mai critico: se fallisce non blocca l'azione
+// vera e propria, che è già stata fatta a questo punto.
+const registraAzioneAdmin = (stub, ctx, chi, azione) => {
+  ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/log-azione", {
+    method: "POST",
+    body: JSON.stringify({ chi, azione }),
+  })).catch(() => {}));
+};
 
 // Calcola quante ore il pod è stato acceso in totale e nel mese corrente/scorso
 // a partire dallo storico completo di accensioni/spegnimenti (in ordine
@@ -922,11 +931,26 @@ export class Raccolta extends DurableObject {
       const conteggioTag = new Map();
       const dispositiviAttivi = new Set();
       const latenzeTutte = [];
+      // Da dove scrivono (idea "distribuzione geografica utenti"): paese
+      // aggiunto dal worker esterno in base a req.cf, non da tutti gli eventi
+      // vecchi (quelli prima di questa modifica restano senza paese).
+      const conteggioPaese = new Map();
+      // Ultimo confronto risposte prima/dopo un riaddestramento (idea
+      // "confronto risposte prima/dopo"), mandato dal pod dopo ogni
+      // riaddestramento ciclico riuscito: ci interessa solo il più recente.
+      let confrontoRiaddestramento = null;
+      // Ultimi errori/crash dell'app (idea "elenco crash/errori dell'app"),
+      // mandati da main.dart quando qualcosa va storto e non viene gestito:
+      // teniamo solo gli ultimi, servono a farsi un'idea, non un log completo.
+      const erroriApp = [];
       for (const [, v] of await st.list({ prefix: "e:" })) {
+        if (v.tipo === "errore_app") erroriApp.push({ messaggio: v.messaggio, stack: v.stack, quando: v.ricevuto });
+        if (v.tipo === "confronto_riaddestramento" && (!confrontoRiaddestramento || (v.ricevuto || "") > (confrontoRiaddestramento.ricevuto || ""))) confrontoRiaddestramento = v;
         if ((v.tipo === "correzione" || v.tipo === "conferma") && new Date(v.ricevuto || 0).getTime() > sogliaMs) correzioniNonIncorporate++;
         const d = typeof v.domanda === "string" ? v.domanda.trim().toLowerCase().replace(/\s+/g, " ") : "";
         if (d.length >= 3 && d.length <= 200) conteggioDomande.set(d, (conteggioDomande.get(d) || 0) + 1);
         if (typeof v.tag === "string" && v.tag) conteggioTag.set(v.tag, (conteggioTag.get(v.tag) || 0) + 1);
+        if (v.tipo === "chat" && typeof v.paese === "string" && v.paese) conteggioPaese.set(v.paese, (conteggioPaese.get(v.paese) || 0) + 1);
         const ricevutoMs = new Date(v.ricevuto || 0).getTime();
         if (ricevutoMs >= inizioFinestra) {
           const g = chiaveGiorno(ricevutoMs);
@@ -939,6 +963,7 @@ export class Raccolta extends DurableObject {
         }
       }
       const tagPiuFrequenti = [...conteggioTag.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([tag, volte]) => ({ tag, volte }));
+      const distribuzioneGeografica = [...conteggioPaese.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([paese, volte]) => ({ paese, volte }));
       const ultimeLatenze = latenzeTutte.slice(-50);
       const tempoRispostaMedioMs = ultimeLatenze.length ? Math.round(ultimeLatenze.reduce((a, b) => a + b, 0) / ultimeLatenze.length) : null;
       const enigmiPerGiorno = new Map();
@@ -979,6 +1004,14 @@ export class Raccolta extends DurableObject {
         for (const [, v] of await st.list({ prefix: "accessoAdmin:", start: "accessoAdmin:" + String(da).padStart(6, "0") })) accessiAdmin.push(v);
         accessiAdmin.reverse();
       }
+      // Registro azioni admin (idea "registro di chi fa cosa nel pannello").
+      const azioniN = (await st.get("azioniAdminN")) || 0;
+      const azioniAdmin = [];
+      if (azioniN > 0) {
+        const da = Math.max(1, azioniN - 14);
+        for (const [, v] of await st.list({ prefix: "azioneAdmin:", start: "azioneAdmin:" + String(da).padStart(6, "0") })) azioniAdmin.push(v);
+        azioniAdmin.reverse();
+      }
       return Response.json({
         account,
         addestramento: {
@@ -993,16 +1026,21 @@ export class Raccolta extends DurableObject {
           tagPiuFrequenti,
           tempoRispostaMedioMs,
           tempoRispostaCampione: ultimeLatenze.length,
+          confrontoRiaddestramento: confrontoRiaddestramento ? { prima: confrontoRiaddestramento.prima, dopo: confrontoRiaddestramento.dopo, quando: confrontoRiaddestramento.ricevuto } : null,
         },
         costi,
         sicurezza: {
           nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
           nomeRedattoData: (await st.get("nomeRedattoData")) || null,
+          repoPubblicoDa: (await st.get("repoPubblicoDa")) || null,
         },
         utentiAttivi7gg: dispositiviAttivi.size,
+        distribuzioneGeografica,
+        erroriApp: erroriApp.slice(-20).reverse(),
         chiavi,
         storico,
         accessiAdmin,
+        azioniAdmin,
         manutenzione: (await st.get("manutenzione")) || "",
         pod: {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
@@ -1031,6 +1069,20 @@ export class Raccolta extends DurableObject {
       await st.put("accessoAdmin:" + String(n).padStart(6, "0"), { dispositivo: j.dispositivo || "?", quando: Date.now() });
       await st.put("accessiAdminN", n);
       if (n > 50) await st.delete("accessoAdmin:" + String(n - 50).padStart(6, "0"));
+      return Response.json({ ok: true });
+    }
+    // Registra un'azione fatta dal pannello admin (idea "registro di chi fa
+    // cosa nel pannello"): utile solo quando ci sarà più di un admin, per ora
+    // è comunque un promemoria di cosa è stato fatto e quando. "chi" è il
+    // nome dell'account con cui si è fatto l'accesso con Google (lo stesso
+    // che sblocca il pannello), non una vera identità verificata per azione.
+    if (pth === "/api/aehtra/log-azione" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      const n = ((await st.get("azioniAdminN")) || 0) + 1;
+      await st.put("azioneAdmin:" + String(n).padStart(6, "0"), { azione: String(j.azione || "?").slice(0, 60), chi: String(j.chi || "").slice(0, 60), quando: Date.now() });
+      await st.put("azioniAdminN", n);
+      if (n > 50) await st.delete("azioneAdmin:" + String(n - 50).padStart(6, "0"));
       return Response.json({ ok: true });
     }
     // Messaggio di manutenzione: se impostato, la chat risponde con questo
@@ -1119,6 +1171,20 @@ export class Raccolta extends DurableObject {
     // /api/aehtra/account-google). Non cambia la chiave stessa (resta
     // AFFINITY_TOKEN, usata anche da altre parti del sito): è un blocco in più
     // solo sulle azioni esclusive del pannello admin di Aehtra Lab.
+    // Da quando il repo è pubblico, se lo è (idea "avviso repo pubblico da
+    // troppo tempo"): scritto dal controllo periodico in scheduled(), più
+    // sotto nel worker esterno (non richiede nessuna chiave: la visibilità di
+    // un repo pubblico si vede senza autenticazione dall'API di GitHub).
+    if (pth === "/api/aehtra/repo-pubblico-stato" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      if (j.pubblico) {
+        if (!(await st.get("repoPubblicoDa"))) await st.put("repoPubblicoDa", Date.now());
+      } else {
+        await st.delete("repoPubblicoDa");
+      }
+      return Response.json({ ok: true });
+    }
     if (pth === "/api/aehtra/revocata") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -1716,6 +1782,33 @@ function estraiJson(t) {
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
 export default {
+  // Controllo periodico (ogni 2 ore, vedi wrangler.jsonc) se il repo
+  // Affinityla/Affinity è pubblico (idea "avviso repo pubblico da troppo
+  // tempo"): usa l'API pubblica di GitHub senza nessuna chiave, perché la
+  // visibilità di un repo pubblico si vede senza autenticazione (un repo
+  // privato risponde 404 alla stessa chiamata, che trattiamo come "non
+  // pubblico" anche se in realtà non sappiamo se esiste).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil((async () => {
+      let pubblico = false;
+      try {
+        const r = await fetch("https://api.github.com/repos/Affinityla/Affinity", {
+          headers: { "user-agent": "affinity-worker-scheduled", accept: "application/vnd.github+json" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          pubblico = j.private === false;
+        }
+      } catch (e) {
+        return; // niente di grave: si ricontrolla al prossimo giro, meglio non toccare lo stato su un errore di rete
+      }
+      try {
+        const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+        await stub.fetch(new Request("https://x/api/aehtra/repo-pubblico-stato", { method: "POST", body: JSON.stringify({ pubblico }) }));
+      } catch (e) {}
+    })());
+  },
   async fetch(req, env, ctx) {
     prendiSegreti(env);
     const u = new URL(req.url);
@@ -1763,7 +1856,16 @@ export default {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
         if (+(req.headers.get("content-length") || 0) > 400000) return new Response("grande", { status: 413 });
-        return stub.fetch(req);
+        // Paese di chi scrive (idea "distribuzione geografica utenti"): lo dà
+        // gratis Cloudflare in req.cf, nessuna chiave esterna. Non sopravvive
+        // al passaggio diretto della request al Durable Object, quindi lo
+        // aggiungiamo qui prima di inoltrare.
+        const paese = (req.cf && req.cf.country) || null;
+        if (!paese) return stub.fetch(req);
+        let corpo;
+        try { corpo = await req.json(); } catch (e) { return stub.fetch(req); }
+        const arr = (Array.isArray(corpo) ? corpo : [corpo]).map((x) => (x && typeof x === "object" ? { ...x, paese } : x));
+        return stub.fetch(new Request("https://x/api/fb/eventi", { method: "POST", body: JSON.stringify(arr) }));
       }
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
@@ -1817,6 +1919,7 @@ export default {
           method: "POST",
           body: JSON.stringify({ tipo: azione === "start" ? "accensione" : "spegnimento", motivo: "manuale (pannello admin)" }),
         })).catch(() => {}));
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", azione === "start" ? "accensione pod" : "spegnimento pod");
         return J({ ok: true, id: pod.id, nome: pod.name || null });
       } catch (e) {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
@@ -1878,12 +1981,14 @@ export default {
     if (u.pathname === "/api/aehtra/chiavi" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "modifica chiavi API");
       return stub.fetch(new Request("https://x/api/aehtra/chiavi-azione", { method: "POST", body: await req.text() }));
     }
     // Tariffa oraria del pod, per il costo stimato nel pannello admin.
     if (u.pathname === "/api/aehtra/tariffa" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "modifica tariffa oraria");
       return stub.fetch(new Request("https://x/api/aehtra/tariffa", { method: "POST", body: await req.text() }));
     }
     // Revoca remota della chiave admin (vedi nota sulla rotta interna
@@ -1892,6 +1997,7 @@ export default {
     if (u.pathname === "/api/aehtra/revoca-chiave" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "revoca chiave admin");
       return stub.fetch(new Request("https://x/api/aehtra/revocata", { method: "POST" }));
     }
     // Dettaglio di un singolo utente registrato (idea "scheda del singolo utente").
@@ -1904,6 +2010,7 @@ export default {
     if (u.pathname === "/api/aehtra/feedback-tag" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "tag su un feedback");
       return stub.fetch(new Request("https://x/api/aehtra/feedback-tag", { method: "POST", body: await req.text() }));
     }
     // Scarica tutti i feedback di Aehtra come JSONL (idea "export dei dati di
@@ -1920,6 +2027,7 @@ export default {
     if (u.pathname === "/api/aehtra/manutenzione" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "messaggio di manutenzione");
       return stub.fetch(new Request("https://x/api/aehtra/manutenzione", { method: "POST", body: await req.text() }));
     }
     // "Avvia riaddestramento ora": solo per accendere l'interruttore dal
@@ -1928,6 +2036,7 @@ export default {
     if (u.pathname === "/api/aehtra/forza-riaddestramento" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "forza riaddestramento");
       return stub.fetch(new Request("https://x/api/aehtra/forza-riaddestramento", { method: "POST" }));
     }
     // Lettura pubblica (nessuna chiave): la fa solo il pod nel suo ciclo, per

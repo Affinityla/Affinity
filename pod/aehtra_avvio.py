@@ -252,6 +252,37 @@ def verifica_adattatore(id_modello):
     return True, None
 
 
+# Poche domande-tipo fisse per il confronto prima/dopo un riaddestramento
+# (idea pannello admin "confronto risposte prima/dopo"): diverse dai controlli
+# di verifica_adattatore, che servono a decidere se tenere l'adattatore, non a
+# mostrare come sono cambiate le risposte.
+DOMANDE_CONFRONTO = [
+    "Come stai oggi?",
+    "Dimmi una curiosità interessante.",
+    "Cosa pensi dell'intelligenza artificiale?",
+]
+
+
+def cattura_risposte_confronto(id_modello):
+    """Risposte di Aehtra alle domande-tipo fisse, con l'adattatore attuale.
+    Mai critico: una domanda che non risponde lascia solo una stringa vuota,
+    non blocca le altre né il riaddestramento."""
+    out = []
+    for q in DOMANDE_CONFRONTO:
+        try:
+            r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+                "model": id_modello,
+                "messages": [{"role": "user", "content": q}],
+                "temperature": 0.5, "max_tokens": 80,
+            }, attesa=30)
+            risposta = r["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            log(f"Confronto prima/dopo: «{q}» non ha risposto:", e)
+            risposta = ""
+        out.append({"domanda": q, "risposta": risposta})
+    return out
+
+
 def segnala_evento(tipo, **dati):
     """Manda un evento al server (lo stesso canale di avvio_pod), così si vede
     tra gli eventi senza dover aprire /salute. Mai critico: se fallisce pazienza."""
@@ -774,6 +805,12 @@ def main():
         # CUDA out of memory (verificato). Va fermato prima, e riacceso dopo —
         # con l'adattatore nuovo se il riaddestramento è andato bene, altrimenti
         # con quello di prima: Aehtra non resta mai spenta per un errore qui.
+        # Risposte di "prima" per il confronto (idea "confronto risposte
+        # prima/dopo"), catturate qui perché è l'ultimo momento in cui il
+        # server gira ancora con l'adattatore attuale: dopo si ferma per
+        # liberare la GPU. Se poi il riaddestramento non va in porto, queste
+        # risposte restano semplicemente inutilizzate.
+        risposte_prima = cattura_risposte_confronto(id_modello)
         log("Fermo Aehtra per liberare la GPU prima di riaddestrarla…")
         try:
             processo.terminate()
@@ -795,6 +832,11 @@ def main():
             ok, motivo = verifica_adattatore(id_modello)
             if ok:
                 scrivi_stato("ok")
+                try:
+                    risposte_dopo = cattura_risposte_confronto(id_modello)
+                    segnala_evento("confronto_riaddestramento", prima=risposte_prima, dopo=risposte_dopo)
+                except Exception as e:
+                    log("Confronto prima/dopo non mandato:", e)
             else:
                 log("Verifica post-riaddestramento (ciclo) fallita, torno alla versione precedente:", motivo)
                 ripristinato = ripristina_backup()
