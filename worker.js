@@ -2843,6 +2843,10 @@ function streamSenzaNome(corpoPod, suRedazione) {
   });
 }
 function nascondiNomeCreatore(testo) {
+  // Col motore vLLM (modello base, senza l'affinamento) Aehtra a volte scrive
+  // il proprio nome come "Aethra"/"Aetra" (30/11/2026): lo si corregge qui,
+  // insieme alla protezione del nome del creatore.
+  testo = String(testo || "").replace(/\b(Aethra|Aetra|Ahetra|Aeithra|Aehthra)\b/g, "Aehtra");
   return String(testo || "").replace(/\bAndr[\wìòùé'’‘`´]*/g, (m) => {
     const pulito = m.toLowerCase().replace(/['’‘`´]/g, "");
     if (pulito === "andrea") return m;
