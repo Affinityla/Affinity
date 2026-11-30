@@ -39,6 +39,20 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
   if [ ! -x "$W/bin/python" ] || ! "$W/bin/python" -c "import vllm" 2>/dev/null; then
     python3 -m venv "$W" && "$W/bin/pip" install -q -U pip uv && "$W/bin/uv" pip install --python "$W/bin/python" -q vllm hf_transfer
   fi
-  HF_HUB_ENABLE_HF_TRANSFER=1 "$W/bin/python" -c "from huggingface_hub import snapshot_download; snapshot_download('${AEHTRA_VLLM_MODELLO:-RedHatAI/Qwen3.5-9B-quantized.w4a16}')"
+  HF_HUB_ENABLE_HF_TRANSFER=1 "$W/bin/python" -c "from huggingface_hub import snapshot_download; snapshot_download('${AEHTRA_VLLM_MODELLO:-RedHatAI/Qwen3.5-9B-quantized.w4a16}')" || exit 0
+  "$W/bin/python" -c "import vllm" || exit 0
+  # Se Aehtra sta ancora usando il motore lento, la si fa ripartire subito con
+  # vLLM (un minuto o due di chat ferma, una volta sola per pod) invece di
+  # aspettare la prossima accensione. Se vLLM non parte, il server torna da
+  # solo al motore di prima.
+  if curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"motore":"transformers"'; then
+    PID=$(pgrep -f 'uvicorn aehtra_server:app' | head -1)
+    if [ -n "$PID" ]; then
+      ENVS=$(tr '\0' '\n' < /proc/$PID/environ | grep -E '^(MODELLO|ADATTATORE|AFFINITY_TOKEN)=' | tr '\n' ' ')
+      kill "$PID"; sleep 6
+      cd /workspace/aehtra/script && nohup env $ENVS python3 -m uvicorn aehtra_server:app --host 0.0.0.0 --port 8000 >> /workspace/aehtra/server.log 2>&1 &
+      echo "Aehtra riavviata con vLLM"
+    fi
+  fi
 ) >> /workspace/aehtra/vllm_installa.log 2>&1 &
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1
