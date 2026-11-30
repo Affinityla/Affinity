@@ -401,7 +401,10 @@ TEMI = ["natura", "casa", "cucina", "corpo umano", "sport", "musica", "mestieri"
         "animali", "trasporti", "tempo e stagioni", "emozioni", "scuola", "storia", "geografia", "giochi", "vestiti", "tecnologia"]
 
 VIETATE = re.compile(r"^\s*[\wàèéìòù ]{2,25}:|spesso compare con|più in dettaglio|completa la frase|tra le sue parole vicine|pensa a|lo associ a|sta all'incrocio|appartiene all'ambito|categoria", re.I)
-STRANIERE = re.compile(r"[kwxyj]|th|sh|ck", re.I)
+# Niente frasi in inglese negli indizi. Prima si scartavano tutte le parole con k, w, x, y, j, th, sh, ck:
+# così però cadevano anche i nomi di luoghi (Kenya, Tokyo, New York, Washington…) e la geografia
+# restava di fatto bloccata. Ora si cercano solo le parole inglesi più comuni.
+STRANIERE = re.compile(r"\b(the|and|with|for|is|are|you|this|that|from|what|where|which|when|it's|of the|in the)\b", re.I)
 # filtro di sicurezza: niente parolacce o contenuti inadatti negli enigmi
 INADATTE = re.compile(r"\b(cazz|merd|troi|puttan|stronz|vaffanc|coglion|froci|bastard|zoccol|suicid|porno|stupr|pedofil|sborr|minchi|droga|cocaina|eroina)", re.I)
 
@@ -610,7 +613,8 @@ def crea_enigmi(id_modello):
         evita = ", ".join(sorted(gia)[-80:])
         prompt = (
             "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
-            "Ogni enigma: una parola comune (un solo sostantivo, senza articolo) e 5 indizi. "
+            "Ogni enigma: una parola sola, senza articolo (un sostantivo comune oppure, per geografia, città, viaggi e storia, "
+            "anche il nome di un luogo: paese, città, regione, fiume, lago, monte, mare, deserto, isola, continente) e 5 indizi. "
             "Gli indizi vanno dal più vago al più preciso: il primo è generico, l'ultimo è quasi una definizione. "
             "Sono frasi da enigma eleganti, mai etichette (niente «Categoria:», «Definizione:», «Spesso compare con»). "
             "Nessun indizio contiene la parola o una sua parte. Niente parole inglesi.\n"
