@@ -95,6 +95,47 @@ class Sasd {
     return (s / (ni * nj)).clamp(0.0, 1.0);
   }
 
+  static const _funzionali = {
+    'della', 'delle', 'dello', 'degli', 'dalla', 'dalle', 'dallo', 'dagli', 'nella', 'nelle', 'nello', 'negli', 'sulla', 'sulle', 'sullo', 'sugli', 'alla', 'alle', 'allo', 'agli', 'anche', 'sono', 'come', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'essere', 'avere', 'fare', 'stato', 'stata', 'molto', 'molti', 'molte', 'tutto', 'tutti', 'tutte', 'quando', 'dove', 'perché', 'mentre', 'però', 'quindi', 'ogni', 'altro', 'altri', 'altra', 'altre', 'loro', 'suoi', 'sue', 'propri', 'proprio', 'propria', 'stesso', 'stessa', 'invece', 'ancora', 'sempre', 'dopo', 'prima', 'senza', 'verso', 'dentro', 'fuori', 'sotto', 'sopra', 'tipo', 'tipi', 'cosa', 'cose', 'modo', 'parte', 'esempio', 'genere', 'oggetto', 'oggetti', 'qualcosa', 'nessuno', 'ciascuno', 'alcuni', 'alcune', 'possono', 'viene', 'vengono', 'erano', 'aveva', 'hanno',
+  };
+
+  /// Una parola «ponte» tra il tentativo e la soluzione: tra le parole comuni del vocabolario,
+  /// quella più vicina a entrambe (calcolata con i vettori del gioco, niente da inventare).
+  /// Esclude le parole con la stessa radice di [a], di [b] o di quelle in [escludi]. Null se nessuna è abbastanza vicina.
+  String? ponte(String a, String b, {Set<String> escludi = const {}, int comuni = 20000, double minimo = .38}) {
+    final i = _indice[normalizza(a)], j = _indice[normalizza(b)];
+    if (i == null || j == null) return null;
+    final ni = _norme[i], nj = _norme[j];
+    if (ni == 0 || nj == 0) return null;
+    String radice(String x) => x.length <= 4 ? x : x.substring(0, x.length - 2 < 4 ? 4 : x.length - 2);
+    final vietate = {radice(normalizza(a)), radice(normalizza(b)), for (final e in escludi) radice(normalizza(e))};
+    final parole = _indice.keys.toList(growable: false);
+    final oi = i * dim, oj = j * dim;
+    String? migliore;
+    var punteggio = minimo;
+    final n = math.min(comuni, parole.length);
+    final soloLettere = RegExp(r'^[a-zàèéìòù]{4,14}$');
+    for (var w = 60; w < n; w++) {
+      if (w == i || w == j) continue;
+      final nw = _norme[w];
+      if (nw == 0) continue;
+      final ow = w * dim;
+      var sa = 0, sb = 0;
+      for (var k = 0; k < dim; k++) {
+        final x = _vettori[ow + k];
+        sa += x * _vettori[oi + k];
+        sb += x * _vettori[oj + k];
+      }
+      final m = math.min(sa / (nw * ni), sb / (nw * nj));
+      if (m <= punteggio) continue;
+      final p = parole[w];
+      if (!soloLettere.hasMatch(p) || _funzionali.contains(p) || vietate.any((r) => p.startsWith(r) || r.startsWith(radice(p)))) continue;
+      punteggio = m;
+      migliore = p;
+    }
+    return migliore;
+  }
+
   /// Tutte le forme che valgono come risposta esatta.
   Set<String> formeEsatte(Enigma e) {
     final f = <String>{};

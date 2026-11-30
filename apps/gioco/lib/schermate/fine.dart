@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import '../widget/condividi.dart';
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
@@ -321,10 +321,12 @@ class _RaccontoState extends State<_Racconto> {
                 ),
             ]),
           ),
-          IconButton(
-            tooltip: 'Condividi',
-            onPressed: () => Share.share(_condiviso),
-            icon: const Icon(Icons.ios_share, color: kCiano, size: 21),
+          Builder(
+            builder: (b) => IconButton(
+              tooltip: 'Condividi',
+              onPressed: () => condividi(b, _condiviso),
+              icon: const Icon(Icons.ios_share, color: kCiano, size: 21),
+            ),
           ),
         ]),
       );

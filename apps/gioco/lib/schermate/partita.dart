@@ -7,7 +7,6 @@ import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
-import '../widget/personaggio.dart';
 import '../widget/tastiera.dart';
 import 'fine.dart';
 
@@ -160,33 +159,20 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   /// Idea 2: Aehtra scrive una frase che parte dal tuo ultimo tentativo sbagliato
   /// e ti orienta verso la parola, senza svelarla.
   Future<void> _ponteDalTentativo() async {
-    final a = widget.gioco.aehtra;
-    // con moderazione: al massimo 2 per partita, solo dal 2° tentativo e solo se il tentativo è a metà strada
-    if (_p.tentativi.length < 2 || !a.forseAccesa || _ponti.length >= 2) return;
+    // con moderazione: al massimo 2 per partita, solo dal 2° tentativo e solo se il tentativo è a metà strada.
+    // La parola-ponte la calcola il gioco con i suoi vettori (non la inventa Aehtra): è sempre una parola vera
+    // vicina sia al tentativo sia alla soluzione.
+    if (_p.tentativi.length < 2 || _ponti.length >= 2) return;
     final t = _p.tentativi.last;
     if (_ponti.any((x) => x.$1 == t.parola) || t.percentuale < 12 || t.percentuale > 85) return;
     final e = widget.enigma;
-    final r = await a.chiedi(
-      'Parola segreta: «${e.parola}». Parola del giocatore: «${t.parola}». '
-      'Che cosa hanno in comune? Rispondi con al massimo 3 parole italiane, senza usare la parola segreta né una sua parte. '
-      'Esempi: «gatto» e «cane» → animali domestici; «faro» e «candela» → fanno luce; «treno» e «sedia» → niente. '
-      'Se non hanno niente in comune rispondi: niente.',
-      massimo: 20,
-      temperatura: .3,
-    );
-    if (r == null || !mounted || _p.finita) return;
-    final comune = r.split('\n').first.replaceAll(RegExp(r'[«»"“”.!]'), '').replaceAll(RegExp(r'^.*→'), '').trim().toLowerCase();
-    final parole = comune.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
-    if (comune.isEmpty || parole.length > 4 || comune.length > 40 || comune.contains(t.parola)) return;
-    if (!AehtraGioco.nonSvela(comune, e.parola, e.forme) || !AehtraGioco.pulito(comune)) return;
-    final pct = t.percentuale;
-    final frase = comune.startsWith('niente')
-        ? '«${t.parola}» porta lontano: rileggi gli indizi da un\'altra parte.'
-        : pct >= 50
-            ? '«${t.parola}» è vicinissima: avete in comune «$comune». Manca poco.'
-            : pct >= 20
-                ? 'Da «${t.parola}» la strada giusta passa per «$comune».'
-                : 'Di «${t.parola}» tieni solo questo: «$comune».';
+    final escludi = {...e.forme, for (final x in _p.tentativi) x.parola};
+    final w = widget.gioco.sasd.ponte(t.parola, e.parola, escludi: escludi);
+    if (w == null || !mounted || _p.finita) return;
+    if (!AehtraGioco.nonSvela(w, e.parola, e.forme) || !AehtraGioco.pulito(w)) return;
+    final frase = t.percentuale >= 50
+        ? '«${t.parola}» è vicinissima. Pensa a «$w»: sei a un passo.'
+        : 'Da «${t.parola}» passa per «$w»: la strada è quella.';
     setState(() => _ponti.add((t.parola, frase)));
     _inCima();
   }
@@ -351,34 +337,33 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const Spacer(),
                       Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
                     ]),
-                    Stack(alignment: Alignment.bottomCenter, children: [
-                      OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
-                      // le battute dei personaggi compaiono qui, sopra l'orbe: non coprono indizi né tentativi
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
+                    // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
+                    // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
+                    LayoutBuilder(builder: (c, box) {
+                      const orbe = 170.0;
+                      final lato = ((box.maxWidth - orbe) / 2).clamp(90.0, 200.0);
+                      return Stack(alignment: Alignment.center, children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Center(child: OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112)),
+                        ),
+                        Positioned(
+                          top: 0,
+                          bottom: 0,
+                          left: _destra ? null : 0,
+                          right: _destra ? 0 : null,
+                          width: lato,
+                          child: IgnorePointer(
                             child: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 160),
                               child: _commento == null
                                   ? const SizedBox.shrink()
-                                  : Container(
-                                      key: ValueKey(_chiaveCommento),
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xF216122F),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: kBordoOro),
-                                        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 12)],
-                                      ),
-                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra, compatto: true),
-                                    ),
+                                  : _Battuta(key: ValueKey(_chiaveCommento), commento: _commento!, destra: _destra),
                             ),
                           ),
                         ),
-                      ),
-                    ]),
+                      ]);
+                    }),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // indizi e tentativi sempre a vista
@@ -556,7 +541,7 @@ class _Ponte extends StatelessWidget {
           border: Border.all(color: kCiano.withValues(alpha: .6)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('AEHTRA · DA «${tentativo.toUpperCase()}»', style: const TextStyle(color: kCiano, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          Text('SUGGERIMENTO · DA «${tentativo.toUpperCase()}»', style: const TextStyle(color: kCiano, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
           Row(children: [
             Expanded(child: Text(frase, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic))),
@@ -659,4 +644,37 @@ class _RigaTentativo extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Battuta di un personaggio nell'angolo: ritratto grande, nome e frase, senza riquadro.
+class _Battuta extends StatelessWidget {
+  final Commento commento;
+  final bool destra;
+  const _Battuta({super.key, required this.commento, required this.destra});
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: destra ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Image.asset(kImgPersonaggio(commento.chi.id, 'parla'), height: 52, fit: BoxFit.contain),
+          Text(commento.chi.nome, style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kOro, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(
+            commento.frase,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: destra ? TextAlign.right : TextAlign.left,
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.25,
+              color: kTesto,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w600,
+              shadows: [Shadow(color: Colors.black, blurRadius: 10), Shadow(color: Colors.black, blurRadius: 4)],
+            ),
+          ),
+        ],
+      ));
 }

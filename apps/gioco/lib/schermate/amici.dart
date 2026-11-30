@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
-import 'package:share_plus/share_plus.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/condividi.dart';
 import 'filo.dart';
 import 'partita.dart';
 
@@ -214,12 +214,14 @@ class _SchermataAmiciState extends State<SchermataAmici> {
                     _messaggio('Codice copiato');
                   },
           ),
-          IconButton(
-            icon: const Icon(Icons.share, color: kOroChiaro),
-            onPressed: codice == null
-                ? null
-                : () => Share.share('Gioca con me ad AFFINITY! Quando crei l\'account inserisci il mio codice $codice: '
-                    'dopo 5 partite riceviamo 100 monete a testa.'),
+          Builder(
+            builder: (b) => IconButton(
+              icon: const Icon(Icons.share, color: kOroChiaro),
+              onPressed: codice == null
+                  ? null
+                  : () => condividi(b, 'Gioca con me ad AFFINITY! Quando crei l\'account inserisci il mio codice $codice: '
+                      'dopo 5 partite riceviamo 100 monete a testa.'),
+            ),
           ),
         ]),
       );
