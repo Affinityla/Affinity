@@ -37,7 +37,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 6,
+        length: 7,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -61,7 +61,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
@@ -70,6 +70,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                     _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
                     _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
                     _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
+                    _Beta(gioco: widget.gioco),
                     _Regali(gioco: widget.gioco, prova: widget.utentiProva),
                   ]),
                 ),
@@ -2055,4 +2056,151 @@ class _BackupState extends State<_Backup> {
           ],
         ]),
       );
+}
+
+
+/// Scheda Beta: segnalazioni dei tester, errori dell'app, modalità più usate, versione da annunciare.
+class _Beta extends StatefulWidget {
+  final Gioco gioco;
+  const _Beta({required this.gioco});
+  @override
+  State<_Beta> createState() => _BetaState();
+}
+
+class _BetaState extends State<_Beta> with AutomaticKeepAliveClientMixin {
+  List<Map<String, dynamic>> _problemi = [], _errori = [];
+  List<List<dynamic>> _uso = [];
+  bool _carico = true;
+  final _nome = TextEditingController(), _build = TextEditingController(), _note = TextEditingController();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _build.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _aggiorna() async {
+    final a = widget.gioco.account;
+    final (p, _) = await a.gestione('problemi');
+    final (e, _) = await a.gestione('errori');
+    final (u, _) = await a.gestione('uso');
+    if (!mounted) return;
+    setState(() {
+      _carico = false;
+      _problemi = [for (final x in p?['problemi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+      _errori = [for (final x in e?['errori'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+      _uso = [for (final x in u?['uso'] as List? ?? const []) List<dynamic>.from(x as List)];
+    });
+  }
+
+  Future<void> _segna(Map<String, dynamic> x) async {
+    await widget.gioco.account.gestione('problemi', {'id': x['id'], 'stato': x['stato'] == 'risolto' ? 'nuovo' : 'risolto'});
+    await _aggiorna();
+  }
+
+  Future<void> _pubblicaVersione() async {
+    final build = int.tryParse(_build.text.trim());
+    if (_nome.text.trim().isEmpty || build == null) return;
+    final (_, e) = await widget.gioco.account.gestione('versione', {'nome': _nome.text.trim(), 'build': build, 'note': _note.text.trim()});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(e ?? 'Fatto: chi ha una versione più vecchia vede l\'avviso in Home.')));
+  }
+
+  Widget _titolo(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 6), child: Text(t, style: serif(19)));
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_carico) return const Center(child: CircularProgressIndicator(color: kOro));
+    final nuovi = _problemi.where((x) => x['stato'] != 'risolto').length;
+    final massimo = _uso.isEmpty ? 1 : (_uso.first[1] as num).toInt();
+    return RefreshIndicator(
+      color: kOro,
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
+        _titolo('Segnalazioni dei tester · $nuovi da guardare'),
+        if (_problemi.isEmpty) const Text('Nessuna segnalazione.', style: TextStyle(color: kSmorto)),
+        for (final x in _problemi)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B1738),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: x['stato'] == 'risolto' ? const Color(0xFF3F3578) : kArancio),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text('@${x['nick']} · ${x['dove']} · ${x['versione']}',
+                        style: const TextStyle(color: kOroChiaro, fontSize: 12.5, fontWeight: FontWeight.w700))),
+                TextButton(
+                    onPressed: () => _segna(x),
+                    child: Text(x['stato'] == 'risolto' ? 'Riapri' : 'Risolto', style: const TextStyle(color: kCiano))),
+              ]),
+              Text(x['testo'].toString(), style: const TextStyle(color: kTesto, height: 1.35)),
+              Text('${x['dispositivo']} · ${x['quando'].toString().substring(0, 16).replaceFirst('T', ' ')}',
+                  style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+            ]),
+          ),
+        _titolo('Errori dell\'app · ${_errori.length}'),
+        if (_errori.isEmpty) const Text('Nessun errore registrato.', style: TextStyle(color: kSmorto)),
+        for (final x in _errori)
+          ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text(x['messaggio'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 14)),
+            subtitle: Text('${x['n']} volte · ultima ${x['ultimo'].toString().substring(0, 16).replaceFirst('T', ' ')} · ${(x['versioni'] as List? ?? const []).join(', ')}',
+                style: const TextStyle(color: kSmorto, fontSize: 12)),
+            children: [
+              SelectableText(x['stack'].toString(), style: const TextStyle(color: kSmorto, fontSize: 11, fontFamily: 'monospace')),
+            ],
+          ),
+        _titolo('Più usate negli ultimi 7 giorni'),
+        if (_uso.isEmpty) const Text('Ancora nessun dato.', style: TextStyle(color: kSmorto)),
+        for (final x in _uso.take(20))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              SizedBox(width: 120, child: Text(x[0].toString(), overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto))),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(value: (x[1] as num) / massimo, minHeight: 8, color: kOro, backgroundColor: const Color(0x22FFFFFF)),
+                ),
+              ),
+              SizedBox(width: 44, child: Text('${x[1]}', textAlign: TextAlign.right, style: const TextStyle(color: kOroChiaro))),
+            ]),
+          ),
+        _titolo('Annuncia una versione nuova'),
+        const Text('Chi ha una build più vecchia vede in Home l\'avviso con le note.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: TextField(controller: _nome, style: const TextStyle(color: kTesto), decoration: const InputDecoration(hintText: 'Versione, es. 1.10.0'))),
+          const SizedBox(width: 8),
+          SizedBox(
+              width: 90,
+              child: TextField(
+                  controller: _build,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: kTesto),
+                  decoration: const InputDecoration(hintText: 'Build'))),
+        ]),
+        TextField(controller: _note, style: const TextStyle(color: kTesto), decoration: const InputDecoration(hintText: 'Novità in una riga')),
+        const SizedBox(height: 10),
+        PulsanteOro('Pubblica l\'avviso', altezza: 44, dimensione: 15, onTap: _pubblicaVersione),
+      ]),
+    );
+  }
 }

@@ -301,6 +301,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('7c_admin_numeri');
+    await tester.ensureVisible(find.text('Giocatori e regali'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Giocatori e regali'));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();

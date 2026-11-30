@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'schermate/benvenuto.dart';
 import 'schermate/home.dart';
 import 'schermate/intro.dart';
+import 'servizi/beta.dart';
 import 'servizi/dati.dart';
 import 'tema.dart';
 import 'widget/intro_animata.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  Beta.avvia();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const AffinityApp());

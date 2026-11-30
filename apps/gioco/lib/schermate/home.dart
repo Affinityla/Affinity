@@ -31,6 +31,7 @@ import 'avventura.dart';
 import 'stanze.dart';
 import 'tutorial.dart';
 import '../servizi/stagioni.dart';
+import '../servizi/beta.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
 /// castello e la rete, il grande GIOCA, le schede illustrate e la barra in basso.
@@ -86,6 +87,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     super.dispose();
   }
   int _nuoviArrivati = 0;
+  Map<String, dynamic>? _versioneNuova;
   int _daApprovare = 0, _inRevisione = 0;
 
   /// Solo per l'admin: quanti enigmi di Aehtra aspettano una decisione.
@@ -246,6 +248,9 @@ class _SchermataHomeState extends State<SchermataHome> {
   void initState() {
     super.initState();
     g.feedback.invia();
+    Beta.versioneNuova().then((v) {
+      if (mounted && v != null) setState(() => _versioneNuova = v);
+    });
     g.pubblicita.avvia();
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
@@ -281,6 +286,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   }
 
   Future<void> _gioca(Modo modo) async {
+    Beta.usa(modo.name);
     var prossimo = true;
     while (prossimo && mounted) {
       final Enigma? e = switch (modo) {
@@ -364,6 +370,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   }
 
   Future<void> _apri(Widget pagina) async {
+    Beta.usa(pagina.runtimeType.toString().replaceFirst('Schermata', ''));
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pagina));
     if (!mounted) return;
     setState(() {});
@@ -414,6 +421,15 @@ class _SchermataHomeState extends State<SchermataHome> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
+                  if (_versioneNuova != null) ...[
+                    _Avviso(
+                        icona: '⬆️',
+                        titolo: 'Versione ${_versioneNuova!['nome']} disponibile',
+                        testo: (_versioneNuova!['note'] ?? '').toString().isEmpty
+                            ? 'Installa la nuova versione per avere le ultime correzioni.'
+                            : 'Novità: ${_versioneNuova!['note']}'),
+                    const SizedBox(height: 12),
+                  ],
                   if (g.account.admin && (_daApprovare > 0 || _inRevisione > 0)) ...[
                     GestureDetector(
                       onTap: _apriAdmin,

@@ -5,6 +5,7 @@ import '../servizi/effetti.dart';
 import '../servizi/notifiche.dart';
 import '../tema.dart';
 import 'tutorial.dart';
+import '../servizi/beta.dart';
 
 /// Idea 96, 76, 79: suoni, vibrazioni, musica ambient e la notifica giornaliera.
 class SchermataImpostazioni extends StatefulWidget {
@@ -186,6 +187,12 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nel tuo paese non ci sono scelte da fare sulla pubblicità.')));
                       }
                     },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.bug_report_outlined, color: kOro),
+                    title: const Text('Segnala un problema', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Arriva direttamente agli sviluppatori', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                    onTap: () => segnalaProblema(context, widget.gioco, dove: 'Impostazioni'),
                   ),
                   ListTile(
                     leading: const Icon(Icons.privacy_tip_outlined, color: kOro),
