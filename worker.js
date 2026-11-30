@@ -23,6 +23,10 @@ const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per atti
 // affinity-b564f), indipendente dal GOOGLE_CLIENT_ID del gioco qui sopra: vedi
 // /api/aehtra/account-google più sotto.
 const GOOGLE_WEB_CLIENT_ID_AEHTRA = "35793393749-gqsv32q9mogrqhm95k3dq4bevmd6tei2.apps.googleusercontent.com";
+// Unica email che sblocca il pannello admin nell'app Aehtra Lab (vedi
+// /api/aehtra/account-google: solo chi accede con questo account Google si
+// vede restituire la chiave admin, usata poi per /api/aehtra/admin).
+const ADMIN_EMAIL_AEHTRA = "sascau1607@gmail.com";
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
 // Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
@@ -643,7 +647,33 @@ export class Raccolta extends DurableObject {
         acc = { nome, email: g.email || "", creato: Date.now() };
         await this.ctx.storage.put(chiave, acc);
       }
-      return J({ ok: true, nome: acc.nome });
+      const admin = (g.email || "").toLowerCase() === ADMIN_EMAIL_AEHTRA;
+      return J({ ok: true, nome: acc.nome, ...(admin ? { chiaveAdmin: TOKEN } : {}) });
+    }
+    // Uso interno per il pannello admin dell'app Aehtra Lab (vedi route pubblica
+    // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
+    // account registrati (password e Google, senza sale/hash/token), lo stato
+    // dell'addestramento di Aehtra e i dati del pod salvati qui.
+    if (pth === "/api/aehtra/admin-dati") {
+      const st = this.ctx.storage;
+      const account = [];
+      for (const [, v] of await st.list({ prefix: "utente:" })) account.push({ nome: v.nome, tipo: "password", creato: v.creato || null });
+      for (const [, v] of await st.list({ prefix: "googleacc:" })) account.push({ nome: v.nome, email: v.email || "", tipo: "google", creato: v.creato || null });
+      account.sort((a, b) => (b.creato || 0) - (a.creato || 0));
+      return Response.json({
+        account,
+        addestramento: {
+          lezioniTotali: (await st.get("lN")) || 0, lezioniData: (await st.get("lData")) || null,
+          insegnateDaAndrei: (await st.get("mN")) || 0, insegnateData: (await st.get("mData")) || null,
+          chatEventi: (await st.get("eN")) || 0, chatData: (await st.get("eData")) || null,
+          giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
+          riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
+        },
+        pod: {
+          url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
+          ultimoUsoChat: (await st.get("ultimoUsoChat")) || null, ultimoAvvioRichiesto: (await st.get("ultimoAvvioRichiesto")) || null,
+        },
+      });
     }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
@@ -1233,6 +1263,23 @@ export default {
     if (u.pathname === "/api/aehtra/account-google" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account-google", { method: "POST", body: await req.text() }));
+    }
+    // Pannello admin dell'app Aehtra Lab: protetto dalla stessa chiave usata per
+    // accendi/spegni/stato del pod. La riceve solo chi accede con Google usando
+    // l'account di Andrei (vedi /api/aehtra/account-google), così il pannello
+    // compare da solo nell'app senza che un altro telefono la veda mai.
+    if (u.pathname === "/api/aehtra/admin") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const dati = await (await stub.fetch(new Request("https://x/api/aehtra/admin-dati"))).json();
+      let macchina = null;
+      try {
+        const pod = await trovaPod();
+        macchina = { stato: pod.status || "sconosciuto", nome: pod.name || null, id: pod.id };
+      } catch (e) {
+        macchina = { errore: "Non riesco a contattare RunPod: " + e };
+      }
+      return J({ ...dati, macchina });
     }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
