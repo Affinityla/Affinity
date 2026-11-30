@@ -2,7 +2,11 @@ name: build-gioco
 on:
   push:
     branches: [app-nativa, 'struttura-*']
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Macchina per iOS (se macos-latest è piena: macos-15-intel, macos-14)'
+        default: macos-latest
 permissions:
   contents: write
 jobs:
@@ -64,7 +68,7 @@ jobs:
           gh release create "affinity-android-${{ github.run_number }}" AFFINITY.apk --title "AFFINITY Android ${{ github.run_number }}" --notes "Il gioco AFFINITY per Android (da installare a mano)."
   ios:
     needs: verifica
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
