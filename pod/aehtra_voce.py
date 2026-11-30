@@ -6,13 +6,13 @@ richiede transformers==4.57.3, troppo vecchio per il modello di Aehtra
 (aehtra_server.py) le passa le richieste da /v1/audio/speech.
 
 La voce è sempre la stessa su tutti i pod:
-1. se il sito ha il campione di riferimento (/pod/voce_aehtra.wav + .txt), si
-   usa quello;
-2. altrimenti, la prima volta, la si "disegna" con il modello VoiceDesign da
-   una descrizione e la si salva in /workspace/aehtra/voce (si può poi
-   scaricare da /riferimento.wav e mettere nel repo, così vale per tutti i pod);
+1. la descrizione della voce si sceglie dal pannello admin (Personalità) ed è
+   letta da /api/aehtra/personalita, con un numero di versione;
+2. se un altro pod ha già creato il campione di quella versione lo si scarica
+   dal sito, altrimenti lo si "disegna" con VoiceDesign e lo si carica sul sito;
 3. poi il modello Base la clona per ogni frase (design-then-clone, il metodo
-   consigliato dagli autori per una voce di personaggio costante).
+   consigliato dagli autori per una voce di personaggio costante). Se la voce
+   viene cambiata dal pannello, entro 2 minuti si passa a quella nuova.
 
 Espone: POST /parla {testo}  -> audio WAV
         GET  /stato          -> pronta / errore / modello
@@ -48,7 +48,7 @@ TESTO_RIFERIMENTO = (
 )
 
 app = FastAPI()
-_stato = {"pronta": False, "errore": None, "modello": None, "origineVoce": None}
+_stato = {"pronta": False, "errore": None, "modello": None, "origineVoce": None, "versioneVoce": None}
 _blocco = threading.Lock()
 _modello = None
 _prompt = None
@@ -58,39 +58,102 @@ def _log(*a):
     print(time.strftime("%H:%M:%S"), "[voce]", *a, flush=True)
 
 
-def _scarica_riferimento():
-    """Prova a prendere dal sito il campione di voce condiviso da tutti i pod."""
+TOKEN = os.environ.get("AFFINITY_TOKEN", "")
+
+
+def _personalita():
+    """Descrizione della voce scelta dal pannello admin (sezione Personalità)."""
     try:
-        os.makedirs(CARTELLA, exist_ok=True)
-        wav = urllib.request.urlopen(SERVER + "/pod/voce_aehtra.wav", timeout=20).read()
-        txt = urllib.request.urlopen(SERVER + "/pod/voce_aehtra.txt", timeout=20).read().decode("utf-8").strip()
-        if len(wav) < 10000 or not txt:
+        import json
+        j = json.loads(urllib.request.urlopen(SERVER + "/api/aehtra/personalita", timeout=15).read())
+        return (j.get("voce") or "").strip() or DESCRIZIONE_VOCE, int(j.get("versioneVoce") or 1)
+    except Exception as e:
+        _log("Personalità non letta, uso quella di base:", e)
+        return DESCRIZIONE_VOCE, 0
+
+
+def _cartella(versione):
+    return f"{CARTELLA}/v{versione}"
+
+
+def _prendi_dal_sito(versione):
+    """Campione già creato da un altro pod per questa versione della voce."""
+    if versione <= 0:
+        return False
+    try:
+        import base64, json
+        j = json.loads(urllib.request.urlopen(f"{SERVER}/api/aehtra/voce-campione?v={versione}", timeout=30).read())
+        wav = base64.b64decode(j["wav"])
+        if len(wav) < 10000 or not j.get("testo"):
             return False
-        with open(RIF_WAV, "wb") as f:
+        os.makedirs(_cartella(versione), exist_ok=True)
+        with open(_cartella(versione) + "/riferimento.wav", "wb") as f:
             f.write(wav)
-        with open(RIF_TXT, "w", encoding="utf-8") as f:
-            f.write(txt)
+        with open(_cartella(versione) + "/riferimento.txt", "w", encoding="utf-8") as f:
+            f.write(j["testo"])
         return True
     except Exception as e:
-        _log("Nessun campione di voce sul sito:", e)
+        _log(f"Nessun campione sul sito per la versione {versione}:", e)
         return False
 
 
-def _disegna_riferimento():
-    """Crea la voce di Aehtra da una descrizione (una volta sola per pod)."""
+def _manda_al_sito(versione):
+    if versione <= 0 or not TOKEN:
+        return
+    try:
+        import base64, json, urllib.parse
+        with open(_cartella(versione) + "/riferimento.wav", "rb") as f:
+            wav = base64.b64encode(f.read()).decode()
+        with open(_cartella(versione) + "/riferimento.txt", encoding="utf-8") as f:
+            testo = f.read()
+        corpo = json.dumps({"wav": wav, "testo": testo}).encode()
+        url = f"{SERVER}/api/aehtra/voce-campione?v={versione}&k={urllib.parse.quote(TOKEN)}"
+        rq = urllib.request.Request(url, data=corpo, headers={"content-type": "application/json"}, method="POST")
+        urllib.request.urlopen(rq, timeout=60).read()
+        _log(f"Campione della voce v{versione} salvato sul sito.")
+    except Exception as e:
+        _log("Campione non salvato sul sito:", e)
+
+
+def _disegna(versione, descrizione):
+    """Crea la voce da una descrizione con VoiceDesign (una volta per versione)."""
     from qwen_tts import Qwen3TTSModel
 
-    _log("Disegno la voce con VoiceDesign…")
+    _log(f"Disegno la voce v{versione}: {descrizione}")
     m = Qwen3TTSModel.from_pretrained(
         "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa"
     )
-    wavs, sr = m.generate_voice_design(text=TESTO_RIFERIMENTO, language=LINGUA, instruct=DESCRIZIONE_VOCE)
-    os.makedirs(CARTELLA, exist_ok=True)
-    sf.write(RIF_WAV, wavs[0], sr)
-    with open(RIF_TXT, "w", encoding="utf-8") as f:
+    try:
+        wavs, sr = m.generate_voice_design(text=TESTO_RIFERIMENTO, language=LINGUA, instruct=descrizione)
+    finally:
+        del m
+        torch.cuda.empty_cache()
+    os.makedirs(_cartella(versione), exist_ok=True)
+    sf.write(_cartella(versione) + "/riferimento.wav", wavs[0], sr)
+    with open(_cartella(versione) + "/riferimento.txt", "w", encoding="utf-8") as f:
         f.write(TESTO_RIFERIMENTO)
-    del m
-    torch.cuda.empty_cache()
+
+
+def _prepara_voce(versione, descrizione):
+    """Mette a punto il riferimento per questa versione e crea il prompt di clonazione."""
+    global _prompt
+    d = _cartella(versione)
+    if os.path.isfile(d + "/riferimento.wav") and os.path.isfile(d + "/riferimento.txt"):
+        origine = "pod"
+    elif _prendi_dal_sito(versione):
+        origine = "sito"
+    else:
+        _disegna(versione, descrizione)
+        _manda_al_sito(versione)
+        origine = "disegnata ora"
+    with open(d + "/riferimento.txt", encoding="utf-8") as f:
+        testo_rif = f.read().strip()
+    nuovo = _modello.create_voice_clone_prompt(ref_audio=d + "/riferimento.wav", ref_text=testo_rif, x_vector_only_mode=False)
+    with _blocco:
+        _prompt = nuovo
+    global RIF_WAV, RIF_TXT
+    RIF_WAV, RIF_TXT = d + "/riferimento.wav", d + "/riferimento.txt"
+    _stato.update(origineVoce=origine, versioneVoce=versione, descrizione=descrizione)
 
 
 def _aspetta_aehtra():
@@ -108,31 +171,45 @@ def _aspetta_aehtra():
 
 
 def _carica():
-    global _modello, _prompt
+    global _modello
     try:
         _aspetta_aehtra()
-        if _scarica_riferimento():
-            _stato["origineVoce"] = "sito"
-        elif os.path.isfile(RIF_WAV) and os.path.isfile(RIF_TXT):
-            _stato["origineVoce"] = "pod"
-        else:
-            _disegna_riferimento()
-            _stato["origineVoce"] = "disegnata ora"
         from qwen_tts import Qwen3TTSModel
 
-        # Modello grande se c'è posto accanto a quello di Aehtra, altrimenti il piccolo.
+        descrizione, versione = _personalita()
+        # Se la voce va disegnata, VoiceDesign si carica e si scarica prima del
+        # modello Base, così non stanno mai in memoria tutti e due insieme.
+        if not os.path.isfile(_cartella(versione) + "/riferimento.wav") and not _prendi_dal_sito(versione):
+            _disegna(versione, descrizione)
+            _manda_al_sito(versione)
         libera_gb = torch.cuda.mem_get_info()[0] / (1024 ** 3)
         nome = "Qwen/Qwen3-TTS-12Hz-1.7B-Base" if libera_gb > 9 else "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
         _log(f"Memoria GPU libera {libera_gb:.1f} GB: carico {nome}")
         _modello = Qwen3TTSModel.from_pretrained(nome, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
-        with open(RIF_TXT, encoding="utf-8") as f:
-            testo_rif = f.read().strip()
-        _prompt = _modello.create_voice_clone_prompt(ref_audio=RIF_WAV, ref_text=testo_rif, x_vector_only_mode=False)
+        _prepara_voce(versione, descrizione)
         _stato.update(pronta=True, errore=None, modello=nome)
         _log("Voce pronta.")
+        threading.Thread(target=_controlla_cambi, daemon=True).start()
     except Exception as e:
         _stato.update(pronta=False, errore=str(e)[:500])
         _log("Errore:", e)
+
+
+def _controlla_cambi():
+    """Ogni 2 minuti: se dal pannello admin è stata scelta un'altra voce, la si
+    prepara e si passa a quella senza riavviare il pod."""
+    while True:
+        time.sleep(120)
+        try:
+            descrizione, versione = _personalita()
+            if versione and versione != _stato.get("versioneVoce"):
+                _log(f"Nuova voce richiesta (v{versione}).")
+                _stato["cambio"] = f"preparo la voce v{versione}"
+                _prepara_voce(versione, descrizione)
+                _stato.pop("cambio", None)
+        except Exception as e:
+            _stato["cambio"] = "errore nel cambio voce: " + str(e)[:200]
+            _log("Cambio voce non riuscito:", e)
 
 
 class Richiesta(BaseModel):

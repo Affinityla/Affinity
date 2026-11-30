@@ -975,6 +975,47 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
+    // Personalità di Aehtra (30/11/2026): carattere (istruzioni aggiunte a ogni
+    // chat) e voce (descrizione per la sintesi vocale). Si cambiano dal pannello
+    // admin; cambiando la voce sale versioneVoce e i pod la rigenerano.
+    if (pth === "/api/aehtra/personalita") {
+      const st = this.ctx.storage;
+      const attuale = (await st.get("personalita")) || { carattere: "", voce: "", versioneVoce: 1 };
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        const nuova = { ...attuale };
+        if (typeof j.carattere === "string") nuova.carattere = j.carattere.trim().slice(0, 1500);
+        if (typeof j.voce === "string" && j.voce.trim().slice(0, 600) !== (attuale.voce || "")) {
+          nuova.voce = j.voce.trim().slice(0, 600);
+          nuova.versioneVoce = (attuale.versioneVoce || 1) + 1;
+        }
+        nuova.aggiornata = Date.now();
+        await st.put("personalita", nuova);
+        return Response.json(nuova);
+      }
+      return Response.json(attuale);
+    }
+    // Campione della voce (WAV in base64, a pezzi: lo storage tiene max 128 KB
+    // per valore), uno per versione: il primo pod che disegna la voce lo carica,
+    // gli altri lo riusano, così Aehtra ha la stessa voce su tutti i pod.
+    if (pth === "/api/aehtra/voce-campione") {
+      const st = this.ctx.storage;
+      const v = String(new URL(req.url).searchParams.get("v") || "1").replace(/\D/g, "") || "1";
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        const b64 = String(j.wav || "");
+        if (b64.length < 1000 || b64.length > 4000000) return new Response("dimensione", { status: 400 });
+        const pezzi = Math.ceil(b64.length / 100000);
+        for (let i = 0; i < pezzi; i++) await st.put(`voceCampione:${v}:${i}`, b64.slice(i * 100000, (i + 1) * 100000));
+        await st.put(`voceCampioneMeta:${v}`, { pezzi, testo: String(j.testo || "").slice(0, 1000), quando: Date.now() });
+        return Response.json({ ok: true, pezzi });
+      }
+      const meta = await st.get(`voceCampioneMeta:${v}`);
+      if (!meta) return new Response("nessuno", { status: 404 });
+      let b64 = "";
+      for (let i = 0; i < meta.pezzi; i++) b64 += (await st.get(`voceCampione:${v}:${i}`)) || "";
+      return Response.json({ testo: meta.testo, wav: b64 });
+    }
     if (pth === "/api/aehtra/macchina") {
       return Response.json(await this._riconciliaPod(new URL(req.url).searchParams.get("forza") === "1"));
     }
@@ -3128,6 +3169,25 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/stato"));
     }
+    // Personalità: lettura libera (la usano i pod e l'app), modifica solo admin.
+    if (u.pathname === "/api/aehtra/personalita") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Aehtra");
+        return stub.fetch(new Request("https://x/api/aehtra/personalita", { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(new Request("https://x/api/aehtra/personalita"));
+    }
+    if (u.pathname === "/api/aehtra/voce-campione") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const v = u.searchParams.get("v") || "1";
+      if (req.method === "POST") {
+        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v), { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v)));
+    }
     // La voce di Aehtra (30/11/2026): una frase alla volta, sintetizzata sul pod
     // (Qwen3-TTS, vedi pod/aehtra_voce.py). Non accende il pod: se è spento,
     // l'app resta muta e mostra solo il testo.
@@ -3210,7 +3270,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // le note di stato con tutte le istruzioni di sistema arrivate.
           const istruzioni = corpo.messages.filter((m) => m && m.role === "system").map((m) => String(m.content || "")).filter(Boolean);
           const resto = corpo.messages.filter((m) => m && m.role !== "system");
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...istruzioni].join("\n\n") }, ...resto];
+          // Il carattere scelto dal pannello admin (sezione Personalità) va per
+          // ultimo, così prevale sul tono delle istruzioni generiche.
+          const pers = await (await stub.fetch(new Request("https://x/api/aehtra/personalita"))).json().catch(() => ({}));
+          const carattere = pers && pers.carattere ? ["Il tuo carattere, da rispettare sempre nel modo di rispondere (tono, lunghezza, stile): " + pers.carattere] : [];
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...istruzioni, ...carattere].join("\n\n") }, ...resto];
         }
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },
