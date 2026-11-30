@@ -92,10 +92,12 @@ void main() {
     await immagini();
     await aspetta();
     await foto('00_intro');
-    await tester.tap(find.text('Avanti'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Avanti'));
-    await tester.pump(const Duration(seconds: 1));
+    for (var k = 0; k < 2; k++) {
+      await tester.tap(find.text('Avanti'));
+      for (var f = 0; f < 6; f++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
     await tester.enterText(find.byType(TextField).first, 'spiaggia');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(seconds: 1));
