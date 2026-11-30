@@ -2058,13 +2058,24 @@ export default {
     if (u.pathname === "/api/evento" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/evento"));
     }
+    // QR del profilo: la fotocamera apre questa pagina, il tasto apre AFFINITY e manda la richiesta d'amicizia
+    if (u.pathname.startsWith("/a/")) {
+      const c = decodeURIComponent(u.pathname.slice(3)).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+      const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amici su AFFINITY</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1020;color:#f3ecff;font-family:system-ui,sans-serif;text-align:center}
+.c{max-width:420px;padding:28px}h1{color:#e9c88d;font-family:Georgia,serif;letter-spacing:.08em}code{display:block;margin:18px 0;padding:14px;border:1px solid #8a7049;border-radius:12px;background:#1b1738;color:#f6d999;font-size:22px;letter-spacing:.12em}
+a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linear-gradient(#f3dfb0,#c9a46a);color:#21132a;font-weight:800;font-size:18px;text-decoration:none}p{color:#c9c0e6;line-height:1.5}</style></head>
+<body><div class="c"><h1>AFFINITY</h1><p>Diventiamo amici su AFFINITY!</p><code>${c}</code><a class="b" href="affinity://amico/${c}">Aggiungi in AFFINITY</a>
+<p>Se il tasto non funziona: apri AFFINITY → <b>Amici</b> e scrivi questo codice.</p></div></body></html>`;
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
     // idea 6: link per condividere un enigma (chi non ha l'app vede come giocarlo)
     if (u.pathname.startsWith("/e/")) {
       const id = decodeURIComponent(u.pathname.slice(3)).replace(/[^\w.-]/g, "").slice(0, 80);
       const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Una sfida su AFFINITY</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1020;color:#f3ecff;font-family:system-ui,sans-serif;text-align:center}
 .c{max-width:420px;padding:28px}h1{color:#e9c88d;font-family:Georgia,serif;letter-spacing:.08em}code{display:block;margin:18px 0;padding:14px;border:1px solid #8a7049;border-radius:12px;background:#1b1738;color:#f6d999;font-size:17px;word-break:break-all}p{color:#c9c0e6;line-height:1.5}</style></head>
-<body><div class="c"><h1>AFFINITY</h1><p>Un amico ti sfida a trovare la parola nascosta di questo enigma.</p><code>${id}</code><p>Apri AFFINITY → <b>Amici</b> → <b>Gioca un enigma condiviso</b> e incolla questo codice.</p></div></body></html>`;
+<body><div class="c"><h1>AFFINITY</h1><p>Un amico ti sfida a trovare la parola nascosta di questo enigma.</p><code>${id}</code><a style="display:block;margin:14px 0;padding:16px;border-radius:14px;background:linear-gradient(#f3dfb0,#c9a46a);color:#21132a;font-weight:800;font-size:18px;text-decoration:none" href="affinity://enigma/${encodeURIComponent(id)}">Gioca in AFFINITY</a><p>Se il tasto non funziona: apri AFFINITY → <b>Amici</b> → <b>Gioca un enigma condiviso</b> e incolla questo codice.</p></div></body></html>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily" || u.pathname === "/api/catalogo-modifiche") {
