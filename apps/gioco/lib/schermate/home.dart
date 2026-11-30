@@ -24,6 +24,8 @@ import 'lega.dart';
 import 'modalita.dart';
 import 'online.dart';
 import 'stagione.dart';
+import 'party.dart';
+import 'ruota.dart';
 import '../servizi/stagioni.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
@@ -452,6 +454,13 @@ class _SchermataHomeState extends State<SchermataHome> {
                     crossAxisSpacing: 8,
                     childAspectRatio: 1.05,
                     children: [
+                      _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', testo: 'fino a 6 amici', evidenza: true, onTap: () => _apri(SchermataParty(gioco: g))),
+                      _Tessera(
+                          icona: Icons.casino_outlined,
+                          titolo: 'Ruota',
+                          testo: pr.ruotaGiorno == Progressi.giorno(DateTime.now()) ? 'domani di nuovo' : 'giro gratis!',
+                          evidenza: pr.ruotaGiorno != Progressi.giorno(DateTime.now()),
+                          onTap: () => _apri(SchermataRuota(gioco: g))),
                       _Tessera(
                           icona: Icons.auto_stories_outlined,
                           titolo: 'Stagione ${Stagioni.numero()}',

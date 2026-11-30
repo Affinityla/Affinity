@@ -81,6 +81,9 @@ class Progressi {
 
   /// Skin dell'orbe e sfondo scelti nel negozio.
   String skin = 'classico', sfondo = 'classico';
+  String? ruotaGiorno;
+  /// Trofei già annunciati (null = mai controllato: alla prima volta si segnano tutti senza banner).
+  Set<String>? trofeiVisti;
   int serieDaily = 0, recordSerie = 0;
   int monete = 120;
   String? ultimaDaily;
@@ -150,6 +153,8 @@ class Progressi {
     perfetti = (j['perfetti'] ?? 0) as int;
     risoltiConPoco = (j['risoltiConPoco'] as num? ?? 0).toInt();
     skin = (j['skin'] as String?) ?? 'classico';
+    ruotaGiorno = j['ruota'] as String?;
+    trofeiVisti = j['trofeiVisti'] == null ? null : {...(j['trofeiVisti'] as List).cast<String>()};
     sfondo = (j['sfondo'] as String?) ?? 'classico';
     serieDaily = (j['serie'] ?? 0) as int;
     recordSerie = (j['record'] ?? 0) as int;
@@ -199,6 +204,7 @@ class Progressi {
   static const gradi = <(int, String)>[
     (1, 'Recluta'), (3, 'Apprendista'), (6, 'Esploratore'), (10, 'Cercatore'), (15, 'Associatore'),
     (21, 'Stratega'), (28, 'Maestro'), (36, 'Gran Maestro'), (46, 'Mente Cosmica'), (60, 'Leggenda'),
+    (80, 'INFINITY'),
   ];
   int get _gradoDalLivello {
     var i = 0;
@@ -376,6 +382,8 @@ class Progressi {
         'perfetti': perfetti,
         'risoltiConPoco': risoltiConPoco,
         'skin': skin,
+        'ruota': ruotaGiorno,
+        if (trofeiVisti != null) 'trofeiVisti': [...trofeiVisti!],
         'sfondo': sfondo,
         'serie': serieDaily,
         'record': recordSerie,
@@ -858,6 +866,7 @@ class Gioco {
         'secondi': p.durata.inSeconds,
         'modo': p.modo.name,
         'elo': progressi.livelloOnesto,
+        'grado': progressi.grado,
       });
     }
     final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);

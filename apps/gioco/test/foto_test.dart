@@ -22,6 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/online.dart';
+import 'package:affinity/schermate/party.dart';
+import 'package:affinity/schermate/ruota.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -414,6 +416,8 @@ void main() {
           ],
         }),
         '24_torneo');
+    await schermata(SchermataParty(gioco: g), '25_party');
+    await schermata(SchermataRuota(gioco: g), '26_ruota');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

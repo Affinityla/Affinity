@@ -4,6 +4,7 @@ import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import '../widget/collezione.dart' show annunciaTrofei;
 import '../widget/condividi.dart';
 import '../widget/voto_enigma.dart';
 
@@ -298,6 +299,9 @@ class _RaccontoState extends State<_Racconto> {
     super.initState();
     _partite++;
     if (_partite % 3 == 0) _chiediAehtra();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) annunciaTrofei(context, widget.g.progressi);
+    });
   }
 
   /// Aehtra commenta in poche parole il tentativo migliore: domanda chiusa, risposta corta,

@@ -5,6 +5,7 @@ import 'schermate/home.dart';
 import 'schermate/intro.dart';
 import 'servizi/dati.dart';
 import 'tema.dart';
+import 'widget/intro_animata.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +42,9 @@ class _Avvio extends StatefulWidget {
 }
 
 class _AvvioState extends State<_Avvio> {
-  late final Future<Gioco> _g = widget.gioco ?? Gioco.carica();
+  // all'avvio vero l'animazione del logo dura almeno 2,8 secondi (nei test no)
+  late final Future<Gioco> _g = widget.gioco ??
+      Future.wait<Object>([Gioco.carica(), Future<void>.delayed(const Duration(milliseconds: 2800)).then((_) => 0)]).then((l) => l.first as Gioco);
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Gioco>(
@@ -61,11 +64,7 @@ class _AvvioState extends State<_Avvio> {
                         padding: const EdgeInsets.all(24),
                         child: Text('Non riesco ad aprire il gioco:\n${s.error}', textAlign: TextAlign.center),
                       )
-                    : const Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('AFFINITY', style: TextStyle(fontSize: 40, letterSpacing: 10, color: kOro, fontWeight: FontWeight.w300)),
-                        SizedBox(height: 20),
-                        SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2, color: kAzzurro)),
-                      ]),
+                    : const IntroAnimata(),
               ),
             ),
           );

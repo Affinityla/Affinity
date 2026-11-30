@@ -420,6 +420,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
                     // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
                     OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
+                    if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.isEmpty ? null : _p.classifica.first),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
@@ -741,4 +742,32 @@ class _Nastro extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// Sotto la percentuale: quanto si scotta (freddo → bollente) e il miglior tentativo finora.
+class _CaldoFreddo extends StatelessWidget {
+  final double pct;
+  final Tentativo? migliore;
+  const _CaldoFreddo({required this.pct, this.migliore});
+  static (String, Color) etichetta(double p) => switch (p) {
+        >= 90 => ('🔥 Bollente!', const Color(0xFFFF5A3C)),
+        >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
+        >= 60 => ('Caldo', const Color(0xFFFFB347)),
+        >= 45 => ('Tiepido', const Color(0xFFF6C76C)),
+        >= 25 => ('Fresco', const Color(0xFF9FD8F0)),
+        _ => ('❄️ Freddo', const Color(0xFF71C8F4)),
+      };
+  @override
+  Widget build(BuildContext context) {
+    final (t, c) = etichetta(pct);
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 14)),
+        if (migliore != null && migliore!.percentuale > pct)
+          Text('  ·  migliore: ${migliore!.parola} ${formattaPct(migliore!.percentuale)}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+      ]),
+    );
+  }
 }

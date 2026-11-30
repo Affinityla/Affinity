@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../servizi/stagioni.dart';
 import '../tema.dart';
+import 'premio_laterale.dart';
 
 /// Skin dell'orbe dell'affinità (si comprano nel negozio).
 class SkinOrbe {
@@ -50,9 +52,28 @@ void applicaAspetto(Progressi pr) {
 /// L'emblema del grado (dal più basso al più alto, come [Progressi.gradi]).
 const _emblemi = [
   'recluta', 'apprendista', 'esploratore', 'cercatore', 'associatore',
-  'stratega', 'maestro', 'gran_maestro', 'mente_cosmica', 'leggenda',
+  'stratega', 'maestro', 'gran_maestro', 'mente_cosmica', 'leggenda', 'infinity',
 ];
 String kImgEmblema(int gradoIndice) => 'assets/grafica/emblemi/grado_${_emblemi[gradoIndice.clamp(0, _emblemi.length - 1)]}.webp';
+
+/// Annuncia con un banner laterale i trofei appena vinti (uno dopo l'altro).
+Future<void> annunciaTrofei(BuildContext context, Progressi p) async {
+  final vinti = [for (final t in Trofeo.tutti) if (t.vinto(p)) t];
+  if (p.trofeiVisti == null) {
+    p.trofeiVisti = {for (final t in vinti) t.id};
+    await p.salva();
+    return;
+  }
+  final nuovi = [for (final t in vinti) if (!p.trofeiVisti!.contains(t.id)) t];
+  if (nuovi.isEmpty) return;
+  p.trofeiVisti!.addAll(nuovi.map((t) => t.id));
+  await p.salva();
+  for (final t in nuovi) {
+    if (!context.mounted) return;
+    PremioLaterale.mostra(context, titolo: t.coppa ? 'Nuova coppa!' : 'Nuova medaglia!', testo: t.nome, immagine: t.immagine);
+    await Future<void>.delayed(const Duration(milliseconds: 3900));
+  }
+}
 
 /// Coppe e medaglie della bacheca: si vincono giocando.
 class Trofeo {
