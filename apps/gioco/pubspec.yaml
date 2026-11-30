@@ -21,7 +21,11 @@ dependencies:
   motore_gioco:
     path: ../../packages/motore_gioco
   aehtra_core:
-    path: ../../packages/aehtra_core
+    # Sta nella repo di Aehtra: AFFINITY lo usa da lì, senza copie.
+    git:
+      url: git@github.com:Affinityla/Aehtra.git
+      path: packages/aehtra_core
+      ref: main
 dev_dependencies:
   flutter_test:
     sdk: flutter

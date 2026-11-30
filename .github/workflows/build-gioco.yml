@@ -14,6 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - name: Prove del motore di gioco (SASD, partita, daily)
@@ -35,6 +40,11 @@ jobs:
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
@@ -72,6 +82,11 @@ jobs:
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
