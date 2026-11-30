@@ -18,6 +18,9 @@ Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   AFFINITY_TOKEN     chiave del server (obbligatoria)
   MODELLO            cartella del modello di Aehtra (default /workspace/aertha/aertha-qwen3-8b-merged)
   MIN_ESEMPI         correzioni minime per riaddestrare (default 20)
+  MAX_ESEMPI_PER_CICLO  tetto di esempi usati in un solo riaddestramento: se la
+                     coda è più lunga, il resto aspetta i cicli successivi
+                     invece di arrivare tutto insieme (default 60)
   ENIGMI             quanti enigmi creare a ogni ciclo (default 30)
   INTERVALLO_ORE     ogni quante ore ripetere il ciclo di controllo/riaddestramento (default 2)
 """
@@ -36,6 +39,7 @@ N_BACKUP = 2  # quante versioni precedenti tenere a rotazione (oltre non serve: 
 STATO_RIADDESTRAMENTO = BASE + "/stato_riaddestramento.json"  # letto da aehtra_server.py per /salute
 FB = BASE + "/feedback"
 MIN_ESEMPI = int(os.environ.get("MIN_ESEMPI", "20"))
+MAX_ESEMPI_PER_CICLO = int(os.environ.get("MAX_ESEMPI_PER_CICLO", "60"))
 N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
 PORTA = int(os.environ.get("PORTA", "8000"))
 INTERVALLO = float(os.environ.get("INTERVALLO_ORE", "2")) * 3600
@@ -258,23 +262,37 @@ def segnala_evento(tipo, **dati):
 
 
 def riaddestra():
-    n = esempi_in_attesa()
-    if n < MIN_ESEMPI:
-        log(f"Riaddestramento saltato: {n} esempi in attesa (servono {MIN_ESEMPI}).")
+    p = FB + "/esempi_da_imparare.jsonl"
+    tutte = open(p).readlines() if os.path.exists(p) else []
+    n_tot = len(tutte)
+    if n_tot < MIN_ESEMPI:
+        log(f"Riaddestramento saltato: {n_tot} esempi in attesa (servono {MIN_ESEMPI}).")
         return False
-    log(f"Riaddestramento con {n} esempi…")
+    # Se è arrivata una coda grande tutta insieme (es. un lotto di lezioni), la
+    # facciamo prendere con calma: un pezzo per ciclo (FIFO, le più vecchie
+    # prima), non tutta insieme in un solo riaddestramento. Il resto resta nel
+    # file e tocca ai prossimi cicli, così l'adattatore si aggiorna a piccoli
+    # passi invece che con uno strattone unico.
+    giro, resto = tutte[:MAX_ESEMPI_PER_CICLO], tutte[MAX_ESEMPI_PER_CICLO:]
+    n = len(giro)
+    log(f"Riaddestramento con {n} esempi di questo giro ({len(resto)} restano in coda per i prossimi)…")
+    with open(p, "w") as f:
+        f.writelines(giro)
     backup_adattatore()
     qui = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, qui + "/aehtra_addestra.py"], env={**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE, "FB": FB})
     if r.returncode != 0:
         log("Riaddestramento non riuscito: Aehtra parte con la versione di prima.")
         scrivi_stato("non_riuscito", "il riaddestramento è andato in errore (vedi server.log)")
+        # non perdere nulla: rimettiamo tutto in coda per riprovare al prossimo giro
+        with open(p, "w") as f:
+            f.writelines(tutte)
         return False
-    p = FB + "/esempi_da_imparare.jsonl"
-    with open(FB + "/esempi_imparati.jsonl", "a") as out, open(p) as inp:
-        out.write(inp.read())
-    os.remove(p)
-    log(f"Riaddestramento finito ({n} esempi).")
+    with open(FB + "/esempi_imparati.jsonl", "a") as out:
+        out.writelines(giro)
+    with open(p, "w") as f:
+        f.writelines(resto)
+    log(f"Riaddestramento finito ({n} esempi; {len(resto)} restano in coda per il prossimo giro).")
     try:
         http("POST", f"{SERVER}/api/aehtra/addestramento?k={TOKEN_URL}", {"esempi": n})
     except Exception as e:
