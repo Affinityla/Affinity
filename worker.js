@@ -102,23 +102,10 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
   const stato = await (await stub.fetch(new Request("https://x/api/aehtra/ultimo-avvio"))).json();
   if (Date.now() - (stato.quando || 0) < SOGLIA_RICHIESTA) return;
   await stub.fetch(new Request("https://x/api/aehtra/ultimo-avvio", { method: "POST" }));
-  let pod;
-  const id = idPodDaUrl(podurlConosciuto);
-  if (id) {
-    const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
-      headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (r.ok) pod = await assicuraImpostazioniPod(await r.json());
-  }
-  if (!pod) pod = await trovaPod(); // non sappiamo ancora qual è: ripieghiamo sull'euristica
-  if (pod.status === "RUNNING" || pod.status === "RESTARTING") return; // già acceso o in avvio
-  await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ action: "start" }),
-    signal: AbortSignal.timeout(15000),
-  });
+  // Stessa logica del pulsante "Attiva pod": il primo pod della lista con
+  // una GPU libera, partendo da quello usato l'ultima volta.
+  const esito = await accendiPrimoDisponibile(stub);
+  if (esito.gia) return; // già acceso
   await stub.fetch(new Request("https://x/api/aehtra/storico-add", {
     method: "POST",
     body: JSON.stringify({ tipo: "accensione", motivo: "automatica (qualcuno ha scritto in chat)" }),
@@ -159,6 +146,53 @@ async function trovaPod() {
     scelto = pod[0];
   }
   return assicuraImpostazioniPod(scelto);
+}
+// Accende il primo pod disponibile della lista di Andrei (30/11/2026, sua
+// richiesta): prima quello usato l'ultima volta, poi gli altri dal più
+// recente. Se RunPod non ha una GPU libera per un pod, prova il successivo.
+// Non crea mai pod nuovi: usa solo quelli che ci sono già sull'account. Se
+// uno è già acceso, non ne accende un altro.
+async function accendiPrimoDisponibile(stub) {
+  const r = await fetch("https://api.runpod.io/v2/pods", {
+    headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error("RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300));
+  const pod = (await r.json()).pods || [];
+  if (!pod.length) throw new Error("Non risulta nessun pod sull'account RunPod.");
+  const salva = async (p) => {
+    await stub.fetch(new Request("https://x/api/aehtra/pod-scelto", {
+      method: "POST", body: JSON.stringify({ url: `https://${p.id}-8000.proxy.runpod.net` }),
+    })).catch(() => {});
+  };
+  const acceso = pod.find((p) => p.status === "RUNNING");
+  if (acceso) { await salva(acceso); return { gia: true, pod: acceso, tentativi: [] }; }
+  const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
+  const ultimo = idPodDaUrl(info.url);
+  const quando = (p) => Date.parse(p.lastStartedAt || p.createdAt || "") || 0;
+  pod.sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
+  const tentativi = [];
+  for (const p of pod.slice(0, 8)) {
+    try {
+      const sistemato = await assicuraImpostazioniPod(p);
+      const a = await fetch(`https://api.runpod.io/v2/pods/${p.id}/action`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+        body: JSON.stringify({ action: "start" }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (a.ok || a.status === 204) {
+        await salva(sistemato);
+        return { gia: false, pod: sistemato, tentativi };
+      }
+      tentativi.push({ id: p.id, nome: p.name || null, motivo: (await a.text()).slice(0, 160) });
+    } catch (e) {
+      tentativi.push({ id: p.id, nome: p.name || null, motivo: String(e).slice(0, 160) });
+    }
+  }
+  const err = new Error("Nessun pod della lista ha una GPU libera adesso. Riprova tra qualche minuto.");
+  err.tentativi = tentativi;
+  throw err;
 }
 async function sha256Hex(testo) {
   const buf = await crypto.subtle.digest("SHA-256", enc(testo));
@@ -879,6 +913,17 @@ export class Raccolta extends DurableObject {
       // per poterlo etichettare dopo (vedi /api/aehtra/feedback-tag).
       for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
+    }
+    if (pth === "/api/aehtra/pod-scelto" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const url = String(j.url || "").trim();
+      if (!/^https:\/\/[\w.-]+\.proxy\.runpod\.net$/.test(url)) return new Response("url", { status: 400 });
+      if (url !== (await this.ctx.storage.get("podurl"))) {
+        await this.ctx.storage.put("podurl", url);
+        await this.ctx.storage.put("podaggiornato", new Date().toISOString());
+      }
+      await this.ctx.storage.put("podCambiatoQuando", Date.now());
+      return Response.json({ ok: true, url });
     }
     if (pth === "/api/aehtra/pod") {
       if (req.method === "POST") {
@@ -2619,6 +2664,21 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
       if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
       const azione = u.pathname === "/api/aehtra/pod-accendi" ? "start" : "stop";
+      if (azione === "start") {
+        try {
+          const esito = await accendiPrimoDisponibile(stub);
+          if (!esito.gia) {
+            ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/storico-add", {
+              method: "POST",
+              body: JSON.stringify({ tipo: "accensione", motivo: "manuale (pannello admin)" + (esito.tentativi.length ? `, dopo ${esito.tentativi.length} pod senza GPU libera` : "") }),
+            })).catch(() => {}));
+            registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "accensione pod");
+          }
+          return J({ ok: true, id: esito.pod.id, nome: esito.pod.name || null, giaAcceso: esito.gia, provati: esito.tentativi });
+        } catch (e) {
+          return J({ errore: String(e.message || e), provati: e.tentativi || [] }, 502);
+        }
+      }
       try {
         const pod = await trovaPod();
         const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
