@@ -63,6 +63,9 @@ class Progressi {
   /// Gli ultimi enigmi giocati (risolti o no): per un po' non tornano, così le partite cambiano sempre.
   List<String> recenti = [];
 
+  /// Idea 12: evento a tempo deciso dall'admin (monete o punti doppi).
+  static int moltMonete = 1, moltPunti = 1;
+
   /// 👍 (1) o 👎 (-1) dato dal giocatore a ogni enigma: si vota una volta sola.
   Map<String, int> votiEnigmi = {};
 
@@ -317,8 +320,8 @@ class Progressi {
       if (p.tentativi.length == 1 && p.indiziUsati == 1) perfetti++;
       if (p.indiziUsati <= 2) risoltiConPoco++;
       if (!risolti.contains(p.enigma.id)) {
-        punti += p.punti;
-        m = p.monete;
+        punti += p.punti * moltPunti;
+        m = p.monete * moltMonete;
       }
       risolti.add(p.enigma.id);
       ultime = [p.enigma.parola, ...ultime.where((x) => x != p.enigma.parola)].take(20).toList();
@@ -520,6 +523,66 @@ class Gioco {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Idea 12: evento a tempo (monete o punti doppi) dal server.
+  Map<String, dynamic>? evento;
+  Future<void> scaricaEvento() async {
+    try {
+      final r = await server.get('/api/evento', attesa: const Duration(seconds: 10));
+      if (r.statusCode != 200) return;
+      final ev = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['evento'];
+      evento = ev == null ? null : Map<String, dynamic>.from(ev as Map);
+    } catch (_) {}
+    final attivo = evento != null && (DateTime.tryParse(evento!['fino'].toString())?.isAfter(DateTime.now()) ?? false);
+    Progressi.moltMonete = attivo && evento!['tipo'] == 'monete' ? 2 : 1;
+    Progressi.moltPunti = attivo && evento!['tipo'] == 'punti' ? 2 : 1;
+    if (!attivo) evento = null;
+  }
+
+  /// Idea 3: la festa vicina (stesso calendario del pod): (id, nome) o null.
+  static (String, String)? festa([DateTime? d]) {
+    final o = d ?? DateTime.now();
+    final g = DateTime(o.year, o.month, o.day), a = o.year;
+    DateTime pasqua() {
+      final x = a % 19, b = a ~/ 100, c = a % 100, dd = b ~/ 4, e = b % 4, f = (b + 8) ~/ 25, gg = (b - f + 1) ~/ 3;
+      final h = (19 * x + b - dd - gg + 15) % 30, i = c ~/ 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (x + 11 * h + 22 * l) ~/ 451;
+      return DateTime(a, (h + l - 7 * m + 114) ~/ 31, ((h + l - 7 * m + 114) % 31) + 1);
+    }
+
+    final p = pasqua();
+    final feste = <(String, String, DateTime, DateTime)>[
+      ('natale', 'Natale', DateTime(a, 12, 1), DateTime(a, 12, 26)),
+      ('capodanno', 'Capodanno', DateTime(a, 12, 27), DateTime(a, 12, 31)),
+      ('capodanno', 'Capodanno', DateTime(a, 1, 1), DateTime(a, 1, 6)),
+      ('sanvalentino', 'San Valentino', DateTime(a, 2, 7), DateTime(a, 2, 14)),
+      ('carnevale', 'Carnevale', p.subtract(const Duration(days: 57)), p.subtract(const Duration(days: 46))),
+      ('pasqua', 'Pasqua', p.subtract(const Duration(days: 10)), p.add(const Duration(days: 1))),
+      ('ferragosto', 'Ferragosto', DateTime(a, 8, 5), DateTime(a, 8, 16)),
+      ('halloween', 'Halloween', DateTime(a, 10, 18), DateTime(a, 10, 31)),
+    ];
+    for (final f in feste) {
+      if (!g.isBefore(f.$3) && !g.isAfter(f.$4)) return (f.$1, f.$2);
+    }
+    return null;
+  }
+
+  /// Gli enigmi speciali della festa vicina (creati da Aehtra e approvati), non ancora risolti.
+  List<Enigma> enigmiFesta() {
+    final f = festa();
+    if (f == null) return const [];
+    return [for (final e in catalogo.aehtra) if (e.tema == f.$2 && !progressi.risolti.contains(e.id)) e];
+  }
+
+  /// Idea 2: i 5 enigmi del torneo del weekend, uguali per tutti (scelti dal catalogo con il seme del weekend).
+  List<Enigma> enigmiTorneo(String weekend) {
+    final base = [...catalogo.base]..sort((a, b) => a.id.compareTo(b.id));
+    var seme = 0;
+    for (final c in weekend.codeUnits) {
+      seme = (seme * 31 + c) & 0x7fffffff;
+    }
+    base.shuffle(math.Random(seme));
+    return base.take(5).toList();
   }
 
   /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo ad Aehtra.

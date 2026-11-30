@@ -7,6 +7,7 @@ import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../widget/tastiera.dart';
 import 'negozio.dart' show Intestazione;
+import 'online.dart' show giocaControLoki;
 import 'partita.dart';
 
 void _avviso(BuildContext context, String t, {bool errore = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -269,13 +270,74 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   Timer? _attesa;
   bool _occupato = false;
 
+  /// Idea 14: ricerca di un avversario casuale (secondi passati), null se non si sta cercando.
+  int? _cerca;
+
   Gioco get g => widget.gioco;
 
   @override
   void dispose() {
     _attesa?.cancel();
+    if (_cerca != null && _d != null) g.account.acc('duello-annulla', {});
     _codice.dispose();
     super.dispose();
+  }
+
+  /// Cerca un avversario di livello simile; dopo 30 secondi senza nessuno propone LOKI.
+  Future<void> _cercaAvversario() async {
+    setState(() => _cerca = 0);
+    final (j, err) = await g.account.acc('duello-cerca', {'enigma': g.enigmaPerTe().id, 'elo': g.progressi.livelloOnesto});
+    if (!mounted) return;
+    if (err != null) {
+      setState(() => _cerca = null);
+      _avviso(context, err, errore: true);
+      return;
+    }
+    final d = Map<String, dynamic>.from(j!['duello'] as Map);
+    if (d['iniziato'] == true) {
+      setState(() => _cerca = null);
+      _gioca(d);
+      return;
+    }
+    setState(() => _d = d);
+    _attesa = Timer.periodic(const Duration(seconds: 2), (t) async {
+      final (s, _) = await g.account.acc('duello-stato', {'codice': d['codice']});
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final x = s == null ? null : Map<String, dynamic>.from(s['duello'] as Map);
+      if (x != null && x['iniziato'] == true) {
+        t.cancel();
+        setState(() => _cerca = null);
+        _gioca(x);
+        return;
+      }
+      setState(() => _cerca = (_cerca ?? 0) + 2);
+      if ((_cerca ?? 0) >= 30) {
+        t.cancel();
+        await g.account.acc('duello-annulla', {});
+        if (!mounted) return;
+        setState(() {
+          _cerca = null;
+          _d = null;
+        });
+        final loki = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            backgroundColor: const Color(0xFF1C1838),
+            title: Text('Nessuno libero adesso', style: serif(20)),
+            content: const Text('LOKI ti sfida al posto loro: trova la parola prima di lui per vincere 15 monete.',
+                style: TextStyle(color: kSmorto, height: 1.4)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No grazie', style: TextStyle(color: kSmorto))),
+              SizedBox(width: 130, child: PulsanteOro('Sfida LOKI', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c, true))),
+            ],
+          ),
+        );
+        if (loki == true && mounted) await giocaControLoki(context, g);
+      }
+    });
   }
 
   Future<void> _crea() async {
@@ -360,7 +422,29 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                     const Pannello(
                         child: Text('Per giocare un duello dal vivo serve un account: crealo dal profilo.',
                             style: TextStyle(color: kTesto, fontSize: 15)))
-                  else if (_d != null) ...[
+                  else if (_cerca != null) ...[
+                    Pannello(
+                      child: Column(children: [
+                        const SizedBox(height: 6),
+                        const CircularProgressIndicator(color: kOro),
+                        const SizedBox(height: 14),
+                        Text('Cerco un avversario del tuo livello…', style: serif(19)),
+                        const SizedBox(height: 4),
+                        Text('${30 - (_cerca ?? 0)} secondi, poi ti sfida LOKI', style: const TextStyle(color: kSmorto)),
+                        const SizedBox(height: 10),
+                        TextButton(
+                            onPressed: () {
+                              _attesa?.cancel();
+                              g.account.acc('duello-annulla', {});
+                              setState(() {
+                                _cerca = null;
+                                _d = null;
+                              });
+                            },
+                            child: const Text('Annulla', style: TextStyle(color: kOroChiaro))),
+                      ]),
+                    ),
+                  ] else if (_d != null) ...[
                     Pannello(
                       child: Column(children: [
                         const Text('DAI QUESTO CODICE AL TUO AVVERSARIO', style: TextStyle(color: kSmorto, letterSpacing: 1.6, fontSize: 11)),
@@ -380,7 +464,14 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                   ] else ...[
                     Pannello(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Sfida qualcuno adesso', style: serif(21)),
+                        Text('Avversario casuale', style: serif(21)),
+                        const SizedBox(height: 6),
+                        const Text('Ti abbino a qualcuno del tuo livello che sta cercando adesso. Se non c\'è nessuno, ti sfida LOKI.',
+                            style: TextStyle(color: kSmorto, height: 1.35)),
+                        const SizedBox(height: 12),
+                        _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
+                        const SizedBox(height: 18),
+                        Text('Sfida un amico', style: serif(21)),
                         const SizedBox(height: 6),
                         const Text('Create il duello, giocate lo stesso enigma nello stesso momento e vedete in diretta quanto è vicino l\'altro.',
                             style: TextStyle(color: kSmorto, height: 1.35)),

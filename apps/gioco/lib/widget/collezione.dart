@@ -77,6 +77,7 @@ class Trofeo {
         coppa: true),
     Trofeo('coppa_lega_bronzo', 'Coppa di bronzo', '3° posto nella lega della settimana', (p) => p.posseduti.contains('coppa_lega_bronzo'),
         coppa: true),
+    Trofeo('coppa_torneo', 'Coppa del torneo', 'Sul podio del torneo del weekend', (p) => p.posseduti.contains('coppa_torneo'), coppa: true),
     Trofeo('coppa_daily_7', 'Luna dei 7 giorni', 'Daily risolto 7 giorni di fila', (p) => p.recordSerie >= 7, coppa: true),
     Trofeo('coppa_stagione', 'Coppa delle stagioni', 'Pass completato in 2 stagioni', (p) => _stagioni(p, 20) >= 2, coppa: true),
     Trofeo('coppa_campione', 'Coppa del campione', 'Diventa Leggenda di AFFINITY', (p) => p.gradoIndice >= Progressi.gradi.length - 1,

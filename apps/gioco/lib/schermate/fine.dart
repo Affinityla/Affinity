@@ -67,8 +67,19 @@ class _Fine extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
           ],
+          if (!p.risolta && p.tentativi.isNotEmpty) _Spiegazione(p: p, g: g),
           const SizedBox(height: 10),
           VotoEnigma(gioco: g, enigma: e),
+          // idea 6: sfida un amico su questo stesso enigma (link con il codice)
+          Builder(
+            builder: (b) => TextButton.icon(
+              onPressed: () => condividi(b,
+                  'Ti sfido su AFFINITY! Trova la parola nascosta di questo enigma${p.risolta ? ' (io ce l\'ho fatta con ${p.indiziUsati} indizi)' : ''}: '
+                  'https://affinity.sascau1607.workers.dev/e/${Uri.encodeComponent(e.id)}'),
+              icon: const Icon(Icons.ios_share, color: kOroChiaro, size: 18),
+              label: const Text('Sfida un amico su questo enigma', style: TextStyle(color: kOroChiaro)),
+            ),
+          ),
           const SizedBox(height: 10),
           _Racconto(p: p, g: g),
           if (p.modo == Modo.daily) _ClassificaDaily(p: p, g: g),
@@ -143,6 +154,33 @@ class _Fine extends StatelessWidget {
             ],
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// Idea 9: dopo una partita persa, dove ti sei fermato e quale parola ti avrebbe portato alla risposta.
+class _Spiegazione extends StatelessWidget {
+  final Partita p;
+  final Gioco g;
+  const _Spiegazione({required this.p, required this.g});
+  @override
+  Widget build(BuildContext context) {
+    final migliore = p.tentativi.reduce((a, b) => a.percentuale >= b.percentuale ? a : b);
+    final ponte = g.sasd.ponte(migliore.parola, p.enigma.parola, escludi: {for (final t in p.tentativi) t.parola});
+    final pct = migliore.percentuale.toStringAsFixed(0);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text.rich(
+        TextSpan(children: [
+          const TextSpan(text: 'AEHTRA  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
+          TextSpan(
+              text: ponte == null
+                  ? 'Ti sei fermato a «${migliore.parola}» ($pct%): eri sulla strada, mancava l\'ultimo passo.'
+                  : 'Ti sei fermato a «${migliore.parola}» ($pct%). Da lì la strada passava per «$ponte».'),
+        ]),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: kTesto, fontSize: 14.5, fontStyle: FontStyle.italic, height: 1.35),
       ),
     );
   }

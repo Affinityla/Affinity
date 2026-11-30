@@ -19,6 +19,7 @@ import 'diario.dart';
 import 'infinito.dart';
 import 'lega.dart';
 import 'modalita.dart';
+import 'online.dart';
 import 'stagione.dart';
 import '../servizi/stagioni.dart';
 
@@ -160,6 +161,9 @@ class _SchermataHomeState extends State<SchermataHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
     g.scaricaDifficolta();
     g.scaricaModificheCatalogo();
+    g.scaricaEvento().then((_) {
+      if (mounted) setState(() {});
+    });
     _contaSfide();
     g.dailyDiOggi().then((_) {
       if (mounted) setState(() {});
@@ -369,6 +373,26 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  if (g.evento != null) ...[
+                    _Avviso(
+                        icona: g.evento!['tipo'] == 'punti' ? '✨' : '🪙',
+                        titolo: g.evento!['titolo'].toString(),
+                        testo: 'Fino a ${_finoA(g.evento!['fino'].toString())}: ogni partita vale il doppio di ${g.evento!['tipo'] == 'punti' ? 'punti' : 'monete'}!'),
+                    const SizedBox(height: 10),
+                  ],
+                  if (Gioco.festa() case final f?)
+                    if (g.enigmiFesta().isNotEmpty) ...[
+                      GestureDetector(
+                        onTap: () async {
+                          final l = g.enigmiFesta();
+                          await Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => SchermataPartita(gioco: g, enigma: l.first, modo: Modo.aehtra, titolo: 'SPECIALE ${f.$2.toUpperCase()}')));
+                          if (mounted) setState(() {});
+                        },
+                        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Aehtra: tocca per giocare'),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                   GridView.count(
                     crossAxisCount: 3,
                     shrinkWrap: true,
@@ -393,6 +417,13 @@ class _SchermataHomeState extends State<SchermataHome> {
                       _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso di Aehtra', onTap: () => _apri(SchermataDetective(gioco: g))),
                       _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'il tema lo scegli tu', onTap: () => _apri(SchermataInfinito(gioco: g))),
                       _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
+                      _Tessera(
+                          icona: Icons.emoji_events,
+                          titolo: 'Torneo',
+                          testo: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday) ? 'aperto ora!' : 'del weekend',
+                          evidenza: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday),
+                          onTap: () => _apri(SchermataTorneo(gioco: g))),
+                      _Tessera(icona: Icons.leaderboard_outlined, titolo: 'Classifica', testo: 'globale e amici', onTap: () => _apri(SchermataClassifica(gioco: g))),
                       _Tessera(icona: Icons.bolt, titolo: 'Lampo', testo: '90 secondi, bonus', onTap: () async {
                         await giocaLampo(context, g);
                         if (mounted) setState(() {});
@@ -805,6 +836,38 @@ class _SchedaProva extends StatelessWidget {
             const Icon(Icons.chevron_right, color: kOroChiaro),
           ]),
         ),
+      );
+}
+
+String _finoA(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return 'presto';
+  const giorni = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+  return '${giorni[d.weekday - 1]} alle ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+}
+
+/// Riquadro in evidenza in Home (eventi a tempo, speciali delle feste).
+class _Avviso extends StatelessWidget {
+  final String icona, titolo, testo;
+  const _Avviso({required this.icona, required this.titolo, required this.testo});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(colors: [Color(0x55E9C88D), Color(0x22714BD8)]),
+          border: Border.all(color: kOro),
+        ),
+        child: Row(children: [
+          Text(icona, style: const TextStyle(fontSize: 30)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titolo.toUpperCase(), style: serif(17, spacing: .08)),
+              Text(testo, style: const TextStyle(color: kTesto, fontSize: 13.5, height: 1.3)),
+            ]),
+          ),
+        ]),
       );
 }
 

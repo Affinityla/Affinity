@@ -25,6 +25,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   Map<String, dynamic>? _amici, _sfide, _inviti;
   String? _errore;
   final _codice = TextEditingController();
+  final _enigmaCondiviso = TextEditingController();
 
   bool get _prova => widget.amiciProva != null;
 
@@ -37,6 +38,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   @override
   void dispose() {
     _codice.dispose();
+    _enigmaCondiviso.dispose();
     super.dispose();
   }
 
@@ -227,6 +229,22 @@ class _SchermataAmiciState extends State<SchermataAmici> {
         ]),
       );
 
+  Future<void> _giocaCondiviso() async {
+    var t = _enigmaCondiviso.text.trim();
+    final i = t.indexOf('/e/');
+    if (i >= 0) t = Uri.decodeComponent(t.substring(i + 3).split(RegExp(r'[?#\s]')).first);
+    final e = g.catalogo.perId(t);
+    if (e == null) {
+      _messaggio('Non trovo questo enigma: forse il tuo amico ha una versione più nuova del gioco.', errore: true);
+      return;
+    }
+    _enigmaCondiviso.clear();
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA CONDIVISO'),
+    ));
+    if (mounted) setState(() {});
+  }
+
   Widget _schedaAmici() {
     if (_amici == null) {
       return _errore != null
@@ -256,6 +274,26 @@ class _SchermataAmiciState extends State<SchermataAmici> {
           ),
           const SizedBox(width: 8),
           SizedBox(width: 110, child: PulsanteOro('Aggiungi', altezza: 50, dimensione: 15, onTap: _aggiungi)),
+        ]),
+        const SizedBox(height: 14),
+        // idea 6: un enigma condiviso da un amico (link o codice)
+        Text('Gioca un enigma condiviso', style: serif(17)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _enigmaCondiviso,
+              style: const TextStyle(color: kTesto),
+              decoration: InputDecoration(
+                hintText: 'Incolla il link o il codice',
+                filled: true,
+                fillColor: const Color(0xFF15122C),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(width: 110, child: PulsanteOro('Gioca', altezza: 50, dimensione: 15, onTap: _giocaCondiviso)),
         ]),
         const SizedBox(height: 14),
         if (l.isEmpty) const Text('Ancora nessun amico: scambiatevi i codici!', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),

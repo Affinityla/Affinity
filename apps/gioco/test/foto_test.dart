@@ -21,6 +21,7 @@ import 'package:affinity/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:affinity/schermate/modalita.dart';
+import 'package:affinity/schermate/online.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -388,6 +389,31 @@ void main() {
     await schermata(SchermataCreaEnigma(gioco: g), '20_crea');
     await schermata(SchermataParole(gioco: g), '21_parole');
     await schermata(SchermataStorico(gioco: g), '22_storico');
+    await schermata(
+        SchermataClassifica(gioco: g, prova: {
+          'classifica': [
+            {'pos': 1, 'nick': 'giulia.b', 'valore': 1340, 'io': false},
+            {'pos': 2, 'nick': 'andrei', 'valore': 1210, 'io': true},
+            {'pos': 3, 'nick': 'marco_92', 'valore': 1105, 'io': false},
+            {'pos': 4, 'nick': 'sara', 'valore': 990, 'io': false},
+          ],
+          'mia': {'pos': 2, 'valore': 1210},
+          'totale': 37,
+        }),
+        '23_classifica');
+    await schermata(
+        SchermataTorneo(gioco: g, prova: {
+          'weekend': '2026-12-05',
+          'attivo': true,
+          'premi': [200, 120, 80],
+          'mio': {'punti': 185, 'fatti': [0, 2]},
+          'posizione': 2,
+          'classifica': [
+            {'nick': 'giulia.b', 'punti': 290, 'fatti': 3, 'io': false},
+            {'nick': 'andrei', 'punti': 185, 'fatti': 2, 'io': true},
+          ],
+        }),
+        '24_torneo');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

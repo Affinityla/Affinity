@@ -439,6 +439,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   String _cerca = '';
   Map<String, Map<String, dynamic>> _server = {};
   Map<String, dynamic> _voti = {};
+  Map<String, dynamic> _stat = {};
   String? _errore;
   bool _carica = true;
 
@@ -472,6 +473,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
             (x as Map)['id'].toString(): Map<String, dynamic>.from(x),
         };
         _voti = Map<String, dynamic>.from(j['voti'] as Map? ?? const {});
+        _stat = Map<String, dynamic>.from(j['stat'] as Map? ?? const {});
       }
     });
   }
@@ -481,8 +483,17 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
     final g = widget.gioco;
     final srv = _server[e.id];
     final info = [g.temaDi(e), Enigma.nomiDifficolta[g.difficoltaDi(e)] ?? g.difficoltaDi(e)].whereType<String>().join(' · ');
-    if (srv != null) return {...srv, 'tema': info, 'stato': (srv['stato'] ?? 'nuovo').toString()};
-    return {'id': e.id, 'parola': e.parola, 'indizi': e.indizi, 'tema': info, 'stato': 'base', 'difficolta': e.difficolta, 'voti': _voti[e.id]};
+    if (srv != null) return {...srv, 'tema': info, 'stato': (srv['stato'] ?? 'nuovo').toString(), 'stat': _stat[e.parola]};
+    return {
+      'id': e.id,
+      'parola': e.parola,
+      'indizi': e.indizi,
+      'tema': info,
+      'stato': 'base',
+      'difficolta': e.difficolta,
+      'voti': _voti[e.id],
+      'stat': _stat[e.parola]
+    };
   }
 
   static int _giu(Map<String, dynamic> x) => x['voti'] is Map ? ((x['voti'] as Map)['giu'] as num? ?? 0).toInt() : 0;
@@ -809,6 +820,20 @@ class _CartaEnigma extends StatelessWidget {
             ),
         ]),
         if (extra.isNotEmpty) Text(extra.join(' · '), style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+        // idea 10: i numeri dell'enigma (partite, quanti lo trovano, indizi e tentativi medi)
+        if (e['stat'] is Map && ((e['stat'] as Map)['g'] as num? ?? 0) > 0)
+          Builder(builder: (_) {
+            final st = e['stat'] as Map, g = (st['g'] as num).toInt(), v = (st['v'] as num? ?? 0).toInt();
+            final tv = v / g;
+            return Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                  '📊 $g partite · lo trova il ${(100 * tv).round()}% · ${((st['i'] as num? ?? 0) / g).toStringAsFixed(1).replaceAll('.', ',')} indizi · '
+                  '${((st['t'] as num? ?? 0) / g).toStringAsFixed(1).replaceAll('.', ',')} tentativi'
+                  '${tv > .9 && g >= 5 ? ' · troppo facile?' : tv < .25 && g >= 5 ? ' · troppo difficile?' : ''}',
+                  style: const TextStyle(color: kCiano, fontSize: 12.5)),
+            );
+          }),
         if (voti != null && ((voti['su'] as num? ?? 0) + (voti['giu'] as num? ?? 0)) > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -961,6 +986,10 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   String _oggetto = '';
   final _monete = TextEditingController(text: '100');
   final _punti = TextEditingController(text: '0');
+
+  /// Idea 11: quando mandare il regalo o il messaggio (null = subito).
+  DateTime? _programma;
+  List<Map<String, dynamic>> _programmati = [];
   final _gettoni = TextEditingController(text: '0');
   final _scudi = TextEditingController(text: '0');
   final _messaggio = TextEditingController();
@@ -1066,6 +1095,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _aggiorna() async {
+    _caricaProgrammati();
     setState(() {
       _carica = true;
       _errore = null;
@@ -1127,19 +1157,57 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         'scudi': scudi,
         'oggetto': _oggetto,
         'messaggio': _messaggio.text.trim(),
+        if (_programma != null) 'programma': _programma!.toUtc().toIso8601String(),
       });
       err = e;
     }
     if (!mounted) return;
     setState(() => _invio = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? '🎁 Regalo mandato a $a: arriva quando apre il gioco.'),
+      content: Text(err ??
+          (_programma != null
+              ? '⏰ Programmato per il ${_programma!.day}/${_programma!.month} alle ${_programma!.hour}:${_programma!.minute.toString().padLeft(2, '0')}'
+              : '🎁 Regalo mandato a $a: arriva quando apre il gioco.')),
       backgroundColor: err == null ? const Color(0xFF1E3A2C) : const Color(0xFF5A1F2A),
     ));
     if (err == null) {
       _messaggio.clear();
+      _programma = null;
       _aggiorna();
     }
+  }
+
+  Future<void> _scegliQuando() async {
+    final ora = DateTime.now();
+    final giorno = await showDatePicker(context: context, firstDate: ora, lastDate: ora.add(const Duration(days: 60)), initialDate: ora);
+    if (giorno == null || !mounted) return;
+    final orario = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(ora.add(const Duration(hours: 1))));
+    if (orario == null || !mounted) return;
+    final t = DateTime(giorno.year, giorno.month, giorno.day, orario.hour, orario.minute);
+    setState(() => _programma = t.isAfter(DateTime.now()) ? t : null);
+  }
+
+  Future<void> _caricaProgrammati() async {
+    if (widget.prova != null) return;
+    final (j, _) = await widget.gioco.account.gestione('programmati', {});
+    if (j != null && mounted) setState(() => _programmati = [for (final x in j['programmati'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]);
+  }
+
+  Future<void> _annullaProgrammato(String id) async {
+    final (j, _) = await widget.gioco.account.gestione('programmati', {'annulla': id});
+    if (j != null && mounted) setState(() => _programmati = [for (final x in j['programmati'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]);
+  }
+
+  /// Idea 12: evento a tempo per tutti (monete o punti doppi).
+  Future<void> _evento(String? tipo) async {
+    if (widget.prova != null) return;
+    final (j, e) = await widget.gioco.account.gestione('evento', {if (tipo != null) 'tipo': tipo, 'ore': 48});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(e ?? (tipo == null ? 'Evento fermato.' : '${(j!['evento'] as Map)['titolo']} per 48 ore: parte subito per tutti!')),
+      backgroundColor: e == null ? const Color(0xFF1E3A2C) : const Color(0xFF5A1F2A),
+    ));
+    await widget.gioco.scaricaEvento();
   }
 
   Future<void> _messaggioATutti() async {
@@ -1238,7 +1306,19 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
             _invio
                 ? const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(color: kOro)))
                 : PulsanteOro('Manda regalo', onTap: _invia),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: _scegliQuando,
+              icon: const Icon(Icons.schedule, color: kOroChiaro, size: 18),
+              label: Text(
+                  _programma == null
+                      ? 'Subito (tocca per programmarlo)'
+                      : 'Parte il ${_programma!.day}/${_programma!.month} alle ${_programma!.hour}:${_programma!.minute.toString().padLeft(2, '0')} · tocca per cambiare',
+                  style: const TextStyle(color: kOroChiaro)),
+            ),
+            if (_programma != null)
+              TextButton(onPressed: () => setState(() => _programma = null), child: const Text('Manda subito invece', style: TextStyle(color: kSmorto))),
+            const SizedBox(height: 4),
             // idea 9: messaggio a tutti, senza regali (arriva come «Un messaggio per te» all'apertura del gioco)
             OutlinedButton.icon(
               onPressed: _invio ? null : _messaggioATutti,
@@ -1250,6 +1330,57 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
+          ]),
+        ),
+        if (_programmati.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('⏰ Programmati', style: serif(18)),
+          for (final x in _programmati)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text('${x['a']} · ${DateTime.parse(x['t'].toString()).toLocal().toString().substring(0, 16)}',
+                  style: const TextStyle(color: kTesto)),
+              subtitle: Text(
+                  [
+                    if ((x['monete'] as num? ?? 0) > 0) '${x['monete']} monete',
+                    if ((x['punti'] as num? ?? 0) > 0) '${x['punti']} punti',
+                    if ((x['messaggio'] ?? '').toString().isNotEmpty) '«${x['messaggio']}»',
+                  ].join(' · '),
+                  style: const TextStyle(color: kSmorto)),
+              trailing: IconButton(
+                  onPressed: () => _annullaProgrammato(x['id'].toString()), icon: const Icon(Icons.close, color: Color(0xFFFF7A7A))),
+            ),
+        ],
+        const SizedBox(height: 12),
+        Pannello(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('⚡ Evento a tempo', style: serif(19)),
+            const SizedBox(height: 4),
+            Text(
+                widget.gioco.evento == null
+                    ? 'Nessun evento in corso. Per 48 ore tutte le partite di tutti valgono il doppio.'
+                    : 'In corso: ${widget.gioco.evento!['titolo']} fino al ${DateTime.parse(widget.gioco.evento!['fino'].toString()).toLocal().toString().substring(0, 16)}',
+                style: const TextStyle(color: kSmorto, height: 1.35)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: PulsanteOro('🪙 Monete ×2', altezza: 44, dimensione: 14, onTap: () async {
+                await _evento('monete');
+                if (mounted) setState(() {});
+              })),
+              const SizedBox(width: 8),
+              Expanded(child: PulsanteOro('✨ Punti ×2', altezza: 44, dimensione: 14, onTap: () async {
+                await _evento('punti');
+                if (mounted) setState(() {});
+              })),
+            ]),
+            if (widget.gioco.evento != null)
+              TextButton(
+                  onPressed: () async {
+                    await _evento(null);
+                    if (mounted) setState(() {});
+                  },
+                  child: const Text('Ferma l\'evento', style: TextStyle(color: Color(0xFFFF7A7A)))),
           ]),
         ),
         const SizedBox(height: 16),
