@@ -10,6 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): chiave di sola lettura in base64, come in build-gioco
+      - name: Chiave per scaricare aehtra_core
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - name: Prove del motore di gioco
