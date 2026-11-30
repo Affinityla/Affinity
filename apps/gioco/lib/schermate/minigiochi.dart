@@ -21,7 +21,7 @@ double _sim(Gioco g, String a, String b) => normalizza(a) == normalizza(b) ? 100
 String _pct(double p) => '${p.toStringAsFixed(0)}%';
 
 /// Salva il record del minigioco; restituisce true se è nuovo.
-Future<bool> _record(Gioco g, String gioco, int punti) async {
+Future<bool> _salvaRecord(Gioco g, String gioco, int punti) async {
   final r = g.progressi.recordMini[gioco] ?? 0;
   g.progressi.monete += math.min(60, punti ~/ 10);
   if (punti > r) g.progressi.recordMini[gioco] = punti;
@@ -137,8 +137,11 @@ class _SchermataCatenaState extends State<SchermataCatena> {
       setState(() => _resta--);
       if (_resta <= 0) {
         t.cancel();
-        final r = await _record(g, 'catena', _punti);
-        if (mounted) setState(() => (_fine, _record) = (true, r));
+        final r = await _salvaRecord(g, 'catena', _punti);
+        if (mounted) setState(() {
+          _fine = true;
+          _record = r;
+        });
       }
     });
   }
@@ -287,8 +290,11 @@ class _SchermataIntrusoState extends State<SchermataIntruso> {
     await Future<void>.delayed(const Duration(milliseconds: 1300));
     if (!mounted) return;
     if (++_manche >= 10) {
-      final r = await _record(g, 'intruso', _punti);
-      if (mounted) setState(() => (_fine, _record) = (true, r));
+      final r = await _salvaRecord(g, 'intruso', _punti);
+      if (mounted) setState(() {
+          _fine = true;
+          _record = r;
+        });
       return;
     }
     setState(_prossima);
@@ -399,8 +405,11 @@ class _SchermataPonteState extends State<SchermataPonte> {
     await Future<void>.delayed(const Duration(milliseconds: 2600));
     if (!mounted) return;
     if (++_manche >= 5) {
-      final r = await _record(g, 'ponte', _punti);
-      if (mounted) setState(() => (_fine, _record) = (true, r));
+      final r = await _salvaRecord(g, 'ponte', _punti);
+      if (mounted) setState(() {
+          _fine = true;
+          _record = r;
+        });
       return;
     }
     setState(_prossima);
@@ -517,8 +526,11 @@ class _SchermataOrdinaState extends State<SchermataOrdina> {
 
   Future<void> _avanti() async {
     if (++_manche >= 5) {
-      final r = await _record(g, 'ordina', _punti);
-      if (mounted) setState(() => (_fine, _record) = (true, r));
+      final r = await _salvaRecord(g, 'ordina', _punti);
+      if (mounted) setState(() {
+          _fine = true;
+          _record = r;
+        });
       return;
     }
     setState(_prossima);

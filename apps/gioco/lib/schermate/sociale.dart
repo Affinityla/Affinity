@@ -44,7 +44,12 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
 
   Future<void> _carica() async {
     final (j, e) = await widget.gioco.account.acc('profilo-pubblico', {'nick': widget.nick});
-    if (mounted) setState(() => (_d, _errore) = (j, e));
+    if (mounted) {
+      setState(() {
+        _d = j;
+        _errore = e;
+      });
+    }
   }
 
   Future<void> _regala() async {
@@ -249,7 +254,12 @@ class _SchermataClubState extends State<SchermataClub> {
 
   Future<void> _carica() async {
     final (j, e) = await widget.gioco.account.acc('club');
-    if (mounted) setState(() => (_d, _errore) = (j, e));
+    if (mounted) {
+      setState(() {
+        _d = j;
+        _errore = e;
+      });
+    }
   }
 
   Future<void> _azione(String rotta, [String? nome]) async {
