@@ -111,6 +111,41 @@ def ritira_feedback():
     return len(nuovi)
 
 
+# Le "lezioni insegnate da Andrei tramite Claude" (/api/aehtra/insegna-blocco,
+# protetto dalla chiave admin) finora finivano SOLO nel conteggio che Aehtra si
+# vede raccontare nel contesto (testoStato, "insegnateDaAndrei"): non
+# diventavano mai veri esempi per il riaddestramento LoRA, al contrario di
+# quello che le viene detto. Qui le ritiriamo da /api/lezioni (pubblico, senza
+# chiave: la lettura delle lezioni non è sensibile) e le trasformiamo in
+# esempi veri, come già si fa con le correzioni/conferme della chat.
+def ritira_lezioni():
+    os.makedirs(FB, exist_ok=True)
+    f_cur = FB + "/lezioni_cursore.txt"
+    da = int(open(f_cur).read().strip()) if os.path.exists(f_cur) else 0
+    nuove = []
+    while True:
+        r = http("GET", f"{SERVER}/api/lezioni?da={da}")
+        lez = r.get("lezioni", [])
+        if not lez:
+            break
+        nuove += lez
+        da = r["n"]
+    if not nuove:
+        return 0
+    open(f_cur, "w").write(str(da))
+    esempi = []
+    for l in nuove:
+        q, a = l.get("q"), l.get("a")
+        if isinstance(q, str) and isinstance(a, str) and q.strip() and a.strip():
+            esempi.append({"messages": [{"role": "user", "content": q.strip()}, {"role": "assistant", "content": a.strip()}]})
+    if esempi:
+        with open(FB + "/esempi_da_imparare.jsonl", "a") as f:
+            for x in esempi:
+                f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    log(f"Lezioni nuove: {len(nuove)} (esempi da imparare: {len(esempi)})")
+    return len(nuove)
+
+
 def esempi_in_attesa():
     p = FB + "/esempi_da_imparare.jsonl"
     return sum(1 for _ in open(p)) if os.path.exists(p) else 0
@@ -625,6 +660,10 @@ def main():
         riepilogo["feedback_nuovi"] = ritira_feedback()
     except Exception as e:
         log("Feedback non ritirati:", e)
+    try:
+        riepilogo["lezioni_nuove"] = ritira_lezioni()
+    except Exception as e:
+        log("Lezioni non ritirate:", e)
     riepilogo["esempi_difficolta"] = esempi_difficolta()
     riaddestrata = riaddestra()
     riepilogo["riaddestrata"] = riaddestrata
@@ -683,6 +722,10 @@ def main():
             ritira_feedback()
         except Exception as e:
             log("Feedback non ritirati (ciclo):", e)
+        try:
+            ritira_lezioni()
+        except Exception as e:
+            log("Lezioni non ritirate (ciclo):", e)
             continue
         esempi_difficolta()
         if esempi_in_attesa() < MIN_ESEMPI:
