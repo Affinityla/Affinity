@@ -228,6 +228,59 @@ async function inviaNotifichePush(stub, titolo, corpo) {
   }
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+
+// Calcola quante ore il pod è stato acceso in totale e nel mese corrente/scorso
+// a partire dallo storico completo di accensioni/spegnimenti (in ordine
+// cronologico), e il costo stimato a una tariffa oraria data. Usato dal
+// pannello admin per "costo stimato del pod" e "spesa mese corrente vs scorso
+// / proiezione a fine mese".
+function calcolaCosti(storicoAsc, tariffaOraria) {
+  const oraMs = Date.now();
+  const minutiPerMese = new Map(); // "AAAA-MM" -> ms accesi in quel mese
+  const aggiungiIntervallo = (inizio, fine) => {
+    let cursore = inizio;
+    while (cursore < fine) {
+      const d = new Date(cursore);
+      const chiave = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const finemese = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+      const limite = Math.min(fine, finemese);
+      minutiPerMese.set(chiave, (minutiPerMese.get(chiave) || 0) + (limite - cursore));
+      cursore = limite;
+    }
+  };
+  let accesoDa = null, msAccesoTotale = 0;
+  for (const s of storicoAsc) {
+    if (s.tipo === "accensione") {
+      accesoDa = s.quando;
+    } else if (s.tipo === "spegnimento" && accesoDa != null) {
+      aggiungiIntervallo(accesoDa, s.quando);
+      msAccesoTotale += s.quando - accesoDa;
+      accesoDa = null;
+    }
+  }
+  if (accesoDa != null) {
+    aggiungiIntervallo(accesoDa, oraMs);
+    msAccesoTotale += oraMs - accesoDa;
+  }
+  const oggi = new Date();
+  const chiaveMeseCorrente = `${oggi.getUTCFullYear()}-${String(oggi.getUTCMonth() + 1).padStart(2, "0")}`;
+  const meseScorsoD = new Date(Date.UTC(oggi.getUTCFullYear(), oggi.getUTCMonth() - 1, 1));
+  const chiaveMeseScorso = `${meseScorsoD.getUTCFullYear()}-${String(meseScorsoD.getUTCMonth() + 1).padStart(2, "0")}`;
+  const oreMeseCorrente = (minutiPerMese.get(chiaveMeseCorrente) || 0) / 3600000;
+  const oreMeseScorso = (minutiPerMese.get(chiaveMeseScorso) || 0) / 3600000;
+  const giorniTrascorsi = oggi.getUTCDate();
+  const giorniTotaliMese = new Date(Date.UTC(oggi.getUTCFullYear(), oggi.getUTCMonth() + 1, 0)).getUTCDate();
+  const costoMeseCorrente = oreMeseCorrente * tariffaOraria;
+  const proiezioneFineMese = giorniTrascorsi > 0 ? (costoMeseCorrente / giorniTrascorsi) * giorniTotaliMese : 0;
+  return {
+    tariffaOraria,
+    oreAccesoTotali: Math.round((msAccesoTotale / 3600000) * 10) / 10,
+    costoStimatoTotale: Math.round(((msAccesoTotale / 3600000) * tariffaOraria) * 100) / 100,
+    costoMeseCorrente: Math.round(costoMeseCorrente * 100) / 100,
+    costoMeseScorso: Math.round((oreMeseScorso * tariffaOraria) * 100) / 100,
+    proiezioneFineMese: Math.round(proiezioneFineMese * 100) / 100,
+  };
+}
 const enc = (s) => new TextEncoder().encode(s);
 const SOGLIA_MAPPA = 5, OBIETTIVO_SETTIMANA = 100, PREMI_LEGA = [150, 100, 60];
 function settimana(d = new Date()) {
@@ -795,6 +848,10 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.put(chiave, acc);
       }
       const admin = (g.email || "").toLowerCase() === ADMIN_EMAIL_AEHTRA;
+      // Accedere di nuovo con Google (l'account admin) toglie un'eventuale
+      // revoca remota della chiave (vedi /api/aehtra/revocata): è così che si
+      // riattiva il pannello dopo aver bloccato un telefono perso/rubato.
+      if (admin) await this.ctx.storage.delete("chiaveRevocata");
       return J({ ok: true, nome: acc.nome, ...(admin ? { chiaveAdmin: TOKEN } : {}) });
     }
     // Uso interno per il pannello admin dell'app Aehtra Lab (vedi route pubblica
@@ -820,10 +877,37 @@ export class Raccolta extends DurableObject {
       const sogliaMs = rData ? new Date(rData).getTime() : 0;
       let correzioniNonIncorporate = 0;
       const conteggioDomande = new Map();
+      // Andamento ultimi 14 giorni (idea "andamento nel tempo"): scambi in
+      // chat e correzioni/conferme per giorno, dagli stessi eventi scorsi qui
+      // sopra; gli enigmi dal gioco arrivano da un giro separato su "q:" più
+      // sotto perché vivono in un altro elenco.
+      const oggi0 = new Date(); oggi0.setUTCHours(0, 0, 0, 0);
+      const inizioFinestra = oggi0.getTime() - 13 * 86400000;
+      const chiaveGiorno = (ms) => { const d = new Date(ms); d.setUTCHours(0, 0, 0, 0); return d.getTime(); };
+      const scambiPerGiorno = new Map(), correzioniPerGiorno = new Map();
       for (const [, v] of await st.list({ prefix: "e:" })) {
         if ((v.tipo === "correzione" || v.tipo === "conferma") && new Date(v.ricevuto || 0).getTime() > sogliaMs) correzioniNonIncorporate++;
         const d = typeof v.domanda === "string" ? v.domanda.trim().toLowerCase().replace(/\s+/g, " ") : "";
         if (d.length >= 3 && d.length <= 200) conteggioDomande.set(d, (conteggioDomande.get(d) || 0) + 1);
+        const ricevutoMs = new Date(v.ricevuto || 0).getTime();
+        if (ricevutoMs >= inizioFinestra) {
+          const g = chiaveGiorno(ricevutoMs);
+          if (v.tipo === "chat") scambiPerGiorno.set(g, (scambiPerGiorno.get(g) || 0) + 1);
+          if (v.tipo === "correzione" || v.tipo === "conferma") correzioniPerGiorno.set(g, (correzioniPerGiorno.get(g) || 0) + 1);
+        }
+      }
+      const enigmiPerGiorno = new Map();
+      for (const [, v] of await st.list({ prefix: "q:" })) {
+        const creatoMs = new Date(v.creato || 0).getTime();
+        if (creatoMs >= inizioFinestra) {
+          const g = chiaveGiorno(creatoMs);
+          enigmiPerGiorno.set(g, (enigmiPerGiorno.get(g) || 0) + 1);
+        }
+      }
+      const andamento = [];
+      for (let i = 13; i >= 0; i--) {
+        const g = oggi0.getTime() - i * 86400000;
+        andamento.push({ giorno: g, scambi: scambiPerGiorno.get(g) || 0, correzioni: correzioniPerGiorno.get(g) || 0, enigmi: enigmiPerGiorno.get(g) || 0 });
       }
       const domandeFrequenti = [...conteggioDomande.entries()]
         .filter(([, n]) => n > 1)
@@ -831,14 +915,15 @@ export class Raccolta extends DurableObject {
         .slice(0, 8)
         .map(([domanda, volte]) => ({ domanda, volte }));
       // Ultime accensioni/spegnimenti del pod (manuali dal pannello o
-      // automatici), per lo storico e per capire da quando è acceso ora.
-      const storicoN = (await st.get("storicoN")) || 0;
-      const storico = [];
-      if (storicoN > 0) {
-        const da = Math.max(1, storicoN - 29);
-        for (const [, v] of await st.list({ prefix: "storico:", start: "storico:" + String(da).padStart(6, "0") })) storico.push(v);
-        storico.reverse();
-      }
+      // automatici), per lo storico e per capire da quando è acceso ora. Lo
+      // stesso elenco completo (al massimo 200 voci, già potate altrove)
+      // serve anche a calcolaCosti() per il costo stimato e la spesa
+      // mensile, quindi lo scorriamo una volta sola.
+      const storicoCompleto = [];
+      for (const [, v] of await st.list({ prefix: "storico:" })) storicoCompleto.push(v);
+      const storico = storicoCompleto.slice(-30).reverse();
+      const tariffaOraria = (await st.get("tariffaOraria")) || 0;
+      const costi = calcolaCosti(storicoCompleto, tariffaOraria);
       // Ultimi accessi al pannello admin (quando e da che tipo di
       // dispositivo): non è un vero log di più admin diversi, solo un
       // promemoria utile se il telefono si perde o la chiave gira.
@@ -859,7 +944,9 @@ export class Raccolta extends DurableObject {
           riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
           correzioniNonIncorporate,
           domandeFrequenti,
+          andamento,
         },
+        costi,
         sicurezza: {
           nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
           nomeRedattoData: (await st.get("nomeRedattoData")) || null,
@@ -962,6 +1049,53 @@ export class Raccolta extends DurableObject {
       };
       await st.put("chiave:" + id, voce);
       return Response.json({ ok: true, id });
+    }
+    // Tariffa oraria del pod RunPod (€/h o $/h, a scelta di Andrei): serve solo
+    // per calcolare il costo stimato nel pannello admin (idee "costo stimato
+    // del pod" e "spesa mese corrente vs scorso / proiezione fine mese"), non
+    // viene mai mandata a RunPod.
+    if (pth === "/api/aehtra/tariffa") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        const v = Number(j.tariffaOraria);
+        await st.put("tariffaOraria", Number.isFinite(v) && v >= 0 ? Math.min(v, 50) : 0);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ tariffaOraria: (await st.get("tariffaOraria")) || 0 });
+    }
+    // "Revoca remota della chiave admin": se il telefono con la chiave si perde
+    // o viene rubato, Andrei può bloccare il pannello admin e l'accensione del
+    // pod finché non accede di nuovo con Google (che toglie il blocco, vedi
+    // /api/aehtra/account-google). Non cambia la chiave stessa (resta
+    // AFFINITY_TOKEN, usata anche da altre parti del sito): è un blocco in più
+    // solo sulle azioni esclusive del pannello admin di Aehtra Lab.
+    if (pth === "/api/aehtra/revocata") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        await st.put("chiaveRevocata", true);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ revocata: (await st.get("chiaveRevocata")) || false });
+    }
+    // Dettaglio di un singolo utente registrato (idea "scheda del singolo
+    // utente"): quante volte ha scritto ad Aehtra e quante conferme/correzioni
+    // ha mandato. Funziona solo per i feedback mandati da quando l'app marca
+    // ogni evento col nome di chi ha fatto l'accesso (prima di allora i feedback
+    // restano anonimi anche se l'utente è registrato).
+    if (pth === "/api/aehtra/utente-dettaglio") {
+      const st = this.ctx.storage;
+      const nome = (new URL(req.url).searchParams.get("nome") || "").trim();
+      if (!nome) return J({ errore: "Nome mancante." }, 400);
+      let scambi = 0, conferme = 0, correzioni = 0, ultimo = null;
+      for (const [, v] of await st.list({ prefix: "e:" })) {
+        if ((v.utente || "") !== nome) continue;
+        if (v.tipo === "chat") scambi++;
+        if (v.tipo === "conferma") conferme++;
+        if (v.tipo === "correzione") correzioni++;
+        if (v.ricevuto && (!ultimo || v.ricevuto > ultimo)) ultimo = v.ricevuto;
+      }
+      return Response.json({ nome, scambi, conferme, correzioni, ultimo });
     }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
@@ -1544,6 +1678,9 @@ export default {
     }
     if (u.pathname === "/api/aehtra/pod-accendi" || u.pathname === "/api/aehtra/pod-spegni") {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
+      if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
       const azione = u.pathname === "/api/aehtra/pod-accendi" ? "start" : "stop";
       try {
         const pod = await trovaPod();
@@ -1554,7 +1691,6 @@ export default {
           signal: AbortSignal.timeout(15000),
         });
         if (!r.ok && r.status !== 204) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
-        const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
         ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/storico-add", {
           method: "POST",
           body: JSON.stringify({ tipo: azione === "start" ? "accensione" : "spegnimento", motivo: "manuale (pannello admin)" }),
@@ -1585,6 +1721,8 @@ export default {
     if (u.pathname === "/api/aehtra/admin") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
+      if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/log-accesso", {
         method: "POST",
         body: JSON.stringify({ dispositivo: dispositivoDaUA(req.headers.get("user-agent")) }),
@@ -1605,6 +1743,26 @@ export default {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/chiavi-azione", { method: "POST", body: await req.text() }));
+    }
+    // Tariffa oraria del pod, per il costo stimato nel pannello admin.
+    if (u.pathname === "/api/aehtra/tariffa" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/tariffa", { method: "POST", body: await req.text() }));
+    }
+    // Revoca remota della chiave admin (vedi nota sulla rotta interna
+    // /api/aehtra/revocata): blocca il pannello admin e l'accensione/
+    // spegnimento del pod finché non si accede di nuovo con Google.
+    if (u.pathname === "/api/aehtra/revoca-chiave" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/revocata", { method: "POST" }));
+    }
+    // Dettaglio di un singolo utente registrato (idea "scheda del singolo utente").
+    if (u.pathname === "/api/aehtra/utente-dettaglio") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/utente-dettaglio?nome=" + encodeURIComponent(u.searchParams.get("nome") || "")));
     }
     // Attiva/disattiva un messaggio di manutenzione custom (idea "spegni con
     // messaggio custom"): mentre è impostato, la chat risponde con quello
