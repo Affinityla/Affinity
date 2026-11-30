@@ -540,6 +540,51 @@ def festa_vicina(oggi=None):
     return None
 
 
+def esempi_amati():
+    """Idea 15: gli enigmi con più 👍 dei giocatori diventano esempi nel prompt (imitare quello che piace)."""
+    try:
+        r = http("GET", f"{SERVER}/api/enigmi-amati?k={TOKEN_URL}")
+        amati = [{"parola": e["parola"], "indizi": e["indizi"]} for e in r.get("enigmi", [])[:4] if e.get("indizi")]
+    except Exception as e:
+        log("Enigmi amati non disponibili:", e)
+        return ""
+    if not amati:
+        return ""
+    return ("Questi enigmi sono piaciuti molto ai giocatori (tanti 👍): prendi spunto dalla loro qualità, "
+            "senza copiarne le parole:\n" + json.dumps(amati, ensure_ascii=False) + "\n")
+
+
+def autocontrollo(id_modello, lotto):
+    """Idea 19: Aehtra rilegge i suoi enigmi da giocatrice. Per ogni enigma prova a indovinare la parola
+    dai soli indizi: se non ci arriva (o arriva a un'altra parola) l'enigma è ambiguo e si scarta."""
+    if not lotto:
+        return []
+    prova = [{"n": i, "indizi": e["indizi"]} for i, e in enumerate(lotto)]
+    prompt = ("Sei una giocatrice di un gioco di parole. Per ogni gruppo di 5 indizi indovina la parola italiana "
+              "(un solo sostantivo). Rispondi SOLO con un array JSON di oggetti {\"n\", \"parola\"}.\n"
+              + json.dumps(prova, ensure_ascii=False))
+    try:
+        risposte = chiedi(id_modello, prompt)
+    except Exception as e:
+        log("Autocontrollo non riuscito, tengo il lotto:", e)
+        return lotto
+    indovinate = {}
+    for x in risposte if isinstance(risposte, list) else []:
+        try:
+            indovinate[int(x.get("n"))] = str(x.get("parola", "")).strip().lower()
+        except Exception:
+            continue
+    tenuti = []
+    for i, e in enumerate(lotto):
+        g = indovinate.get(i)
+        forme = {f.lower() for f in e.get("forme", [])} | {e["parola"]}
+        if g is None or g in forme or radice(g) == radice(e["parola"]):
+            tenuti.append(e)
+        else:
+            log(f"Autocontrollo: «{e['parola']}» scartato, dagli indizi ho capito «{g}».")
+    return tenuti
+
+
 def crea_enigmi(id_modello):
     gia = set()
     try:
@@ -552,6 +597,7 @@ def crea_enigmi(id_modello):
         log("Non riesco a leggere gli enigmi già pronti:", e)
     lezione = errori_da_non_ripetere()
     stime = lezione_difficolta()
+    amati = esempi_amati()
     buoni, scarti = [], {}
     tentativi = 0
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
@@ -572,6 +618,7 @@ def crea_enigmi(id_modello):
             + (f"Non usare queste parole già fatte: {evita}.\n" if evita else "")
             + lezione
             + stime
+            + amati
             + "Per ogni enigma stima anche la difficoltà per i giocatori: «facile», «normale» o «difficile».\n"
             + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale."
         )
@@ -580,11 +627,19 @@ def crea_enigmi(id_modello):
         except Exception as e:
             log("Risposta non valida:", e)
             continue
+        validi = []
         for e in lotto:
             motivo = enigma_ok(e, gia)
             if motivo:
                 scarti[motivo] = scarti.get(motivo, 0) + 1
                 continue
+            e["parola"] = e["parola"].strip().lower()
+            e["indizi"] = [i.strip() for i in e["indizi"]]
+            validi.append(e)
+        tenuti = autocontrollo(id_modello, validi)
+        if len(tenuti) < len(validi):
+            scarti["autocontrollo"] = scarti.get("autocontrollo", 0) + len(validi) - len(tenuti)
+        for e in tenuti:
             p = e["parola"].strip().lower()
             gia.add(p)
             buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),

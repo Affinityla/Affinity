@@ -689,6 +689,22 @@ export class Raccolta extends DurableObject {
       return Response.json({ evento: ev && Date.parse(ev.fino) > Date.now() ? ev : null });
     }
     // enigmi proposti dai giocatori: entrano nella bacheca dell'admin come «nuovi», con l'autore
+    if (pth === "/api/enigmi-amati") {
+      // idea 15: gli enigmi con più 👍 (almeno 3, e il doppio dei 👎) per gli esempi di Aehtra
+      const st = this.ctx.storage, voti = [];
+      for (const [, x] of await st.list({ prefix: "ev:" })) if ((x.tsu || 0) >= 3 && (x.tsu || 0) >= 2 * (x.tgiu || 0)) voti.push(x);
+      voti.sort((a, b) => ((b.tsu || 0) - (b.tgiu || 0)) - ((a.tsu || 0) - (a.tgiu || 0)));
+      const out = [];
+      for (const x of voti.slice(0, 12)) {
+        const v = await st.get(chiaveEnigma(x.id));
+        if (v && v.indizi && !v.eliminato) out.push({ id: x.id, parola: v.parola, indizi: v.indizi, su: x.tsu || 0, giu: x.tgiu || 0 });
+      }
+      return Response.json({ enigmi: out });
+    }
+    if (pth === "/api/backup-pagina" || pth === "/api/backup-scrivi") {
+      // idea 39: il backup notturno legge e (per il ripristino) riscrive le chiavi a pagine
+      return paginaBackup(this.ctx.storage, pth, req);
+    }
     if (pth === "/api/enigma-settimana") {
       // idea 13: l'enigma dei giocatori della settimana = quello approvato con più 👍 (al netto dei 👎).
       // Si sceglie una volta a settimana; l'autore riceve 100 monete.
@@ -1612,6 +1628,10 @@ export class Utenti extends DurableObject {
       if (b.annulla) { l = l.filter((x) => x.id !== b.annulla); await st.put("rprog", l); }
       return J({ programmati: l.map((x) => ({ id: x.id, t: new Date(x.t).toISOString(), a: x.tutti ? "tutti" : "@" + x.nick, monete: x.reg.monete, punti: x.reg.punti || 0, gettoni: x.reg.gettoni, scudi: x.reg.scudi, oggetto: x.reg.oggetto, messaggio: x.reg.messaggio })) });
     }
+    if (p === "admin-backup-pagina" || p === "admin-backup-scrivi") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      return paginaBackup(st, p, new Request("https://x", { method: "POST", body: JSON.stringify(b) }));
+    }
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
@@ -1872,6 +1892,52 @@ export class Utenti extends DurableObject {
       for (const [, v] of m) if (v.invitatoDa === s.id) { const d = await st.get("d:" + v.id); out.push({ nick: v.nick, partite: (d && d.dati && d.dati.nativa && +d.dati.nativa.partite) || 0, premiato: !!v.invitoPremiato }); }
       return J({ codice: (await this.conCodice(s.u)).codice, invitati: out });
     }
+    // ---- idee 6 e 7: stanze 2v2 (4 giocatori, 3 enigmi) e battaglia (3-10 giocatori, 5 enigmi), 2 minuti a enigma
+    if (p === "stanza-crea") {
+      const modo = b.modo === "battaglia" ? "battaglia" : "2v2", quanti = modo === "battaglia" ? 5 : 3;
+      const enigmi = (Array.isArray(b.enigmi) ? b.enigmi : []).map((x) => String(x).slice(0, 80)).slice(0, quanti);
+      if (enigmi.length < quanti) return J({ errore: "Servono " + quanti + " enigmi." }, 400);
+      let codice = "";
+      for (let i = 0; i < 30 && !codice; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); const v = await st.get("sa:" + c); if (!v || Date.now() - v.t > 7200000) codice = c; }
+      const sa = { codice, modo, host: s.id, enigmi, round: -1, inizio: 0, t: Date.now(), giocatori: [{ id: s.id, nick: s.u.nick, squadra: "A", punti: 0 }], mosse: {}, esiti: [], finito: false };
+      await st.put("sa:" + codice, sa);
+      return J({ ok: true, stanza: this.vistaStanza(sa, s.id) });
+    }
+    if (p === "stanza-entra" || p === "stanza-stato" || p === "stanza-avvia" || p === "stanza-mossa" || p === "stanza-esci") {
+      const k = "sa:" + String(b.codice || "").replace(/\D/g, "").slice(0, 5), sa = await st.get(k);
+      if (!sa || Date.now() - sa.t > 7200000) return J({ errore: "Stanza non trovata o scaduta." }, 404);
+      let io = sa.giocatori.find((x) => x.id === s.id);
+      if (p === "stanza-entra" && !io) {
+        if (sa.round >= 0) return J({ errore: "La partita in questa stanza è già iniziata." }, 409);
+        if (sa.giocatori.length >= (sa.modo === "2v2" ? 4 : 10)) return J({ errore: "La stanza è piena." }, 409);
+        const a = sa.giocatori.filter((x) => x.squadra === "A").length, bb = sa.giocatori.length - a;
+        io = { id: s.id, nick: s.u.nick, squadra: a <= bb ? "A" : "B", punti: 0 };
+        sa.giocatori.push(io);
+      }
+      if (!io) return J({ errore: "Non sei in questa stanza." }, 403);
+      if (p === "stanza-esci" && sa.round < 0) {
+        sa.giocatori = sa.giocatori.filter((x) => x.id !== s.id);
+        if (!sa.giocatori.length) { await st.delete(k); return J({ ok: true }); }
+        if (sa.host === s.id) sa.host = sa.giocatori[0].id;
+      }
+      if (p === "stanza-avvia") {
+        if (sa.host !== s.id) return J({ errore: "Solo chi ha creato la stanza può avviarla." }, 403);
+        if (sa.modo === "2v2" && sa.giocatori.length !== 4) return J({ errore: "Il 2 contro 2 si gioca in 4." }, 400);
+        if (sa.modo === "battaglia" && sa.giocatori.length < 3) return J({ errore: "La battaglia si gioca da 3 a 10 giocatori." }, 400);
+        if (sa.round < 0) { sa.round = 0; sa.inizio = Date.now() + 3000; }
+      }
+      if (p === "stanza-mossa" && sa.round >= 0 && !sa.finito) {
+        const m = (sa.mosse[sa.round] = sa.mosse[sa.round] || {});
+        const x = m[s.id] || { best: 0, risolta: false, arreso: false, ms: 0 };
+        x.best = Math.max(x.best, Math.min(100, +b.best || 0));
+        if (b.risolta && !x.risolta) { x.risolta = true; x.ms = Math.max(0, Date.now() - sa.inizio); }
+        if (b.arreso) x.arreso = true;
+        m[s.id] = x;
+      }
+      await this.avanzaStanza(sa);
+      await st.put(k, sa);
+      return J({ ok: true, stanza: this.vistaStanza(sa, s.id) });
+    }
     // ---- idea 1: profilo pubblico di un giocatore
     if (p === "profilo-pubblico") {
       const id = await st.get("n:" + String(b.nick || u.searchParams.get("nick") || "").trim().toLowerCase().replace(/^@/, ""));
@@ -2125,6 +2191,48 @@ export class Utenti extends DurableObject {
     for (let i = 0; i < Math.min(3, ord.length); i++)
       await this.regalo(ord[i][0], { monete: PREMI_TORNEO[i], oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
   }
+  async avanzaStanza(sa) {
+    // chiude il round quando tutti hanno finito o sono passati 2 minuti, poi 6 secondi di pausa e il round dopo
+    if (sa.round < 0 || sa.finito || Date.now() < sa.inizio) return;
+    const m = sa.mosse[sa.round] || {}, tutti = sa.giocatori.every((g) => m[g.id] && (m[g.id].risolta || m[g.id].arreso));
+    if (!tutti && Date.now() - sa.inizio < 120000) return;
+    const valore = (g) => { const x = m[g.id]; return !x ? 0 : x.risolta ? 100 + Math.max(0, 120 - x.ms / 1000) / 4 : x.best; };
+    const esito = { round: sa.round, enigma: sa.enigmi[sa.round], righe: [] };
+    if (sa.modo === "2v2") {
+      const somma = (sq) => sa.giocatori.filter((g) => g.squadra === sq).reduce((t, g) => t + valore(g), 0);
+      const A = Math.round(somma("A")), B = Math.round(somma("B"));
+      esito.A = A; esito.B = B; esito.vince = A === B ? "-" : A > B ? "A" : "B";
+      for (const g of sa.giocatori) { if (g.squadra === esito.vince) g.punti += 1; esito.righe.push({ nick: g.nick, squadra: g.squadra, valore: Math.round(valore(g)) }); }
+    } else {
+      const ord = [...sa.giocatori].sort((a, b) => valore(b) - valore(a)), premi = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
+      ord.forEach((g, i) => { const pt = valore(g) > 0 ? premi[i] : 0; g.punti += pt; esito.righe.push({ nick: g.nick, valore: Math.round(valore(g)), punti: pt }); });
+    }
+    sa.esiti.push(esito);
+    if (sa.round + 1 >= sa.enigmi.length) {
+      sa.finito = true;
+      if (sa.modo === "2v2") {
+        const vA = sa.giocatori.find((g) => g.squadra === "A"), vB = sa.giocatori.find((g) => g.squadra === "B");
+        const pa = vA ? vA.punti : 0, pb = vB ? vB.punti : 0;
+        sa.vince = pa === pb ? "-" : pa > pb ? "A" : "B";
+        for (const g of sa.giocatori) if (g.squadra === sa.vince) { await this.regalo(g.id, { monete: 40, messaggio: "Vittoria nel 2 contro 2: +40 monete!" }); await this.attivita(g.id, "ha vinto un 2 contro 2"); }
+      } else {
+        const ord = [...sa.giocatori].sort((a, b) => b.punti - a.punti);
+        sa.vince = ord[0].nick;
+        for (let i = 0; i < Math.min(3, ord.length); i++) await this.regalo(ord[i].id, { monete: [60, 40, 20][i], messaggio: (i + 1) + "° posto nella battaglia: +" + [60, 40, 20][i] + " monete!" });
+        await this.attivita(ord[0].id, "ha vinto una battaglia da " + sa.giocatori.length);
+      }
+    } else { sa.round++; sa.inizio = Date.now() + 6000; }
+  }
+  vistaStanza(sa, mio) {
+    const m = sa.mosse[sa.round] || {};
+    return {
+      codice: sa.codice, modo: sa.modo, host: sa.giocatori.find((g) => g.id === sa.host)?.nick || "", ioHost: sa.host === mio,
+      round: sa.round, totale: sa.enigmi.length, enigma: sa.round >= 0 && !sa.finito ? sa.enigmi[sa.round] : null,
+      attesa: Math.max(0, Math.ceil((sa.inizio - Date.now()) / 1000)), resta: sa.round >= 0 ? Math.max(0, Math.ceil((sa.inizio + 120000 - Date.now()) / 1000)) : 0,
+      giocatori: sa.giocatori.map((g) => ({ nick: g.nick, squadra: g.squadra, punti: g.punti, io: g.id === mio, best: m[g.id] ? m[g.id].best : 0, risolta: !!(m[g.id] && m[g.id].risolta) })),
+      esiti: sa.esiti, finito: sa.finito, vince: sa.vince || "",
+    };
+  }
   async attivita(id, testo) {
     const k = "fe:" + id, l = (await this.ctx.storage.get(k)) || [];
     l.push({ t: new Date().toISOString(), testo });
@@ -2191,6 +2299,84 @@ export class Utenti extends DurableObject {
   }
 }
 
+// idea 39: pagine di chiavi per il backup (al massimo ~400 KB per pagina, così ogni pezzo sta sotto i 2 MB)
+async function paginaBackup(st, pth, req) {
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  if (pth.endsWith("backup-scrivi")) {
+    const voci = Array.isArray(b.voci) ? b.voci : [];
+    for (const [k, v] of voci) await st.put(k, v);
+    return Response.json({ ok: true, scritte: voci.length });
+  }
+  const opz = { limit: 400 }; if (b.dopo) opz.startAfter = b.dopo; if (b.prefisso) opz.prefix = b.prefisso;
+  const voci = []; let peso = 0, ultimo = null, finito = true;
+  for (const [k, v] of await st.list(opz)) {
+    if (k.startsWith("bk")) continue;
+    voci.push([k, v]); ultimo = k; peso += JSON.stringify(v).length + k.length;
+    if (peso > 400000) { finito = false; break; }
+  }
+  if (voci.length === 400) finito = false;
+  return Response.json({ voci, dopo: ultimo, finito });
+}
+
+export class Archivio extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.ctx = ctx; this.env = env; }
+  sorgente(nome) {
+    return nome === "utenti" ? this.env.UTENTI.get(this.env.UTENTI.idFromName("utenti")) : this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
+  }
+  percorso(nome, cosa) { return nome === "utenti" ? "https://x/api/acc/admin-" + cosa : "https://x/api/" + cosa; }
+  async fetch(req) {
+    const u = new URL(req.url), st = this.ctx.storage;
+    let b = {}; if (req.method === "POST") { try { b = await req.json(); } catch (e) {} }
+    if (u.pathname === "/backup") {
+      const data = b.data || oggiRoma(), meta = { data, quando: new Date().toISOString(), pezzi: {}, chiavi: {} };
+      for (const nome of ["utenti", "raccolta"]) {
+        let dopo = null, n = 0, chiavi = 0;
+        for (let giro = 0; giro < 900; giro++) {
+          const r = await (await this.sorgente(nome).fetch(new Request(this.percorso(nome, "backup-pagina"), { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ dopo }) }))).json();
+          if (r.voci && r.voci.length) { await st.put("bk:" + data + ":" + nome + ":" + String(n).padStart(4, "0"), r.voci); n++; chiavi += r.voci.length; }
+          if (r.finito || !r.dopo) break;
+          dopo = r.dopo;
+        }
+        meta.pezzi[nome] = n; meta.chiavi[nome] = chiavi;
+      }
+      await st.put("bm:" + data, meta);
+      // si tengono le ultime 7 notti
+      const tutti = [...(await st.list({ prefix: "bm:" })).keys()].sort();
+      for (const k of tutti.slice(0, Math.max(0, tutti.length - 7))) {
+        const d = k.slice(3);
+        for (const [kk] of await st.list({ prefix: "bk:" + d + ":" })) await st.delete(kk);
+        await st.delete(k);
+      }
+      return Response.json({ ok: true, backup: meta });
+    }
+    if (u.pathname === "/elenco") return Response.json({ backup: [...(await st.list({ prefix: "bm:" })).values()].reverse() });
+    if (u.pathname === "/ripristina") {
+      const data = String(b.data || ""), meta = await st.get("bm:" + data);
+      if (!meta) return Response.json({ errore: "Backup non trovato." }, { status: 404 });
+      // un solo giocatore: si cercano nel backup le sue chiavi (u:<id> e tutto ciò che finisce con :<id> o è <prefisso>:<id>)
+      if (b.nick) {
+        let id = null; const sue = [];
+        for (const [k, voci] of await st.list({ prefix: "bk:" + data + ":utenti:" })) for (const [kk, v] of voci) if (kk === "n:" + String(b.nick).toLowerCase()) id = v;
+        if (!id) return Response.json({ errore: "Nel backup non c'è @" + b.nick + "." }, { status: 404 });
+        for (const [k, voci] of await st.list({ prefix: "bk:" + data + ":utenti:" })) for (const [kk, v] of voci) {
+          const parti = kk.split(":");
+          if (parti.at(-1) === id || parti.at(1) === id) sue.push([kk, v]);
+        }
+        await this.sorgente("utenti").fetch(new Request(this.percorso("utenti", "backup-scrivi"), { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ voci: sue }) }));
+        return Response.json({ ok: true, ripristinate: sue.length });
+      }
+      // tutto (solo le chiavi presenti nel backup: quelle nuove restano)
+      let tot = 0;
+      for (const nome of ["utenti", "raccolta"]) for (const [, voci] of await st.list({ prefix: "bk:" + data + ":" + nome + ":" })) {
+        await this.sorgente(nome).fetch(new Request(this.percorso(nome, "backup-scrivi"), { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ voci }) }));
+        tot += voci.length;
+      }
+      return Response.json({ ok: true, ripristinate: tot });
+    }
+    return Response.json({ errore: "non trovato" }, { status: 404 });
+  }
+}
+
 const formattaData = (iso) => {
   if (!iso) return null;
   try { return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }); }
@@ -2245,6 +2431,8 @@ export default {
   // privato risponde 404 alla stessa chiamata, che trattiamo come "non
   // pubblico" anche se in realtà non sappiamo se esiste).
   async scheduled(event, env, ctx) {
+    const ora = +new Intl.DateTimeFormat("it-IT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Rome" }).format(new Date());
+    if (ora >= 2 && ora < 4) ctx.waitUntil(env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/backup", { method: "POST", body: "{}" })).catch(() => {}));
     ctx.waitUntil((async () => {
       let pubblico = false;
       try {
@@ -2276,6 +2464,10 @@ export default {
       }
       if (u.searchParams.get("tutti") === "1" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return stub.fetch(req);
+    }
+    if (u.pathname === "/api/enigmi-amati") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/enigmi-amati"));
     }
     if (u.pathname === "/api/diario") {
       if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
@@ -2811,6 +3003,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         for (const x of u.utenti) { if (x.app) monete += +x.app.monete || 0; if (String(x.creato) >= limite) nuovi7++; if (String(x.salvataggio) >= limite) settimana.add(x.nick); }
         return J({ ...s, registrati: u.totale, nuovi7, attivi7: settimana.size, monete });
       }
+      if (cosa === "backup-elenco") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/elenco"));
+      if (cosa === "backup-ora" && req.method === "POST") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/backup", { method: "POST", body: JSON.stringify({ data: oggiRoma() + "-" + new Date().toISOString().slice(11, 16).replace(":", "") }) }));
+      if (cosa === "ripristina" && req.method === "POST") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/ripristina", { method: "POST", body: await req.text() }));
       if (cosa === "export") {
         // idea 42: tutti i giocatori in CSV (si apre con Excel o Numbers)
         const x = await (await ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }))).json();
