@@ -297,47 +297,70 @@ class _SchermataHomeState extends State<SchermataHome> {
     }
   }
 
-  void _tutte() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (c) => Padding(
-        padding: const EdgeInsets.all(10),
-        child: Pannello(
-          raggio: 22,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Tutte le modalità', style: serif(22)),
-            const SizedBox(height: 8),
-            for (final m in const [
-              ['Classica', 'Enigmi del catalogo, difficoltà adatta a te', true],
-              ['Daily', 'La connessione del giorno, uguale per tutti', true],
-              ['Nuovi enigmi', 'Gli enigmi appena creati', true],
-              ['Filo tematico', '5 enigmi legati da un tema nascosto', true],
-              ['Detective', 'Un caso, 5 parole da scoprire', true],
-              ['Enigma infinito', 'Scegli un tema, gli enigmi nascono al momento', true],
-              ['Mappa universale', 'Le parole sbloccate da tutti i giocatori', true],
-              ['Lampo', '90 secondi per enigma, bonus per la velocità', true],
-              ['Al contrario', 'Scrivi tu gli indizi, Aehtra indovina', true],
-              ['Duello dal vivo', 'Stesso enigma, nello stesso momento', true],
-              ['Allenamento', 'Il tema in cui vai peggio', true],
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m[0] as String, style: const TextStyle(fontSize: 16, color: kTesto, fontWeight: FontWeight.w600)),
-                      Text(m[1] as String, style: const TextStyle(fontSize: 13, color: kSmorto)),
-                    ]),
-                  ),
-                  Text((m[2] as bool) ? 'disponibile' : 'in arrivo',
-                      style: TextStyle(fontSize: 12, color: (m[2] as bool) ? kCiano : kOro)),
-                ]),
-              ),
+  /// Una sola cosa in evidenza, la più importante del momento.
+  List<Widget> _inEvidenza(Enigma? nuovo) {
+    final pr = g.progressi;
+    Widget? w;
+    if (pr.provaDisponibile) {
+      w = _SchedaProva(
+        grado: pr.prossimoGrado!,
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProva(gioco: g)));
+          if (mounted) setState(() {});
+        },
+      );
+    } else if (g.evento != null) {
+      w = _Avviso(
+          icona: g.evento!['tipo'] == 'punti' ? '✨' : '🪙',
+          titolo: g.evento!['titolo'].toString(),
+          testo: 'Fino a ${_finoA(g.evento!['fino'].toString())}: ogni partita vale il doppio di ${g.evento!['tipo'] == 'punti' ? 'punti' : 'monete'}!');
+    } else if (Gioco.festa() != null && g.enigmiFesta().isNotEmpty) {
+      final f = Gioco.festa()!;
+      w = GestureDetector(
+        onTap: () async {
+          final l = g.enigmiFesta();
+          await Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => SchermataPartita(gioco: g, enigma: l.first, modo: Modo.aehtra, titolo: 'SPECIALE ${f.$2.toUpperCase()}')));
+          if (mounted) setState(() {});
+        },
+        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Aehtra: tocca per giocare'),
+      );
+    } else if ([DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday)) {
+      w = GestureDetector(
+        onTap: () => _apri(SchermataTorneo(gioco: g)),
+        child: const _Avviso(icona: '🏆', titolo: 'Torneo del weekend', testo: '5 enigmi uguali per tutti: i primi 3 vincono la coppa. Tocca per giocare'),
+      );
+    } else if (g.sfidaLoki() case final loki?) {
+      w = GestureDetector(
+        onTap: () => _sfidaLoki(loki),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(colors: [Color(0xFF3A1430), Color(0xFF1B1738)]),
+            border: Border.all(color: const Color(0xFFE0245E)),
+          ),
+          child: Row(children: [
+            ClipOval(child: Image.asset(kImgPersonaggio('loki', 'base'), width: 52, height: 52, fit: BoxFit.cover)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('LOKI TI SFIDA', style: serif(16, color: const Color(0xFFFF8FB1), spacing: .12)),
+                const Text('«Una parola difficile, solo per te. Vediamo.»',
+                    style: TextStyle(color: kTesto, fontSize: 13, fontStyle: FontStyle.italic, height: 1.3)),
+              ]),
+            ),
+            Monete(Gioco.premioLoki, dimensione: 14),
           ]),
         ),
-      ),
-    );
+      );
+    } else if (nuovo != null && _nuoviArrivati > 0) {
+      w = GestureDetector(
+        onTap: () => _gioca(Modo.aehtra),
+        child: _Avviso(icona: '🧩', titolo: 'Nuovi enigmi', testo: '$_nuoviArrivati enigmi appena creati da Aehtra: tocca per giocare'),
+      );
+    }
+    return w == null ? const [] : [w, const SizedBox(height: 10)];
   }
 
   Future<void> _apri(Widget pagina) async {
@@ -355,6 +378,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     final pr = g.progressi;
     final dailyFatta = pr.dailyFatta(g.oggiDaily);
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
+    final rip = Obiettivi.ripasso(g);
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(
@@ -421,265 +445,134 @@ class _SchermataHomeState extends State<SchermataHome> {
                     const SizedBox(height: 12),
                   ],
                   _Hero(onGioca: () => _gioca(Modo.classic)),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
+                  // OGGI: il Daily, una sola cosa in evidenza, i giri del giorno
                   _SchedaArte(
-                    arte: 'carte',
-                    titolo: 'NUOVI ENIGMI',
-                    conteggio: g.catalogo.aehtra.length,
-                    testo: nuovo == null
-                        ? 'Qui compaiono gli enigmi appena creati'
-                        : 'Prova gli enigmi appena creati${_nuoviArrivati > 0 ? ' · $_nuoviArrivati nuovi' : ''}',
-                    bordo: kCiano,
-                    altezza: 118,
-                    onTap: nuovo == null ? null : () => _gioca(Modo.aehtra),
+                    arte: 'avventura',
+                    titolo: 'DAILY',
+                    testo: dailyFatta ? 'Fatto! Serie di ${pr.serieDaily} giorni' : 'La connessione del giorno, uguale per tutti',
+                    bordo: dailyFatta ? const Color(0xFF4E4392) : kOro,
+                    altezza: 96,
+                    onTap: dailyFatta ? null : () => _gioca(Modo.daily),
                   ),
-                  if (g.sfidaLoki() case final loki?) ...[
-                    const SizedBox(height: 14),
-                    GestureDetector(
-                      onTap: () => _sfidaLoki(loki),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          gradient: const LinearGradient(colors: [Color(0xFF3A1430), Color(0xFF1B1738)]),
-                          border: Border.all(color: const Color(0xFFE0245E)),
-                        ),
-                        child: Row(children: [
-                          ClipOval(child: Image.asset(kImgPersonaggio('loki', 'base'), width: 58, height: 58, fit: BoxFit.cover)),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('LOKI TI SFIDA', style: serif(16, color: const Color(0xFFFF8FB1), spacing: .12)),
-                              Text(
-                                  g.temaDebole != null
-                                      ? '«Ho scelto una parola dove inciampi spesso. Scommetto che non la trovi.»'
-                                      : '«Una parola difficile, solo per te. Vediamo.»',
-                                  style: const TextStyle(color: kTesto, fontSize: 13, fontStyle: FontStyle.italic, height: 1.3)),
-                            ]),
-                          ),
-                          const SizedBox(width: 8),
-                          Column(children: [
-                            Monete(Gioco.premioLoki, dimensione: 14),
-                            const Text('questa settimana', style: TextStyle(color: kSmorto, fontSize: 10)),
-                          ]),
-                        ]),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  if (pr.provaDisponibile) ...[
-                    _SchedaProva(
-                      grado: pr.prossimoGrado!,
-                      onTap: () async {
-                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProva(gioco: g)));
-                        if (mounted) setState(() {});
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (g.evento != null) ...[
-                    _Avviso(
-                        icona: g.evento!['tipo'] == 'punti' ? '✨' : '🪙',
-                        titolo: g.evento!['titolo'].toString(),
-                        testo: 'Fino a ${_finoA(g.evento!['fino'].toString())}: ogni partita vale il doppio di ${g.evento!['tipo'] == 'punti' ? 'punti' : 'monete'}!'),
-                    const SizedBox(height: 10),
-                  ],
-                  if (Gioco.festa() case final f?)
-                    if (g.enigmiFesta().isNotEmpty) ...[
-                      GestureDetector(
-                        onTap: () async {
-                          final l = g.enigmiFesta();
-                          await Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => SchermataPartita(gioco: g, enigma: l.first, modo: Modo.aehtra, titolo: 'SPECIALE ${f.$2.toUpperCase()}')));
-                          if (mounted) setState(() {});
-                        },
-                        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Aehtra: tocca per giocare'),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.05,
-                    children: [
-                      _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', testo: 'fino a 6 amici', evidenza: true, onTap: () => _apri(SchermataParty(gioco: g))),
-                      _Tessera(
-                          icona: Icons.person_pin_circle_outlined,
-                          titolo: 'Per te',
-                          testo: (pr.personale ?? '').endsWith('fatto') && (pr.personale ?? '').startsWith(Progressi.giorno(DateTime.now())) ? 'fatto, a domani' : 'enigma di oggi +40',
-                          onTap: () async {
-                            await giocaPersonale(context, g);
-                            if (mounted) setState(() {});
-                          }),
-                      _Tessera(
-                          icona: Icons.star_outline_rounded,
-                          titolo: 'Della settimana',
-                          testo: 'l\'enigma dei giocatori',
-                          onTap: () async {
-                            final e = await g.enigmaSettimana();
-                            if (!context.mounted) return;
-                            if (e == null) {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(const SnackBar(content: Text('Questa settimana ancora nessun enigma dei giocatori: creane uno tu!')));
-                              return;
-                            }
-                            await _apri(SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA DELLA SETTIMANA · DI @${e.autore}'));
-                          }),
-                      _Tessera(icona: Icons.map_outlined, titolo: 'Avventura', testo: 'mondi e stelle', onTap: () => _apri(SchermataAvventura(gioco: g))),
-                      _Tessera(icona: Icons.meeting_room_outlined, titolo: 'Stanze', testo: '2 contro 2, battaglia', onTap: () => _apri(SchermataStanze(gioco: g))),
-                      _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
-                      _Tessera(icona: Icons.extension_outlined, titolo: 'Minigiochi', testo: 'Catena, Intruso, Ponte…', onTap: () => _apri(SchermataMinigiochi(gioco: g))),
-                      _Tessera(
-                          icona: Icons.casino_outlined,
-                          titolo: 'Ruota',
-                          testo: pr.ruotaGiorno == Progressi.giorno(DateTime.now()) ? 'domani di nuovo' : 'giro gratis!',
-                          evidenza: pr.ruotaGiorno != Progressi.giorno(DateTime.now()),
-                          onTap: () => _apri(SchermataRuota(gioco: g))),
-                      _Tessera(
-                          icona: Icons.auto_stories_outlined,
-                          titolo: 'Stagione ${Stagioni.numero()}',
-                          testo: 'pass livello ${Stagioni.livello(pr.stagioneN == Stagioni.numero() ? pr.stagionePS : 0)}',
-                          onTap: () => _apri(SchermataStagione(gioco: g))),
-                      _Tessera(icona: Icons.emoji_events_outlined, titolo: 'Lega', testo: 'della settimana', onTap: () => _apri(SchermataLega(gioco: g))),
-                      _Tessera(
-                          icona: Icons.people_alt_outlined,
-                          titolo: 'Amici',
-                          testo: _sfideDaGiocare > 0 ? '$_sfideDaGiocare sfide per te' : 'e sfide',
-                          evidenza: _sfideDaGiocare > 0,
-                          onTap: () => _apri(SchermataAmici(gioco: g))),
-                      _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso di Aehtra', onTap: () => _apri(SchermataDetective(gioco: g))),
-                      _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'il tema lo scegli tu', onTap: () => _apri(SchermataInfinito(gioco: g))),
-                      _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
-                      _Tessera(
-                          icona: Icons.emoji_events,
-                          titolo: 'Torneo',
-                          testo: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday) ? 'aperto ora!' : 'del weekend',
-                          evidenza: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday),
-                          onTap: () => _apri(SchermataTorneo(gioco: g))),
-                      _Tessera(icona: Icons.leaderboard_outlined, titolo: 'Classifica', testo: 'globale e amici', onTap: () => _apri(SchermataClassifica(gioco: g))),
-                      _Tessera(icona: Icons.bolt, titolo: 'Lampo', testo: '90 secondi, bonus', onTap: () async {
-                        await giocaLampo(context, g);
-                        if (mounted) setState(() {});
-                      }),
-                      _Tessera(
-                          icona: Icons.swap_horiz_rounded,
-                          titolo: 'Al contrario',
-                          testo: 'indovina Aehtra',
-                          onTap: () => _apri(SchermataContrario(gioco: g))),
-                      _Tessera(icona: Icons.sports_kabaddi_outlined, titolo: 'Duello', testo: 'dal vivo', onTap: () => _apri(SchermataDuello(gioco: g))),
-                      _Tessera(icona: Icons.fitness_center, titolo: 'Allenamento', testo: g.temaDebole ?? 'punti deboli', onTap: () async {
-                        await giocaAllenamento(context, g);
-                        if (mounted) setState(() {});
-                      }),
-                      _Tessera(icona: Icons.edit_note_rounded, titolo: 'Crea', testo: 'un tuo enigma', onTap: () => _apri(SchermataCreaEnigma(gioco: g))),
-                      _Tessera(icona: Icons.collections_bookmark_outlined, titolo: 'Parole', testo: 'la tua collezione', onTap: () => _apri(SchermataParole(gioco: g))),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
-                  if (Obiettivi.ripasso(g) case final rip?) ...[
-                    const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: () => _rivincita(rip),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: const Color(0xFF1B1738),
-                          border: Border.all(color: kCiano.withValues(alpha: .6)),
-                        ),
-                        child: Row(children: [
-                          const Icon(Icons.replay_circle_filled_outlined, color: kCiano, size: 30),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              const Text('Rivincita', style: TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700)),
-                              Text('Una parola che ti era sfuggita · ${rip.parola.length} lettere, indizi in un altro ordine',
-                                  style: const TextStyle(color: kSmorto, fontSize: 12.5)),
-                            ]),
-                          ),
-                          const Icon(Icons.chevron_right, color: kOroChiaro),
-                        ]),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Text('Gioca a modo tuo', style: serif(26, color: kOroTitolo, spacing: .04)),
                   const SizedBox(height: 10),
+                  ..._inEvidenza(nuovo),
                   Row(children: [
                     Expanded(
-                      child: _SchedaArte(
-                        arte: 'avventura',
-                        titolo: 'DAILY',
-                        testo: dailyFatta ? 'Fatta! Serie ${pr.serieDaily}' : 'La connessione del giorno',
-                        onTap: dailyFatta ? null : () => _gioca(Modo.daily),
-                      ),
-                    ),
-                    const SizedBox(width: 11),
+                        child: _Rapido(
+                            icona: Icons.person_pin_circle_outlined,
+                            titolo: 'Per te',
+                            acceso: !((pr.personale ?? '').endsWith('fatto') && (pr.personale ?? '').startsWith(Progressi.giorno(DateTime.now()))),
+                            onTap: () async {
+                              await giocaPersonale(context, g);
+                              if (mounted) setState(() {});
+                            })),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: _SchedaArte(
-                        arte: 'arena',
-                        titolo: 'CLASSICA',
-                        testo: '${g.catalogo.totale} enigmi',
-                        onTap: () => _gioca(Modo.classic),
-                      ),
-                    ),
+                        child: _Rapido(
+                            icona: Icons.casino_outlined,
+                            titolo: 'Ruota',
+                            acceso: pr.ruotaGiorno != Progressi.giorno(DateTime.now()),
+                            onTap: () => _apri(SchermataRuota(gioco: g)))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: rip != null
+                            ? _Rapido(icona: Icons.replay_circle_filled_outlined, titolo: 'Rivincita', acceso: true, onTap: () => _rivincita(rip))
+                            : _Rapido(
+                                icona: Icons.people_alt_outlined,
+                                titolo: _sfideDaGiocare > 0 ? 'Sfide · $_sfideDaGiocare' : 'Amici',
+                                acceso: _sfideDaGiocare > 0,
+                                onTap: () => _apri(SchermataAmici(gioco: g)))),
                   ]),
-                  const SizedBox(height: 11),
-                  _SchedaArte(
-                    arte: 'trofei',
-                    titolo: 'FILO TEMATICO',
-                    testo: '5 parole, un tema nascosto: scoprilo prima della fine',
-                    bordo: kViola,
-                    altezza: 112,
-                    onTap: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataFilo(gioco: g)));
+                  const SizedBox(height: 12),
+                  _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
+                  // LE MODALITÀ, divise per gruppi
+                  _Sezione(titolo: 'Da solo', tessere: [
+                    _Tessera(icona: Icons.style_outlined, titolo: 'Classica', testo: '${g.catalogo.totale} enigmi', onTap: () => _gioca(Modo.classic)),
+                    if (nuovo != null)
+                      _Tessera(
+                          icona: Icons.fiber_new_outlined,
+                          titolo: 'Nuovi',
+                          testo: _nuoviArrivati > 0 ? '$_nuoviArrivati di Aehtra' : 'di Aehtra',
+                          evidenza: _nuoviArrivati > 0,
+                          onTap: () => _gioca(Modo.aehtra)),
+                    _Tessera(icona: Icons.map_outlined, titolo: 'Avventura', testo: 'mondi e stelle', onTap: () => _apri(SchermataAvventura(gioco: g))),
+                    _Tessera(icona: Icons.bolt, titolo: 'Lampo', testo: '90 secondi', onTap: () async {
+                      await giocaLampo(context, g);
                       if (mounted) setState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 11),
-                  _SchedaArte(
-                    arte: 'passaporto',
-                    titolo: 'MAPPA UNIVERSALE',
-                    testo: 'Le parole che tutti i giocatori accendono insieme',
-                    bordo: kOro,
-                    altezza: 112,
-                    onTap: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataMappa(gioco: g)));
+                    }),
+                    _Tessera(
+                        icona: Icons.linear_scale,
+                        titolo: 'Filo',
+                        testo: 'tema nascosto',
+                        onTap: () => _apri(SchermataFilo(gioco: g))),
+                    _Tessera(icona: Icons.fitness_center, titolo: 'Allenamento', testo: g.temaDebole ?? 'punti deboli', onTap: () async {
+                      await giocaAllenamento(context, g);
                       if (mounted) setState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 11),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: _tutte,
-                      child: Ink(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xCC231D46),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: kBordoOro),
-                        ),
-                        child: const Row(children: [
-                          Text('Tutte le modalità', style: TextStyle(color: kOro, fontSize: 18, fontWeight: FontWeight.w600)),
-                          Spacer(),
-                          Text('7 giochi ›', style: TextStyle(color: kViola, fontSize: 14, fontWeight: FontWeight.w600)),
-                        ]),
-                      ),
-                    ),
-                  ),
+                    }),
+                    _Tessera(
+                        icona: Icons.star_outline_rounded,
+                        titolo: 'Settimana',
+                        testo: 'dei giocatori',
+                        onTap: () async {
+                          final e = await g.enigmaSettimana();
+                          if (!context.mounted) return;
+                          if (e == null) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(const SnackBar(content: Text('Questa settimana ancora nessun enigma dei giocatori: creane uno tu!')));
+                            return;
+                          }
+                          await _apri(SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA DELLA SETTIMANA · DI @${e.autore}'));
+                        }),
+                    _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'scegli il tema', onTap: () => _apri(SchermataInfinito(gioco: g))),
+                    _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso', onTap: () => _apri(SchermataDetective(gioco: g))),
+                    _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', testo: 'indovina Aehtra', onTap: () => _apri(SchermataContrario(gioco: g))),
+                    _Tessera(icona: Icons.public, titolo: 'Mappa', testo: 'di tutti', onTap: () => _apri(SchermataMappa(gioco: g))),
+                  ]),
+                  _Sezione(titolo: 'Con gli amici', tessere: [
+                    _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', testo: 'stesso telefono', onTap: () => _apri(SchermataParty(gioco: g))),
+                    _Tessera(icona: Icons.meeting_room_outlined, titolo: 'Stanze', testo: '2v2 e battaglia', onTap: () => _apri(SchermataStanze(gioco: g))),
+                    _Tessera(icona: Icons.sports_kabaddi_outlined, titolo: 'Duello', testo: 'dal vivo', onTap: () => _apri(SchermataDuello(gioco: g))),
+                    _Tessera(
+                        icona: Icons.people_alt_outlined,
+                        titolo: 'Amici',
+                        testo: _sfideDaGiocare > 0 ? '$_sfideDaGiocare sfide' : 'sfide e club',
+                        evidenza: _sfideDaGiocare > 0,
+                        onTap: () => _apri(SchermataAmici(gioco: g))),
+                    _Tessera(icona: Icons.edit_note_rounded, titolo: 'Crea', testo: 'un tuo enigma', onTap: () => _apri(SchermataCreaEnigma(gioco: g))),
+                  ]),
+                  _Sezione(titolo: 'Competizioni', tessere: [
+                    _Tessera(icona: Icons.emoji_events_outlined, titolo: 'Lega', testo: 'della settimana', onTap: () => _apri(SchermataLega(gioco: g))),
+                    _Tessera(
+                        icona: Icons.emoji_events,
+                        titolo: 'Torneo',
+                        testo: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday) ? 'aperto ora!' : 'del weekend',
+                        evidenza: [DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday),
+                        onTap: () => _apri(SchermataTorneo(gioco: g))),
+                    _Tessera(icona: Icons.leaderboard_outlined, titolo: 'Classifica', testo: 'globale', onTap: () => _apri(SchermataClassifica(gioco: g))),
+                    _Tessera(
+                        icona: Icons.auto_stories_outlined,
+                        titolo: 'Stagione ${Stagioni.numero()}',
+                        testo: 'livello ${Stagioni.livello(pr.stagioneN == Stagioni.numero() ? pr.stagionePS : 0)}',
+                        onTap: () => _apri(SchermataStagione(gioco: g))),
+                  ]),
+                  _Sezione(titolo: 'Minigiochi', tessere: [
+                    _Tessera(icona: Icons.link, titolo: 'Catena', testo: '60 secondi', onTap: () => _apri(SchermataCatena(gioco: g))),
+                    _Tessera(icona: Icons.person_search_outlined, titolo: 'Intruso', testo: 'chi non c\'entra', onTap: () => _apri(SchermataIntruso(gioco: g))),
+                    _Tessera(icona: Icons.alt_route, titolo: 'Ponte', testo: 'tra due parole', onTap: () => _apri(SchermataPonte(gioco: g))),
+                    _Tessera(icona: Icons.format_list_numbered, titolo: 'Ordina', testo: 'per vicinanza', onTap: () => _apri(SchermataOrdina(gioco: g))),
+                    _Tessera(icona: Icons.grid_view_rounded, titolo: 'Svela', testo: 'l\'immagine', onTap: () => _apri(SchermataSvela(gioco: g))),
+                  ]),
+                  _Sezione(titolo: 'La tua collezione', tessere: [
+                    _Tessera(icona: Icons.collections_bookmark_outlined, titolo: 'Parole', testo: 'trovate', onTap: () => _apri(SchermataParole(gioco: g))),
+                    _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
+                    _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
+                  ]),
                 ],
               ),
             ),
             _Dock(
               onHome: () {},
-              onGioca: () => _gioca(Modo.classic),
               onShop: _negozio,
               onProfilo: _profilo,
             ),
@@ -835,8 +728,8 @@ class _SchedaArte extends StatelessWidget {
 
 /// La barra in basso del web: Home · Gioca · Shop · Profilo.
 class _Dock extends StatelessWidget {
-  final VoidCallback onHome, onGioca, onShop, onProfilo;
-  const _Dock({required this.onHome, required this.onGioca, required this.onShop, required this.onProfilo});
+  final VoidCallback onHome, onShop, onProfilo;
+  const _Dock({required this.onHome, required this.onShop, required this.onProfilo});
   @override
   Widget build(BuildContext context) {
     Widget voce(IconData i, String t, VoidCallback f, {bool attiva = false}) => Expanded(
@@ -879,7 +772,6 @@ class _Dock extends StatelessWidget {
       ),
       child: Row(children: [
         voce(Icons.home_outlined, 'Home', onHome, attiva: true),
-        voce(Icons.grid_view_rounded, 'Gioca', onGioca),
         voce(Icons.shopping_bag_outlined, 'Shop', onShop),
         voce(Icons.person_outline, 'Profilo', onProfilo),
       ]),
@@ -1037,3 +929,64 @@ class _Tessera extends StatelessWidget {
       );
 }
 
+
+
+/// Una riga di modalità con il suo titolo, che scorre di lato.
+class _Sezione extends StatelessWidget {
+  final String titolo;
+  final List<Widget> tessere;
+  const _Sezione({required this.titolo, required this.tessere});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(titolo, style: serif(19, color: kOroTitolo, spacing: .03)),
+            const SizedBox(width: 8),
+            Text('${tessere.length}', style: const TextStyle(color: kSmorto, fontSize: 13)),
+          ]),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 104,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: tessere.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => SizedBox(width: 104, child: tessere[i]),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Pulsante piccolo dei giri del giorno (Per te, Ruota, Rivincita/Amici): acceso quando c'è qualcosa da fare.
+class _Rapido extends StatelessWidget {
+  final IconData icona;
+  final String titolo;
+  final bool acceso;
+  final VoidCallback onTap;
+  const _Rapido({required this.icona, required this.titolo, required this.acceso, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xFF1B1738),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: acceso ? kCiano : const Color(0xFF3F3578))),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icona, color: acceso ? kCiano : kSmorto, size: 20),
+              const SizedBox(width: 6),
+              Flexible(
+                  child: Text(titolo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: acceso ? kTesto : kSmorto, fontWeight: FontWeight.w600, fontSize: 14))),
+              if (acceso) ...[const SizedBox(width: 4), Container(width: 7, height: 7, decoration: const BoxDecoration(color: kCiano, shape: BoxShape.circle))],
+            ]),
+          ),
+        ),
+      );
+}

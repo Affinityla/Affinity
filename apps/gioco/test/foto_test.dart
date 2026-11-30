@@ -149,7 +149,10 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
     await aspetta();
     await foto('1b_missioni');
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 700));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await aspetta();
+    await foto('1c_sezioni');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1400));
     await aspetta();
 
     await tester.tap(find.text('Shop'));
