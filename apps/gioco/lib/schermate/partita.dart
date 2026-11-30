@@ -363,7 +363,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   ? const SizedBox.shrink()
                                   : Container(
                                       key: ValueKey(_chiaveCommento),
-                                      padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
                                       decoration: BoxDecoration(
                                         color: const Color(0xF216122F),
                                         borderRadius: BorderRadius.circular(14),
