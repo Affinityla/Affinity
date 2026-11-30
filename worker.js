@@ -2540,7 +2540,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },
           body: corpo ? JSON.stringify(corpo) : await req.text(),
-          signal: AbortSignal.timeout(30000),
+          // 30s era troppo vicino ai tempi reali di generazione di Aehtra
+          // (misurati 19-27s end-to-end il 30/11/2026 con Qwen3.5-9B):
+          // bastava una risposta un filo più lunga per far scattare
+          // l'abort e mostrare "Aehtra non risponde in questo momento"
+          // anche col pod perfettamente funzionante. Alzato a 60s.
+          signal: AbortSignal.timeout(60000),
         });
         let t = await r.text();
         // Rete di sicurezza in più, solo per la chat diretta con Aehtra (mai
