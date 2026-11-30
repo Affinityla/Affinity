@@ -207,9 +207,29 @@ function settimana(d = new Date()) {
   const inizio = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
   return x.getUTCFullYear() + "-" + String(Math.ceil(((x - inizio) / 86400000 + 1) / 7)).padStart(2, "0");
 }
+// giorno di calendario italiano (il Daily cambia a mezzanotte in Italia, non con l'orologio del telefono)
+const oggiRoma = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(d);
+// difficoltà vera di una parola dalle partite reali: quante la trovano e con quanti indizi
+function livelloVero(pd) {
+  const s = 0.6 * (1 - pd.v / pd.g) + 0.4 * Math.max(0, pd.i / pd.g - 1) / 4;
+  return s < 0.15 ? "easy" : s < 0.3 ? "normal" : s < 0.5 ? "hard" : "expert";
+}
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export class Raccolta extends DurableObject {
+  // Tiene da parte 3 enigmi approvati di Aehtra mai giocati da nessuno: i prossimi Daily.
+  async riempiCodaDaily(usati) {
+    const st = this.ctx.storage, coda = ((await st.get("dyCoda")) || []).filter((x) => !usati.has(x));
+    if (coda.length >= 3) return coda;
+    const m = await st.list({ prefix: "q:" }), nuovi = [], vecchi = [];
+    for (const [, v] of m) {
+      if (v.stato !== "ok" || usati.has(v.id) || coda.includes(v.id)) continue;
+      const pd = await st.get("pd:" + String(v.parola).toLowerCase());
+      (pd && pd.g > 0 ? vecchi : nuovi).push(v.id);
+    }
+    for (const x of [...nuovi, ...vecchi]) { if (coda.length >= 3) break; coda.push(x); }
+    return coda;
+  }
   // ---- Mappa universale: ogni parola degli enigmi si accende per tutti dopo SOGLIA_MAPPA scoperte o usi
   async aggiornaMappa(eventi) {
     const st = this.ctx.storage, ora = new Date().toISOString(), sett = settimana(), oggi = ora.slice(0, 10);
@@ -285,7 +305,9 @@ export class Raccolta extends DurableObject {
       // opt-in: ai giocatori vanno solo gli enigmi approvati dall'admin
       if (qs.get("approvati") === "1") {
         const m = await st.list({ prefix: "q:" }); const out = [];
-        for (const [, v] of m) if (v.stato === "ok") { const { segnalati, storia, ...pulito } = v; out.push(pulito); }
+        // gli enigmi tenuti da parte per i prossimi Daily (e quello di oggi) non si danno prima: così nessuno li ha già visti
+        const riservati = new Set([...((await st.get("dyCoda")) || []), (await st.get("dy:" + oggiRoma())) || ""]);
+        for (const [, v] of m) if (v.stato === "ok" && !riservati.has(v.id)) { const { segnalati, storia, ...pulito } = v; out.push(pulito); }
         return Response.json({ enigmi: out, versione: (await st.get("qVersione")) || 0 });
       }
       const tutti = qs.get("tutti") === "1"; // solo per il pod (la rotta esterna lo concede solo con il token)
@@ -298,6 +320,73 @@ export class Raccolta extends DurableObject {
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
     }
+    if (pth === "/api/difficolta") {
+      // idea 86: difficoltà vera di ogni parola giocata almeno 3 volte
+      const m = await this.ctx.storage.list({ prefix: "pd:" }), parole = {};
+      for (const [k, v] of m) if (v.g >= 3) parole[k.slice(3)] = { g: v.g, v: v.v, i: +(v.i / v.g).toFixed(2), livello: livelloVero(v) };
+      return Response.json({ parole });
+    }
+    if (pth === "/api/daily") {
+      // idea 87: il Daily è un enigma di Aehtra approvato e mai visto (tenuto da parte e non distribuito prima)
+      const st = this.ctx.storage, g = oggiRoma();
+      let id = await st.get("dy:" + g);
+      if (!id) {
+        const usati = new Set((await st.get("dyUsati")) || []);
+        let coda = await this.riempiCodaDaily(usati);
+        while (coda.length && !id) {
+          const c = coda.shift(), v = await st.get("q:" + String(+c.replace("aehtra-", "")).padStart(9, "0"));
+          if (v && v.stato === "ok") id = c;
+        }
+        if (id) { usati.add(id); await st.put("dy:" + g, id); await st.put("dyUsati", [...usati].slice(-3000)); }
+        await st.put("dyCoda", coda);
+        coda = await this.riempiCodaDaily(new Set([...usati]));
+        await st.put("dyCoda", coda);
+      }
+      let enigma = null;
+      if (id) { const v = await st.get("q:" + String(+id.replace("aehtra-", "")).padStart(9, "0")); if (v) { const { segnalati, storia, ...pulito } = v; enigma = { ...pulito, daily: true }; } }
+      return Response.json({ giorno: g, enigma });
+    }
+    if (pth === "/api/daily/esito" && req.method === "POST") {
+      // idea 80: anti-trucchi. Il giorno lo decide il server, un solo risultato a testa, controlli sui numeri impossibili
+      const st = this.ctx.storage, g = oggiRoma(); let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const chi = String(b.chi || "");
+      if (!/^(@[a-z0-9_.]{3,16}|ospite:[a-z0-9-]{8,40})$/.test(chi)) return Response.json({ errore: "chi" }, { status: 400 });
+      const k = "de:" + g + ":" + chi, prima = await st.get(k), idOggi = await st.get("dy:" + g);
+      const risolta = !!b.risolta, indizi = Math.floor(+b.indizi || 0), tent = Math.floor(+b.tentativi || 0), sec = Math.floor(+b.secondi || 0);
+      let sospetto = "";
+      if (idOggi && b.enigma !== idOggi) sospetto = "enigma diverso da quello di oggi";
+      else if (!(indizi >= 1 && indizi <= 5) || tent < (risolta ? 1 : 0) || tent > 300 || sec < 0 || sec > 86400) sospetto = "numeri impossibili";
+      else if (risolta && (sec < 3 || (tent === 1 && indizi === 1 && sec < 6))) sospetto = "troppo veloce";
+      if (!prima) {
+        await st.put(k, { chi, risolta, indizi, tentativi: tent, secondi: sec, sospetto, quando: new Date().toISOString() });
+        if (sospetto) { const sk = "dsos:" + g; await st.put(sk, ((await st.get(sk)) || 0) + 1); }
+      }
+      const m = await st.list({ prefix: "de:" + g + ":" }), tutti = [];
+      for (const [, v] of m) if (!v.sospetto) tutti.push(v);
+      tutti.sort((a, b) => (b.risolta - a.risolta) || (a.indizi - b.indizi) || (a.tentativi - b.tentativi) || (a.secondi - b.secondi));
+      const io = prima || (await st.get(k)), pos = tutti.findIndex((x) => x.chi === chi);
+      return Response.json({
+        giorno: g, ripetuta: !!prima, sospetto: io.sospetto || "", posizione: pos >= 0 ? pos + 1 : null, su: tutti.length,
+        primi: tutti.slice(0, 5).map((x) => ({ chi: x.chi.startsWith("@") ? x.chi : "ospite", risolta: x.risolta, indizi: x.indizi, tentativi: x.tentativi })),
+      });
+    }
+    if (pth === "/api/pagella") {
+      // idea 84: come sta andando Aehtra settimana per settimana (approvati, scartati, errori, stime di difficoltà)
+      const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), sett = {}, motivi = {};
+      let giuste = 0, stimate = 0;
+      const norm = (x) => String(x || "").split(/[:.(]/)[0].trim().toLowerCase().slice(0, 40);
+      for (const [, v] of m) {
+        const w = settimana(new Date(v.creato || Date.now())), s = (sett[w] = sett[w] || { settimana: w, creati: 0, approvati: 0, scartati: 0, rivisti: 0, attesa: 0, errori: 0 });
+        s.creati++;
+        const stato = v.stato || "nuovo";
+        if (stato === "ok") s.approvati++; else if (stato === "no") s.scartati++; else s.attesa++;
+        if (v.rivisto) s.rivisti++;
+        for (const x of [...(v.storia || []), ...(v.segnalati || [])]) { s.errori++; const n = norm(x.motivo); if (n) motivi[n] = (motivi[n] || 0) + 1; }
+        if (v.stima) { const pd = await st.get("pd:" + String(v.parola).toLowerCase()); if (pd && pd.g >= 3) { stimate++; if (livelloVero(pd) === v.stima) giuste++; } }
+      }
+      const settimane = Object.values(sett).sort((a, b) => a.settimana.localeCompare(b.settimana)).slice(-8);
+      return Response.json({ settimane, motivi: Object.entries(motivi).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([motivo, n]) => ({ motivo, n })), stime: { giuste, totale: stimate } });
+    }
     if (pth === "/api/statistiche") {
       const st = this.ctx.storage, giorni = [];
       for (let i = 6; i >= 0; i--) {
@@ -307,7 +396,8 @@ export class Raccolta extends DurableObject {
       const m = await st.list({ prefix: "pd:" }), parole = [];
       for (const [k, v] of m) if (v.g >= 3) parole.push({ parola: k.slice(3), giocate: v.g, vinte: v.v, indizi: +(v.i / v.g).toFixed(1), tentativi: +(v.t / v.g).toFixed(1) });
       parole.sort((a, b) => a.vinte / a.giocate - b.vinte / b.giocate || b.indizi - a.indizi);
-      return Response.json({ giorni, difficili: parole.slice(0, 10), parole: parole.length });
+      const dOggi = await st.list({ prefix: "de:" + oggiRoma() + ":" });
+      return Response.json({ giorni, difficili: parole.slice(0, 10), parole: parole.length, dailyOggi: dOggi.size, sospettiOggi: (await st.get("dsos:" + oggiRoma())) || 0 });
     }
     if (pth === "/api/segnalazioni") {
       const st = this.ctx.storage;
@@ -787,6 +877,21 @@ export default {
       if (u.searchParams.get("tutti") === "1" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return stub.fetch(req);
     }
+    if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname));
+    }
+    if (u.pathname === "/api/daily/esito" && req.method === "POST") {
+      // chi gioca: il nickname lo decide la sessione dell'account (non il telefono), altrimenti è un ospite
+      let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+      let chi = "ospite:" + String(b.dispositivo || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+      if (req.headers.get("authorization")) {
+        const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
+        const io = await ut.fetch(new Request("https://x/api/acc/io", { headers: { authorization: req.headers.get("authorization") } }));
+        const x = io.ok ? await io.json() : null;
+        if (x && x.profilo && x.profilo.nick) chi = "@" + x.profilo.nick;
+      }
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/daily/esito", { method: "POST", body: JSON.stringify({ ...b, chi }) }));
+    }
     if (u.pathname === "/api/mappa" || u.pathname === "/api/mappa/parola") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname + u.search));
     }
@@ -1019,6 +1124,7 @@ export default {
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
+      if (cosa === "pagella") return rac.fetch(new Request("https://x/api/pagella"));
       if (cosa === "segnalazione-chiudi" && req.method === "POST") return rac.fetch(new Request("https://x/api/segnalazioni", { method: "POST", body: await req.text() }));
       if ((cosa === "rinomina" || cosa === "blocca") && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
       if (cosa === "cruscotto") {

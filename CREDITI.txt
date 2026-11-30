@@ -110,3 +110,4 @@ v1.78 Nessuna nuova fonte (enigmi di Aehtra opt-in: ai giocatori solo quelli app
 v1.79 Nessuna nuova fonte (Mappa universale: contatori mondiali per parola, sblocco a 5, scopritore, obiettivo della settimana)
 v1.80 Nessuna nuova fonte (chat di gioco breve per Aehtra; scudi serie nei regali)
 v1.81 Nessuna nuova fonte (segnalazioni dei giocatori, cruscotto admin, statistiche per parola, nickname vietati, rinomina/blocca account, filtro contenuti inadatti nel pod)
+v1.82 Nessuna nuova fonte (difficoltà vera delle parole, Daily dagli enigmi nuovi di Aehtra con anti-trucchi e classifica del giorno, pagella di Aehtra, stime di difficoltà nel pod)

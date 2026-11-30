@@ -396,6 +396,7 @@ def crea_enigmi(id_modello):
     except Exception as e:
         log("Non riesco a leggere gli enigmi già pronti:", e)
     lezione = errori_da_non_ripetere()
+    stime = lezione_difficolta()
     buoni, scarti = [], {}
     tentativi = 0
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
@@ -411,7 +412,9 @@ def crea_enigmi(id_modello):
             "Esempi dello stile:\n" + json.dumps(ESEMPI, ensure_ascii=False) + "\n"
             + (f"Non usare queste parole già fatte: {evita}.\n" if evita else "")
             + lezione
-            + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\"} dove «forme» sono singolare e plurale."
+            + stime
+            + "Per ogni enigma stima anche la difficoltà per i giocatori: «facile», «normale» o «difficile».\n"
+            + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale."
         )
         try:
             lotto = chiedi(id_modello, prompt)
@@ -426,12 +429,75 @@ def crea_enigmi(id_modello):
             p = e["parola"].strip().lower()
             gia.add(p)
             buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),
-                          "tema": tema, "difficolta": "normal", "autore": "aehtra"})
+                          "tema": tema, "difficolta": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"),
+                          "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra"})
     if buoni:
         r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:N_ENIGMI])
         log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")
     log("Scartati:", scarti or "nessuno")
     return len(buoni)
+
+
+STIME = {"facile": "easy", "normale": "normal", "difficile": "hard", "molto difficile": "expert",
+         "easy": "easy", "normal": "normal", "hard": "hard", "expert": "expert"}
+NOMI_STIMA = {"easy": "facile", "normal": "normale", "hard": "difficile", "expert": "molto difficile"}
+
+
+def difficolta_vere():
+    """Idea 86: per ogni enigma di Aehtra giocato almeno 3 volte, la sua stima e la difficoltà vera."""
+    vere = http("GET", f"{SERVER}/api/difficolta").get("parole", {})
+    out, da = [], 0
+    while True:
+        r = http("GET", f"{SERVER}/api/enigmi?da={da}&tutti=1&k={TOKEN_URL}")
+        if not r.get("enigmi"):
+            break
+        for e in r["enigmi"]:
+            v = vere.get(str(e.get("parola", "")).lower())
+            if v and e.get("stima"):
+                out.append({**v, "parola": e["parola"], "stima": e["stima"], "indizi": e.get("indizi", [])})
+        da = r["n"]
+    return out
+
+
+def lezione_difficolta():
+    """Le stime sbagliate più recenti vanno nel prompt: Aehtra corregge subito il suo metro."""
+    try:
+        d = [x for x in difficolta_vere() if x["stima"] != x["livello"]][-10:]
+    except Exception:
+        return ""
+    if not d:
+        return ""
+    righe = [f"- «{x['parola']}»: avevi detto {NOMI_STIMA.get(x['stima'], x['stima'])}, in realtà è {NOMI_STIMA.get(x['livello'], x['livello'])} "
+             f"(la trova il {round(100 * x['v'] / x['g'])}% dei giocatori, in media con {x['i']:.1f} indizi)" for x in d]
+    return "Come sono andati davvero i tuoi enigmi (stima → difficoltà vera):\n" + "\n".join(righe) + "\n"
+
+
+def esempi_difficolta():
+    """Ogni enigma con la difficoltà vera diventa un esempio per imparare a stimarla (una volta sola)."""
+    f_fatte = FB + "/difficolta_imparate.txt"
+    fatte = set(open(f_fatte).read().split()) if os.path.exists(f_fatte) else set()
+    try:
+        d = difficolta_vere()
+    except Exception as e:
+        log("Difficoltà vere non lette:", e)
+        return 0
+    esempi = []
+    for x in d:
+        if x["parola"] in fatte or len(x["indizi"]) < 3:
+            continue
+        fatte.add(x["parola"])
+        esempi.append({"messages": [
+            {"role": "user", "content": "Quanto è difficile per i giocatori questo enigma di AFFINITY? Parola «" + x["parola"] + "», indizi: "
+                + " | ".join(x["indizi"]) + ". Rispondi facile, normale, difficile o molto difficile."},
+            {"role": "assistant", "content": NOMI_STIMA.get(x["livello"], "normale").capitalize() + f": la trova il {round(100 * x['v'] / x['g'])}% dei giocatori, in media con {x['i']:.1f} indizi."}]})
+    if esempi:
+        os.makedirs(FB, exist_ok=True)
+        with open(FB + "/esempi_da_imparare.jsonl", "a") as f:
+            for x in esempi:
+                f.write(json.dumps(x, ensure_ascii=False) + "\n")
+        open(f_fatte, "w").write("\n".join(sorted(fatte)))
+    log(f"Esempi di difficoltà vera: {len(esempi)}")
+    return len(esempi)
 
 
 def errori_da_non_ripetere():
@@ -526,6 +592,7 @@ def main():
         riepilogo["feedback_nuovi"] = ritira_feedback()
     except Exception as e:
         log("Feedback non ritirati:", e)
+    riepilogo["esempi_difficolta"] = esempi_difficolta()
     riaddestrata = riaddestra()
     riepilogo["riaddestrata"] = riaddestrata
     id_modello, processo = avvia_server()
@@ -576,6 +643,7 @@ def main():
         except Exception as e:
             log("Feedback non ritirati (ciclo):", e)
             continue
+        esempi_difficolta()
         if esempi_in_attesa() < MIN_ESEMPI:
             continue
         # Il riaddestramento carica un'altra copia del modello sulla stessa GPU:
