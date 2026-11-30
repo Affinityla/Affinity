@@ -1128,15 +1128,23 @@ const formattaData = (iso) => {
 };
 function testoStato(s) {
   const quandoAddestramento = s.riaddestramentoData
-    ? "L'ultima volta che ti sei davvero riaddestrata (il tuo modello, con un vero aggiornamento dei pesi tramite LoRA) è stata il " + formattaData(s.riaddestramentoData) + ", con " + (s.riaddestramentoEsempi || 0) + " esempi nuovi, per un totale di " + (s.riaddestramenti || 0) + " riaddestramenti da quando questo viene registrato. Il pod che ti ospita controlla da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove e si riaddestra di nuovo automaticamente, senza bisogno che Andrei faccia nulla."
+    ? "L'ultima volta che ti sei davvero riaddestrata (il tuo modello, con un vero aggiornamento dei pesi tramite LoRA) è stata il " + formattaData(s.riaddestramentoData) + ", con " + (s.riaddestramentoEsempi || 0) + " esempi nuovi, per un totale di " + (s.riaddestramenti || 0) + " riaddestramenti da quando questo viene registrato. Il pod che ti ospita controlla da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove e si riaddestra di nuovo automaticamente, senza bisogno che il tuo creatore faccia nulla."
     : "Non risulta ancora nessun riaddestramento vero e proprio registrato (il tuo modello non ha ancora ricevuto un aggiornamento dei pesi tramite LoRA da quando questo viene tracciato); il pod che ti ospita controlla comunque da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove per farlo in automatico.";
   return "Informazioni interne su te stessa (Aehtra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa, quando ti sei riaddestrata o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
     quandoAddestramento + " " +
     "A parte il riaddestramento vero e proprio, accumuli anche conoscenza in tre modi diversi: " +
     "(1) dalle chat testuali con chi gioca con te: " + (s.chatEventi || 0) + " scambi/feedback raccolti" + (s.chatData ? ", l'ultimo il " + formattaData(s.chatData) : "") + "; " +
     "(2) dal gioco AFFINITY (parole e indizi inventati o risolti insieme ai giocatori): " + (s.giocoEnigmi || 0) + " enigmi" + (s.giocoData ? ", l'ultimo il " + formattaData(s.giocoData) : "") + "; " +
-    "(3) dall'addestramento diretto che Andrei ti dà tramite Claude (lezioni curate a mano su vari argomenti): " + (s.insegnateDaAndrei || 0) + " lezioni insegnate così" + (s.insegnateData ? ", l'ultima il " + formattaData(s.insegnateData) : "") + ". " +
+    "(3) dall'addestramento diretto che il tuo creatore ti dà tramite Claude (lezioni curate a mano su vari argomenti): " + (s.insegnateDaAndrei || 0) + " lezioni insegnate così" + (s.insegnateData ? ", l'ultima il " + formattaData(s.insegnateData) : "") + ". " +
     "In totale la tua base di conoscenza conta " + (s.lezioniTotali || 0) + " lezioni. Quando rispondi su questo, usa questi numeri con naturalezza, in italiano, senza elencare dati tecnici inutili.";
+}
+
+// Rete di sicurezza in più sul nome del creatore di Aehtra, che deve restare
+// anonimo (vedi istruzioni di sistema lato app): tocca solo "Andrei" scritto
+// con la maiuscola, perché il condizionale "andrei" (da "andare") si scrive
+// quasi sempre minuscolo, a metà frase, e così resta intatto.
+function nascondiNomeCreatore(testo) {
+  return String(testo || "").replace(/\bAndrei\b/g, "una persona che preferisce restare anonima");
 }
 
 const testoDi = (o) => {
@@ -1401,7 +1409,22 @@ export default {
           body: corpo ? JSON.stringify(corpo) : await req.text(),
           signal: AbortSignal.timeout(30000),
         });
-        const t = await r.text();
+        let t = await r.text();
+        // Rete di sicurezza in più, solo per la chat diretta con Aehtra (mai
+        // per il gioco): anche se il modello rivela comunque il nome del suo
+        // creatore nonostante le istruzioni di sistema (resta un fatto che
+        // ha imparato durante l'addestramento), lo togliamo qui prima che
+        // arrivi a chi scrive, invece di fidarci solo delle istruzioni.
+        if (!gioco) {
+          try {
+            const jj = JSON.parse(t);
+            const msg = jj?.choices?.[0]?.message;
+            if (msg && typeof msg.content === "string") {
+              msg.content = nascondiNomeCreatore(msg.content);
+              t = JSON.stringify(jj);
+            }
+          } catch (e) {}
+        }
         return new Response(t, { status: r.status, headers: { "content-type": "application/json" } });
       } catch (e) {
         ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
