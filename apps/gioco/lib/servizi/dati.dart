@@ -60,6 +60,9 @@ class Progressi {
 
   /// Gli ultimi enigmi giocati (risolti o no): per un po' non tornano, così le partite cambiano sempre.
   List<String> recenti = [];
+
+  /// 👍 (1) o 👎 (-1) dato dal giocatore a ogni enigma: si vota una volta sola.
+  Map<String, int> votiEnigmi = {};
   void segnaGiocato(String id) {
     recenti
       ..remove(id)
@@ -126,6 +129,7 @@ class Progressi {
   void applica(Map<String, dynamic> j) {
     risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
     recenti = [for (final x in j['recenti'] as List? ?? const []) x.toString()];
+    votiEnigmi = {for (final e in (j['votiEnigmi'] as Map? ?? const {}).entries) e.key.toString(): (e.value as num).toInt()};
     punti = (j['punti'] ?? 0) as int;
     partite = (j['partite'] ?? 0) as int;
     vittorie = (j['vittorie'] ?? risolti.length) as int;
@@ -346,6 +350,7 @@ class Progressi {
   Map<String, dynamic> toJson() => {
         'risolti': risolti.toList(),
         'recenti': recenti,
+        'votiEnigmi': votiEnigmi,
         'punti': punti,
         'partite': partite,
         'vittorie': vittorie,
@@ -498,6 +503,26 @@ class Gioco {
     } catch (_) {
       return null;
     }
+  }
+
+  /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo ad Aehtra.
+  Future<void> votaEnigma(Enigma e, int voto) async {
+    if (progressi.votiEnigmi[e.id] == voto) return;
+    progressi.votiEnigmi[e.id] = voto;
+    if (progressi.votiEnigmi.length > 1500) progressi.votiEnigmi.remove(progressi.votiEnigmi.keys.first);
+    await progressi.salva();
+    await feedback.aggiungi({
+      'tipo': 'enigma_voto',
+      'enigma': e.id,
+      'parola': e.parola,
+      'indizi': e.indizi,
+      'difficolta': e.difficolta,
+      'autore': e.autore,
+      'voto': voto,
+      'dispositivo': dispositivo,
+      if (account.registrato) 'giocatore': account.nick,
+    });
+    feedback.invia();
   }
 
   /// Enigmi del catalogo dell'app fermati dall'admin (in revisione) o tolti: non escono nelle partite.

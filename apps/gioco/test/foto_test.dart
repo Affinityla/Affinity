@@ -182,6 +182,8 @@ void main() {
             'parola': 'faro',
             'tema': 'mare',
             'rivisto': 1,
+            'tornato': true,
+            'voti': {'su': 2, 'giu': 5, 'inviati': 1},
             'indizi': [
               'Resta sveglio quando tutti dormono.',
               'Il mare lo conosce meglio della terra.',

@@ -8,6 +8,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/tastiera.dart';
+import '../widget/voto_enigma.dart';
 import 'fine.dart';
 
 /// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
@@ -140,14 +141,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     Effetti.vicinanza(0);
     if (!mounted) return;
     if (!mostraFine) {
-      Navigator.of(context).pop(true);
+      await _chiudi(true);
       return;
     }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final prossimo = await mostraFineGioco(context, _p, widget.gioco, r);
     if (!mounted) return;
-    Navigator.of(context).pop(prossimo);
+    await _chiudi(prossimo);
   }
 
   void _indizio() {
@@ -276,9 +277,30 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
   }
 
+  bool _uscendo = false;
+  bool get _daVotare => !_uscendo && !_p.finita && !widget.gioco.progressi.votiEnigmi.containsKey(widget.enigma.id);
+
+  /// Uscita con Indietro (o lo scorrimento indietro): prima chiede 👍/👎 sull'enigma, se non l'ha già votato.
+  Future<void> _esci() async {
+    if (_daVotare && !await chiediVotoUscita(context, widget.gioco, widget.enigma)) return;
+    await _chiudi();
+  }
+
+  /// Esce dalla schermata: prima ricostruisce, così il blocco dell'uscita (PopScope) sa che si può.
+  Future<void> _chiudi([Object? risultato]) async {
+    if (!mounted) return;
+    _uscendo = true;
+    setState(() {});
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) Navigator.of(context).pop(risultato);
+  }
+
   Future<void> _salta() async {
     if (_p.finita) return;
-    if (await _conferma('Saltare l\'enigma?', 'Passi al prossimo senza scoprire la parola.', 'Salta')) {
+    final ok = _daVotare
+        ? await chiediVotoUscita(context, widget.gioco, widget.enigma, esci: 'Salta')
+        : await _conferma('Saltare l\'enigma?', 'Passi al prossimo senza scoprire la parola.', 'Salta');
+    if (ok) {
       _p.arrenditi();
       await _concludi(mostraFine: false);
     }
@@ -307,7 +329,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
     final pr = widget.gioco.progressi;
-    return Scaffold(
+    return PopScope(
+      canPop: !_daVotare,
+      onPopInvokedWithResult: (fatto, _) {
+        if (!fatto) _esci();
+      },
+      child: Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(
         child: SafeArea(
@@ -319,7 +346,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                 padding: const EdgeInsets.only(bottom: 6),
                 decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
                 child: Row(children: [
-                  _Indietro(onTap: () => Navigator.of(context).pop()),
+                  _Indietro(onTap: _esci),
                   const Spacer(),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Monete(pr.monete, dimensione: 15),
@@ -451,6 +478,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -633,42 +661,32 @@ class _Nastro extends StatelessWidget {
   final int chiave;
   final bool spento;
   const _Nastro({required this.commento, required this.chiave, required this.spento});
+
+  /// Solo la scritta, senza riquadro né ritratto: compare quando un personaggio parla
+  /// e dopo qualche secondo svanisce del tutto (lo spazio resta, così niente salta).
   @override
-  Widget build(BuildContext context) => Container(
-        height: 76,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0x00E9C88D), Color(0x33E9C88D), Color(0x33E9C88D), Color(0x00E9C88D)], stops: [0, .2, .8, 1]),
-          border: Border(top: BorderSide(color: Color(0x88E9C88D)), bottom: BorderSide(color: Color(0x88E9C88D))),
-        ),
+  Widget build(BuildContext context) => SizedBox(
+        height: 70,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+          duration: const Duration(milliseconds: 260),
           child: AnimatedOpacity(
             key: ValueKey(chiave),
-            opacity: spento ? .55 : 1,
-            duration: const Duration(milliseconds: 600),
-            child: Row(children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kOro, width: 2), color: const Color(0xFF221C45)),
-                clipBehavior: Clip.antiAlias,
-                child: Image.asset(kImgPersonaggio(commento.chi.id, 'parla'), fit: BoxFit.cover, alignment: Alignment.topCenter),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(
-                    '«${commento.frase}»',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
-                  ),
-                ]),
-              ),
-            ]),
+            opacity: spento ? 0 : 1,
+            duration: const Duration(milliseconds: 900),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                  '«${commento.frase}»',
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+                ),
+              ]),
+            ),
           ),
         ),
       );

@@ -91,6 +91,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   static const _filtri = [
     ('nuovi', 'Da approvare', 'nuovo'),
     ('revisione', 'Da Aehtra', 'revisione'),
+    ('tornati', 'Tornati da Aehtra', 'tornati'),
+    ('bocciati', 'Non piacciono ai giocatori', 'bocciati'),
     ('rimandati', 'Rimandati in revisione', 'rimandati'),
     ('tenuti', 'Approvati', 'ok'),
     ('scartati', 'Scartati', 'no'),
@@ -153,6 +155,51 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 
 
+  /// Rifai: tutto l'enigma torna ad Aehtra; quando l'ha riscritto ricompare in «Tornati da Aehtra».
+  Future<void> _rifai(Map<String, dynamic> e) async {
+    final motivo = await _chiediPerche(context,
+        titolo: 'Rifare «${e['parola']}»?',
+        spiega: 'Aehtra riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da Aehtra».',
+        pulsante: 'Manda ad Aehtra');
+    if (motivo == null || !mounted) return;
+    final prima = _stato(e);
+    setState(() {
+      e['stato'] = 'revisione';
+      if (_filtro != 'tutti' && _filtro != 'revisione' && _filtro != 'rimandati') _enigmi.remove(e);
+      _conta[prima] = ((_conta[prima] as num?) ?? 1) - 1;
+      _conta['revisione'] = ((_conta['revisione'] as num?) ?? 0) + 1;
+    });
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo});
+    _esito(err, 'Mandato ad Aehtra da rifare: lo ritrovi in «Tornati da Aehtra».');
+  }
+
+  /// Elimina: via per sempre dalla bacheca; Aehtra riceve il perché e impara a non ripetere quella struttura.
+  Future<void> _elimina(Map<String, dynamic> e) async {
+    final motivo = await _chiediPerche(context,
+        titolo: 'Eliminare «${e['parola']}» per sempre?',
+        spiega: 'Sparisce dalla bacheca e dal gioco. Aehtra riceve l\'enigma con le sue revisioni e impara che quella struttura non va.',
+        pulsante: 'Elimina');
+    if (motivo == null || !mounted) return;
+    final prima = _stato(e);
+    setState(() {
+      _enigmi.remove(e);
+      _conta[prima] = ((_conta[prima] as num?) ?? 1) - 1;
+    });
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo});
+    _esito(err, 'Eliminato. Aehtra ne terrà conto.');
+  }
+
+  void _esito(String? err, String ok) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? ok),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+    if (err != null) _aggiorna();
+  }
+
   /// Segnala un indizio sbagliato: l'enigma torna ad Aehtra, che lo riscrive e impara dall'errore.
   Future<void> _segnala(Map<String, dynamic> e, int indice) async {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
@@ -210,7 +257,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
         const Padding(
           padding: EdgeInsets.only(top: 2),
-          child: Text('Scorri → per approvare · ← per scartare', style: TextStyle(color: kSmorto, fontSize: 12)),
+          child: Text('Scorri → per approvare · ← per farlo rifare ad Aehtra', style: TextStyle(color: kSmorto, fontSize: 12)),
         ),
       Expanded(
         child: _carica
@@ -223,6 +270,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                         testo: switch (_filtro) {
                           'nuovi' => 'Nessun enigma da approvare.\nAehtra ne crea altri quando accendi il pod.',
                           'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato ad Aehtra.',
+                          'tornati' => 'Nessun enigma tornato da Aehtra.\nQui arrivano quelli che hai fatto rifare, appena Aehtra li riscrive.',
+                          'bocciati' => 'Nessun enigma bocciato dai giocatori.\nCon troppi 👎 un enigma torna da solo ad Aehtra.',
                           'rimandati' => 'Non hai ancora rimandato nessun enigma ad Aehtra.\nQui restano tutti, anche dopo la correzione.',
                           _ => 'Nessun enigma qui.',
                         },
@@ -238,7 +287,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                             final carta = _CartaEnigma(
                               e: e,
                               onTieni: () => _decidi(e, 'ok'),
-                              onScarta: () => _decidi(e, 'no'),
+                              onScarta: () => _rifai(e),
+                              onElimina: () => _elimina(e),
                               onSegnala: (k) => _segnala(e, k),
                             );
                             if (_filtro != 'nuovi') return carta;
@@ -247,7 +297,12 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                               key: ValueKey('enigma-${e['id']}'),
                               background: const _Sfondo(destra: false),
                               secondaryBackground: const _Sfondo(destra: true),
-                              onDismissed: (d) => _decidi(e, d == DismissDirection.startToEnd ? 'ok' : 'no'),
+                              confirmDismiss: (d) async {
+                                if (d == DismissDirection.startToEnd) return true;
+                                await _rifai(e);
+                                return false;
+                              },
+                              onDismissed: (_) => _decidi(e, 'ok'),
                               child: carta,
                             );
                           },
@@ -272,6 +327,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   static const _filtri = [
     ('tutti', 'Tutti'),
     ('base', 'Mai controllati'),
+    ('bocciati', 'Non piacciono'),
     ('nuovo', 'Da approvare'),
     ('revisione', 'Da Aehtra'),
     ('ok', 'Corretti'),
@@ -280,6 +336,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   String _filtro = 'tutti';
   String _cerca = '';
   Map<String, Map<String, dynamic>> _server = {};
+  Map<String, dynamic> _voti = {};
   String? _errore;
   bool _carica = true;
 
@@ -312,6 +369,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
           for (final x in j['enigmi'] as List? ?? const [])
             (x as Map)['id'].toString(): Map<String, dynamic>.from(x),
         };
+        _voti = Map<String, dynamic>.from(j['voti'] as Map? ?? const {});
       }
     });
   }
@@ -322,7 +380,38 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
     final srv = _server[e.id];
     final info = [g.temaDi(e), Enigma.nomiDifficolta[g.difficoltaDi(e)] ?? g.difficoltaDi(e)].whereType<String>().join(' · ');
     if (srv != null) return {...srv, 'tema': info, 'stato': (srv['stato'] ?? 'nuovo').toString()};
-    return {'id': e.id, 'parola': e.parola, 'indizi': e.indizi, 'tema': info, 'stato': 'base', 'difficolta': e.difficolta};
+    return {'id': e.id, 'parola': e.parola, 'indizi': e.indizi, 'tema': info, 'stato': 'base', 'difficolta': e.difficolta, 'voti': _voti[e.id]};
+  }
+
+  static int _giu(Map<String, dynamic> x) => x['voti'] is Map ? ((x['voti'] as Map)['giu'] as num? ?? 0).toInt() : 0;
+
+  Map<String, dynamic> _corpo(Map<String, dynamic> e) =>
+      {'id': e['id'], 'parola': e['parola'], 'indizi': e['indizi'], 'difficolta': e['difficolta'] ?? 'normal'};
+
+  Future<void> _rifai(Map<String, dynamic> e) async {
+    final motivo = await _chiediPerche(context,
+        titolo: 'Rifare «${e['parola']}»?',
+        spiega: 'Aehtra riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
+        pulsante: 'Manda ad Aehtra');
+    if (motivo == null || !mounted) return;
+    setState(() => _server[e['id'].toString()] = {...e, 'stato': 'revisione'});
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
+    _avviso(err, 'Mandato ad Aehtra da rifare.');
+    if (err != null) _aggiorna();
+  }
+
+  Future<void> _elimina(Map<String, dynamic> e) async {
+    final motivo = await _chiediPerche(context,
+        titolo: 'Eliminare «${e['parola']}» per sempre?',
+        spiega: 'Non uscirà più nelle partite. Aehtra riceve l\'enigma e impara che quella struttura non va.',
+        pulsante: 'Elimina');
+    if (motivo == null || !mounted) return;
+    setState(() => _server[e['id'].toString()] = {...e, 'stato': 'no', 'eliminato': true});
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
+    _avviso(err, 'Eliminato: non uscirà più. Aehtra ne terrà conto.');
+    if (err != null) _aggiorna();
   }
 
   void _avviso(String? err, String ok) {
@@ -381,11 +470,13 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
     final conta = <String, int>{};
     for (final x in tutte) {
       conta[x['stato'] as String] = (conta[x['stato'] as String] ?? 0) + 1;
+      if (_giu(x) > 0) conta['bocciati'] = (conta['bocciati'] ?? 0) + 1;
     }
+    if (_filtro == 'bocciati') tutte.sort((a, b) => _giu(b).compareTo(_giu(a)));
     final q = _cerca.trim().toLowerCase();
     final lista = [
       for (final x in tutte)
-        if ((_filtro == 'tutti' || x['stato'] == _filtro) && (q.isEmpty || x['parola'].toString().contains(q))) x
+        if ((_filtro == 'tutti' || x['stato'] == _filtro || (_filtro == 'bocciati' && _giu(x) > 0)) && (q.isEmpty || x['parola'].toString().contains(q))) x
     ];
     return Column(children: [
       Padding(
@@ -442,7 +533,8 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
                               e: e,
                               catalogo: true,
                               onTieni: () => _decidi(e, 'ok'),
-                              onScarta: () => _decidi(e, 'no'),
+                              onScarta: () => _rifai(e),
+                              onElimina: () => _elimina(e),
                               onSegnala: (k) => _segnala(e, k),
                             );
                           },
@@ -461,6 +553,45 @@ const _motiviRapidi = [
   'Fuori posto nella scala',
   'Italiano non corretto',
   ];
+
+/// Rifai o Elimina: chiede (facoltativo) il perché. Null se si annulla, '' se si conferma senza motivo.
+Future<String?> _chiediPerche(BuildContext context, {required String titolo, required String spiega, required String pulsante}) async {
+  final ctl = TextEditingController();
+  final r = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (c) => Padding(
+      padding: EdgeInsets.fromLTRB(10, 10, 10, 10 + MediaQuery.of(c).viewInsets.bottom),
+      child: Pannello(
+        raggio: 22,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(titolo, style: serif(21)),
+          const SizedBox(height: 6),
+          Text(spiega, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: ctl,
+            maxLength: 160,
+            maxLines: 2,
+            minLines: 1,
+            style: const TextStyle(color: kTesto),
+            decoration: InputDecoration(
+              hintText: 'Perché? (facoltativo, aiuta Aehtra a imparare)',
+              hintStyle: const TextStyle(color: kSmorto),
+              filled: true,
+              fillColor: const Color(0xCC110E26),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          PulsanteOro(pulsante, onTap: () => Navigator.pop(c, ctl.text.trim())),
+        ]),
+      ),
+    ),
+  );
+  ctl.dispose();
+  return r;
+}
 
 /// Chiede perché un indizio è sbagliato (motivi rapidi + testo libero). Null se si annulla.
 Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) async {
@@ -525,12 +656,13 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
 
 class _CartaEnigma extends StatelessWidget {
   final Map<String, dynamic> e;
-  final VoidCallback onTieni, onScarta;
+  final VoidCallback onTieni, onScarta, onElimina;
   final void Function(int indice) onSegnala;
 
   /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aehtra.
   final bool catalogo;
-  const _CartaEnigma({required this.e, required this.onTieni, required this.onScarta, required this.onSegnala, this.catalogo = false});
+  const _CartaEnigma(
+      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false});
 
   @override
   Widget build(BuildContext context) {
@@ -548,11 +680,15 @@ class _CartaEnigma extends StatelessWidget {
     final extra = [
       if (e['tema'] != null) e['tema'].toString(),
       if (e['creato'] != null) e['creato'].toString().split('T').first,
-      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra',
+      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra ${e['rivisto']}×',
+      if ((e['rifatto'] as num? ?? 0) > 0) 'rifatto ${e['rifatto']}×',
     ];
+    final voti = e['voti'] is Map ? e['voti'] as Map : null;
+    final tornato = e['tornato'] == true && stato == 'nuovo';
     final (etichetta, colore) = switch (stato) {
       'ok' => (catalogo ? 'CORRETTO' : 'APPROVATO', const Color(0xFF7BE0A0)),
       'no' => (catalogo ? 'TOLTO DAL GIOCO' : 'SCARTATO', const Color(0xFFFF9B9B)),
+      'nuovo' when tornato => ('TORNATO DA AEHTRA', const Color(0xFF8FD8FF)),
       'nuovo' when catalogo => ('DA APPROVARE', kOroChiaro),
       'revisione' => ('DA AEHTRA', const Color(0xFFFFC46B)),
       _ => ('', kSmorto),
@@ -570,6 +706,17 @@ class _CartaEnigma extends StatelessWidget {
             ),
         ]),
         if (extra.isNotEmpty) Text(extra.join(' · '), style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+        if (voti != null && ((voti['su'] as num? ?? 0) + (voti['giu'] as num? ?? 0)) > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                'Giocatori: 👍 ${voti['su'] ?? 0} · 👎 ${voti['giu'] ?? 0}'
+                '${(voti['inviati'] as num? ?? 0) > 0 ? ' · mandato da solo ad Aehtra ${voti['inviati']}×' : ''}',
+                style: TextStyle(
+                    color: (voti['giu'] as num? ?? 0) > (voti['su'] as num? ?? 0) ? const Color(0xFFFF9B9B) : const Color(0xFF7BE0A0),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
+          ),
         const SizedBox(height: 10),
         for (var i = 0; i < indizi.length; i++)
           Padding(
@@ -610,16 +757,17 @@ class _CartaEnigma extends StatelessWidget {
           Row(children: [
             Expanded(
               child: _Bottone(
-                  testo: catalogo ? 'Togli' : 'Scarta',
-                  icona: Icons.close_rounded,
-                  colore: const Color(0xFFFF7A7A),
-                  attivo: stato != 'no',
-                  onTap: onScarta),
+                  testo: 'Elimina', icona: Icons.delete_outline_rounded, colore: const Color(0xFFFF5C7A), attivo: true, onTap: onElimina),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: _Bottone(
-                  testo: catalogo && stato == 'no' ? 'Rimetti' : 'Approva',
+                  testo: 'Rifai', icona: Icons.autorenew_rounded, colore: const Color(0xFFFFC46B), attivo: true, onTap: onScarta),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Bottone(
+                  testo: stato == 'no' ? 'Rimetti' : 'Approva',
                   icona: Icons.check_rounded,
                   colore: const Color(0xFF66E9AE),
                   attivo: stato != 'ok' && stato != 'base',
@@ -630,9 +778,8 @@ class _CartaEnigma extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-                catalogo
-                    ? '🚩 su un indizio = Aehtra lo riscrive (intanto l\'enigma non esce) · Togli = mai più nelle partite'
-                    : '🚩 su un indizio = rimandalo ad Aehtra senza scartare l\'enigma',
+                '🚩 un indizio = Aehtra riscrive solo quello · Rifai = Aehtra rifà tutto l\'enigma e te lo riporta · '
+                'Elimina = via per sempre, e Aehtra impara a non ripetere quella struttura',
                 style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           ),
       ]),
@@ -663,9 +810,9 @@ class _Bottone extends StatelessWidget {
                 border: Border.all(color: colore.withValues(alpha: .8), width: 1.3),
               ),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icona, color: colore, size: 22),
-                const SizedBox(width: 6),
-                Text(testo, style: TextStyle(color: colore, fontSize: 16, fontWeight: FontWeight.w800)),
+                Icon(icona, color: colore, size: 20),
+                const SizedBox(width: 4),
+                Flexible(child: Text(testo, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(color: colore, fontSize: 15, fontWeight: FontWeight.w800))),
               ]),
             ),
           ),

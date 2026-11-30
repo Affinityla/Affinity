@@ -5,6 +5,7 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/condividi.dart';
+import '../widget/voto_enigma.dart';
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
@@ -66,6 +67,8 @@ class _Fine extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
           ],
+          const SizedBox(height: 10),
+          VotoEnigma(gioco: g, enigma: e),
           const SizedBox(height: 10),
           _Racconto(p: p, g: g),
           if (p.modo == Modo.daily) _ClassificaDaily(p: p, g: g),
