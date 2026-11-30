@@ -198,13 +198,12 @@ class SchermataArchivio extends StatelessWidget {
             for (final x in l)
               Builder(builder: (context) {
                 final n = (x['n'] as num).toInt(), s = Stagioni.storia(n), med = x['medaglia'] as String?;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1B1738),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF3F3578)),
-                  ),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                  color: const Color(0xFF1B1738),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF3F3578))),
+                  clipBehavior: Clip.antiAlias,
                   child: ExpansionTile(
                     iconColor: kOroChiaro,
                     collapsedIconColor: kOroChiaro,
@@ -228,6 +227,7 @@ class SchermataArchivio extends StatelessWidget {
                         const SizedBox(height: 10),
                       ],
                     ],
+                  ),
                   ),
                 );
               }),
