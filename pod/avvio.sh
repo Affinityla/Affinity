@@ -19,6 +19,9 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
 # sottofondo e non rallenta l'avvio della chat; l'ambiente resta in /workspace,
 # quindi l'installazione lunga si fa solo la prima volta su ogni pod.
 (
+  # Prima si aspetta che Aehtra sia pronta (porta 8000): così l'installazione
+  # della voce non le ruba banda e CPU mentre scarica e carica il modello.
+  for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
   V=/workspace/aehtra/venv-voce
   command -v sox >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all) >/dev/null 2>&1
   [ -x "$V/bin/python" ] || python3 -m venv "$V"
