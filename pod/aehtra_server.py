@@ -113,6 +113,16 @@ def _spazio_modello():
         origine = MODELLO if os.path.isdir(MODELLO) else None
         if origine:
             totale += _dimensione_cartella(origine)
+        else:
+            # Pod senza copia locale (30/11/2026): il modello base viene scaricato
+            # da Hugging Face nella sua cache, che va contata al suo posto.
+            casa = os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface")
+            cache = os.environ.get("HF_HUB_CACHE") or os.path.join(casa, "hub")
+            cartella = os.path.join(cache, "models--" + MODELLO_HF_FALLBACK.replace("/", "--"))
+            for c in (cartella, os.path.join("/workspace/.cache/huggingface/hub", "models--" + MODELLO_HF_FALLBACK.replace("/", "--"))):
+                if os.path.isdir(c):
+                    totale += _dimensione_cartella(c)
+                    break
         if os.path.isdir(ADATTATORE):
             totale += _dimensione_cartella(ADATTATORE)
         return round(totale / (1024 ** 3), 2) if totale else None
