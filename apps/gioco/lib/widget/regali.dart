@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../servizi/account.dart';
 import '../tema.dart';
 import 'avatar.dart';
+import 'collezione.dart';
 
 String _nomeOggetto(String id) {
   for (final c in Cornice.tutte) {
@@ -12,6 +13,9 @@ String _nomeOggetto(String id) {
   }
   for (final r in Ritratto.tutti) {
     if (r.id == id) return 'Ritratto ${r.nome}';
+  }
+  for (final t in Trofeo.tutti) {
+    if (t.id == id) return '🏆 ${t.nome}';
   }
   return id;
 }

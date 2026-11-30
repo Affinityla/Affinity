@@ -74,6 +74,18 @@ class Ritratto {
     Ritratto('ritratto_loki', 'LOKI', kImgPersonaggio('loki', 'base'), 350),
     Ritratto('ritratto_nyx', 'NYX', kImgPersonaggio('nyx', 'base'), 450),
     Ritratto('ritratto_echo', 'ECHO', kImgPersonaggio('echo', 'base'), 450),
+    Ritratto('avatar_viaggiatrice', 'Viaggiatrice del tempo', 'assets/grafica/avatar/avatar_viaggiatrice.webp', 200),
+    Ritratto('avatar_volpe', 'Volpe stellare', 'assets/grafica/avatar/avatar_volpe.webp', 200),
+    Ritratto('avatar_gufo', 'Gufo saggio', 'assets/grafica/avatar/avatar_gufo.webp', 250),
+    Ritratto('avatar_astronoma', 'Astronoma', 'assets/grafica/avatar/avatar_astronoma.webp', 250),
+    Ritratto('avatar_bibliotecaria', 'Bibliotecaria', 'assets/grafica/avatar/avatar_bibliotecaria.webp', 250),
+    Ritratto('avatar_cartografo', 'Cartografo', 'assets/grafica/avatar/avatar_cartografo.webp', 300),
+    Ritratto('avatar_alchimista', 'Alchimista', 'assets/grafica/avatar/avatar_alchimista.webp', 300),
+    Ritratto('avatar_monaco', 'Monaco cosmico', 'assets/grafica/avatar/avatar_monaco.webp', 300),
+    Ritratto('avatar_pilota', 'Pilota', 'assets/grafica/avatar/avatar_pilota.webp', 350),
+    Ritratto('avatar_robot', 'Robot', 'assets/grafica/avatar/avatar_robot.webp', 350),
+    Ritratto('avatar_sirena', 'Sirena delle stelle', 'assets/grafica/avatar/avatar_sirena.webp', 400),
+    Ritratto('avatar_drago', 'Draghetto', 'assets/grafica/avatar/avatar_drago.webp', 450),
   ];
   static Ritratto per(String id) => tutti.firstWhere((r) => r.id == id, orElse: () => tutti.first);
 }

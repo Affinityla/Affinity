@@ -20,6 +20,12 @@ const kAzzurro = kCiano;
 const kArancio = Color(0xFFF6C76C);
 
 const kImgSfondo = 'assets/grafica/arte/orizzonte.webp';
+
+/// Aspetto scelto nel negozio: la trama dell'orbe e lo sfondo di tutte le schermate.
+class Aspetto {
+  static String orbe = kImgSfondo;
+  static String? sfondo;
+}
 String kImgArte(String nome) => 'assets/grafica/arte/$nome.webp';
 String kImgPersonaggio(String id, String posa) => 'assets/grafica/personaggi/${id}_$posa.png';
 
@@ -79,7 +85,10 @@ class Cosmo extends StatelessWidget {
             gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x6644206B), Color(0x0044206B)]),
           ),
         ),
+        if (Aspetto.sfondo != null)
+          Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter)),
         const CustomPaint(painter: _Stelle()),
+        if (Aspetto.sfondo == null)
         Positioned(
           left: 0,
           right: 0,

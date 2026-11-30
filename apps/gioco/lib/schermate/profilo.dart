@@ -3,6 +3,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import '../widget/collezione.dart';
 import 'admin.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
@@ -256,7 +257,11 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                           ),
                           if (pr.titolo.isNotEmpty) Text(pr.titolo, style: const TextStyle(color: kCiano, fontSize: 13.5)),
                           const SizedBox(height: 2),
-                          Text('${pr.grado} · Livello ${pr.livello}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w600)),
+                          Row(children: [
+                            Image.asset(kImgEmblema(pr.gradoIndice), width: 26, height: 26),
+                            const SizedBox(width: 6),
+                            Flexible(child: Text('${pr.grado} · Livello ${pr.livello}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w600))),
+                          ]),
                           if (pr.provaDisponibile)
                             GestureDetector(
                               onTap: () async {
@@ -386,6 +391,16 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       ),
                   ],
                 ),
+                _sezione('Bacheca · coppe e traguardi'),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: .72,
+                  children: [for (final t in Trofeo.tutti) _CartaTrofeo(t: t, vinto: t.vinto(pr))],
+                ),
                 _sezione('Personaggi'),
                 SizedBox(
                   height: 132,
@@ -439,6 +454,40 @@ class _Capsula extends StatelessWidget {
           border: Border.all(color: const Color(0xFF3F3578)),
         ),
         child: Column(children: [figlio, Text(etichetta, style: const TextStyle(color: kSmorto, fontSize: 11))]),
+      );
+}
+
+class _CartaTrofeo extends StatelessWidget {
+  final Trofeo t;
+  final bool vinto;
+  const _CartaTrofeo({required this.t, required this.vinto});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1738),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: vinto ? kBordoOro : const Color(0xFF2E2860)),
+        ),
+        child: Column(children: [
+          Expanded(
+            child: Opacity(
+              opacity: vinto ? 1 : .3,
+              child: ColorFiltered(
+                colorFilter: vinto
+                    ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
+                    : const ColorFilter.matrix([.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]),
+                child: Image.asset(t.immagine, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(t.nome, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+              style: TextStyle(color: vinto ? kTesto : kSmorto, fontSize: 11.5, fontWeight: FontWeight.w600)),
+          Text(vinto ? (t.coppa ? 'vinta' : 'ottenuta') : t.come,
+              maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+              style: TextStyle(color: vinto ? kOro : const Color(0xFF7D76A0), fontSize: 10, height: 1.2)),
+        ]),
       );
 }
 

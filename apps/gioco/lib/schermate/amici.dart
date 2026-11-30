@@ -146,6 +146,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
     }
     if (esito == null || !mounted) return;
     final (j, err) = await g.account.acc('sfida-esito', {'id': sf['id'], ...esito!});
+    if (err == null && g.progressi.posseduti.add('medaglia_amicizia')) await g.progressi.salva();
     if (!mounted) return;
     if (err != null) return _messaggio(err, errore: true);
     final v = Map<String, dynamic>.from(j!['sfida'] as Map);

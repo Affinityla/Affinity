@@ -69,7 +69,7 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: const Color(0xFFEFD29A), width: 2),
-                image: const DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
+                image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
                 boxShadow: [
                   const BoxShadow(color: Color(0x30DCA454), spreadRadius: 5),
                   BoxShadow(color: const Color(0x669B64E9), blurRadius: 26 + 10 * _a.value),
@@ -146,7 +146,7 @@ class OrbAffinita extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0x75F8D3A0)),
-                      image: const DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
+                      image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
                     ),
                     child: Container(
                       decoration: const BoxDecoration(

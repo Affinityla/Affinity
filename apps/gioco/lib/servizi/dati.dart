@@ -14,6 +14,7 @@ import 'missioni.dart';
 import 'pubblicita.dart';
 import 'effetti.dart';
 import 'stagioni.dart';
+import '../widget/collezione.dart';
 
 /// Archivio sul telefono.
 class ArchivioTelefono implements Archivio {
@@ -69,7 +70,10 @@ class Progressi {
       ..add(id);
     if (recenti.length > 60) recenti = recenti.sublist(recenti.length - 60);
   }
-  int punti = 0, partite = 0, vittorie = 0, tentativiTotali = 0, indiziTotali = 0, perfetti = 0;
+  int punti = 0, partite = 0, vittorie = 0, tentativiTotali = 0, indiziTotali = 0, perfetti = 0, risoltiConPoco = 0;
+
+  /// Skin dell'orbe e sfondo scelti nel negozio.
+  String skin = 'classico', sfondo = 'classico';
   int serieDaily = 0, recordSerie = 0;
   int monete = 120;
   String? ultimaDaily;
@@ -136,6 +140,9 @@ class Progressi {
     tentativiTotali = (j['tentativi'] ?? 0) as int;
     indiziTotali = (j['indizi'] ?? 0) as int;
     perfetti = (j['perfetti'] ?? 0) as int;
+    risoltiConPoco = (j['risoltiConPoco'] as num? ?? 0).toInt();
+    skin = (j['skin'] as String?) ?? 'classico';
+    sfondo = (j['sfondo'] as String?) ?? 'classico';
     serieDaily = (j['serie'] ?? 0) as int;
     recordSerie = (j['record'] ?? 0) as int;
     monete = (j['monete'] ?? 120) as int;
@@ -303,6 +310,7 @@ class Progressi {
       tentativiTotali += p.tentativi.length;
       indiziTotali += p.indiziUsati;
       if (p.tentativi.length == 1 && p.indiziUsati == 1) perfetti++;
+      if (p.indiziUsati <= 2) risoltiConPoco++;
       if (!risolti.contains(p.enigma.id)) {
         punti += p.punti;
         m = p.monete;
@@ -357,6 +365,9 @@ class Progressi {
         'tentativi': tentativiTotali,
         'indizi': indiziTotali,
         'perfetti': perfetti,
+        'risoltiConPoco': risoltiConPoco,
+        'skin': skin,
+        'sfondo': sfondo,
         'serie': serieDaily,
         'record': recordSerie,
         'monete': monete,
@@ -671,6 +682,7 @@ class Gioco {
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
     g.temi.addAll(temi);
     g._caricaAehtraLocali();
+    applicaAspetto(g.progressi);
     try {
       final m = prefs.getString('affinity-catalogo-modifiche');
       if (m != null) g._applicaModifiche(jsonDecode(m) as Map<String, dynamic>);

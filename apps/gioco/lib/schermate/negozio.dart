@@ -3,6 +3,7 @@ import '../servizi/effetti.dart';
 import '../servizi/acquisti.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/collezione.dart';
 import '../widget/avatar.dart';
 
 /// Il negozio: monete gratis, offerta del giorno, aiuti (gettoni e scudi), pacchetti di monete,
@@ -115,6 +116,36 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     }
     setState(() {});
   }
+
+  /// Skin dell'orbe e sfondi: si comprano una volta, poi si scelgono quando si vuole.
+  Future<void> _aspetto(String id, int prezzo, String nome, void Function() usa) async {
+    if (prezzo == 0 || pr.posseduti.contains(id)) {
+      usa();
+    } else if (await pr.spendi(prezzo)) {
+      pr.posseduti.add(id);
+      usa();
+      _avviso('$nome sbloccato');
+    } else {
+      _avviso('Ti servono ${prezzo - pr.monete} monete in più');
+      return;
+    }
+    applicaAspetto(pr);
+    await pr.salva();
+    setState(() {});
+  }
+
+  Widget _riga(List<Widget> figli) => SizedBox(
+        height: 170,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final f in figli) Padding(padding: const EdgeInsets.only(right: 10), child: f),
+        ]),
+      );
+
+  String _stato(String id, int prezzo, bool inUso) => inUso
+      ? 'In uso'
+      : pr.posseduti.contains(id) || prezzo == 0
+          ? 'Usa'
+          : '$prezzo';
 
   static const maxScudi = Progressi.maxScudi;
 
@@ -424,6 +455,31 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       ),
                   ]),
                 ),
+                _sezione('Skin dell\'orbe'),
+                _riga([
+                  for (final k in SkinOrbe.tutte)
+                    _Oggetto(
+                      anteprima: ClipOval(child: Image.asset(k.trama, width: 70, height: 70, fit: BoxFit.cover)),
+                      nome: k.nome,
+                      stato: _stato(k.id, k.prezzo, pr.skin == k.id),
+                      prezzo: !pr.posseduti.contains(k.id) && k.prezzo > 0,
+                      attivo: pr.skin == k.id,
+                      onTap: () => _aspetto(k.id, k.prezzo, 'Skin ${k.nome}', () => pr.skin = k.id),
+                    ),
+                ]),
+                _sezione('Sfondi'),
+                _riga([
+                  for (final f in SfondoGioco.tutti)
+                    _Oggetto(
+                      anteprima: ClipRRect(
+                          borderRadius: BorderRadius.circular(10), child: Image.asset(f.anteprima, width: 52, height: 76, fit: BoxFit.cover)),
+                      nome: f.nome,
+                      stato: _stato(f.id, f.prezzo, pr.sfondo == f.id),
+                      prezzo: !pr.posseduti.contains(f.id) && f.prezzo > 0,
+                      attivo: pr.sfondo == f.id,
+                      onTap: () => _aspetto(f.id, f.prezzo, 'Sfondo ${f.nome}', () => pr.sfondo = f.id),
+                    ),
+                ]),
                 _sezione('Titoli'),
                 for (final t in Titolo.tutti)
                   Container(
