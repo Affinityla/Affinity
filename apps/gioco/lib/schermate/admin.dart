@@ -796,7 +796,7 @@ class _CartaEnigma extends StatelessWidget {
     }
     final extra = [
       if (e['tema'] != null) e['tema'].toString(),
-      if (e['creato'] != null) e['creato'].toString().split('T').first,
+      if (e['creato'] != null) _quando(e['creato'].toString()),
       if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra ${e['rivisto']}×',
       if ((e['rifatto'] as num? ?? 0) > 0) 'rifatto ${e['rifatto']}×',
       if (e['origine'] == 'giocatore') 'proposto da @${e['autore']}',
@@ -2203,4 +2203,13 @@ class _BetaState extends State<_Beta> with AutomaticKeepAliveClientMixin {
       ]),
     );
   }
+}
+
+
+/// Data e ora di produzione di un enigma, nell'ora del telefono (es. «30/11/2026 · 22:14»).
+String _quando(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return iso.split('T').first;
+  String due(int n) => n.toString().padLeft(2, '0');
+  return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
 }

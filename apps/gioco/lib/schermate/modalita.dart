@@ -260,7 +260,10 @@ class _SchermataContrarioState extends State<SchermataContrario> {
 /// Duello dal vivo: uno crea il duello e dà il codice, l'altro entra; stesso enigma, vince chi trova prima la parola.
 class SchermataDuello extends StatefulWidget {
   final Gioco gioco;
-  const SchermataDuello({super.key, required this.gioco});
+
+  /// Dal tasto Gioca della Home: parte subito a cercare un avversario (1v1 classificata).
+  final bool cercaSubito;
+  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false});
   @override
   State<SchermataDuello> createState() => _SchermataDuelloState();
 }
@@ -279,13 +282,33 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   @override
   void dispose() {
     _attesa?.cancel();
+    _orologio?.cancel();
     if (_cerca != null && _d != null) g.account.acc('duello-annulla', {});
     _codice.dispose();
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.cercaSubito && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _cercaAvversario());
+  }
+
+  /// Secondi passati da quando si cerca (solo per il timer a schermo).
+  int _secondi = 0;
+  Timer? _orologio;
+
   /// Cerca un avversario di livello simile; dopo 30 secondi senza nessuno propone LOKI.
   Future<void> _cercaAvversario() async {
+    _orologio?.cancel();
+    _secondi = 0;
+    _orologio = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _cerca == null) {
+        t.cancel();
+        return;
+      }
+      setState(() => _secondi++);
+    });
     setState(() => _cerca = 0);
     final (j, err) = await g.account.acc('duello-cerca', {'enigma': g.enigmaPerTe().id, 'elo': g.progressi.livelloOnesto});
     if (!mounted) return;
@@ -431,7 +454,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                         const SizedBox(height: 14),
                         Text('Cerco un avversario del tuo livello…', style: serif(19)),
                         const SizedBox(height: 4),
-                        Text('${30 - (_cerca ?? 0)} secondi, poi ti sfida LOKI', style: const TextStyle(color: kSmorto)),
+                        Text('${_secondi ~/ 60}:${(_secondi % 60).toString().padLeft(2, '0')}',
+                            style: const TextStyle(color: kOroChiaro, fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
                         const SizedBox(height: 10),
                         TextButton(
                             onPressed: () {
@@ -467,7 +491,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('Avversario casuale', style: serif(21)),
                         const SizedBox(height: 6),
-                        const Text('Ti abbino a qualcuno del tuo livello che sta cercando adesso. Se non c\'è nessuno, ti sfida LOKI.',
+                        const Text('Ti abbino a qualcuno del tuo livello che sta cercando adesso. Il duello è classificato.',
                             style: TextStyle(color: kSmorto, height: 1.35)),
                         const SizedBox(height: 12),
                         _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),

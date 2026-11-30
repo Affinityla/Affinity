@@ -1,3 +1,3 @@
 /// Versione dell'app (da tenere uguale a `version:` in pubspec.yaml): serve per l'avviso «nuova versione».
-const kVersione = '1.14.1';
-const kBuild = 40;
+const kVersione = '1.14.2';
+const kBuild = 41;

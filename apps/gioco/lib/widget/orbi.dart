@@ -40,7 +40,8 @@ class _Orbita extends CustomPainter {
 class OrbGioca extends StatefulWidget {
   final double dimensione;
   final VoidCallback onTap;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap});
+  final String sotto;
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.sotto = 'QUICK PLAY'});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -114,7 +115,7 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
                   ),
                   const SizedBox(height: 6),
                   Text('GIOCA', style: serif(d * .2, spacing: .04)),
-                  Text('QUICK PLAY', style: TextStyle(fontSize: d * .075, letterSpacing: 2, color: const Color(0xFFE3D8F6))),
+                  Text(widget.sotto, style: TextStyle(fontSize: d * .075, letterSpacing: 2, color: const Color(0xFFE3D8F6))),
                 ]),
               ),
             ),

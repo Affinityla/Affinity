@@ -464,7 +464,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  _Hero(onGioca: () => _gioca(Modo.classic)),
+                  _Hero(onGioca: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)), onSolo: () => _gioca(Modo.classic)),
                   const SizedBox(height: 12),
                   // OGGI: il Daily, una sola cosa in evidenza, i giri del giorno
                   _SchedaArte(
@@ -636,7 +636,10 @@ class _Quadrato extends StatelessWidget {
 /// Il riquadro grande con castello, rete neurale e il pulsante GIOCA.
 class _Hero extends StatefulWidget {
   final VoidCallback onGioca;
-  const _Hero({required this.onGioca});
+
+  /// Tasto accanto all'orbe: la Classica in solo.
+  final VoidCallback onSolo;
+  const _Hero({required this.onGioca, required this.onSolo});
   @override
   State<_Hero> createState() => _HeroState();
 }
@@ -707,7 +710,25 @@ class _HeroState extends State<_Hero> {
                       style: TextStyle(color: const Color(0xFFC9C0E0).withValues(alpha: .9), fontSize: 14)),
                 ),
                 const Spacer(),
-                OrbGioca(dimensione: 158, onTap: widget.onGioca),
+                // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
+                OrbGioca(dimensione: 150, onTap: widget.onGioca, sotto: '1v1 CLASSIFICATA'),
+                const SizedBox(height: 8),
+                Material(
+                  color: const Color(0xCC1B1738),
+                  shape: const StadiumBorder(side: BorderSide(color: kBordoOro)),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: widget.onSolo,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.person_outline, color: kOro, size: 18),
+                        SizedBox(width: 6),
+                        Text('Classica in solo', style: TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700, fontSize: 14)),
+                      ]),
+                    ),
+                  ),
+                ),
                 const Spacer(),
               ]),
             ),
