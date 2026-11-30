@@ -2121,6 +2121,7 @@ export class Utenti extends DurableObject {
       if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
       const io = d.a.id === s.id ? d.a : d.b && d.b.id === s.id ? d.b : null;
       if (!io) return J({ errore: "Non sei in questo duello." }, 403);
+      if (await this.muoviBot(d)) await st.put("dl:" + d.codice, d);
       if (p === "duello-mossa" && !d.vincitore) {
         io.best = Math.max(io.best, Math.min(100, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
         if (b.arreso) io.arreso = true;
@@ -2401,7 +2402,8 @@ export class Utenti extends DurableObject {
       if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
       let codice = "";
       for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || ora - v.t > 3600000) codice = c; }
-      const d = { codice, enigma, t: ora, casuale: true, a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "" };
+      const d = { codice, enigma, t: ora, casuale: true, elo, botDopo: 6000 + Math.floor(Math.random() * 6000),
+        a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "" };
       await st.put("dl:" + codice, d);
       coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await st.put("dq", coda.slice(-50));
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
@@ -2430,6 +2432,56 @@ export class Utenti extends DurableObject {
       const reg = { ...x.reg, quando: new Date().toISOString() };
       for (const id of ids) { const r = (await st.get("r:" + id)) || []; r.push(reg); await st.put("r:" + id, r.slice(-50)); }
     }
+  }
+  // ---- Giocatori simulati: nei primi tempi, se «Cerca un avversario» non trova nessuno in 6-12 secondi
+  // entra un avversario simulato con un nome credibile. Gioca col tempo (tentativi e vicinanza che salgono),
+  // vince più o meno metà delle volte e non tocca Elo, classifiche, leghe né tornei.
+  async nomeBot() {
+    const nomi = ["giulia", "marco", "sara", "luca", "chiara", "fede", "ale", "marti", "davide", "elena", "simo", "franci", "matte", "giorgia",
+      "andrea", "vale", "paolo", "anna", "lore", "nico", "silvia", "teo", "irene", "gabri", "ste", "michela", "riccardo", "bea", "tommi", "noemi"];
+    const fine = [() => String(80 + Math.floor(Math.random() * 25)), () => "_" + "xyzkrt"[Math.floor(Math.random() * 6)], () => String(Math.floor(Math.random() * 99) + 1),
+      () => "." + ["rm", "mi", "to", "na", "bo", "fi", "ge", "pa"][Math.floor(Math.random() * 8)], () => "", () => "_" + ["b", "c", "m", "p", "r", "s"][Math.floor(Math.random() * 6)]];
+    for (let i = 0; i < 12; i++) {
+      const n = nomi[Math.floor(Math.random() * nomi.length)] + fine[Math.floor(Math.random() * fine.length)]();
+      if (n.length >= 3 && !(await this.ctx.storage.get("n:" + n.toLowerCase()))) return n;
+    }
+    return "ospite" + Math.floor(1000 + Math.random() * 9000);
+  }
+  pianoBot(elo) {
+    // più alto è il livello del giocatore, più il simulato è svelto (resta sempre una partita aperta)
+    const bravura = Math.max(0, Math.min(1, (elo - 600) / 1600));
+    const vince = Math.random() < 0.42 + 0.12 * bravura;
+    const fine = vince ? Math.round(40 + Math.random() * (150 - 60 * bravura)) : 0;
+    const passi = []; let t = 4 + Math.random() * 6, best = 8 + Math.random() * 20;
+    const tetto = vince ? 88 : 62 + Math.random() * 24;
+    while (t < (fine || 420)) {
+      passi.push([Math.round(t), Math.round(best * 100) / 100]);
+      t += 6 + Math.random() * 10;
+      // a volte una risposta più lontana, di solito si avvicina al suo massimo
+      best = Math.random() < 0.3 ? best * (0.55 + Math.random() * 0.3) : Math.max(best, best + (tetto - best) * (0.15 + Math.random() * 0.3));
+      best = Math.max(best, 3);
+    }
+    return { fine, passi, resa: vince ? 0 : 300 + Math.round(Math.random() * 120) };
+  }
+  async muoviBot(d) {
+    if (!d.casuale || d.vincitore) return false;
+    const ora = Date.now();
+    if (!d.b) {
+      if (ora - d.t < (d.botDopo || 9000)) return false;
+      const st = this.ctx.storage;
+      await st.put("dq", ((await st.get("dq")) || []).filter((x) => x.codice !== d.codice));
+      d.b = { id: "bot:" + hex(crypto.getRandomValues(new Uint8Array(4))), bot: true, nick: await this.nomeBot(), best: 0, tent: 0, risolta: false };
+      d.piano = this.pianoBot(d.elo || 1000); d.via = ora;
+      return true;
+    }
+    if (!d.b.bot || !d.piano) return false;
+    const sec = (ora - d.via) / 1000, b = d.b, prima = JSON.stringify(b);
+    const fatti = d.piano.passi.filter((x) => x[0] <= sec);
+    b.tent = fatti.length; b.best = fatti.reduce((m, x) => Math.max(m, x[1]), 0);
+    if (d.piano.fine && sec >= d.piano.fine) { b.risolta = true; b.best = 100; b.tent++; d.vincitore = b.nick; }
+    else if (d.piano.resa && sec >= d.piano.resa) b.arreso = true;
+    if (!d.vincitore && b.arreso && d.a.arreso) d.vincitore = "-";
+    return JSON.stringify(b) !== prima || !!d.vincitore;
   }
   vistaDuello(d, mio) {
     const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
@@ -2541,6 +2593,7 @@ export class Utenti extends DurableObject {
     // idea 5: Elo dei duelli (K = 32), una volta sola per duello
     if (d.eloFatto || !d.a || !d.b) return;
     d.eloFatto = true;
+    if (d.a.bot || d.b.bot) return; // contro i giocatori simulati l'Elo non cambia
     const st = this.ctx.storage, perdenteId = d.a.id === vincitoreId ? d.b.id : d.a.id;
     const rv = (await st.get("de:" + vincitoreId)) || 1000, rp = (await st.get("de:" + perdenteId)) || 1000;
     const atteso = 1 / (1 + Math.pow(10, (rp - rv) / 400)), delta = Math.round(32 * (1 - atteso));
