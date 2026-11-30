@@ -201,7 +201,8 @@ def _carica():
             _disegna(versione, descrizione)
             _manda_al_sito(versione)
         libera_gb = torch.cuda.mem_get_info()[0] / (1024 ** 3)
-        nome = "Qwen/Qwen3-TTS-12Hz-1.7B-Base" if libera_gb > 9 else "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+        # 1.7B occupa ~4 GB: misurato il 30/11/2026 insieme a vLLM al 70% su A4500 da 20 GB.
+        nome = "Qwen/Qwen3-TTS-12Hz-1.7B-Base" if libera_gb > float(os.environ.get("AEHTRA_VOCE_SOGLIA_GB", "5")) else "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
         _log(f"Memoria GPU libera {libera_gb:.1f} GB: carico {nome}")
         _modello = Qwen3TTSModel.from_pretrained(nome, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
         _prepara_voce(versione, descrizione)
