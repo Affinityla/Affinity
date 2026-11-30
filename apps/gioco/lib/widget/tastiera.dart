@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../servizi/effetti.dart';
 
 /// Tastiera interna di AFFINITY nello stile del gioco web: tasti con bordo,
@@ -30,30 +31,14 @@ class Tastiera extends StatelessWidget {
               height: h,
               child: Padding(
                 padding: const EdgeInsets.all(2.5),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(11),
-                    onTap: attiva
-                        ? () {
-                            Effetti.vibra(0);
-                            f();
-                          }
-                        : null,
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(11),
-                        color: sfondo == null ? const Color(0xFF221C45) : null,
-                        gradient: sfondo,
-                        border: Border.all(color: sfondo == null ? const Color(0xFF3F3578) : Colors.transparent),
-                      ),
-                      child: Center(
-                        child: icona != null
-                            ? Icon(icona, color: Colors.white, size: h * .45)
-                            : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w500, color: Colors.white)),
-                      ),
-                    ),
-                  ),
+                child: _Tasto(
+                  attiva: attiva,
+                  ripeti: icona == Icons.backspace_outlined,
+                  onPremi: f,
+                  sfondo: sfondo,
+                  child: icona != null
+                      ? Icon(icona, color: Colors.white, size: h * .45)
+                      : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w500, color: Colors.white)),
                 ),
               ),
             );
@@ -74,4 +59,70 @@ class Tastiera extends StatelessWidget {
       }),
     );
   }
+}
+
+/// Un tasto che risponde appena il dito tocca lo schermo (non quando si alza),
+/// con un lampo di colore immediato. La cancellazione si ripete tenendo premuto.
+class _Tasto extends StatefulWidget {
+  final bool attiva, ripeti;
+  final VoidCallback onPremi;
+  final Gradient? sfondo;
+  final Widget child;
+  const _Tasto({required this.attiva, required this.ripeti, required this.onPremi, required this.child, this.sfondo});
+  @override
+  State<_Tasto> createState() => _TastoState();
+}
+
+class _TastoState extends State<_Tasto> {
+  bool _giu = false;
+  Timer? _attesa, _ripeti;
+
+  void _premi() {
+    Effetti.vibra(0);
+    widget.onPremi();
+  }
+
+  void _su() {
+    _attesa?.cancel();
+    _ripeti?.cancel();
+    if (_giu && mounted) setState(() => _giu = false);
+  }
+
+  @override
+  void dispose() {
+    _attesa?.cancel();
+    _ripeti?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: widget.attiva
+            ? (_) {
+                setState(() => _giu = true);
+                _premi();
+                if (widget.ripeti) {
+                  _attesa = Timer(const Duration(milliseconds: 400), () {
+                    _ripeti = Timer.periodic(const Duration(milliseconds: 70), (_) => _premi());
+                  });
+                }
+              }
+            : null,
+        onPointerUp: (_) => _su(),
+        onPointerCancel: (_) => _su(),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            color: widget.sfondo == null ? (_giu ? const Color(0xFF4A3D8F) : const Color(0xFF221C45)) : null,
+            gradient: widget.sfondo,
+            border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFB79BE0) : const Color(0xFF3F3578)) : Colors.transparent),
+          ),
+          foregroundDecoration: _giu && widget.sfondo != null
+              ? BoxDecoration(borderRadius: BorderRadius.circular(11), color: const Color(0x33FFFFFF))
+              : null,
+          alignment: Alignment.center,
+          child: widget.child,
+        ),
+      );
 }

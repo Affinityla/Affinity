@@ -95,31 +95,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       _chiaveCommento++;
     });
     final chiave = _chiaveCommento;
-    Future<void>.delayed(const Duration(milliseconds: 4500), () {
+    Future<void>.delayed(const Duration(milliseconds: 3200), () {
       if (mounted && chiave == _chiaveCommento) setState(() => _commento = null);
     });
-    _voceDiAehtra(c, chiave);
-  }
-
-  /// Il regista (Aehtra) riscrive la battuta nella voce del personaggio, se risponde in tempo.
-  /// Ad Aehtra non si dice mai la parola segreta: così la battuta non può svelarla.
-  Future<void> _voceDiAehtra(Commento c, int chiave) async {
-    final a = widget.gioco.aehtra;
-    if (!a.forseAccesa) return;
-    final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
-    final contesto = ultimo == null
-        ? 'La partita è appena iniziata.'
-        : 'Il giocatore ha appena provato «${ultimo.parola}» (${ultimo.percentuale.round()}% di affinità con la parola segreta).';
-    final t = await a.chiedi(
-      'Sei ${c.chi.nome}, un personaggio del gioco di parole AFFINITY: ${c.chi.carattere}. $contesto '
-      'Riscrivi questa battuta con la tua voce, in italiano, al massimo 14 parole, senza emoji: «${c.frase}». '
-      'Rispondi solo con la battuta.',
-      massimo: 60,
-      attesa: const Duration(seconds: 4),
-    );
-    if (t == null || !mounted || chiave != _chiaveCommento || t.length > 140) return;
-    if (!AehtraGioco.nonSvela(t, widget.enigma.parola, widget.enigma.forme)) return;
-    setState(() => _commento = Commento(c.chi, t));
   }
 
   void _inCima() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -188,17 +166,40 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (_ponti.any((x) => x.$1 == t.parola)) return;
     final e = widget.enigma;
     final r = await a.chiedi(
-      'Sei Aehtra, l\'autrice degli enigmi di AFFINITY. La parola segreta è «${e.parola}»: non scriverla mai, né una sua parte. '
-      'Il giocatore ha provato «${t.parola}» (${t.percentuale.round()}% di affinità). '
-      'Indizi già visti: ${e.indizi.take(_p.indiziVisibili).join(' | ')}. '
-      'Scrivi UNA frase breve (massimo 18 parole) che parta da «${t.parola}» e lo orienti verso la parola segreta senza rivelarla: '
-      'cosa c\'è di giusto e cosa di sbagliato in quel tentativo. Rispondi solo con la frase.',
-      massimo: 80,
+      'Parola segreta: «${e.parola}». Parola del giocatore: «${t.parola}». '
+      'Che cosa hanno in comune? Rispondi con al massimo 3 parole italiane, senza usare la parola segreta né una sua parte. '
+      'Esempi: «gatto» e «cane» → animali domestici; «faro» e «candela» → fanno luce; «treno» e «sedia» → niente. '
+      'Se non hanno niente in comune rispondi: niente.',
+      massimo: 20,
+      temperatura: .3,
     );
-    if (r == null || !mounted || _p.finita || r.length > 200) return;
-    if (!AehtraGioco.nonSvela(r, e.parola, e.forme)) return;
-    setState(() => _ponti.add((t.parola, r)));
+    if (r == null || !mounted || _p.finita) return;
+    final comune = r.split('\n').first.replaceAll(RegExp(r'[«»"“”.!]'), '').replaceAll(RegExp(r'^.*→'), '').trim().toLowerCase();
+    final parole = comune.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    if (comune.isEmpty || parole.length > 4 || comune.length > 40 || comune.contains(t.parola)) return;
+    if (!AehtraGioco.nonSvela(comune, e.parola, e.forme) || !AehtraGioco.pulito(comune)) return;
+    final pct = t.percentuale;
+    final frase = comune.startsWith('niente')
+        ? '«${t.parola}» porta lontano: rileggi gli indizi da un\'altra parte.'
+        : pct >= 50
+            ? '«${t.parola}» è vicinissima: avete in comune «$comune». Manca poco.'
+            : pct >= 20
+                ? 'Da «${t.parola}» la strada giusta passa per «$comune».'
+                : 'Di «${t.parola}» tieni solo questo: «$comune».';
+    setState(() => _ponti.add((t.parola, frase)));
     _inCima();
+  }
+
+  void _votaPonte(String tentativo, String frase, bool buono) {
+    widget.gioco.feedback.aggiungi({
+      'tipo': 'ponte_voto',
+      'enigma': widget.enigma.id,
+      'parola': widget.enigma.parola,
+      'tentativo': tentativo,
+      'frase': frase,
+      'voto': buono ? 1 : -1,
+    });
+    if (!buono) setState(() => _ponti.removeWhere((x) => x.$1 == tentativo));
   }
 
   static const prezzoExtra = 30;
@@ -295,6 +296,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
 
   void _vota(int i, bool buono) {
+    if (_voti[i] == buono) return;
     setState(() => _voti[i] = buono);
     widget.gioco.feedback.aggiungi({
       'tipo': 'indizio_voto',
@@ -348,7 +350,33 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const Spacer(),
                       Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
                     ]),
-                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
+                    Stack(alignment: Alignment.bottomCenter, children: [
+                      OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
+                      // le battute dei personaggi compaiono qui, sopra l'orbe: non coprono indizi né tentativi
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 160),
+                              child: _commento == null
+                                  ? const SizedBox.shrink()
+                                  : Container(
+                                      key: ValueKey(_chiaveCommento),
+                                      padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xF216122F),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: kBordoOro),
+                                        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 12)],
+                                      ),
+                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // indizi e tentativi sempre a vista
@@ -356,9 +384,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       child: Stack(children: [
                         ListView(
                           controller: _scroll,
-                          padding: const EdgeInsets.only(bottom: 96),
+                          padding: const EdgeInsets.only(bottom: 12),
                           children: [
-                            for (final (tentato, frase) in _ponti.reversed) _Ponte(tentativo: tentato, frase: frase),
+                            for (final (tentato, frase) in _ponti.reversed)
+                              _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
                             for (var k = _p.extraSvelati - 1; k >= 0; k--)
                               _Indizio(numero: 6 + k, testo: _p.indiziExtra[k], recente: k == _p.extraSvelati - 1, extra: true),
                             for (var i = _p.indiziVisibili - 1; i >= 0; i--)
@@ -367,7 +396,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                 testo: widget.enigma.indizi[i],
                                 recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
                                 voto: _voti[i],
-                                onVoto: _p.finita ? null : (b) => _vota(i, b),
+                                onVoto: (b) => _vota(i, b),
                               ),
                             if (_p.tentativi.isNotEmpty) ...[
                               Padding(
@@ -383,34 +412,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                               for (final t in _p.classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
                             ],
                           ],
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: IgnorePointer(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 350),
-                              transitionBuilder: (c, a) => FadeTransition(
-                                  opacity: a,
-                                  child: SlideTransition(
-                                      position: Tween(begin: Offset(_destra ? .15 : -.15, 0), end: Offset.zero).animate(a),
-                                      child: c)),
-                              child: _commento == null
-                                  ? const SizedBox.shrink()
-                                  : Container(
-                                      key: ValueKey(_chiaveCommento),
-                                      padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFA16122F),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: kBordoOro),
-                                        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 16)],
-                                      ),
-                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra),
-                                    ),
-                            ),
-                          ),
                         ),
                       ]),
                     ),
@@ -541,7 +542,8 @@ class _Gemme extends StatelessWidget {
 /// Frase di Aehtra che parte da un tentativo sbagliato (idea 2).
 class _Ponte extends StatelessWidget {
   final String tentativo, frase;
-  const _Ponte({required this.tentativo, required this.frase});
+  final void Function(bool) onVoto;
+  const _Ponte({required this.tentativo, required this.frase, required this.onVoto});
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
@@ -554,7 +556,12 @@ class _Ponte extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('AEHTRA · DA «${tentativo.toUpperCase()}»', style: const TextStyle(color: kCiano, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text(frase, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
+          Row(children: [
+            Expanded(child: Text(frase, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic))),
+            _Pollice(icona: Icons.thumb_up_alt_outlined, scelto: false, onTap: () => onVoto(true)),
+            const SizedBox(width: 4),
+            _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: false, onTap: () => onVoto(false)),
+          ]),
         ]),
       );
 }
@@ -586,7 +593,7 @@ class _Indizio extends StatelessWidget {
             child: Text(testo,
                 style: TextStyle(fontSize: recente ? 17 : 15.5, height: 1.3, color: recente ? kTesto : const Color(0xFFDAD4EE))),
           ),
-          if (onVoto != null && recente) ...[
+          if (onVoto != null) ...[
             _Pollice(icona: Icons.thumb_up_alt_outlined, scelto: voto == true, onTap: () => onVoto!(true)),
             const SizedBox(width: 4),
             _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: voto == false, onTap: () => onVoto!(false)),
