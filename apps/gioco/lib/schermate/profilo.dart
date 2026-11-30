@@ -7,6 +7,7 @@ import 'admin.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
 import 'prova.dart';
+import 'impostazioni.dart';
 
 /// Il profilo: avatar con cornice, nome e titolo, livello con barra, statistiche,
 /// medaglie, personaggi sbloccati e ultime parole trovate.
@@ -325,6 +326,15 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                           etichetta: 'livello onesto')),
                     ]),
                   ]),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  tileColor: const Color(0xFF1B1738),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF3F3578))),
+                  leading: const Icon(Icons.tune, color: kOro),
+                  title: const Text('Suoni, musica e notifiche', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataImpostazioni(gioco: g))),
                 ),
                 _sezione('Account'),
                 _account(),

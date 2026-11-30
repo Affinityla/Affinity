@@ -13,6 +13,13 @@ import 'negozio.dart';
 import 'partita.dart';
 import 'profilo.dart';
 import 'prova.dart';
+import 'amici.dart';
+import 'detective.dart';
+import 'diario.dart';
+import 'infinito.dart';
+import 'lega.dart';
+import 'stagione.dart';
+import '../servizi/stagioni.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
 /// castello e la rete, il grande GIOCA, le schede illustrate e la barra in basso.
@@ -38,6 +45,22 @@ class _SchermataHomeState extends State<SchermataHome> {
       _daApprovare = (c['nuovo'] as num? ?? 0).toInt();
       _inRevisione = (c['revisione'] as num? ?? 0).toInt();
     });
+  }
+
+  int _sfideDaGiocare = 0;
+
+  Future<void> _contaSfide() async {
+    if (!g.account.registrato) return;
+    final (j, e) = await g.account.acc('sfide');
+    if (e != null || j == null || !mounted) return;
+    setState(() => _sfideDaGiocare = (j['sfide'] as List? ?? const []).where((x) => x is Map && x['mio'] == null).length);
+  }
+
+  Future<void> _apri(Widget schermata) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => schermata));
+    if (!mounted) return;
+    setState(() {});
+    _contaSfide();
   }
 
   /// Idea 92: calendario di 7 giorni con premi crescenti, forziere al 7°.
@@ -142,6 +165,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
     g.scaricaDifficolta();
+    _contaSfide();
     g.dailyDiOggi().then((_) {
       if (mounted) setState(() {});
     });
@@ -344,6 +368,33 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.05,
+                    children: [
+                      _Tessera(
+                          icona: Icons.auto_stories_outlined,
+                          titolo: 'Stagione ${Stagioni.numero()}',
+                          testo: 'pass livello ${Stagioni.livello(pr.stagioneN == Stagioni.numero() ? pr.stagionePS : 0)}',
+                          onTap: () => _apri(SchermataStagione(gioco: g))),
+                      _Tessera(icona: Icons.emoji_events_outlined, titolo: 'Lega', testo: 'della settimana', onTap: () => _apri(SchermataLega(gioco: g))),
+                      _Tessera(
+                          icona: Icons.people_alt_outlined,
+                          titolo: 'Amici',
+                          testo: _sfideDaGiocare > 0 ? '$_sfideDaGiocare sfide per te' : 'e sfide',
+                          evidenza: _sfideDaGiocare > 0,
+                          onTap: () => _apri(SchermataAmici(gioco: g))),
+                      _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso di Aehtra', onTap: () => _apri(SchermataDetective(gioco: g))),
+                      _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'il tema lo scegli tu', onTap: () => _apri(SchermataInfinito(gioco: g))),
+                      _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
                   if (Obiettivi.ripasso(g) case final rip?) ...[
                     const SizedBox(height: 12),
@@ -735,6 +786,35 @@ class _SchedaProva extends StatelessWidget {
               ]),
             ),
             const Icon(Icons.chevron_right, color: kOroChiaro),
+          ]),
+        ),
+      );
+}
+
+class _Tessera extends StatelessWidget {
+  final IconData icona;
+  final String titolo, testo;
+  final bool evidenza;
+  final VoidCallback onTap;
+  const _Tessera({required this.icona, required this.titolo, required this.testo, required this.onTap, this.evidenza = false});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2152), Color(0xFF16122E)]),
+            border: Border.all(color: evidenza ? kCiano : const Color(0xFF4E4392)),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icona, color: evidenza ? kCiano : kOro, size: 28),
+            const SizedBox(height: 6),
+            Text(titolo, style: serif(15, spacing: .02), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(testo,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(color: evidenza ? kCiano : kSmorto, fontSize: 11.5, fontWeight: evidenza ? FontWeight.w700 : FontWeight.w400)),
           ]),
         ),
       );

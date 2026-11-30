@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../servizi/effetti.dart';
 import 'package:flutter/services.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -43,7 +44,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
       if (t == _parola || t == 'mare') {
         _trovata = true;
         _esito = t == _parola ? 'Esatto! Era «spiaggia».' : '«Mare» è vicinissima… la parola era «spiaggia». Hai capito come funziona!';
-        HapticFeedback.mediumImpact();
+        Effetti.vibra(2);
       } else {
         _esito = 'Non è «$t». Pensa a dove trovi tutte e tre le cose insieme.';
       }

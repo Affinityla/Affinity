@@ -19,6 +19,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
   final _nick = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _invito = TextEditingController();
   String? _errore, _statoNick;
   bool _nickOk = false, _occupato = false, _vedi = false;
 
@@ -27,6 +28,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
     _nick.dispose();
     _email.dispose();
     _password.dispose();
+    _invito.dispose();
     super.dispose();
   }
 
@@ -72,7 +74,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       if (_password.text.length < 8) {
         e = 'La password deve avere almeno 8 caratteri.';
       } else {
-        e = await g.account.registra(email: _email.text, password: _password.text, nick: _nick.text);
+        e = await g.account.registra(email: _email.text, password: _password.text, nick: _nick.text, invito: _invito.text);
       }
     } else {
       e = await g.account.entra(chi: _email.text, password: _password.text);
@@ -83,6 +85,79 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       _errore = e;
     });
     if (e == null) _apriHome();
+  }
+
+  /// Idea 97: codice di 6 cifre via email, poi password nuova.
+  Future<void> _recupera() async {
+    final email = TextEditingController(text: _email.text.contains('@') ? _email.text : '');
+    final codice = TextEditingController(), nuova = TextEditingController();
+    var inviato = false, occupato = false;
+    String? messaggio;
+    final entrato = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: const Color(0xFF1B1738),
+          title: Text(inviato ? 'Controlla la posta' : 'Password dimenticata', style: const TextStyle(color: kTesto, fontSize: 18)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: email,
+                enabled: !inviato,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(color: kTesto),
+                decoration: const InputDecoration(labelText: 'Email dell\'account')),
+            if (inviato) ...[
+              TextField(
+                  controller: codice,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: kTesto),
+                  decoration: const InputDecoration(labelText: 'Codice di 6 cifre')),
+              TextField(
+                  controller: nuova,
+                  obscureText: true,
+                  style: const TextStyle(color: kTesto),
+                  decoration: const InputDecoration(labelText: 'Nuova password (almeno 8 caratteri)')),
+            ],
+            if (messaggio != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(messaggio!, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 13)),
+              ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+            TextButton(
+              onPressed: occupato
+                  ? null
+                  : () async {
+                      set(() => occupato = true);
+                      final String? e;
+                      if (!inviato) {
+                        e = await g.account.recupera(email.text);
+                        set(() {
+                          occupato = false;
+                          messaggio = e;
+                          if (e == null) inviato = true;
+                        });
+                      } else {
+                        e = await g.account.reimposta(email: email.text, codice: codice.text, password: nuova.text);
+                        set(() {
+                          occupato = false;
+                          messaggio = e;
+                        });
+                        if (e == null && c.mounted) Navigator.pop(c, true);
+                      }
+                    },
+              child: Text(inviato ? 'Cambia password' : 'Mandami il codice'),
+            ),
+          ],
+        ),
+      ),
+    );
+    email.dispose();
+    codice.dispose();
+    nuova.dispose();
+    if (entrato == true && mounted) _apriHome();
   }
 
   InputDecoration _stile(String etichetta, IconData icona, {Widget? fine, String? aiuto, Color? coloreAiuto}) => InputDecoration(
@@ -178,6 +253,25 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
               icon: Icon(_vedi ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: kSmorto),
             )),
       ),
+      if (crea) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _invito,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(color: kTesto, fontSize: 16),
+          decoration: _stile('Codice di un amico (facoltativo)', Icons.card_giftcard,
+              aiuto: 'AFF-… · dopo 5 partite ricevete 100 monete a testa'),
+        ),
+      ],
+      if (!crea)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _occupato ? null : _recupera,
+            child: const Text('Password dimenticata?', style: TextStyle(color: kSmorto, fontSize: 13.5)),
+          ),
+        ),
       if (_errore != null) ...[
         const SizedBox(height: 12),
         Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 14)),

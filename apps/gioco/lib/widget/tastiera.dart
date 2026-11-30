@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../servizi/effetti.dart';
 
 /// Tastiera interna di AFFINITY nello stile del gioco web: tasti con bordo,
 /// riga delle vocali accentate, «spazio» e «Invia» viola. Si adatta alla larghezza.
@@ -36,7 +36,7 @@ class Tastiera extends StatelessWidget {
                     borderRadius: BorderRadius.circular(11),
                     onTap: attiva
                         ? () {
-                            HapticFeedback.selectionClick();
+                            Effetti.vibra(0);
                             f();
                           }
                         : null,

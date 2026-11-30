@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../servizi/effetti.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/missioni.dart';
@@ -43,7 +43,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
     _premiato = true;
     if (f.bonus > 0) {
       await g.progressi.aggiungiMonete(f.bonus);
-      HapticFeedback.mediumImpact();
+      Effetti.vibra(2);
     }
     await Obiettivi.evento(g.progressi, 'filo');
     g.feedback.aggiungi({'tipo': 'filo', 'tema': f.tema, 'trovate': f.trovate, 'ipotesi': f.ipotesi, 'dopo': f.ipotesiDopo});
@@ -92,7 +92,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
     );
     if (scelta == null || !mounted) return;
     final giusto = f.indovina(scelta);
-    giusto ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact();
+    giusto ? Effetti.vibra(3) : Effetti.vibra(1);
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       backgroundColor: giusto ? const Color(0xFF1E3A2C) : const Color(0xFF3A2440),

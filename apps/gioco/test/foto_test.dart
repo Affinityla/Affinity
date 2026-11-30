@@ -7,8 +7,16 @@ import 'package:affinity/schermate/admin.dart';
 import 'package:affinity/schermate/filo.dart';
 import 'package:affinity/schermate/mappa.dart';
 import 'package:affinity/schermate/prova.dart';
+import 'package:affinity/schermate/impostazioni.dart';
+import 'package:affinity/schermate/diario.dart';
+import 'package:affinity/schermate/detective.dart';
+import 'package:affinity/schermate/lega.dart';
+import 'package:affinity/schermate/amici.dart';
+import 'package:affinity/schermate/stagione.dart';
 import 'package:affinity/schermate/partita.dart';
+import 'package:affinity/servizi/creazioni.dart';
 import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/servizi/stagioni.dart';
 import 'package:affinity/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -275,6 +283,87 @@ void main() {
     ));
     await aspetta();
     await foto('11_prova_grado');
+
+    Future<void> schermata(Widget w, String nome) async {
+      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: w));
+      await aspetta();
+      await foto(nome);
+    }
+
+    g.progressi.stagioneN = Stagioni.numero();
+    g.progressi.stagionePS = 740;
+    g.progressi.stagioneRitirati = {1, 2, 3, 4, 5};
+    await schermata(SchermataStagione(gioco: g), '12_stagione');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
+    await aspetta();
+    await foto('12b_pass');
+    await schermata(
+        SchermataAmici(
+          gioco: g,
+          amiciProva: {
+            'codice': 'AFF-K7QM-3XPA',
+            'amici': [
+              {'nick': 'giulia.b', 'livello': 5, 'elo': 1084},
+              {'nick': 'marco_92', 'livello': 3, 'elo': 962},
+            ]
+          },
+          sfideProva: {
+            'sfide': [
+              {'id': 'a', 'tipo': 'enigma', 'avversario': 'giulia.b', 'mio': null, 'suo': {'fatto': true}},
+              {
+                'id': 'b',
+                'tipo': 'filo',
+                'avversario': 'marco_92',
+                'esito': 'vinta',
+                'mio': {'percorso': '5/5 trovate, tema indovinato dopo 2', 'punti': 140},
+                'suo': {'percorso': '3/5 trovate', 'punti': 60}
+              },
+            ]
+          },
+          invitiProva: {'codice': 'AFF-K7QM-3XPA', 'invitati': []},
+        ),
+        '13_amici');
+    await tester.tap(find.text('Sfide'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('13b_sfide');
+    await schermata(
+        SchermataLega(gioco: g, prova: {
+          'settimana': '2026-49',
+          'fine': DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10),
+          'lega': 4,
+          'posizione': 3,
+          'premi': [150, 100, 60],
+          'membri': [
+            {'nick': 'nebula', 'punti': 610, 'partite': 14},
+            {'nick': 'giulia.b', 'punti': 540, 'partite': 11},
+            {'nick': 'andrei', 'punti': 480, 'partite': 10, 'io': true},
+            {'nick': 'marco_92', 'punti': 300, 'partite': 7},
+            {'nick': 'stella.v', 'punti': 120, 'partite': 3},
+          ],
+        }),
+        '14_lega');
+    await schermata(
+        SchermataDetective(
+          gioco: g,
+          casoProva: const Caso('Il furto al museo', 'Alle due di notte, al museo di città, l\'allarme suona una volta sola. Poi silenzio.', [
+            CapitoloCaso('Il custode giura di aver visto solo il riflesso di una ___ sul vetro della teca vuota.', 'candela', 'Fa luce e si consuma'),
+            CapitoloCaso('Sul pavimento resta un ___ di cera, ancora tiepido.', 'goccia', 'Piccola e rotonda'),
+          ]),
+        ),
+        '15_detective');
+    await schermata(
+        SchermataDiario(gioco: g, prova: [
+          {
+            'quando': '2026-11-30T10:00:00Z',
+            'titolo': 'La parola che nessuno trovava',
+            'testo': 'Questa settimana ho capito che «nostalgia» è una parola timida: la trovano solo due giocatori su nove, '
+                'e quasi sempre dopo il quarto indizio. Ho anche sbagliato: un mio indizio per «faro» era troppo vago. '
+                'Me l\'avete detto, e l\'ho riscritto. Sulla mappa si sono accese undici stelle nuove.'
+          },
+        ]),
+        '16_diario');
+    await schermata(SchermataImpostazioni(gioco: g), '17_impostazioni');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

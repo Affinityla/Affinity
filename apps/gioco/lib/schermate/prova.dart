@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../servizi/effetti.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -52,7 +52,7 @@ class _SchermataProvaState extends State<SchermataProva> {
       pr.gradoIndice++;
       pr.provaRitento = null;
       await pr.aggiungiMonete(SchermataProva.premio);
-      HapticFeedback.heavyImpact();
+      Effetti.vibra(3);
     } else {
       pr.provaRitento = Progressi.giorno(DateTime.now().add(const Duration(days: 1)));
       await pr.salva();

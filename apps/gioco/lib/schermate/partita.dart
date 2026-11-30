@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
+import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
@@ -20,7 +20,10 @@ class SchermataPartita extends StatefulWidget {
 
   /// Titolo da mostrare al posto di quello della modalità (es. «FILO · 2/5», «SFIDA DI LOKI»).
   final String? titolo;
-  const SchermataPartita({super.key, required this.gioco, required this.enigma, required this.modo, this.titolo});
+
+  /// Chiamato a fine partita con il risultato (sfide tra amici, Detective…).
+  final void Function(Partita p)? onFine;
+  const SchermataPartita({super.key, required this.gioco, required this.enigma, required this.modo, this.titolo, this.onFine});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -47,6 +50,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   void initState() {
     super.initState();
     _partiteAperte++;
+    Effetti.avviaMusica();
     // idea 28: se la parola è del campo di un personaggio, è lui a presentarsi e a guidare la partita
     final spec = _regista.inizia(widget.gioco.temaDi(widget.enigma), _risolti);
     if (spec != null) {
@@ -78,6 +82,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   @override
   void dispose() {
+    Effetti.vicinanza(0);
     _scroll.dispose();
     super.dispose();
   }
@@ -136,10 +141,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       if (e.tipo != TipoEsito.sconosciuta) _scritto = '';
     });
     if (e.tipo == TipoEsito.risolto) {
-      HapticFeedback.heavyImpact();
+      Effetti.vibra(3);
+      Effetti.suono('trovata');
     } else if (e.tipo == TipoEsito.valido) {
-      e.tentativo!.percentuale >= 70 ? HapticFeedback.mediumImpact() : HapticFeedback.lightImpact();
+      final pct = e.tentativo!.percentuale;
+      Effetti.vibra(pct >= 70 ? 2 : 1);
+      Effetti.suono(pct >= 60 ? 'vicino' : 'freddo');
     }
+    if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
     _mostra(_regista.dopo(_p, e, risolti: _risolti));
     _inCima();
     if (_p.finita) await _concludi();
@@ -147,6 +156,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   Future<void> _concludi({bool mostraFine = true}) async {
     final r = await widget.gioco.fine(_p);
+    widget.onFine?.call(_p);
+    if (!_p.risolta) Effetti.suono('persa');
+    Effetti.vicinanza(0);
     if (!mounted) return;
     if (!mostraFine) {
       Navigator.of(context).pop(true);

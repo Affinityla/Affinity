@@ -12,6 +12,8 @@ import 'acquisti.dart';
 import 'aehtra_gioco.dart';
 import 'missioni.dart';
 import 'pubblicita.dart';
+import 'effetti.dart';
+import 'stagioni.dart';
 
 /// Archivio sul telefono.
 class ArchivioTelefono implements Archivio {
@@ -86,6 +88,11 @@ class Progressi {
   int gradoIndice = -1;
   String? provaRitento;
 
+  /// Stagione in corso: numero, punti del pass, livelli già ritirati; e l'archivio delle passate.
+  int stagioneN = 0, stagionePS = 0;
+  Set<int> stagioneRitirati = {};
+  List<Map<String, dynamic>> archivioStagioni = [];
+
   /// Sfida settimanale di LOKI.
   String? lokiSettimana, lokiEnigma;
   bool lokiFatta = false;
@@ -144,6 +151,10 @@ class Progressi {
     // chi aveva già un grado dalla versione prima lo tiene: niente retrocessioni
     gradoIndice = (j['gradoIndice'] ?? _gradoDalLivello) as int;
     provaRitento = j['provaRitento'] as String?;
+    stagioneN = (j['stagioneN'] ?? 0) as int;
+    stagionePS = (j['stagionePS'] ?? 0) as int;
+    stagioneRitirati = {for (final x in j['stagioneRitirati'] as List? ?? const []) (x as num).toInt()};
+    archivioStagioni = [for (final x in j['archivioStagioni'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
   }
 
   /// Livello: 400 punti per livello, come una scala lenta.
@@ -354,6 +365,10 @@ class Progressi {
         'partiteElo': partiteElo,
         'gradoIndice': gradoIndice,
         'provaRitento': provaRitento,
+        'stagioneN': stagioneN,
+        'stagionePS': stagionePS,
+        'stagioneRitirati': stagioneRitirati.toList(),
+        'archivioStagioni': archivioStagioni,
       };
 
   Future<void> salva() async {
@@ -545,6 +560,8 @@ class Gioco {
     try {
       temi = {for (final e in (jsonDecode(await testo('temi.json')) as Map).entries) e.key.toString(): e.value.toString()};
     } catch (_) {}
+    Effetti.carica(prefs);
+    await Stagioni.carica();
     final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, relazioni: rel, plurali: plu, sinonimi: sin));
     final catalogo = Catalogo.daJson(cat);
     final server = Server();
@@ -623,6 +640,18 @@ class Gioco {
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
     Obiettivi.partita(progressi, p);
+    Stagioni.partita(progressi, p);
+    if (account.registrato) {
+      // idea 33: la partita conta per la lega della settimana (il server controlla che sia credibile)
+      account.acc('lega-partita', {
+        'risolta': p.risolta,
+        'indizi': p.indiziUsati,
+        'tentativi': p.tentativi.length,
+        'secondi': p.durata.inSeconds,
+        'modo': p.modo.name,
+        'elo': progressi.livelloOnesto,
+      });
+    }
     final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);
     await feedback.aggiungi({
       'tipo': 'partita',

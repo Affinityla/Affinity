@@ -9,11 +9,15 @@ class AehtraGioco {
   DateTime? _spentaFinoA;
   AehtraGioco(this._s);
 
+  /// Ultimo codice di risposta del server (503 = Aehtra si sta accendendo).
+  int ultimoStato = 0;
+
   bool get forseAccesa => _spentaFinoA == null || DateTime.now().isAfter(_spentaFinoA!);
 
   /// Una risposta breve di Aehtra, o null se non arriva in tempo.
-  Future<String?> chiedi(String richiesta, {int massimo = 120, Duration attesa = const Duration(seconds: 8), double temperatura = .8}) async {
-    if (!forseAccesa) return null;
+  Future<String?> chiedi(String richiesta,
+      {int massimo = 120, Duration attesa = const Duration(seconds: 8), double temperatura = .8, bool forza = false}) async {
+    if (!forseAccesa && !forza) return null;
     try {
       final r = await _s.post(
         '/api/aehtra/chat',
@@ -29,8 +33,10 @@ class AehtraGioco {
       );
       if (r.statusCode != 200) {
         _spentaFinoA = DateTime.now().add(const Duration(minutes: 1));
+        ultimoStato = r.statusCode;
         return null;
       }
+      ultimoStato = 200;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       var t = (((j['choices'] as List).first as Map)['message'] as Map)['content'].toString();
       t = t.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').replaceAll(RegExp(r'<think>[\s\S]*$'), '').trim();

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../servizi/effetti.dart';
 import '../servizi/acquisti.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -30,7 +30,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     if (ok) {
       await pr.contaVideo();
       await pr.aggiungiMonete(premioVideo);
-      HapticFeedback.mediumImpact();
+      Effetti.vibra(2);
+    Effetti.suono('moneta');
       _avviso('+$premioVideo monete!');
     } else {
       _avviso('Nessun video disponibile in questo momento, riprova tra poco.');
@@ -63,7 +64,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     final n = await g.acquisti.compra(p);
     if (n > 0) {
       await pr.aggiungiMonete(n);
-      HapticFeedback.mediumImpact();
+      Effetti.vibra(2);
+    Effetti.suono('moneta');
       _avviso('+$n monete!');
     }
     if (mounted) setState(() => _occupato = false);
@@ -128,7 +130,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     pr.gettoni += gettoni;
     pr.scudi += scudi;
     await pr.salva();
-    HapticFeedback.mediumImpact();
+    Effetti.vibra(2);
+    Effetti.suono('moneta');
     _avviso(gettoni > 0 ? '+$gettoni gettoni indizio' : 'Scudo serie pronto');
     setState(() {});
   }
@@ -146,7 +149,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     pr.scudi = (pr.scudi + 1).clamp(0, maxScudi);
     pr.posseduti.add('aurora');
     await pr.salva();
-    HapticFeedback.mediumImpact();
+    Effetti.vibra(2);
+    Effetti.suono('moneta');
     _avviso('Pacchetto Esploratore sbloccato!');
     setState(() {});
   }
@@ -166,7 +170,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
       pr.posseduti.add(c.id);
       pr.cornice = c.id;
       await pr.salva();
-      HapticFeedback.mediumImpact();
+      Effetti.vibra(2);
+    Effetti.suono('moneta');
       _avviso('Cornice «${c.nome}» sbloccata a $prezzo monete');
     } else {
       _avviso('Ti servono ${prezzo - pr.monete} monete in più');

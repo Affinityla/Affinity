@@ -60,6 +60,24 @@ class Account {
   /// Risposta del server, oppure un errore leggibile.
   Future<(Map<String, dynamic>?, String?)> _chiama(String rotta, Map<String, dynamic>? dati) => _richiesta('/api/acc/$rotta', dati);
 
+  /// Rotte dell'account (amici, sfide, inviti, lega…): /api/acc/...
+  Future<(Map<String, dynamic>?, String?)> acc(String rotta, [Map<String, dynamic>? dati]) => _chiama(rotta, dati);
+
+  /// Idea 97: chiede il codice per una password nuova (arriva per email).
+  Future<String?> recupera(String email) async => (await _chiama('recupera', {'email': email.trim()})).$2;
+
+  /// Imposta la password nuova con il codice ricevuto, ed entra.
+  Future<String?> reimposta({required String email, required String codice, required String password}) async {
+    final (j, e) = await _chiama('reimposta', {'email': email.trim(), 'codice': codice.trim(), 'password': password});
+    if (e != null) return e;
+    token = j!['token'] as String;
+    _profilo(j['profilo'] as Map<String, dynamic>);
+    _riprendi(j['salvataggio']);
+    await _ricorda();
+    await progressi.salva();
+    return null;
+  }
+
   /// Pannello admin dell'app (solo account con il ruolo admin): /api/gestione/...
   Future<(Map<String, dynamic>?, String?)> gestione(String rotta, [Map<String, dynamic>? dati]) =>
       _richiesta('/api/gestione/$rotta', dati);
@@ -95,9 +113,10 @@ class Account {
   }
 
   /// Crea un account nuovo. I progressi fatti da ospite passano all'account.
-  Future<String?> registra({required String email, required String password, required String nick}) async {
+  Future<String?> registra({required String email, required String password, required String nick, String invito = ''}) async {
     final n = nick.trim().toLowerCase();
-    final (j, e) = await _chiama('registra', {'email': email.trim(), 'password': password, 'nick': n, 'nome': n});
+    final (j, e) =
+        await _chiama('registra', {'email': email.trim(), 'password': password, 'nick': n, 'nome': n, if (invito.trim().isNotEmpty) 'invito': invito.trim()});
     if (e != null) return e;
     token = j!['token'] as String;
     _altri = {};
