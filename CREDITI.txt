@@ -111,3 +111,4 @@ v1.79 Nessuna nuova fonte (Mappa universale: contatori mondiali per parola, sblo
 v1.80 Nessuna nuova fonte (chat di gioco breve per Aehtra; scudi serie nei regali)
 v1.81 Nessuna nuova fonte (segnalazioni dei giocatori, cruscotto admin, statistiche per parola, nickname vietati, rinomina/blocca account, filtro contenuti inadatti nel pod)
 v1.82 Nessuna nuova fonte (difficoltà vera delle parole, Daily dagli enigmi nuovi di Aehtra con anti-trucchi e classifica del giorno, pagella di Aehtra, stime di difficoltà nel pod)
+v1.83 Nessuna nuova fonte (amici e sfide dirette, inviti con premio, leghe settimanali con anti-trucchi, Filo condiviso, recupero password via email (Resend, da attivare), diario settimanale di Aehtra)

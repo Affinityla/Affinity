@@ -204,7 +204,7 @@ async function inviaNotifichePush(stub, titolo, corpo) {
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
-const SOGLIA_MAPPA = 5, OBIETTIVO_SETTIMANA = 100;
+const SOGLIA_MAPPA = 5, OBIETTIVO_SETTIMANA = 100, PREMI_LEGA = [150, 100, 60];
 function settimana(d = new Date()) {
   const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const g = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - g);
@@ -323,6 +323,28 @@ export class Raccolta extends DurableObject {
       const nonOk = [];
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
+    }
+    if (pth === "/api/diario") {
+      // idea 75: ogni settimana Aehtra racconta cosa ha imparato dai giocatori
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+        const testo = String(b.testo || "").replace(/[<>\u0000-\u0009\u000b-\u001f]/g, "").trim().slice(0, 2000);
+        if (testo.length < 40) return Response.json({ errore: "troppo corto" }, { status: 400 });
+        await st.put("di:" + settimana(), { settimana: settimana(), testo, titolo: String(b.titolo || "").slice(0, 80), quando: new Date().toISOString() });
+        return Response.json({ ok: true });
+      }
+      const m = await st.list({ prefix: "di:", reverse: true, limit: 20 });
+      return Response.json({ pagine: [...m.values()], questa: settimana() });
+    }
+    if (pth === "/api/diario-dati") {
+      // quello che serve ad Aehtra per scrivere il diario della settimana
+      const st = this.ctx.storage, sett = settimana(), m = await st.list({ prefix: "pd:" }), parole = [];
+      for (const [k, v] of m) if (v.g >= 3) parole.push({ parola: k.slice(3), trovata: Math.round(100 * v.v / v.g), indizi: +(v.i / v.g).toFixed(1) });
+      parole.sort((a, b) => a.trovata - b.trovata);
+      const er = ((await st.get("qErrori")) || []).slice(-10);
+      const accese = []; const mm = await st.list({ prefix: "m:" }); for (const [k, v] of mm) if (v.s && v.quando && settimana(new Date(v.quando)) === sett) accese.push(k.slice(2));
+      return Response.json({ settimana: sett, scritto: !!(await st.get("di:" + sett)), difficili: parole.slice(0, 5), facili: parole.slice(-5), errori: er, accese: accese.slice(0, 15), trovate: (await st.get("mw:" + sett)) || 0 });
     }
     if (pth === "/api/difficolta") {
       // idea 86: difficoltà vera di ogni parola giocata almeno 3 volte
@@ -803,6 +825,9 @@ export class Utenti extends DurableObject {
       if (await st.get("n:" + nick)) return J({ errore: "Nickname già preso, scegline un altro." }, 409);
       const id = hex(crypto.getRandomValues(new Uint8Array(8))), salt = crypto.getRandomValues(new Uint8Array(16));
       const rec = { id, codice: await this.nuovoCodice(), email, nick, nome, salt: hex(salt), hash: await pbkdf(pw, salt), creato: new Date().toISOString(), provider: "email" };
+      // idea 95: codice di chi ti ha invitato (il suo codice amico AFF-…)
+      const inv = String(b.invito || "").trim().toUpperCase(), invId = inv && (await st.get("c:" + inv));
+      if (invId) rec.invitatoDa = invId;
       await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
       return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), salvataggio: null });
     }
@@ -833,6 +858,39 @@ export class Utenti extends DurableObject {
       } else rec = await st.get("u:" + id);
       return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), nuovo, salvataggio: (await st.get("d:" + id)) || null });
     }
+    if (p === "recupera") {
+      // idea 97: codice di 6 cifre via email (serve una chiave Resend nei segreti di Cloudflare)
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!this.env.RESEND_API_KEY || !this.env.EMAIL_MITTENTE) return J({ errore: "Il recupero della password non è ancora attivo." }, 501);
+      if (!okMail(email)) return J({ errore: "Email non valida." }, 400);
+      const f = await this.tentativi("rc-" + email);
+      if (f.n >= 3) return J({ errore: "Hai già chiesto un codice: controlla la posta o riprova tra 10 minuti." }, 429);
+      f.n++; await st.put("f:rc-" + email, f);
+      const id = await st.get("e:" + email), rec = id && (await st.get("u:" + id));
+      if (rec && rec.provider !== "google") {
+        const codice = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        await st.put("rc:" + email, { h: hex(await crypto.subtle.digest("SHA-256", enc(codice + rec.id))), t: Date.now(), n: 0 });
+        await fetch("https://api.resend.com/emails", {
+          method: "POST", headers: { authorization: "Bearer " + this.env.RESEND_API_KEY, "content-type": "application/json" },
+          body: JSON.stringify({ from: this.env.EMAIL_MITTENTE, to: email, subject: "AFFINITY · codice per la nuova password",
+            text: "Ciao @" + rec.nick + ",\n\nil tuo codice per scegliere una nuova password è: " + codice + "\n\nVale 15 minuti. Se non l'hai chiesto tu, ignora questa email." }),
+        }).catch(() => null);
+      }
+      // stessa risposta che l'email esista o no (non si scopre chi è registrato)
+      return J({ ok: true });
+    }
+    if (p === "reimposta") {
+      const email = String(b.email || "").trim().toLowerCase(), codice = String(b.codice || "").trim(), pw = String(b.password || "");
+      const r = await st.get("rc:" + email), id = await st.get("e:" + email), rec = id && (await st.get("u:" + id));
+      if (!r || !rec || Date.now() - r.t > 900000 || r.n >= 5) return J({ errore: "Codice scaduto: chiedine uno nuovo." }, 400);
+      if (hex(await crypto.subtle.digest("SHA-256", enc(codice + rec.id))) !== r.h) { r.n++; await st.put("rc:" + email, r); return J({ errore: "Codice sbagliato." }, 400); }
+      if (pw.length < 8 || pw.length > 100) return J({ errore: "La password deve avere almeno 8 caratteri." }, 400);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      rec.salt = hex(salt); rec.hash = await pbkdf(pw, salt); await st.put("u:" + id, rec); await st.delete("rc:" + email);
+      const ss = await st.list({ prefix: "s:" }); for (const [k, v] of ss) if (v.id === id) await st.delete(k);
+      if (rec.bloccato) return J({ errore: "Questo account è stato bloccato." }, 403);
+      return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), salvataggio: (await st.get("d:" + id)) || null });
+    }
     const s = await this.sessione(req);
     if (!s) return J({ errore: "Sessione scaduta: accedi di nuovo." }, 401);
     if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null });
@@ -851,6 +909,16 @@ export class Utenti extends DurableObject {
       const d = b.dati;
       if (!d || typeof d !== "object" || JSON.stringify(d).length > 1500000) return J({ errore: "Dati non validi o troppo grandi." }, 413);
       await st.put("d:" + s.id, { quando: new Date().toISOString(), dati: d });
+      // idea 95: dopo 5 partite dell'invitato, 100 monete a lui e a chi l'ha invitato (max 20 premi a testa)
+      if (s.u.invitatoDa && !s.u.invitoPremiato && d.nativa && +d.nativa.partite >= 5) {
+        const chi = await st.get("u:" + s.u.invitatoDa);
+        s.u.invitoPremiato = true; await st.put("u:" + s.id, s.u);
+        if (chi) {
+          chi.invitiPremiati = (chi.invitiPremiati || 0) + 1; await st.put("u:" + chi.id, chi);
+          if (chi.invitiPremiati <= 20) await this.regalo(chi.id, { monete: 100, messaggio: "@" + s.u.nick + " ha giocato 5 partite: grazie per l'invito!" });
+          await this.regalo(s.id, { monete: 100, messaggio: "Premio di benvenuto: ti ha invitato @" + chi.nick + "." });
+        }
+      }
       return J({ ok: true });
     }
     if (p === "regali") return J({ regali: (await st.get("r:" + s.id)) || [] });
@@ -861,7 +929,137 @@ export class Utenti extends DurableObject {
       return J({ ok: true });
     }
     if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
+    // ---- idea 94: amici (con il codice AFF-…) e sfide dirette
+    if (p === "amici") return J({ codice: (await this.conCodice(s.u)).codice, amici: await this.listaAmici(s.id) });
+    if (p === "amico-aggiungi") {
+      const id = await st.get("c:" + String(b.codice || "").trim().toUpperCase()) || await st.get("n:" + String(b.codice || "").trim().toLowerCase().replace(/^@/, ""));
+      if (!id) return J({ errore: "Nessun giocatore con questo codice." }, 404);
+      if (id === s.id) return J({ errore: "Questo è il tuo codice!" }, 400);
+      for (const [a, c] of [[s.id, id], [id, s.id]]) { const l = (await st.get("am:" + a)) || []; if (!l.includes(c)) { l.push(c); await st.put("am:" + a, l.slice(-100)); } }
+      return J({ ok: true, amici: await this.listaAmici(s.id) });
+    }
+    if (p === "amico-togli") {
+      const id = await st.get("n:" + String(b.nick || "").toLowerCase());
+      for (const [a, c] of [[s.id, id], [id, s.id]]) if (a) await st.put("am:" + a, ((await st.get("am:" + a)) || []).filter((x) => x !== c));
+      return J({ ok: true, amici: await this.listaAmici(s.id) });
+    }
+    if (p === "sfida-crea") {
+      const id = await st.get("n:" + String(b.nick || "").toLowerCase());
+      if (!id || !((await st.get("am:" + s.id)) || []).includes(id)) return J({ errore: "Puoi sfidare solo i tuoi amici." }, 400);
+      const tipo = b.tipo === "filo" ? "filo" : "enigma";
+      const sf = { id: hex(crypto.getRandomValues(new Uint8Array(6))), tipo, da: s.id, a: id, creata: new Date().toISOString(), esiti: {},
+        enigma: tipo === "enigma" ? String(b.enigma || "").slice(0, 40) : "", seme: tipo === "filo" ? Math.floor(Math.abs(+b.seme || 1)) % 1000000000 : 0 };
+      if (tipo === "enigma" && !sf.enigma) return J({ errore: "Manca l'enigma." }, 400);
+      await st.put("sf:" + sf.id, sf);
+      for (const x of [s.id, id]) { const l = (await st.get("sfl:" + x)) || []; l.push(sf.id); await st.put("sfl:" + x, l.slice(-30)); }
+      return J({ ok: true, sfida: await this.vistaSfida(sf, s.id) });
+    }
+    if (p === "sfide") {
+      const out = [];
+      for (const k of ((await st.get("sfl:" + s.id)) || []).slice().reverse()) { const sf = await st.get("sf:" + k); if (sf) out.push(await this.vistaSfida(sf, s.id)); }
+      return J({ sfide: out });
+    }
+    if (p === "sfida-esito") {
+      const sf = await st.get("sf:" + String(b.id || ""));
+      if (!sf || (sf.da !== s.id && sf.a !== s.id)) return J({ errore: "Sfida non trovata." }, 404);
+      if (!sf.esiti[s.id]) {
+        const e = { risolta: !!b.risolta, indizi: Math.floor(+b.indizi || 0), tentativi: Math.floor(+b.tentativi || 0), secondi: Math.floor(+b.secondi || 0), punti: Math.floor(+b.punti || 0), percorso: String(b.percorso || "").slice(0, 300) };
+        // anti-trucchi: un risultato impossibile vale come sfida persa
+        if ((e.risolta && e.secondi < 3) || e.indizi < 0 || e.indizi > 5 || e.secondi > 86400 || e.punti < 0 || e.punti > 500) { e.risolta = false; e.punti = 0; e.sospetto = true; }
+        sf.esiti[s.id] = e; await st.put("sf:" + sf.id, sf);
+        const v = this.vincitore(sf);
+        if (v && !sf.premiata) {
+          sf.premiata = true; await st.put("sf:" + sf.id, sf);
+          const perso = v === sf.da ? sf.a : sf.da, nv = (await st.get("u:" + perso)) || {};
+          await this.regalo(v, { monete: 30, messaggio: "Hai vinto la sfida contro @" + (nv.nick || "?") + "!" });
+        }
+      }
+      return J({ ok: true, sfida: await this.vistaSfida(sf, s.id) });
+    }
+    // ---- idea 95: inviti
+    if (p === "inviti") {
+      const m = await st.list({ prefix: "u:" }), out = [];
+      for (const [, v] of m) if (v.invitatoDa === s.id) { const d = await st.get("d:" + v.id); out.push({ nick: v.nick, partite: (d && d.dati && d.dati.nativa && +d.dati.nativa.partite) || 0, premiato: !!v.invitoPremiato }); }
+      return J({ codice: (await this.conCodice(s.u)).codice, invitati: out });
+    }
+    // ---- idea 33: leghe settimanali da 30 giocatori di livello simile
+    if (p === "lega-partita") {
+      const sett = settimana(), oggi = oggiRoma(), dk = "lgd:" + oggi + ":" + s.id, fatte = (await st.get(dk)) || 0;
+      const risolta = !!b.risolta, indizi = Math.floor(+b.indizi || 0), sec = Math.floor(+b.secondi || 0);
+      // anti-trucchi: tempi impossibili non contano, al massimo 40 partite al giorno
+      if (fatte >= 40 || !(indizi >= 1 && indizi <= 5) || (risolta && sec < 3) || sec > 86400) return J({ ok: true, contata: false });
+      await st.put(dk, fatte + 1);
+      const lk = await this.legaDi(s.id, sett, Math.max(400, Math.min(2600, +b.elo || 1000)));
+      const lg = await st.get(lk), m = lg.membri[s.id];
+      m.p += risolta ? Math.max(10, 60 - 10 * (indizi - 1)) + (b.modo === "daily" ? 20 : 0) : 2; m.g++;
+      await st.put(lk, lg);
+      return J({ ok: true, contata: true, punti: m.p });
+    }
+    if (p === "lega") {
+      await this.chiudiLeghe();
+      const sett = settimana(), lk = await st.get("lgp:" + sett + ":" + s.id);
+      const fine = new Date(); fine.setUTCDate(fine.getUTCDate() + ((7 - (fine.getUTCDay() || 7)) % 7)); const giornoFine = fine.toISOString().slice(0, 10);
+      if (!lk) return J({ settimana: sett, fine: giornoFine, membri: [], premi: PREMI_LEGA });
+      const lg = await st.get(lk), out = [];
+      for (const [id, m] of Object.entries(lg.membri)) { const v = await st.get("u:" + id); out.push({ nick: v ? v.nick : "?", punti: m.p, partite: m.g, io: id === s.id }); }
+      out.sort((a, b) => b.punti - a.punti);
+      return J({ settimana: sett, fine: giornoFine, lega: lg.n, membri: out, posizione: out.findIndex((x) => x.io) + 1, premi: PREMI_LEGA });
+    }
     return J({ errore: "non trovato" }, 404);
+  }
+  async regalo(id, r) {
+    const l = (await this.ctx.storage.get("r:" + id)) || [];
+    l.push({ id: hex(crypto.getRandomValues(new Uint8Array(6))), monete: 0, gettoni: 0, scudi: 0, oggetto: "", messaggio: "", ...r, quando: new Date().toISOString() });
+    await this.ctx.storage.put("r:" + id, l.slice(-50));
+  }
+  async listaAmici(id) {
+    const out = [];
+    for (const a of (await this.ctx.storage.get("am:" + id)) || []) {
+      const v = await this.ctx.storage.get("u:" + a); if (!v) continue;
+      const d = await this.ctx.storage.get("d:" + a), n = d && d.dati && d.dati.nativa;
+      out.push({ nick: v.nick, livello: n ? 1 + Math.min(98, Math.floor((n.punti || 0) / 400)) : 1, elo: n && n.elo ? Math.round(n.elo) : 1000, ultimo: d ? d.quando : "" });
+    }
+    return out;
+  }
+  vincitore(sf) {
+    const a = sf.esiti[sf.da], b = sf.esiti[sf.a];
+    if (!a || !b) return null;
+    const c = sf.tipo === "filo"
+      ? (b.punti - a.punti) || (a.secondi - b.secondi)
+      : ((b.risolta ? 1 : 0) - (a.risolta ? 1 : 0)) || (a.indizi - b.indizi) || (a.tentativi - b.tentativi) || (a.secondi - b.secondi);
+    return c < 0 ? sf.da : c > 0 ? sf.a : "pari";
+  }
+  async vistaSfida(sf, io) {
+    const altro = sf.da === io ? sf.a : sf.da, v = (await this.ctx.storage.get("u:" + altro)) || {}, mio = sf.esiti[io] || null, suo = sf.esiti[altro] || null;
+    const w = this.vincitore(sf);
+    // il risultato dell'altro si vede solo dopo aver giocato (niente aiutini)
+    return { id: sf.id, tipo: sf.tipo, enigma: sf.enigma, seme: sf.seme, avversario: v.nick || "?", lanciata: sf.da === io, creata: sf.creata, mio, suo: mio ? suo : (suo ? { fatto: true } : null), esito: !w ? null : w === "pari" ? "pari" : w === io ? "vinta" : "persa" };
+  }
+  async legaDi(id, sett, elo) {
+    const st = this.ctx.storage, gia = await st.get("lgp:" + sett + ":" + id);
+    if (gia) return gia;
+    const m = await st.list({ prefix: "lg:" + sett + ":" });
+    let scelta = null, meglio = 1e9;
+    for (const [k, lg] of m) {
+      const n = Object.keys(lg.membri).length; if (n >= 30) continue;
+      const media = Object.values(lg.membri).reduce((t, x) => t + x.elo, 0) / Math.max(1, n), d = Math.abs(media - elo);
+      if (d <= 200 && d < meglio) { meglio = d; scelta = k; }
+    }
+    if (!scelta) { const n = ((await st.get("lgN:" + sett)) || 0) + 1; await st.put("lgN:" + sett, n); scelta = "lg:" + sett + ":" + String(n).padStart(4, "0"); await st.put(scelta, { n, membri: {} }); }
+    const lg = await st.get(scelta); lg.membri[id] = { p: 0, g: 0, elo }; await st.put(scelta, lg);
+    await st.put("lgp:" + sett + ":" + id, scelta);
+    return scelta;
+  }
+  async chiudiLeghe() {
+    // a settimana finita i primi 3 di ogni lega ricevono il premio (una volta sola)
+    const st = this.ctx.storage, prima = settimana(new Date(Date.now() - 7 * 86400000));
+    if (await st.get("lgChiusa:" + prima)) return;
+    await st.put("lgChiusa:" + prima, true);
+    const m = await st.list({ prefix: "lg:" + prima + ":" });
+    for (const [, lg] of m) {
+      const ord = Object.entries(lg.membri).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
+      for (let i = 0; i < Math.min(3, ord.length); i++) await this.regalo(ord[i][0], { monete: PREMI_LEGA[i], messaggio: (i + 1) + "° posto nella lega della settimana: complimenti!" });
+    }
   }
 }
 
@@ -906,6 +1104,14 @@ export default {
       }
       if (u.searchParams.get("tutti") === "1" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return stub.fetch(req);
+    }
+    if (u.pathname === "/api/diario") {
+      if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/diario", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
+    }
+    if (u.pathname === "/api/diario-dati") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/diario-dati"));
     }
     if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname));

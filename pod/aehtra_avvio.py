@@ -385,6 +385,39 @@ def chiedi(id_modello, prompt):
         return oggetti
 
 
+def scrivi_diario(id_modello):
+    """Idea 75: una pagina di diario a settimana, scritta da Aehtra su quello che ha imparato dai giocatori."""
+    d = http("GET", f"{SERVER}/api/diario-dati?k={TOKEN_URL}")
+    if d.get("scritto"):
+        return False
+    fatti = []
+    if d.get("difficili"):
+        fatti.append("parole più difficili per i giocatori: " + ", ".join(f"{x['parola']} (la trova il {x['trovata']}%)" for x in d["difficili"]))
+    if d.get("facili"):
+        fatti.append("parole più facili: " + ", ".join(x["parola"] for x in d["facili"]))
+    if d.get("errori"):
+        fatti.append("miei indizi sbagliati segnalati: " + "; ".join(f"«{x.get('indizio')}» per «{x.get('parola')}» ({x.get('motivo')})" for x in d["errori"][-5:]))
+    if d.get("accese"):
+        fatti.append("stelle accese sulla mappa universale questa settimana: " + ", ".join(d["accese"]))
+    fatti.append(f"parole trovate da tutti insieme questa settimana: {d.get('trovate', 0)}")
+    prompt = ("Sei Aehtra, l'intelligenza di AFFINITY. Scrivi la pagina del tuo diario pubblico di questa settimana per i giocatori: "
+              "in prima persona, in italiano, calda e un po' misteriosa, 80-130 parole, senza elenchi. Racconta cosa hai imparato da loro "
+              "usando solo questi fatti, senza inventarne altri:\n- " + "\n- ".join(fatti)
+              + "\nRispondi SOLO con un oggetto JSON {\"titolo\": \"...\", \"testo\": \"...\"}.")
+    r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+        "model": id_modello, "messages": [{"role": "user", "content": prompt + " /no_think"}], "temperature": 0.8, "max_tokens": 700}, attesa=300)
+    t = re.sub(r"<think>[\s\S]*?</think>", "", r["choices"][0]["message"]["content"])
+    i, k = t.find("{"), t.rfind("}")
+    pagina = json.loads(t[i:k + 1])
+    testo = str(pagina.get("testo", "")).strip()
+    if len(testo) < 60 or INADATTE.search(testo.lower()):
+        log("Diario scartato (troppo corto o inadatto)")
+        return False
+    http("POST", f"{SERVER}/api/diario?k={TOKEN_URL}", {"titolo": str(pagina.get("titolo", ""))[:80], "testo": testo})
+    log("Diario della settimana scritto")
+    return True
+
+
 def crea_enigmi(id_modello):
     gia = set()
     try:
@@ -616,6 +649,10 @@ def main():
         riepilogo["enigmi_rivisti"] = rivedi_enigmi(id_modello)
     except Exception as e:
         log("Revisioni non fatte:", e)
+    try:
+        riepilogo["diario"] = scrivi_diario(id_modello)
+    except Exception as e:
+        log("Diario non scritto:", e)
     riepilogo["fine"] = time.strftime("%Y-%m-%d %H:%M")
     try:
         http("POST", f"{SERVER}/api/fb/eventi", [{"tipo": "avvio_pod", "dispositivo": "runpod", **riepilogo}])
@@ -635,6 +672,10 @@ def main():
             rivedi_enigmi(id_modello)
         except Exception as e:
             log("Revisioni non fatte (ciclo):", e)
+        try:
+            scrivi_diario(id_modello)
+        except Exception as e:
+            log("Diario non scritto (ciclo):", e)
         if time.time() - ultimo < INTERVALLO:
             continue
         ultimo = time.time()
