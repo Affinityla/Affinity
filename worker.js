@@ -889,7 +889,8 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.put("podaggiornato", new Date().toISOString());
         return Response.json({ ok: true, url });
       }
-      return Response.json({ url: (await this.ctx.storage.get("podurl")) || "", aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
+      const url = await this._podUrlAggiornato();
+      return Response.json({ url, aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
     }
     // Ogni vera domanda in chat resetta il conto alla rovescia dello spegnimento
     // automatico per inattività (vedi alarm() più sotto). Mette anche in moto
@@ -1546,8 +1547,40 @@ export class Raccolta extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);
   }
 
+  // L'indirizzo registrato dal pod può restare quello di un pod ormai spento
+  // (30/11/2026: Andrei ha acceso un pod nuovo, ma il server puntava ancora al
+  // precedente e l'app vedeva Aehtra "spenta" pur col modello pronto). Se il pod
+  // registrato non è acceso e un altro sì, si passa a quello acceso e lo si
+  // salva. Controllo su RunPod al massimo ogni 30 secondi.
+  async _podUrlAggiornato() {
+    const st = this.ctx.storage;
+    const url = (await st.get("podurl")) || "";
+    if (Date.now() - (this._ultimoControlloPod || 0) < 30000) return url;
+    this._ultimoControlloPod = Date.now();
+    try {
+      const r = await fetch("https://api.runpod.io/v2/pods", {
+        headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) return url;
+      const j = await r.json();
+      const accesi = (j.pods || []).filter((p) => p.status === "RUNNING");
+      if (!accesi.length) return url;
+      const idAttuale = idPodDaUrl(url);
+      if (accesi.some((p) => p.id === idAttuale)) return url;
+      accesi.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const nuovo = `https://${accesi[0].id}-8000.proxy.runpod.net`;
+      await st.put("podurl", nuovo);
+      await st.put("podaggiornato", new Date().toISOString());
+      console.log("POD_CAMBIATO", JSON.stringify({ da: url, a: nuovo }));
+      return nuovo;
+    } catch (e) {
+      return url;
+    }
+  }
+
   async _spegniSeAcceso() {
-    const id = idPodDaUrl(await this.ctx.storage.get("podurl"));
+    const id = idPodDaUrl(await this._podUrlAggiornato());
     if (!id) return; // non sappiamo ancora qual è il pod di Aehtra
     const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
