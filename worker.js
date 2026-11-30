@@ -2868,9 +2868,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (!info.url) return J({ pronto: false, acceso: false, errore: "Pod spento." });
       try {
         const r = await fetch(info.url + "/salute", { signal: AbortSignal.timeout(8000) });
-        return J({ acceso: true, aggiornato: info.aggiornato, ...(await r.json()) });
+        const testo = await r.text();
+        let dati;
+        try { dati = JSON.parse(testo); } catch (e) {
+          console.log("SALUTE_NON_JSON", JSON.stringify({ url: info.url, stato: r.status, testo: testo.slice(0, 300) }));
+          return J({ pronto: false, acceso: false, errore: "Il pod non risponde.", dettaglio: "HTTP " + r.status + ": " + testo.slice(0, 120) });
+        }
+        return J({ acceso: true, aggiornato: info.aggiornato, ...dati });
       } catch (e) {
-        return J({ pronto: false, acceso: false, errore: "Il pod non risponde." });
+        console.log("SALUTE_ERRORE", JSON.stringify({ url: info.url, errore: String(e) }));
+        return J({ pronto: false, acceso: false, errore: "Il pod non risponde.", dettaglio: String(e).slice(0, 160) });
       }
     }
     if (u.pathname === "/api/aehtra/stato") {
