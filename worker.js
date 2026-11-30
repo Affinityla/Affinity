@@ -169,7 +169,7 @@ async function accendiPrimoDisponibile(stub) {
   if (acceso) { await salva(acceso); return { gia: true, pod: acceso, tentativi: [] }; }
   const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
   const ultimo = idPodDaUrl(info.url);
-  const quando = (p) => Date.parse(p.lastStartedAt || p.createdAt || "") || 0;
+  const quando = (p) => Date.parse(p.startedAt || p.lastStartedAt || p.createdAt || "") || 0;
   pod.sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
   const tentativi = [];
   for (const p of pod.slice(0, 8)) {
@@ -1677,11 +1677,7 @@ export class Raccolta extends DurableObject {
     } catch (e) {
       return (this._macchinaCache = { errore: "Non riesco a contattare RunPod: " + e, id });
     }
-    if (!this._campiPodLoggati) {
-      this._campiPodLoggati = true;
-      console.log("POD_CAMPI", JSON.stringify({ chiavi: Object.keys(p), costPerHr: p.costPerHr, adjustedCostPerHr: p.adjustedCostPerHr, lastStartedAt: p.lastStartedAt, gpu: p.gpu, machine: p.machine }));
-    }
-    const tariffa = Number(p.costPerHr ?? p.adjustedCostPerHr ?? p.cost_per_hr) || 0;
+    const tariffa = Number(p.cost ?? p.costPerHr ?? p.adjustedCostPerHr) || 0; // RunPod: "cost" = $/ora del pod
     const gpu = (p.gpu && (p.gpu.displayName || p.gpu.id)) || (p.machine && (p.machine.gpuDisplayName || p.machine.gpuTypeId)) || p.gpuTypeId || null;
     const acceso = p.status === "RUNNING";
     if (acceso && tariffa > 0) await st.put("tariffaOraria", tariffa);
@@ -1695,7 +1691,7 @@ export class Raccolta extends DurableObject {
       await st.put("storicoN", m);
       if (m > 200) await st.delete("storico:" + String(m - 200).padStart(6, "0"));
     };
-    const accesoDalle = Date.parse(p.lastStartedAt || "") || Date.now();
+    const accesoDalle = Date.parse(p.startedAt || p.lastStartedAt || "") || Date.now();
     if (acceso) {
       if (!ultima || ultima.tipo !== "accensione") {
         await aggiungi({ tipo: "accensione", motivo: "rilevata (pod acceso fuori dall'app)", quando: Math.max(accesoDalle, ultima ? ultima.quando + 1 : 0), tariffa, pod: id });
@@ -1709,16 +1705,7 @@ export class Raccolta extends DurableObject {
     } else if (ultima && ultima.tipo === "accensione") {
       await aggiungi({ tipo: "spegnimento", motivo: "rilevato (pod spento fuori dall'app)", quando: Date.now() });
     }
-    const campiCosto = {};
-    const cerca = (o, pre, prof) => {
-      if (!o || typeof o !== "object" || prof > 2) return;
-      for (const [k, v] of Object.entries(o)) {
-        if (/cost|price|hr|rate/i.test(k) && (typeof v === "number" || typeof v === "string")) campiCosto[pre + k] = v;
-        else if (v && typeof v === "object") cerca(v, pre + k + ".", prof + 1);
-      }
-    };
-    cerca(p, "", 0);
-    return (this._macchinaCache = { stato: p.status || "sconosciuto", nome: p.name || null, id, gpu, tariffaOraria: tariffa || null, campiCosto, chiavi: Object.keys(p) });
+    return (this._macchinaCache = { stato: p.status || "sconosciuto", nome: p.name || null, id, gpu, tariffaOraria: tariffa || null, accesoDa: p.status === "RUNNING" ? (p.startedAt || null) : null });
   }
 
   async _spegniSeAcceso() {
@@ -1736,7 +1723,7 @@ export class Raccolta extends DurableObject {
     // dall'ultima chat: altrimenti un pod appena acceso a mano, dopo ore
     // senza chat, verrebbe spento al primo controllo (30/11/2026).
     const UNORA = 60 * 60 * 1000;
-    const acceso = Date.parse(pod.lastStartedAt || "") || 0;
+    const acceso = Date.parse(pod.startedAt || pod.lastStartedAt || "") || 0;
     const riconosciuto = (await this.ctx.storage.get("podCambiatoQuando")) || 0;
     if (Date.now() - Math.max(acceso, riconosciuto) < UNORA) return;
     await fetch(`https://api.runpod.io/v2/pods/${id}/action`, {
