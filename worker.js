@@ -164,9 +164,24 @@ async function sha256Hex(testo) {
   const buf = await crypto.subtle.digest("SHA-256", enc(testo));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+// Codice di recupero per l'account Aehtra Lab (idea "password dimenticata",
+// 30/11/2026): alternativa senza email (serve Resend, non ancora
+// configurato — vedi claude/piano-idee-approvate.md). Mostrato una sola
+// volta alla registrazione; chi lo salva può resettare la password senza
+// bisogno di Andrei. Alfabeto senza 0/O/1/I/L per non confondersi a mano.
+function codiceRecupero() {
+  const alfabeto = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const buf = crypto.getRandomValues(new Uint8Array(10));
+  let s = "";
+  for (let i = 0; i < 10; i++) s += alfabeto[buf[i] % alfabeto.length];
+  return s.slice(0, 5) + "-" + s.slice(5);
+}
 // Crea una sessione per un account Aehtra Lab (password o Google) e la
 // salva, così /api/aehtra/sessione-valida può confermarla più avanti senza
-// dover ripetere la password a ogni richiesta di chat.
+// dover ripetere la password a ogni richiesta di chat. Scade da sola dopo
+// SESSIONE_AEHTRA_TTL_MS (idea "le sessioni non scadono mai", 30/11/2026):
+// chi perde il telefono non resta "collegato" per sempre lato server.
+const SESSIONE_AEHTRA_TTL_MS = 1000 * 60 * 60 * 24 * 180; // 180 giorni
 async function creaSessioneAehtra(storage, nome) {
   const token = crypto.randomUUID() + crypto.randomUUID();
   await storage.put("sessioneAehtra:" + token, { nome, creato: Date.now() });
@@ -895,18 +910,47 @@ export class Raccolta extends DurableObject {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
       const nome = String(j.nome || "").trim().slice(0, 24);
       const password = String(j.password || "");
-      const azione = j.azione === "accedi" ? "accedi" : "registrati";
+      const azione = j.azione === "accedi" ? "accedi" : j.azione === "recupera" ? "recupera" : "registrati";
       if (!/^[a-zà-ÿ0-9 ]{2,24}$/i.test(nome)) return J({ errore: "Nome non valido (2-24 lettere o numeri)." }, 400);
-      if (password.length < 4 || password.length > 200) return J({ errore: "Password di almeno 4 caratteri." }, 400);
       const chiave = "utente:" + nome.toLowerCase();
       const esistente = await this.ctx.storage.get(chiave);
       if (azione === "registrati") {
+        if (password.length < 4 || password.length > 200) return J({ errore: "Password di almeno 4 caratteri." }, 400);
         if (esistente) return J({ errore: "Questo nome è già registrato: prova ad accedere." }, 409);
         const salt = crypto.randomUUID();
         const hash = await sha256Hex(password + salt);
-        await this.ctx.storage.put(chiave, { nome, salt, hash, creato: Date.now() });
-        return J({ ok: true, nome, sessione: await creaSessioneAehtra(this.ctx.storage, nome) });
+        const recupero = codiceRecupero();
+        const recuperoSalt = crypto.randomUUID();
+        const recuperoHash = await sha256Hex(recupero + recuperoSalt);
+        await this.ctx.storage.put(chiave, { nome, salt, hash, recuperoSalt, recuperoHash, creato: Date.now() });
+        return J({ ok: true, nome, recupero, sessione: await creaSessioneAehtra(this.ctx.storage, nome) });
       }
+      // Reset della password con il codice di recupero mostrato alla
+      // registrazione, invece della vecchia password (che per definizione
+      // non si ricorda più). Ne genera e ritorna uno nuovo, perché quello
+      // vecchio è da considerare bruciato una volta usato.
+      if (azione === "recupera") {
+        const recupero = String(j.recupero || "").trim().toUpperCase();
+        if (password.length < 4 || password.length > 200) return J({ errore: "Scegli una nuova password di almeno 4 caratteri." }, 400);
+        if (!esistente) return J({ errore: "Questo nome non risulta registrato." }, 404);
+        if (!esistente.recuperoHash) {
+          return J({ errore: "Questo account è stato creato prima del codice di recupero: non è possibile recuperarlo così." }, 409);
+        }
+        const hashRecupero = await sha256Hex(recupero + esistente.recuperoSalt);
+        if (hashRecupero !== esistente.recuperoHash) return J({ errore: "Codice di recupero sbagliato." }, 403);
+        const salt = crypto.randomUUID();
+        const hash = await sha256Hex(password + salt);
+        const nuovoRecupero = codiceRecupero();
+        const nuovoRecuperoSalt = crypto.randomUUID();
+        const nuovoRecuperoHash = await sha256Hex(nuovoRecupero + nuovoRecuperoSalt);
+        await this.ctx.storage.put(chiave, {
+          nome: esistente.nome, salt, hash,
+          recuperoSalt: nuovoRecuperoSalt, recuperoHash: nuovoRecuperoHash,
+          creato: esistente.creato,
+        });
+        return J({ ok: true, nome: esistente.nome, recupero: nuovoRecupero, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome) });
+      }
+      if (password.length < 4 || password.length > 200) return J({ errore: "Password di almeno 4 caratteri." }, 400);
       if (!esistente) return J({ errore: "Questo nome non risulta registrato." }, 404);
       const hash = await sha256Hex(password + esistente.salt);
       if (hash !== esistente.hash) return J({ errore: "Password sbagliata." }, 403);
@@ -914,13 +958,31 @@ export class Raccolta extends DurableObject {
     }
     // Verifica una sessione creata da /api/aehtra/account o /account-google
     // (uso interno: la chiama solo /api/aehtra/chat nel Worker, prima di
-    // decidere se accendere il pod per conto di chi scrive).
+    // decidere se accendere il pod per conto di chi scrive). Una sessione
+    // scaduta (vedi SESSIONE_AEHTRA_TTL_MS) viene anche ripulita qui, in
+    // modo pigro, senza bisogno di un cron dedicato.
     if (pth === "/api/aehtra/sessione-valida" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { j = {}; }
       const token = String(j.token || "");
       if (!token) return J({ valida: false });
-      const v = await this.ctx.storage.get("sessioneAehtra:" + token);
-      return J({ valida: !!v });
+      const chiave = "sessioneAehtra:" + token;
+      const v = await this.ctx.storage.get(chiave);
+      if (!v) return J({ valida: false });
+      if (Date.now() - (v.creato || 0) > SESSIONE_AEHTRA_TTL_MS) {
+        await this.ctx.storage.delete(chiave);
+        return J({ valida: false });
+      }
+      return J({ valida: true });
+    }
+    // Esce da una sessione (tasto "Esci" nell'app): la toglie davvero dal
+    // server, non solo dal telefono, così da quel momento non vale più per
+    // accendere il pod nemmeno se qualcuno la trovasse salvata da qualche
+    // parte. Risponde sempre ok, anche se il token non esisteva già più.
+    if (pth === "/api/aehtra/account-esci" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      const token = String(j.sessione || "");
+      if (token) await this.ctx.storage.delete("sessioneAehtra:" + token);
+      return J({ ok: true });
     }
     // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
     // solo per l'app Aehtra Lab, separato dagli account del gioco (vedi Utenti più sotto
@@ -2187,6 +2249,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/aehtra/account-google" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account-google", { method: "POST", body: await req.text() }));
+    }
+    if (u.pathname === "/api/aehtra/account-esci" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/account-esci", { method: "POST", body: await req.text() }));
     }
     // Pannello admin dell'app Aehtra Lab: protetto dalla stessa chiave usata per
     // accendi/spegni/stato del pod. La riceve solo chi accede con Google usando
