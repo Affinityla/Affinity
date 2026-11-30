@@ -268,9 +268,9 @@ void main() {
             'id': g.catalogo.base[1].id,
             'parola': g.catalogo.base[1].parola,
             'stato': 'nuovo',
-            'indizi': [g.catalogo.base[1].indizi[0], 'Un indizio riscritto da Aehtra, più preciso.', ...g.catalogo.base[1].indizi.skip(2)],
+            'indizi': [g.catalogo.base[1].indizi[0], 'Un indizio riscritto da Aethra, più preciso.', ...g.catalogo.base[1].indizi.skip(2)],
             'storia': [
-              {'indice': 1, 'prima': g.catalogo.base[1].indizi[1], 'dopo': 'Un indizio riscritto da Aehtra, più preciso.', 'motivo': 'Troppo vago'}
+              {'indice': 1, 'prima': g.catalogo.base[1].indizi[1], 'dopo': 'Un indizio riscritto da Aethra, più preciso.', 'motivo': 'Troppo vago'}
             ],
           },
           g.catalogo.base[2].id: {'id': g.catalogo.base[2].id, 'parola': g.catalogo.base[2].parola, 'stato': 'no', 'indizi': g.catalogo.base[2].indizi},

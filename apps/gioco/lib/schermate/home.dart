@@ -94,7 +94,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   Map<String, dynamic>? _versioneNuova;
   int _daApprovare = 0, _inRevisione = 0;
 
-  /// Solo per l'admin: quanti enigmi di Aehtra aspettano una decisione.
+  /// Solo per l'admin: quanti enigmi di Aethra aspettano una decisione.
   Future<void> _contaRevisione() async {
     if (!g.account.admin) return;
     final (j, e) = await g.account.gestione('enigmi?filtro=nuovi');
@@ -146,10 +146,10 @@ class _SchermataHomeState extends State<SchermataHome> {
           const SizedBox(height: 8),
           Text(
               vinte.length >= sett.length * .7
-                  ? 'Aehtra: «Settimana da campione. Questa la metto nel diario.»'
+                  ? 'Aethra: «Settimana da campione. Questa la metto nel diario.»'
                   : vinte.length >= sett.length * .4
-                      ? 'Aehtra: «Buon ritmo. Questa settimana proviamo a salire.»'
-                      : 'Aehtra: «Le parole difficili ti stanno allenando. Si vede.»',
+                      ? 'Aethra: «Buon ritmo. Questa settimana proviamo a salire.»'
+                      : 'Aethra: «Le parole difficili ti stanno allenando. Si vede.»',
               style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
         ]),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Avanti!', style: TextStyle(color: kOroChiaro)))],
@@ -333,7 +333,7 @@ class _SchermataHomeState extends State<SchermataHome> {
               .push(MaterialPageRoute(builder: (_) => SchermataPartita(gioco: g, enigma: l.first, modo: Modo.aehtra, titolo: 'SPECIALE ${f.$2.toUpperCase()}')));
           if (mounted) setState(() {});
         },
-        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Aehtra: tocca per giocare'),
+        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Aethra: tocca per giocare'),
       );
     } else if ([DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday)) {
       w = GestureDetector(
@@ -367,7 +367,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     } else if (nuovo != null && _nuoviArrivati > 0) {
       w = GestureDetector(
         onTap: () => _gioca(Modo.aehtra),
-        child: _Avviso(icona: '🧩', titolo: 'Nuovi enigmi', testo: '$_nuoviArrivati enigmi appena creati da Aehtra: tocca per giocare'),
+        child: _Avviso(icona: '🧩', titolo: 'Nuovi enigmi', testo: '$_nuoviArrivati enigmi appena creati da Aethra: tocca per giocare'),
       );
     }
     return w == null ? const [] : [w, const SizedBox(height: 10)];
@@ -453,7 +453,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                                   style: const TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700)),
                               Text(
                                   _inRevisione > 0
-                                      ? '$_inRevisione rimandati ad Aehtra · ai giocatori vanno solo quelli approvati'
+                                      ? '$_inRevisione rimandati ad Aethra · ai giocatori vanno solo quelli approvati'
                                       : 'Ai giocatori vanno solo quelli che approvi',
                                   style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                             ]),
@@ -513,7 +513,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                       _Tessera(
                           icona: Icons.fiber_new_outlined,
                           titolo: 'Nuovi',
-                          testo: _nuoviArrivati > 0 ? '$_nuoviArrivati di Aehtra' : 'di Aehtra',
+                          testo: _nuoviArrivati > 0 ? '$_nuoviArrivati di Aethra' : 'di Aethra',
                           evidenza: _nuoviArrivati > 0,
                           onTap: () => _gioca(Modo.aehtra)),
                     _Tessera(icona: Icons.map_outlined, titolo: 'Avventura', testo: 'mondi e stelle', onTap: () => _apri(SchermataAvventura(gioco: g))),
@@ -546,7 +546,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                         }),
                     _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', banner: 'infinity', testo: 'scegli il tema', onTap: () => _apri(SchermataInfinito(gioco: g))),
                     _Tessera(icona: Icons.search, titolo: 'Detective', banner: 'impostore', testo: 'un caso', onTap: () => _apri(SchermataDetective(gioco: g))),
-                    _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', banner: 'telepatia', testo: 'indovina Aehtra', onTap: () => _apri(SchermataContrario(gioco: g))),
+                    _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', banner: 'telepatia', testo: 'indovina Aethra', onTap: () => _apri(SchermataContrario(gioco: g))),
                     _Tessera(icona: Icons.public, titolo: 'Mappa', testo: 'di tutti', onTap: () => _apri(SchermataMappa(gioco: g))),
                     _Tessera(icona: Icons.auto_awesome, titolo: 'Costellazione', testo: 'il tuo universo', onTap: () => _apri(CostellazionePersonale(gioco: g))),
                   ]),
@@ -592,7 +592,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                         onTap: () => _apri(SchermataBacheca(gioco: g))),
                     _Tessera(icona: Icons.collections_bookmark_outlined, titolo: 'Parole', testo: 'trovate', onTap: () => _apri(SchermataParole(gioco: g))),
                     _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
-                    _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
+                    _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aethra', onTap: () => _apri(SchermataDiario(gioco: g))),
                   ]),
                 ],
               ),
@@ -644,7 +644,7 @@ class _Hero extends StatefulWidget {
   State<_Hero> createState() => _HeroState();
 }
 
-/// Pacchetto Studio 5: Aehtra viva accanto all'orbe. Saluta all'apertura e, se la tocchi, dice un'altra frase.
+/// Pacchetto Studio 5: Aethra viva accanto all'orbe. Saluta all'apertura e, se la tocchi, dice un'altra frase.
 class _HeroState extends State<_Hero> {
   static const _frasi = [
     'Ogni parola apre una nuova connessione.',

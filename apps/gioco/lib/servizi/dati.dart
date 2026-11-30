@@ -495,7 +495,7 @@ class Gioco {
   Enigma? _dailyServer;
   DateTime get oggiDaily => (giornoServer == null ? null : DateTime.tryParse(giornoServer!)) ?? DateTime.now();
 
-  /// Il Daily di oggi: un enigma nuovo di Aehtra approvato e mai visto, se il server lo dà;
+  /// Il Daily di oggi: un enigma nuovo di Aethra approvato e mai visto, se il server lo dà;
   /// altrimenti (senza rete) quello del catalogo sul telefono.
   Future<Enigma> dailyDiOggi() async {
     try {
@@ -613,7 +613,7 @@ class Gioco {
     return null;
   }
 
-  /// Gli enigmi speciali della festa vicina (creati da Aehtra e approvati), non ancora risolti.
+  /// Gli enigmi speciali della festa vicina (creati da Aethra e approvati), non ancora risolti.
   List<Enigma> enigmiFesta() {
     final f = festa();
     if (f == null) return const [];
@@ -631,7 +631,7 @@ class Gioco {
     return base.take(5).toList();
   }
 
-  /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo ad Aehtra.
+  /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo ad Aethra.
   Future<void> votaEnigma(Enigma e, int voto) async {
     if (progressi.votiEnigmi[e.id] == voto) return;
     progressi.votiEnigmi[e.id] = voto;
@@ -834,7 +834,7 @@ class Gioco {
     } catch (_) {}
   }
 
-  /// Scarica dal server gli enigmi di Aehtra approvati dall'admin (opt-in: solo quelli).
+  /// Scarica dal server gli enigmi di Aethra approvati dall'admin (opt-in: solo quelli).
   /// Sostituisce quelli sul telefono, così valgono anche le correzioni e le esclusioni.
   /// Restituisce quanti sono arrivati di nuovo.
   Future<int> scaricaEnigmiAehtra() async {
@@ -878,7 +878,7 @@ class Gioco {
     }
   }
 
-  /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
+  /// Salva i progressi e manda al server il feedback della partita (per far crescere Aethra).
   Future<Ricompensa> fine(Partita p) async {
     progressi.segnaGiocato(p.enigma.id);
     progressi.storico = [

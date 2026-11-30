@@ -48,7 +48,7 @@ class Commento {
   const Commento(this.chi, this.frase);
 }
 
-/// Il regista: sceglie se, chi e cosa commentare (dietro c'è Aehtra, invisibile al giocatore).
+/// Il regista: sceglie se, chi e cosa commentare (dietro c'è Aethra, invisibile al giocatore).
 class Regista {
   final math.Random _rnd;
   final Set<String> _usate = {};

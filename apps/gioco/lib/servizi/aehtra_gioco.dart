@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:aehtra_core/aehtra_core.dart';
 
-/// Aehtra dal vivo dentro la partita (tramite il server, che la inoltra al pod).
+/// Aethra dal vivo dentro la partita (tramite il server, che la inoltra al pod).
 /// Ogni richiesta ha un tempo massimo breve: se il pod è spento o lento il gioco usa
 /// subito le frasi locali, e per un minuto non riprova (niente attese inutili).
 class AehtraGioco {
@@ -9,12 +9,12 @@ class AehtraGioco {
   DateTime? _spentaFinoA;
   AehtraGioco(this._s);
 
-  /// Ultimo codice di risposta del server (503 = Aehtra si sta accendendo).
+  /// Ultimo codice di risposta del server (503 = Aethra si sta accendendo).
   int ultimoStato = 0;
 
   bool get forseAccesa => _spentaFinoA == null || DateTime.now().isAfter(_spentaFinoA!);
 
-  /// Una risposta breve di Aehtra, o null se non arriva in tempo.
+  /// Una risposta breve di Aethra, o null se non arriva in tempo.
   Future<String?> chiedi(String richiesta,
       {int massimo = 120, Duration attesa = const Duration(seconds: 8), double temperatura = .8, bool forza = false}) async {
     if (!forseAccesa && !forza) return null;
@@ -49,7 +49,7 @@ class AehtraGioco {
     }
   }
 
-  /// Idea 74: parole che Aehtra non deve mai dire in partita (se capita, si usa la frase locale).
+  /// Idea 74: parole che Aethra non deve mai dire in partita (se capita, si usa la frase locale).
   static final _vietate = RegExp(
       r"\b(cazz\w*|minchi\w*|stronz\w*|vaffanc\w*|fancul\w*|merd\w*|puttan\w*|troi\w*|coglion\w*|figa|fighe|porco ?dio|porca ?madonna|dio ?cane|negr[oi]|froci\w*|ricchion\w*|frocio|ritardat\w*|suicid\w*|ammazzat\w*|bastard\w*|zoccol\w*|sesso|porno\w*|nazist\w*)\b",
       caseSensitive: false);

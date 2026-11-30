@@ -7,7 +7,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/tastiera.dart';
 
-/// Idea 13: Detective. Un caso scritto da Aehtra in 5 pezzi: ogni pezzo nasconde una parola-chiave;
+/// Idea 13: Detective. Un caso scritto da Aethra in 5 pezzi: ogni pezzo nasconde una parola-chiave;
 /// trovarla (con la percentuale di vicinanza del gioco) svela il pezzo dopo.
 class SchermataDetective extends StatefulWidget {
   final Gioco gioco;
@@ -49,8 +49,8 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
       _carica = false;
       if (c == null) {
         _avviso = g.aehtra.ultimoStato == 503 || g.aehtra.ultimoStato == 0
-            ? 'Aehtra si sta svegliando: riprova tra un minuto.'
-            : 'Aehtra non è riuscita a scrivere un caso convincente. Riprova.';
+            ? 'Aethra si sta svegliando: riprova tra un minuto.'
+            : 'Aethra non è riuscita a scrivere un caso convincente. Riprova.';
       } else {
         _caso = c;
         _capitolo = 0;
@@ -163,7 +163,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             Image.asset(kImgPersonaggio('nyx', 'base'), height: 96),
             const SizedBox(width: 12),
             const Expanded(
-              child: Text('Aehtra scrive un piccolo giallo in 5 pezzi. In ogni pezzo manca una parola: trovala e la storia va avanti.',
+              child: Text('Aethra scrive un piccolo giallo in 5 pezzi. In ogni pezzo manca una parola: trovala e la storia va avanti.',
                   style: TextStyle(color: kTesto, fontSize: 15, height: 1.4)),
             ),
           ]),
@@ -176,7 +176,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             SizedBox(height: 20),
             CircularProgressIndicator(color: kOro),
             SizedBox(height: 10),
-            Text('Aehtra sta scrivendo il caso… (può volerci un minuto)', style: TextStyle(color: kSmorto)),
+            Text('Aethra sta scrivendo il caso… (può volerci un minuto)', style: TextStyle(color: kSmorto)),
           ])
         else
           for (final t in _temi)

@@ -16,9 +16,9 @@ class Caso {
   const Caso(this.titolo, this.intro, this.capitoli);
 }
 
-/// Contenuti creati dal vivo da Aehtra (idea 14 Enigma infinito, idea 13 Detective).
+/// Contenuti creati dal vivo da Aethra (idea 14 Enigma infinito, idea 13 Detective).
 /// Tutto viene controllato prima di arrivare al giocatore: parola conosciuta dal gioco,
-/// indizi che non la svelano, niente parole inadatte. Se Aehtra è spenta restituisce null.
+/// indizi che non la svelano, niente parole inadatte. Se Aethra è spenta restituisce null.
 class Creazioni {
   static final _parola = RegExp(r"^[a-zà-ÿ']{2,30}$");
 
@@ -39,7 +39,7 @@ class Creazioni {
   static Future<Enigma?> enigmaSu(Gioco g, String tema, Set<String> evita) async {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
-        'Sei Aehtra, l\'autrice degli enigmi di AFFINITY. Crea UN enigma in italiano sul tema «$tema». '
+        'Sei Aethra, l\'autrice degli enigmi di AFFINITY. Crea UN enigma in italiano sul tema «$tema». '
         'Scegli una parola sola, senza articolo (anche un nome di luogo o di persona)${evita.isEmpty ? '' : ' diversa da: ${evita.take(30).join(', ')}'}. '
         'Scrivi 5 indizi, dal più vago al più preciso: frasi eleganti da enigma, mai etichette, e nessun indizio contiene la parola o una sua parte. '
         'Rispondi SOLO con JSON {"parola": "...", "indizi": ["...", "...", "...", "...", "..."], "forme": ["singolare", "plurale"]}.',
@@ -76,7 +76,7 @@ class Creazioni {
   static Future<Caso?> caso(Gioco g, String tema) async {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
-        'Sei Aehtra e scrivi un breve caso giallo per il gioco AFFINITY, adatto a tutti, ambientato nel tema «$tema». '
+        'Sei Aethra e scrivi un breve caso giallo per il gioco AFFINITY, adatto a tutti, ambientato nel tema «$tema». '
         'Dai un titolo, un\'introduzione di due frasi e 5 capitoli in ordine. Ogni capitolo ha 2 o 3 frasi in cui UNA parola chiave '
         '(un sostantivo comune, diverso negli altri capitoli) è sostituita da ___ ; poi la parola chiave e un indizio breve su quella parola '
         'che non la contiene. Rispondi SOLO con JSON {"titolo": "...", "intro": "...", "capitoli": [{"testo": "...", "parola": "...", "indizio": "..."}]}.',

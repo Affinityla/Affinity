@@ -5,7 +5,7 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/ritratto_vivo.dart';
 
-/// Idea 77: primo avvio. Tre pagine con Aehtra che spiega il gioco,
+/// Idea 77: primo avvio. Tre pagine con Aethra che spiega il gioco,
 /// l'ultima è un enigma di prova. Si vede una volta sola (prefs `affinity-intro`).
 class SchermataIntro extends StatefulWidget {
   final Gioco gioco;
@@ -60,7 +60,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
   }
 
   Widget _aehtra(String testo, {String posa = 'parla'}) => Column(children: [
-        // pacchetto Studio 5: Aehtra viva che parla (con il movimento ridotto resta ferma)
+        // pacchetto Studio 5: Aethra viva che parla (con il movimento ridotto resta ferma)
         SizedBox(
           height: 230,
           child: ShaderMask(
@@ -85,7 +85,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
   @override
   Widget build(BuildContext context) {
     final pagine = [
-      _aehtra('Ciao, sono Aehtra.\nIn AFFINITY c\'è una parola segreta e io ti do degli indizi: parole che le stanno vicino.'),
+      _aehtra('Ciao, sono Aethra.\nIn AFFINITY c\'è una parola segreta e io ti do degli indizi: parole che le stanno vicino.'),
       _aehtra('Scrivi una parola e ti dico quanto sei vicino, in percentuale. Più indizi usi, meno monete guadagni.\nCon le monete prendi cornici, ritratti e aiuti nel negozio.',
           posa: 'posa2'),
       Column(children: [

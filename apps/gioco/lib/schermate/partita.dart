@@ -58,7 +58,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   int _sequenzaVfx = 0;
   void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
   String? _avviso;
-  /// Idea 16: indizi personali chiesti ad Aehtra (30 monete l'uno).
+  /// Idea 16: indizi personali chiesti ad Aethra (30 monete l'uno).
   final List<String> _sussurri = [];
   bool _chiedendo = false;
   Commento? _commento;
@@ -71,7 +71,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Regista get _regista => widget.gioco.regista;
   int get _risolti => widget.gioco.progressi.risolti.length;
 
-  /// Frasi di Aehtra che partono dai tentativi sbagliati (idea 2): (tentativo, frase).
+  /// Frasi di Aethra che partono dai tentativi sbagliati (idea 2): (tentativo, frase).
   final List<(String, String)> _ponti = [];
   static int _partiteAperte = 0;
 
@@ -142,14 +142,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final g = widget.gioco, pr = g.progressi, e = widget.enigma;
     if (_chiedendo || _p.finita) return;
     if (pr.monete < 30) {
-      setState(() => _avviso = 'Servono 30 monete per un indizio di Aehtra');
+      setState(() => _avviso = 'Servono 30 monete per un indizio di Aethra');
       return;
     }
     setState(() => _chiedendo = true);
     final visti = [for (var i = 0; i < _p.indiziVisibili; i++) e.indizi[i], ..._sussurri];
     final tentati = [for (final t in _p.classifica.take(5)) t.parola];
     String? t = await g.aehtra.chiedi(
-        'Sei Aehtra e conduci un gioco di parole. Il giocatore deve indovinare la parola «${e.parola}». '
+        'Sei Aethra e conduci un gioco di parole. Il giocatore deve indovinare la parola «${e.parola}». '
         'Indizi già visti: ${visti.join(' / ')}. Parole già provate: ${tentati.join(', ')}. '
         'Scrivi UN indizio nuovo e diverso, al massimo 14 parole, in italiano, senza scrivere la parola né parole con la stessa radice. '
         'Rispondi solo con l\'indizio.',
@@ -158,7 +158,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         temperatura: .7);
     if (t != null && !AehtraGioco.nonSvela(t, e.parola, e.forme)) t = null;
     if (t == null && tentati.isNotEmpty) {
-      // senza Aehtra: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione
+      // senza Aethra: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione
       final ponte = g.sasd.ponte(tentati.first, e.parola, escludi: {...tentati});
       if (ponte != null) t = 'Da «${tentati.first}» passa per «$ponte».';
     }
@@ -166,7 +166,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     setState(() {
       _chiedendo = false;
       if (t == null) {
-        _avviso = 'Aehtra ora non risponde: nessuna moneta spesa';
+        _avviso = 'Aethra ora non risponde: nessuna moneta spesa';
       } else {
         pr.monete -= 30;
         _sussurri.add(t);
@@ -252,11 +252,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _ponteDalTentativo();
   }
 
-  /// Idea 2: Aehtra scrive una frase che parte dal tuo ultimo tentativo sbagliato
+  /// Idea 2: Aethra scrive una frase che parte dal tuo ultimo tentativo sbagliato
   /// e ti orienta verso la parola, senza svelarla.
   Future<void> _ponteDalTentativo() async {
     // con moderazione: al massimo 2 per partita, solo dal 2° tentativo e solo se il tentativo è a metà strada.
-    // La parola-ponte la calcola il gioco con i suoi vettori (non la inventa Aehtra): è sempre una parola vera
+    // La parola-ponte la calcola il gioco con i suoi vettori (non la inventa Aethra): è sempre una parola vera
     // vicina sia al tentativo sia alla soluzione.
     if (_p.tentativi.length < 2 || _ponti.length >= 2) return;
     final t = _p.tentativi.last;
@@ -603,7 +603,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         icon: _chiedendo
                             ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kCiano))
                             : const Icon(Icons.auto_awesome, color: kCiano, size: 18),
-                        label: Text(_chiedendo ? 'Aehtra ci pensa…' : 'Chiedi un indizio ad Aehtra · 30 🪙', style: const TextStyle(color: kCiano)),
+                        label: Text(_chiedendo ? 'Aethra ci pensa…' : 'Chiedi un indizio ad Aethra · 30 🪙', style: const TextStyle(color: kCiano)),
                       ),
                   ]),
                 ),
@@ -669,7 +669,7 @@ class _Gemme extends StatelessWidget {
       ]);
 }
 
-/// Frase di Aehtra che parte da un tentativo sbagliato (idea 2).
+/// Frase di Aethra che parte da un tentativo sbagliato (idea 2).
 class _Ponte extends StatelessWidget {
   final String tentativo, frase;
   final void Function(bool) onVoto;
@@ -709,7 +709,7 @@ class _Sussurro extends StatelessWidget {
           border: Border.all(color: const Color(0x99C9A0FF)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('AEHTRA TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const Text('AETHRA TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
           Text(testo, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
         ]),

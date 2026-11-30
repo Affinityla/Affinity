@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 
-/// Idea 75: il diario pubblico di Aehtra. Ogni settimana racconta cosa ha imparato dai giocatori.
+/// Idea 75: il diario pubblico di Aethra. Ogni settimana racconta cosa ha imparato dai giocatori.
 class SchermataDiario extends StatefulWidget {
   final Gioco gioco;
   final List<Map<String, dynamic>>? prova;
@@ -50,7 +50,7 @@ class _SchermataDiarioState extends State<SchermataDiario> {
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
               Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
-                Expanded(child: Text('Il diario di Aehtra', style: serif(24))),
+                Expanded(child: Text('Il diario di Aethra', style: serif(24))),
               ]),
               Center(child: Image.asset(kImgPersonaggio('aehtra', 'posa2'), height: 150)),
               const SizedBox(height: 8),
@@ -64,7 +64,7 @@ class _SchermataDiarioState extends State<SchermataDiario> {
               else if (_pagine!.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(30),
-                  child: Text('Aehtra scriverà la prima pagina questa settimana, la prossima volta che si sveglia.',
+                  child: Text('Aethra scriverà la prima pagina questa settimana, la prossima volta che si sveglia.',
                       textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
                 ),
               for (final p in _pagine ?? const <Map<String, dynamic>>[])

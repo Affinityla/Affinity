@@ -8,7 +8,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 
 /// Pannello admin (solo account con il ruolo admin):
-/// revisione degli enigmi creati da Aehtra e regali ai giocatori.
+/// revisione degli enigmi creati da Aethra e regali ai giocatori.
 class SchermataAdmin extends StatefulWidget {
   final Gioco gioco;
 
@@ -94,8 +94,8 @@ class _Enigmi extends StatefulWidget {
 class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   static const _filtri = [
     ('nuovi', 'Da approvare', 'nuovo'),
-    ('revisione', 'Da Aehtra', 'revisione'),
-    ('tornati', 'Tornati da Aehtra', 'tornati'),
+    ('revisione', 'Da Aethra', 'revisione'),
+    ('tornati', 'Tornati da Aethra', 'tornati'),
     ('bocciati', 'Non piacciono ai giocatori', 'bocciati'),
     ('rimandati', 'Rimandati in revisione', 'rimandati'),
     ('tenuti', 'Approvati', 'ok'),
@@ -163,12 +163,12 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 
 
-  /// Rifai: tutto l'enigma torna ad Aehtra; quando l'ha riscritto ricompare in «Tornati da Aehtra».
+  /// Rifai: tutto l'enigma torna ad Aethra; quando l'ha riscritto ricompare in «Tornati da Aethra».
   Future<void> _rifai(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
-        spiega: 'Aehtra riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da Aehtra».',
-        pulsante: 'Manda ad Aehtra');
+        spiega: 'Aethra riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da Aethra».',
+        pulsante: 'Manda ad Aethra');
     if (motivo == null || !mounted) return;
     final prima = _stato(e);
     setState(() {
@@ -179,14 +179,14 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     });
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo});
-    _esito(err, 'Mandato ad Aehtra da rifare: lo ritrovi in «Tornati da Aehtra».');
+    _esito(err, 'Mandato ad Aethra da rifare: lo ritrovi in «Tornati da Aethra».');
   }
 
-  /// Elimina: via per sempre dalla bacheca; Aehtra riceve il perché e impara a non ripetere quella struttura.
+  /// Elimina: via per sempre dalla bacheca; Aethra riceve il perché e impara a non ripetere quella struttura.
   Future<void> _elimina(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Eliminare «${e['parola']}» per sempre?',
-        spiega: 'Sparisce dalla bacheca e dal gioco. Aehtra riceve l\'enigma con le sue revisioni e impara che quella struttura non va.',
+        spiega: 'Sparisce dalla bacheca e dal gioco. Aethra riceve l\'enigma con le sue revisioni e impara che quella struttura non va.',
         pulsante: 'Elimina');
     if (motivo == null || !mounted) return;
     final prima = _stato(e);
@@ -196,7 +196,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     });
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo});
-    _esito(err, 'Eliminato. Aehtra ne terrà conto.');
+    _esito(err, 'Eliminato. Aethra ne terrà conto.');
   }
 
   Future<void> _inSerie(String azione) async {
@@ -207,9 +207,9 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       final m = await _chiediPerche(context,
           titolo: azione == 'elimina' ? 'Eliminare ${lista.length} enigmi per sempre?' : 'Rifare ${lista.length} enigmi?',
           spiega: azione == 'elimina'
-              ? 'Spariscono dalla bacheca e dal gioco. Aehtra riceve il perché e impara a non ripetere quelle strutture.'
-              : 'Aehtra riscrive tutti gli indizi di ciascuno; li ritrovi in «Tornati da Aehtra».',
-          pulsante: azione == 'elimina' ? 'Elimina tutti' : 'Manda ad Aehtra');
+              ? 'Spariscono dalla bacheca e dal gioco. Aethra riceve il perché e impara a non ripetere quelle strutture.'
+              : 'Aethra riscrive tutti gli indizi di ciascuno; li ritrovi in «Tornati da Aethra».',
+          pulsante: azione == 'elimina' ? 'Elimina tutti' : 'Manda ad Aethra');
       if (m == null || !mounted) return;
       motivo = m;
     }
@@ -230,7 +230,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       if (err != null) errori++;
     }
     _esito(errori == 0 ? null : '$errori non riusciti: riprova.',
-        '${lista.length} enigmi ${azione == 'ok' ? 'approvati' : azione == 'elimina' ? 'eliminati' : 'mandati ad Aehtra'}.');
+        '${lista.length} enigmi ${azione == 'ok' ? 'approvati' : azione == 'elimina' ? 'eliminati' : 'mandati ad Aethra'}.');
     _aggiorna();
   }
 
@@ -243,7 +243,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     if (err != null) _aggiorna();
   }
 
-  /// Segnala un indizio sbagliato: l'enigma torna ad Aehtra, che lo riscrive e impara dall'errore.
+  /// Segnala un indizio sbagliato: l'enigma torna ad Aethra, che lo riscrive e impara dall'errore.
   Future<void> _segnala(Map<String, dynamic> e, int indice) async {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
     final motivo = await _chiediMotivo(context, indizi[indice], indice);
@@ -265,7 +265,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     final (_, err) = await widget.gioco.account.gestione('segnala', {'id': e['id'], 'indice': indice, 'motivo': motivo});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? 'Mandato ad Aehtra: lo riscrive appena il pod è acceso, poi torna qui da approvare.'),
+      content: Text(err ?? 'Mandato ad Aethra: lo riscrive appena il pod è acceso, poi torna qui da approvare.'),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     if (err != null) _aggiorna();
@@ -348,7 +348,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       else if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
         const Padding(
           padding: EdgeInsets.only(top: 2),
-          child: Text('Scorri → per approvare · ← per farlo rifare ad Aehtra', style: TextStyle(color: kSmorto, fontSize: 12)),
+          child: Text('Scorri → per approvare · ← per farlo rifare ad Aethra', style: TextStyle(color: kSmorto, fontSize: 12)),
         ),
       Expanded(
         child: _carica
@@ -360,10 +360,10 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                         icona: Icons.task_alt,
                         testo: switch (_filtro) {
                           'nuovi' => 'Nessun enigma da approvare.\nAehtra ne crea altri quando accendi il pod.',
-                          'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato ad Aehtra.',
-                          'tornati' => 'Nessun enigma tornato da Aehtra.\nQui arrivano quelli che hai fatto rifare, appena Aehtra li riscrive.',
-                          'bocciati' => 'Nessun enigma bocciato dai giocatori.\nCon troppi 👎 un enigma torna da solo ad Aehtra.',
-                          'rimandati' => 'Non hai ancora rimandato nessun enigma ad Aehtra.\nQui restano tutti, anche dopo la correzione.',
+                          'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato ad Aethra.',
+                          'tornati' => 'Nessun enigma tornato da Aethra.\nQui arrivano quelli che hai fatto rifare, appena Aethra li riscrive.',
+                          'bocciati' => 'Nessun enigma bocciato dai giocatori.\nCon troppi 👎 un enigma torna da solo ad Aethra.',
+                          'rimandati' => 'Non hai ancora rimandato nessun enigma ad Aethra.\nQui restano tutti, anche dopo la correzione.',
                           _ => 'Nessun enigma qui.',
                         },
                         onRiprova: _aggiorna)
@@ -419,7 +419,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 }
 
-// ---------------------------------------------------------------- catalogo (gli enigmi dell'app, non di Aehtra)
+// ---------------------------------------------------------------- catalogo (gli enigmi dell'app, non di Aethra)
 
 class _Catalogo extends StatefulWidget {
   final Gioco gioco;
@@ -435,7 +435,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
     ('base', 'Mai controllati'),
     ('bocciati', 'Non piacciono'),
     ('nuovo', 'Da approvare'),
-    ('revisione', 'Da Aehtra'),
+    ('revisione', 'Da Aethra'),
     ('ok', 'Corretti'),
     ('no', 'Tolti'),
   ];
@@ -508,26 +508,26 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   Future<void> _rifai(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
-        spiega: 'Aehtra riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
-        pulsante: 'Manda ad Aehtra');
+        spiega: 'Aethra riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
+        pulsante: 'Manda ad Aethra');
     if (motivo == null || !mounted) return;
     setState(() => _server[e['id'].toString()] = {...e, 'stato': 'revisione'});
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
-    _avviso(err, 'Mandato ad Aehtra da rifare.');
+    _avviso(err, 'Mandato ad Aethra da rifare.');
     if (err != null) _aggiorna();
   }
 
   Future<void> _elimina(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Eliminare «${e['parola']}» per sempre?',
-        spiega: 'Non uscirà più nelle partite. Aehtra riceve l\'enigma e impara che quella struttura non va.',
+        spiega: 'Non uscirà più nelle partite. Aethra riceve l\'enigma e impara che quella struttura non va.',
         pulsante: 'Elimina');
     if (motivo == null || !mounted) return;
     setState(() => _server[e['id'].toString()] = {...e, 'stato': 'no', 'eliminato': true});
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
-    _avviso(err, 'Eliminato: non uscirà più. Aehtra ne terrà conto.');
+    _avviso(err, 'Eliminato: non uscirà più. Aethra ne terrà conto.');
     if (err != null) _aggiorna();
   }
 
@@ -559,7 +559,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
       'indice': indice,
       'motivo': motivo,
     });
-    _avviso(err, 'Mandato ad Aehtra: finché non lo approvi non esce nelle partite.');
+    _avviso(err, 'Mandato ad Aethra: finché non lo approvi non esce nelle partite.');
     if (err != null) _aggiorna();
   }
 
@@ -694,7 +694,7 @@ Future<String?> _chiediPerche(BuildContext context, {required String titolo, req
             minLines: 1,
             style: const TextStyle(color: kTesto),
             decoration: InputDecoration(
-              hintText: 'Perché? (facoltativo, aiuta Aehtra a imparare)',
+              hintText: 'Perché? (facoltativo, aiuta Aethra a imparare)',
               hintStyle: const TextStyle(color: kSmorto),
               filled: true,
               fillColor: const Color(0xCC110E26),
@@ -728,7 +728,7 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
               const SizedBox(height: 6),
               Text('«$indizio»', style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
               const SizedBox(height: 12),
-              const Text('Perché? Aehtra lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
+              const Text('Perché? Aethra lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final m in _motiviRapidi)
@@ -758,7 +758,7 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
-              PulsanteOro('Manda ad Aehtra', onTap: () {
+              PulsanteOro('Manda ad Aethra', onTap: () {
                 final t = [if (scelto != null) scelto!, if (ctl.text.trim().isNotEmpty) ctl.text.trim()].join(': ');
                 if (t.length >= 3) Navigator.pop(c, t);
               }),
@@ -776,7 +776,7 @@ class _CartaEnigma extends StatelessWidget {
   final VoidCallback onTieni, onScarta, onElimina;
   final void Function(int indice) onSegnala;
 
-  /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aehtra.
+  /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aethra.
   final bool catalogo;
   const _CartaEnigma(
       {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false});
@@ -789,7 +789,7 @@ class _CartaEnigma extends StatelessWidget {
       for (final x in e['segnalati'] as List? ?? const [])
         if (x is Map) (x['indice'] as num).toInt(): x['motivo'].toString()
     };
-    // ultima revisione di Aehtra per ogni indizio (prima → dopo)
+    // ultima revisione di Aethra per ogni indizio (prima → dopo)
     final rivisti = <int, Map>{};
     for (final x in e['storia'] as List? ?? const []) {
       if (x is Map) rivisti[(x['indice'] as num).toInt()] = x;
@@ -797,7 +797,7 @@ class _CartaEnigma extends StatelessWidget {
     final extra = [
       if (e['tema'] != null) e['tema'].toString(),
       if (e['creato'] != null) _quando(e['creato'].toString()),
-      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra ${e['rivisto']}×',
+      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aethra ${e['rivisto']}×',
       if ((e['rifatto'] as num? ?? 0) > 0) 'rifatto ${e['rifatto']}×',
       if (e['origine'] == 'giocatore') 'proposto da @${e['autore']}',
     ];
@@ -806,9 +806,9 @@ class _CartaEnigma extends StatelessWidget {
     final (etichetta, colore) = switch (stato) {
       'ok' => (catalogo ? 'CORRETTO' : 'APPROVATO', const Color(0xFF7BE0A0)),
       'no' => (catalogo ? 'TOLTO DAL GIOCO' : 'SCARTATO', const Color(0xFFFF9B9B)),
-      'nuovo' when tornato => ('TORNATO DA AEHTRA', const Color(0xFF8FD8FF)),
+      'nuovo' when tornato => ('TORNATO DA AETHRA', const Color(0xFF8FD8FF)),
       'nuovo' when catalogo => ('DA APPROVARE', kOroChiaro),
-      'revisione' => ('DA AEHTRA', const Color(0xFFFFC46B)),
+      'revisione' => ('DA AETHRA', const Color(0xFFFFC46B)),
       _ => ('', kSmorto),
     };
     return Pannello(
@@ -843,7 +843,7 @@ class _CartaEnigma extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
                 'Giocatori: 👍 ${voti['su'] ?? 0} · 👎 ${voti['giu'] ?? 0}'
-                '${(voti['inviati'] as num? ?? 0) > 0 ? ' · mandato da solo ad Aehtra ${voti['inviati']}×' : ''}',
+                '${(voti['inviati'] as num? ?? 0) > 0 ? ' · mandato da solo ad Aethra ${voti['inviati']}×' : ''}',
                 style: TextStyle(
                     color: (voti['giu'] as num? ?? 0) > (voti['su'] as num? ?? 0) ? const Color(0xFFFF9B9B) : const Color(0xFF7BE0A0),
                     fontSize: 13,
@@ -868,7 +868,7 @@ class _CartaEnigma extends StatelessWidget {
                   if (segnalati.containsKey(i))
                     Text('⚠ ${segnalati[i]}', style: const TextStyle(color: Color(0xFFFFC46B), fontSize: 12.5)),
                   if (rivisti[i] != null && stato != 'revisione')
-                    Text('Aehtra ha corretto: ${rivisti[i]!['motivo']}', style: const TextStyle(color: kSmorto, fontSize: 12)),
+                    Text('Aethra ha corretto: ${rivisti[i]!['motivo']}', style: const TextStyle(color: kSmorto, fontSize: 12)),
                 ]),
               ),
               if (stato != 'revisione')
@@ -883,7 +883,7 @@ class _CartaEnigma extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         if (stato == 'revisione')
-          const Text('Aehtra sta riscrivendo gli indizi segnalati: appena ha finito l\'enigma torna in «Da approvare».',
+          const Text('Aethra sta riscrivendo gli indizi segnalati: appena ha finito l\'enigma torna in «Da approvare».',
               style: TextStyle(color: kSmorto, fontSize: 13, height: 1.35))
         else
           Row(children: [
@@ -910,8 +910,8 @@ class _CartaEnigma extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-                '🚩 un indizio = Aehtra riscrive solo quello · Rifai = Aehtra rifà tutto l\'enigma e te lo riporta · '
-                'Elimina = via per sempre, e Aehtra impara a non ripetere quella struttura',
+                '🚩 un indizio = Aethra riscrive solo quello · Rifai = Aethra rifà tutto l\'enigma e te lo riporta · '
+                'Elimina = via per sempre, e Aethra impara a non ripetere quella struttura',
                 style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           ),
       ]),
@@ -1534,7 +1534,7 @@ class _Sfondo extends StatelessWidget {
 // ---------------------------------------------------------------- segnalati (idea 85)
 
 /// Gli indizi che i giocatori hanno bocciato con il pollice giù.
-/// Per gli enigmi di Aehtra: «Manda ad Aehtra» li rimanda in revisione, così impara.
+/// Per gli enigmi di Aethra: «Manda ad Aethra» li rimanda in revisione, così impara.
 class _Segnalati extends StatefulWidget {
   final Gioco gioco;
   final List<Map<String, dynamic>>? prova;
@@ -1593,7 +1593,7 @@ class _SegnalatiState extends State<_Segnalati> with AutomaticKeepAliveClientMix
     err ??= (await widget.gioco.account.gestione('segnalazione-chiudi', {'chiave': s['chiave']})).$2;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? (adAehtra ? 'Mandato ad Aehtra: lo riscrive e impara dall\'errore.' : 'Segnalazione chiusa.')),
+      content: Text(err ?? (adAehtra ? 'Mandato ad Aethra: lo riscrive e impara dall\'errore.' : 'Segnalazione chiusa.')),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     if (err != null) _aggiorna();
@@ -1641,7 +1641,7 @@ class _SegnalatiState extends State<_Segnalati> with AutomaticKeepAliveClientMix
                   TextButton.icon(
                     onPressed: () => _chiudi(s, adAehtra: true),
                     icon: const Icon(Icons.auto_fix_high, color: kCiano, size: 18),
-                    label: const Text('Manda ad Aehtra', style: TextStyle(color: kCiano, fontWeight: FontWeight.w700)),
+                    label: const Text('Manda ad Aethra', style: TextStyle(color: kCiano, fontWeight: FontWeight.w700)),
                   ),
               ]),
             ]),
@@ -1800,9 +1800,9 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
   }
 }
 
-// ---------------------------------------------------------------- pagella di Aehtra (idea 84)
+// ---------------------------------------------------------------- pagella di Aethra (idea 84)
 
-/// Settimana per settimana: quanti enigmi di Aehtra passano, quanti errori fa e su cosa,
+/// Settimana per settimana: quanti enigmi di Aethra passano, quanti errori fa e su cosa,
 /// e quanto indovina la difficoltà. Serve a vedere se sta imparando.
 class _Pagella extends StatefulWidget {
   final Gioco gioco;

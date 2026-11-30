@@ -71,7 +71,7 @@ Future<void> giocaAllenamento(BuildContext context, Gioco g) async {
 
 // ---------------------------------------------------------------- idea 3: parola al contrario
 
-/// Al contrario: conosci la parola e scrivi tu gli indizi (una parola alla volta); Aehtra deve indovinarla.
+/// Al contrario: conosci la parola e scrivi tu gli indizi (una parola alla volta); Aethra deve indovinarla.
 class SchermataContrario extends StatefulWidget {
   final Gioco gioco;
   const SchermataContrario({super.key, required this.gioco});
@@ -153,7 +153,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
       await g.progressi.salva();
       Effetti.suono('trovata');
       Effetti.vibra(3);
-      if (mounted) _avviso(context, 'Aehtra ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
+      if (mounted) _avviso(context, 'Aethra ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
     } else if (_finita) {
       Effetti.suono('persa');
     } else {
@@ -175,7 +175,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                       const SizedBox(height: 4),
                       Text(_e.parola.toUpperCase(), style: serif(32)),
                       const SizedBox(height: 6),
-                      Text('Scrivi un indizio alla volta (una parola). Aehtra prova a indovinare: hai $massimo indizi.',
+                      Text('Scrivi un indizio alla volta (una parola). Aethra prova a indovinare: hai $massimo indizi.',
                           textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
                     ]),
                   ),
@@ -197,8 +197,8 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                             Text(_giri[i].$1, style: const TextStyle(color: kTesto, fontSize: 17, fontWeight: FontWeight.w600)),
                             Text(
                                 _giri[i].$2.isEmpty
-                                    ? 'Aehtra non ha idee…'
-                                    : 'Aehtra pensa: ${_giri[i].$2.take(i + 1 >= 3 ? 3 : 1).join(', ')}',
+                                    ? 'Aethra non ha idee…'
+                                    : 'Aethra pensa: ${_giri[i].$2.take(i + 1 >= 3 ? 3 : 1).join(', ')}',
                                 style: const TextStyle(color: kCiano, fontSize: 14, fontStyle: FontStyle.italic)),
                           ]),
                         ),
@@ -209,7 +209,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Column(children: [
-                        Text(_vinto ? 'Aehtra ha indovinato!' : 'Aehtra non ci è arrivata',
+                        Text(_vinto ? 'Aethra ha indovinato!' : 'Aethra non ci è arrivata',
                             style: serif(22, color: _vinto ? const Color(0xFF7BE0A0) : kOroChiaro)),
                         const SizedBox(height: 10),
                         PulsanteOro('Un\'altra parola', onTap: _nuova),
@@ -549,7 +549,7 @@ class _BarraDuello extends StatefulWidget {
 class _BarraDuelloState extends State<_BarraDuello> {
   Timer? _t;
   Map<String, dynamic>? _d;
-  /// Idea 20: la telecronaca di Aehtra (frasi locali, istantanee) quando l'avversario si muove.
+  /// Idea 20: la telecronaca di Aethra (frasi locali, istantanee) quando l'avversario si muove.
   String? _cronaca;
   double _bestPrima = 0;
   int _tentPrima = 0;
@@ -638,7 +638,7 @@ class _BarraDuelloState extends State<_BarraDuello> {
         if (_cronaca != null && vincitore.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('🎙 Aehtra: $_cronaca', style: const TextStyle(color: Color(0xFFFFC9C9), fontSize: 13, fontStyle: FontStyle.italic)),
+            child: Text('🎙 Aethra: $_cronaca', style: const TextStyle(color: Color(0xFFFFC9C9), fontSize: 13, fontStyle: FontStyle.italic)),
           ),
       ]),
     );

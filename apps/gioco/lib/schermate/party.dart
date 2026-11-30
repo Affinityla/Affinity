@@ -122,7 +122,7 @@ class _SchermataPartyState extends State<SchermataParty> {
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Party', style: serif(26))),
               ]),
-              const Text('Un telefono, fino a 6 giocatori: passatevelo a turno. Aehtra conduce la serata.',
+              const Text('Un telefono, fino a 6 giocatori: passatevelo a turno. Aethra conduce la serata.',
                   style: TextStyle(color: kSmorto, height: 1.35)),
               const SizedBox(height: 14),
               Text('Giocatori', style: serif(19)),
