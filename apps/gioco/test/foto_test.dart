@@ -20,6 +20,7 @@ import 'package:affinity/servizi/stagioni.dart';
 import 'package:affinity/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:affinity/schermate/modalita.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -382,6 +383,11 @@ void main() {
         ]),
         '16_diario');
     await schermata(SchermataImpostazioni(gioco: g), '17_impostazioni');
+    await schermata(SchermataContrario(gioco: g), '18_contrario');
+    await schermata(SchermataDuello(gioco: g), '19_duello');
+    await schermata(SchermataCreaEnigma(gioco: g), '20_crea');
+    await schermata(SchermataParole(gioco: g), '21_parole');
+    await schermata(SchermataStorico(gioco: g), '22_storico');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

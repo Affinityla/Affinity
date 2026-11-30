@@ -100,6 +100,10 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   ];
   String _filtro = 'nuovi';
   List<Map<String, dynamic>> _enigmi = [];
+
+  /// Idea 8: enigmi in serie — si scelgono più carte e si decide per tutte insieme.
+  bool _serie = false;
+  final Set<String> _scelti = {};
   Map<String, dynamic> _conta = {};
   String? _errore;
   bool _carica = true;
@@ -191,6 +195,41 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     _esito(err, 'Eliminato. Aehtra ne terrà conto.');
   }
 
+  Future<void> _inSerie(String azione) async {
+    final lista = [for (final e in _enigmi) if (_scelti.contains(e['id'].toString())) e];
+    if (lista.isEmpty) return;
+    String motivo = '';
+    if (azione != 'ok') {
+      final m = await _chiediPerche(context,
+          titolo: azione == 'elimina' ? 'Eliminare ${lista.length} enigmi per sempre?' : 'Rifare ${lista.length} enigmi?',
+          spiega: azione == 'elimina'
+              ? 'Spariscono dalla bacheca e dal gioco. Aehtra riceve il perché e impara a non ripetere quelle strutture.'
+              : 'Aehtra riscrive tutti gli indizi di ciascuno; li ritrovi in «Tornati da Aehtra».',
+          pulsante: azione == 'elimina' ? 'Elimina tutti' : 'Manda ad Aehtra');
+      if (m == null || !mounted) return;
+      motivo = m;
+    }
+    setState(() {
+      for (final e in lista) {
+        _enigmi.remove(e);
+      }
+      _scelti.clear();
+    });
+    if (widget.prova != null) return;
+    var errori = 0;
+    for (final e in lista) {
+      final (_, err) = switch (azione) {
+        'ok' => await widget.gioco.account.gestione('enigma', {'id': e['id'], 'stato': 'ok'}),
+        'elimina' => await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo}),
+        _ => await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo}),
+      };
+      if (err != null) errori++;
+    }
+    _esito(errori == 0 ? null : '$errori non riusciti: riprova.',
+        '${lista.length} enigmi ${azione == 'ok' ? 'approvati' : azione == 'elimina' ? 'eliminati' : 'mandati ad Aehtra'}.');
+    _aggiorna();
+  }
+
   void _esito(String? err, String ok) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -235,6 +274,23 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       SizedBox(
         height: 54,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 10, 14, 4), children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              selected: _serie,
+              onSelected: (v) => setState(() {
+                _serie = v;
+                _scelti.clear();
+              }),
+              avatar: Icon(Icons.checklist_rounded, size: 18, color: _serie ? const Color(0xFF21132A) : kOroChiaro),
+              label: const Text('In serie'),
+              labelStyle: TextStyle(color: _serie ? const Color(0xFF21132A) : kTesto, fontWeight: FontWeight.w600),
+              selectedColor: kOro,
+              backgroundColor: const Color(0xFF1B1738),
+              side: const BorderSide(color: Color(0xFF8A7049)),
+              showCheckmark: false,
+            ),
+          ),
           for (final f in _filtri)
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -242,6 +298,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                 selected: _filtro == f.$1,
                 onSelected: (_) {
                   _filtro = f.$1;
+                  _scelti.clear();
                   _aggiorna();
                 },
                 label: Text(f.$3.isEmpty ? f.$2 : '${f.$2} · ${_conta[f.$3] ?? 0}'),
@@ -254,7 +311,37 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
             ),
         ]),
       ),
-      if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
+      if (_serie)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+          child: Row(children: [
+            TextButton(
+              onPressed: () => setState(() {
+                if (_scelti.length == _enigmi.length) {
+                  _scelti.clear();
+                } else {
+                  _scelti.addAll(_enigmi.map((e) => e['id'].toString()));
+                }
+              }),
+              child: Text(_scelti.length == _enigmi.length && _enigmi.isNotEmpty ? 'Nessuno' : 'Tutti', style: const TextStyle(color: kOroChiaro)),
+            ),
+            Text('${_scelti.length} scelti', style: const TextStyle(color: kSmorto)),
+            const Spacer(),
+            IconButton(
+                tooltip: 'Elimina',
+                onPressed: _scelti.isEmpty ? null : () => _inSerie('elimina'),
+                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF5C7A))),
+            IconButton(
+                tooltip: 'Rifai',
+                onPressed: _scelti.isEmpty ? null : () => _inSerie('rifai'),
+                icon: const Icon(Icons.autorenew_rounded, color: Color(0xFFFFC46B))),
+            IconButton(
+                tooltip: 'Approva',
+                onPressed: _scelti.isEmpty ? null : () => _inSerie('ok'),
+                icon: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF66E9AE))),
+          ]),
+        )
+      else if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
         const Padding(
           padding: EdgeInsets.only(top: 2),
           child: Text('Scorri → per approvare · ← per farlo rifare ad Aehtra', style: TextStyle(color: kSmorto, fontSize: 12)),
@@ -291,6 +378,21 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                               onElimina: () => _elimina(e),
                               onSegnala: (k) => _segnala(e, k),
                             );
+                            if (_serie) {
+                              final id = e['id'].toString(), si = _scelti.contains(id);
+                              return GestureDetector(
+                                onTap: () => setState(() => si ? _scelti.remove(id) : _scelti.add(id)),
+                                child: Stack(children: [
+                                  AbsorbPointer(child: Opacity(opacity: si ? 1 : .7, child: carta)),
+                                  Positioned(
+                                    top: 10,
+                                    right: 10,
+                                    child: Icon(si ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                                        color: si ? kOro : kSmorto, size: 30),
+                                  ),
+                                ]),
+                              );
+                            }
                             if (_filtro != 'nuovi') return carta;
                             // Idea 83: scorri a destra per approvare, a sinistra per scartare.
                             return Dismissible(
@@ -682,6 +784,7 @@ class _CartaEnigma extends StatelessWidget {
       if (e['creato'] != null) e['creato'].toString().split('T').first,
       if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra ${e['rivisto']}×',
       if ((e['rifatto'] as num? ?? 0) > 0) 'rifatto ${e['rifatto']}×',
+      if (e['origine'] == 'giocatore') 'proposto da @${e['autore']}',
     ];
     final voti = e['voti'] is Map ? e['voti'] as Map : null;
     final tornato = e['tornato'] == true && stato == 'nuovo';
@@ -857,6 +960,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   String _chi = '*';
   String _oggetto = '';
   final _monete = TextEditingController(text: '100');
+  final _punti = TextEditingController(text: '0');
   final _gettoni = TextEditingController(text: '0');
   final _scudi = TextEditingController(text: '0');
   final _messaggio = TextEditingController();
@@ -882,6 +986,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
   @override
   void dispose() {
     _monete.dispose();
+    _punti.dispose();
     _gettoni.dispose();
     _scudi.dispose();
     _messaggio.dispose();
@@ -985,6 +1090,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     FocusScope.of(context).unfocus();
     final monete = int.tryParse(_monete.text.trim()) ?? 0, gettoni = int.tryParse(_gettoni.text.trim()) ?? 0;
     final scudi = (int.tryParse(_scudi.text.trim()) ?? 0).clamp(0, 3);
+    final punti = int.tryParse(_punti.text.trim()) ?? 0;
     final a = _chi == '*' ? 'tutti i giocatori (${_utenti.length})' : '@$_chi';
     final si = await showDialog<bool>(
       context: context,
@@ -995,6 +1101,8 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         content: Text(
             'A $a:\n${[
               if (monete > 0) '$monete monete',
+              if (punti > 0) '$punti punti',
+              if (_messaggio.text.trim().isNotEmpty) '«${_messaggio.text.trim()}»',
               if (gettoni > 0) '$gettoni gettoni indizio',
               if (scudi > 0) '$scudi scudi serie',
               if (_oggetto.isNotEmpty) _oggetti.firstWhere((o) => o.$1 == _oggetto).$2,
@@ -1014,6 +1122,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         'tutti': _chi == '*',
         'nick': _chi,
         'monete': monete,
+        'punti': punti,
         'gettoni': gettoni,
         'scudi': scudi,
         'oggetto': _oggetto,
@@ -1031,6 +1140,23 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
       _messaggio.clear();
       _aggiorna();
     }
+  }
+
+  Future<void> _messaggioATutti() async {
+    final testo = _messaggio.text.trim();
+    if (testo.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scrivi prima il messaggio nel campo qui sopra.')));
+      return;
+    }
+    setState(() {
+      _chi = '*';
+      _monete.text = '0';
+      _punti.text = '0';
+      _gettoni.text = '0';
+      _scudi.text = '0';
+      _oggetto = '';
+    });
+    await _invia();
   }
 
   InputDecoration _stile(String etichetta) => InputDecoration(
@@ -1077,12 +1203,17 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
+                    controller: _punti, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Punti')),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
                     controller: _gettoni, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Gettoni')),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
-                    controller: _scudi, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Scudi (max 3)')),
+                    controller: _scudi, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: _stile('Scudi')),
               ),
             ]),
             const SizedBox(height: 10),
@@ -1098,13 +1229,27 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
             const SizedBox(height: 10),
             TextField(
               controller: _messaggio,
-              maxLength: 140,
+              maxLength: 300,
+              maxLines: 3,
+              minLines: 1,
               style: const TextStyle(color: kTesto),
-              decoration: _stile('Messaggio (facoltativo)'),
+              decoration: _stile('Messaggio (facoltativo, o da solo)'),
             ),
             _invio
                 ? const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(color: kOro)))
                 : PulsanteOro('Manda regalo', onTap: _invia),
+            const SizedBox(height: 8),
+            // idea 9: messaggio a tutti, senza regali (arriva come «Un messaggio per te» all'apertura del gioco)
+            OutlinedButton.icon(
+              onPressed: _invio ? null : _messaggioATutti,
+              icon: const Icon(Icons.campaign_outlined, color: kOroChiaro),
+              label: const Text('Solo messaggio a tutti', style: TextStyle(color: kOroChiaro, fontSize: 15)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF8A7049)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
           ]),
         ),
         const SizedBox(height: 16),

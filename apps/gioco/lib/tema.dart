@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stile del gioco web AFFINITY «Costellazione», ripreso tale e quale.
 const kInchiostro = Color(0xFF09091A);
@@ -20,6 +21,36 @@ const kAzzurro = kCiano;
 const kArancio = Color(0xFFF6C76C);
 
 const kImgSfondo = 'assets/grafica/arte/orizzonte.webp';
+
+/// Idea 10: modalità notte — colori più caldi e più scuri, meno luce blu. «auto» = dalle 22 alle 7.
+class Notte {
+  static final modo = ValueNotifier<String>('spenta');
+  static SharedPreferences? _p;
+  static void carica(SharedPreferences p) {
+    _p = p;
+    modo.value = p.getString('affinity-notte') ?? 'spenta';
+  }
+
+  static Future<void> imposta(String m) async {
+    modo.value = m;
+    await _p?.setString('affinity-notte', m);
+  }
+
+  static bool get attiva {
+    if (modo.value == 'accesa') return true;
+    if (modo.value != 'auto') return false;
+    final h = DateTime.now().hour;
+    return h >= 22 || h < 7;
+  }
+
+  /// Toglie gran parte del blu e abbassa un po' la luce.
+  static const filtro = ColorFilter.matrix([
+    .92, 0, 0, 0, 0, //
+    0, .78, 0, 0, 0, //
+    0, 0, .52, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+}
 
 /// Aspetto scelto nel negozio: la trama dell'orbe e lo sfondo di tutte le schermate.
 class Aspetto {

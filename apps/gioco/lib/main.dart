@@ -22,6 +22,11 @@ class AffinityApp extends StatelessWidget {
         title: 'AFFINITY',
         debugShowCheckedModeBanner: false,
         theme: temaAffinity,
+        // idea 10: la modalità notte filtra tutta l'app
+        builder: (c, figlio) => ValueListenableBuilder<String>(
+          valueListenable: Notte.modo,
+          builder: (c, _, __) => Notte.attiva ? ColorFiltered(colorFilter: Notte.filtro, child: figlio!) : figlio!,
+        ),
         home: _Avvio(gioco: gioco),
       );
 }

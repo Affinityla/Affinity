@@ -14,6 +14,7 @@ import 'missioni.dart';
 import 'pubblicita.dart';
 import 'effetti.dart';
 import 'stagioni.dart';
+import '../tema.dart';
 import '../widget/collezione.dart';
 
 /// Archivio sul telefono.
@@ -64,6 +65,9 @@ class Progressi {
 
   /// 👍 (1) o 👎 (-1) dato dal giocatore a ogni enigma: si vota una volta sola.
   Map<String, int> votiEnigmi = {};
+
+  /// Idea 7: storico delle ultime 150 partite (parola, risolta, indizi, tentativi, secondi, modo, quando).
+  List<Map<String, dynamic>> storico = [];
   void segnaGiocato(String id) {
     recenti
       ..remove(id)
@@ -133,6 +137,7 @@ class Progressi {
   void applica(Map<String, dynamic> j) {
     risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
     recenti = [for (final x in j['recenti'] as List? ?? const []) x.toString()];
+    storico = [for (final x in j['storico'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     votiEnigmi = {for (final e in (j['votiEnigmi'] as Map? ?? const {}).entries) e.key.toString(): (e.value as num).toInt()};
     punti = (j['punti'] ?? 0) as int;
     partite = (j['partite'] ?? 0) as int;
@@ -359,6 +364,7 @@ class Progressi {
         'risolti': risolti.toList(),
         'recenti': recenti,
         'votiEnigmi': votiEnigmi,
+        'storico': storico,
         'punti': punti,
         'partite': partite,
         'vittorie': vittorie,
@@ -568,7 +574,7 @@ class Gioco {
   /// L'enigma della prossima partita normale: casuale, ma pesato sull'abilità del giocatore.
   /// Si preferiscono quelli vicini al suo livello onesto (un po' sopra, per crescere),
   /// mai quelli già risolti, fermati dall'admin o giocati di recente.
-  Enigma enigmaPerTe({math.Random? rnd}) {
+  Enigma enigmaPerTe({math.Random? rnd, String? tema, double spostamento = 0}) {
     final caso = rnd ?? math.Random();
     final recenti = progressi.recenti.toSet();
     bool libero(Enigma e) => !progressi.risolti.contains(e.id) && !catalogoFermi.contains(e.id);
@@ -577,7 +583,12 @@ class Gioco {
     if (pool.isEmpty) pool = catalogo.tutti.where((e) => !catalogoFermi.contains(e.id)).toList();
     if (pool.isEmpty) pool = catalogo.base;
     // obiettivo: poco sopra il livello; chi ha giocato poco resta vicino al suo livello
-    final obiettivo = progressi.elo + (progressi.partiteElo < 10 ? 20 : 70);
+    // allenamento (idea 6): solo il tema scelto, se ce ne sono abbastanza
+    if (tema != null) {
+      final sulTema = pool.where((e) => temaDi(e) == tema).toList();
+      if (sulTema.length >= 3) pool = sulTema;
+    }
+    final obiettivo = progressi.elo + (progressi.partiteElo < 10 ? 20 : 70) + spostamento;
     final debole = temaDebole;
     final pesi = <double>[];
     var totale = 0.0;
@@ -683,6 +694,7 @@ class Gioco {
     g.temi.addAll(temi);
     g._caricaAehtraLocali();
     applicaAspetto(g.progressi);
+    Notte.carica(prefs);
     try {
       final m = prefs.getString('affinity-catalogo-modifiche');
       if (m != null) g._applicaModifiche(jsonDecode(m) as Map<String, dynamic>);
@@ -759,6 +771,19 @@ class Gioco {
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
     progressi.segnaGiocato(p.enigma.id);
+    progressi.storico = [
+      {
+        'p': p.enigma.parola,
+        'r': p.risolta,
+        'i': p.indiziUsati,
+        't': p.tentativi.length,
+        's': p.durata.inSeconds,
+        'm': p.modo.name,
+        'q': DateTime.now().toIso8601String().substring(0, 16),
+        'b': p.tentativi.isEmpty ? 0 : p.tentativi.map((t) => t.percentuale).reduce(math.max).round(),
+      },
+      ...progressi.storico,
+    ].take(150).toList();
     Obiettivi.partita(progressi, p);
     Stagioni.partita(progressi, p);
     if (account.registrato) {

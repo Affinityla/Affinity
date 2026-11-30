@@ -1,0 +1,744 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import '../servizi/aehtra_gioco.dart';
+import '../servizi/dati.dart';
+import '../servizi/effetti.dart';
+import '../tema.dart';
+import '../widget/tastiera.dart';
+import 'negozio.dart' show Intestazione;
+import 'partita.dart';
+
+void _avviso(BuildContext context, String t, {bool errore = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(t),
+      backgroundColor: errore ? const Color(0xFF5A1F2A) : const Color(0xFF241C3A),
+    ));
+
+// ---------------------------------------------------------------- idea 2: Lampo
+
+/// Lampo: 90 secondi per enigma; più tempo avanzi, più monete di bonus. Si continua finché si vuole.
+Future<void> giocaLampo(BuildContext context, Gioco g) async {
+  const limite = Duration(seconds: 90);
+  var avanti = true, serie = 0;
+  while (avanti && context.mounted) {
+    final e = g.enigmaPerTe(spostamento: -40);
+    var bonus = 0;
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SchermataPartita(
+        gioco: g,
+        enigma: e,
+        modo: Modo.classic,
+        titolo: 'LAMPO${serie > 0 ? ' · ×${serie + 1}' : ''}',
+        limite: limite,
+        onFine: (p) {
+          if (!p.risolta) return;
+          bonus = ((limite.inSeconds - p.durata.inSeconds).clamp(0, 90) ~/ 3) + serie * 2;
+          g.progressi.monete += bonus;
+          g.progressi.salva();
+        },
+      ),
+    ));
+    if (!context.mounted) return;
+    if (bonus > 0) {
+      serie++;
+      _avviso(context, '⚡ Bonus lampo: +$bonus monete${serie > 1 ? ' · serie ×$serie' : ''}');
+    } else {
+      serie = 0;
+    }
+    avanti = r == true;
+  }
+}
+
+// ---------------------------------------------------------------- idea 6: allenamento sui punti deboli
+
+/// Allenamento: enigmi del tema in cui vai peggio, un po' sotto il tuo livello, per migliorare.
+Future<void> giocaAllenamento(BuildContext context, Gioco g) async {
+  final tema = g.temaDebole;
+  if (tema == null) {
+    _avviso(context, 'Gioca ancora qualche partita: poi capisco in che tema allenarti.');
+  }
+  var avanti = true;
+  while (avanti && context.mounted) {
+    final e = g.enigmaPerTe(tema: tema, spostamento: -80);
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: tema == null ? 'ALLENAMENTO' : 'ALLENAMENTO · ${tema.toUpperCase()}'),
+    ));
+    avanti = r == true;
+  }
+}
+
+// ---------------------------------------------------------------- idea 3: parola al contrario
+
+/// Al contrario: conosci la parola e scrivi tu gli indizi (una parola alla volta); Aehtra deve indovinarla.
+class SchermataContrario extends StatefulWidget {
+  final Gioco gioco;
+  const SchermataContrario({super.key, required this.gioco});
+  @override
+  State<SchermataContrario> createState() => _SchermataContrarioState();
+}
+
+class _SchermataContrarioState extends State<SchermataContrario> {
+  static const massimo = 5;
+  late Enigma _e;
+  final List<(String, List<String>)> _giri = [];
+  String _scritto = '';
+  String? _errore;
+  bool _pensa = false, _vinto = false;
+
+  Gioco get g => widget.gioco;
+
+  @override
+  void initState() {
+    super.initState();
+    _nuova();
+  }
+
+  void _nuova() {
+    var e = g.enigmaPerTe(spostamento: -150);
+    for (var i = 0; i < 20 && (!g.sasd.conosce(e.parola) || e.parola.contains(' ')); i++) {
+      e = g.enigmaPerTe(spostamento: -150);
+    }
+    setState(() {
+      _e = e;
+      _giri.clear();
+      _scritto = '';
+      _errore = null;
+      _vinto = false;
+    });
+  }
+
+  bool get _finita => _vinto || _giri.length >= massimo;
+
+  Future<void> _invia() async {
+    final w = normalizza(_scritto.trim());
+    if (w.isEmpty || _finita || _pensa) return;
+    String radice(String x) => x.length <= 4 ? x : x.substring(0, x.length - 2);
+    String? err;
+    if (w.contains(' ')) {
+      err = 'Una parola sola per indizio';
+    } else if (!g.sasd.conosce(w)) {
+      err = 'Non conosco «$w»: prova un\'altra parola';
+    } else if (!AehtraGioco.nonSvela(w, _e.parola, _e.forme) || w.startsWith(radice(_e.parola)) || _e.parola.startsWith(radice(w))) {
+      err = 'Troppo facile: non puoi usare la parola stessa!';
+    } else if (_giri.any((x) => x.$1 == w)) {
+      err = 'L\'hai già data';
+    } else if (!AehtraGioco.pulito(w)) {
+      err = 'Questa parola non va bene';
+    }
+    if (err != null) {
+      setState(() => _errore = err);
+      return;
+    }
+    setState(() {
+      _pensa = true;
+      _errore = null;
+      _scritto = '';
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    final indizi = [..._giri.map((x) => x.$1), w];
+    final ipotesi = g.sasd.indovina(indizi, quanti: 3, comuni: 16000);
+    final forme = g.sasd.formeEsatte(_e);
+    final trovata = ipotesi.take(_giri.length + 1 >= 3 ? 3 : 1).any((x) => forme.contains(x) || x == _e.parola);
+    if (!mounted) return;
+    setState(() {
+      _giri.add((w, ipotesi));
+      _pensa = false;
+      _vinto = trovata;
+    });
+    if (trovata) {
+      final premio = 40 - 6 * (_giri.length - 1);
+      g.progressi.monete += premio;
+      await g.progressi.salva();
+      Effetti.suono('trovata');
+      Effetti.vibra(3);
+      if (mounted) _avviso(context, 'Aehtra ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
+    } else if (_finita) {
+      Effetti.suono('persa');
+    } else {
+      Effetti.vibra(1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(
+          child: SafeArea(
+            child: Column(children: [
+              Intestazione(gioco: g, titolo: 'Al contrario'),
+              Expanded(
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), children: [
+                  Pannello(
+                    child: Column(children: [
+                      const Text('LA TUA PAROLA SEGRETA', style: TextStyle(color: kSmorto, letterSpacing: 2, fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Text(_e.parola.toUpperCase(), style: serif(32)),
+                      const SizedBox(height: 6),
+                      Text('Scrivi un indizio alla volta (una parola). Aehtra prova a indovinare: hai $massimo indizi.',
+                          textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
+                    ]),
+                  ),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < _giri.length; i++)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1B1738),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _vinto && i == _giri.length - 1 ? const Color(0xFF66E9AE) : const Color(0xFF3F3578)),
+                      ),
+                      child: Row(children: [
+                        Text('${i + 1}', style: serif(18, color: kOro)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(_giri[i].$1, style: const TextStyle(color: kTesto, fontSize: 17, fontWeight: FontWeight.w600)),
+                            Text(
+                                _giri[i].$2.isEmpty
+                                    ? 'Aehtra non ha idee…'
+                                    : 'Aehtra pensa: ${_giri[i].$2.take(i + 1 >= 3 ? 3 : 1).join(', ')}',
+                                style: const TextStyle(color: kCiano, fontSize: 14, fontStyle: FontStyle.italic)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  if (_pensa) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(color: kOro))),
+                  if (_finita)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Column(children: [
+                        Text(_vinto ? 'Aehtra ha indovinato!' : 'Aehtra non ci è arrivata',
+                            style: serif(22, color: _vinto ? const Color(0xFF7BE0A0) : kOroChiaro)),
+                        const SizedBox(height: 10),
+                        PulsanteOro('Un\'altra parola', onTap: _nuova),
+                      ]),
+                    ),
+                ]),
+              ),
+              if (!_finita) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    height: 52,
+                    width: double.infinity,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                        color: const Color(0xFF110E26), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF8A7049))),
+                    child: Text(_errore ?? (_scritto.isEmpty ? 'Indizio ${_giri.length + 1} di $massimo…' : _scritto),
+                        style: TextStyle(
+                            color: _errore != null ? kArancio : (_scritto.isEmpty ? const Color(0xFF8D86AB) : kTesto), fontSize: 18)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                  child: Tastiera(
+                    attiva: !_pensa,
+                    onLettera: (l) => setState(() {
+                      _errore = null;
+                      if (_scritto.length < 24) _scritto += l;
+                    }),
+                    onCancella: () => setState(() {
+                      _errore = null;
+                      if (_scritto.isNotEmpty) _scritto = _scritto.substring(0, _scritto.length - 1);
+                    }),
+                    onInvio: _invia,
+                  ),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      );
+}
+
+// ---------------------------------------------------------------- idea 4: duello dal vivo
+
+/// Duello dal vivo: uno crea il duello e dà il codice, l'altro entra; stesso enigma, vince chi trova prima la parola.
+class SchermataDuello extends StatefulWidget {
+  final Gioco gioco;
+  const SchermataDuello({super.key, required this.gioco});
+  @override
+  State<SchermataDuello> createState() => _SchermataDuelloState();
+}
+
+class _SchermataDuelloState extends State<SchermataDuello> {
+  final _codice = TextEditingController();
+  Map<String, dynamic>? _d;
+  Timer? _attesa;
+  bool _occupato = false;
+
+  Gioco get g => widget.gioco;
+
+  @override
+  void dispose() {
+    _attesa?.cancel();
+    _codice.dispose();
+    super.dispose();
+  }
+
+  Future<void> _crea() async {
+    setState(() => _occupato = true);
+    final (j, err) = await g.account.acc('duello-crea', {'enigma': g.enigmaPerTe().id});
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    if (err != null) {
+      _avviso(context, err, errore: true);
+      return;
+    }
+    setState(() => _d = Map<String, dynamic>.from(j!['duello'] as Map));
+    // aspetta che l'altro entri, poi parte
+    _attesa = Timer.periodic(const Duration(seconds: 2), (_) async {
+      final (s, _) = await g.account.acc('duello-stato', {'codice': _d!['codice']});
+      if (!mounted || s == null) return;
+      final d = Map<String, dynamic>.from(s['duello'] as Map);
+      if (d['iniziato'] == true) {
+        _attesa?.cancel();
+        _gioca(d);
+      }
+    });
+  }
+
+  Future<void> _entra() async {
+    final c = _codice.text.trim();
+    if (c.length != 4) {
+      _avviso(context, 'Il codice ha 4 cifre', errore: true);
+      return;
+    }
+    setState(() => _occupato = true);
+    final (j, err) = await g.account.acc('duello-entra', {'codice': c});
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    if (err != null) {
+      _avviso(context, err, errore: true);
+      return;
+    }
+    _gioca(Map<String, dynamic>.from(j!['duello'] as Map));
+  }
+
+  Future<void> _gioca(Map<String, dynamic> d) async {
+    final e = g.catalogo.perId(d['enigma'].toString());
+    if (e == null) {
+      _avviso(context, 'Non hai ancora questo enigma: aggiorna il gioco e riprova.', errore: true);
+      return;
+    }
+    final codice = d['codice'].toString();
+    var finita = false;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => SchermataPartita(
+        gioco: g,
+        enigma: e,
+        modo: Modo.classic,
+        titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
+        sopra: _BarraDuello(gioco: g, codice: codice),
+        onMossa: (p) => g.account.acc('duello-mossa', {
+          'codice': codice,
+          'best': p.tentativi.isEmpty ? 0 : p.tentativi.map((t) => t.percentuale).reduce((a, b) => a > b ? a : b),
+          'tentativi': p.tentativi.length,
+          'risolta': p.risolta,
+        }),
+        onFine: (p) {
+          finita = true;
+          if (!p.risolta) g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
+        },
+      ),
+    ));
+    if (!finita) g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
+    if (mounted) setState(() => _d = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(
+          child: SafeArea(
+            child: Column(children: [
+              Intestazione(gioco: g, titolo: 'Duello dal vivo'),
+              Expanded(
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  if (!g.account.registrato)
+                    const Pannello(
+                        child: Text('Per giocare un duello dal vivo serve un account: crealo dal profilo.',
+                            style: TextStyle(color: kTesto, fontSize: 15)))
+                  else if (_d != null) ...[
+                    Pannello(
+                      child: Column(children: [
+                        const Text('DAI QUESTO CODICE AL TUO AVVERSARIO', style: TextStyle(color: kSmorto, letterSpacing: 1.6, fontSize: 11)),
+                        const SizedBox(height: 8),
+                        Text(_d!['codice'].toString(), style: serif(54, spacing: .3)),
+                        const SizedBox(height: 10),
+                        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kOro)),
+                          SizedBox(width: 10),
+                          Text('Aspetto che entri…', style: TextStyle(color: kTesto)),
+                        ]),
+                        const SizedBox(height: 6),
+                        const Text('Il duello parte da solo. Stesso enigma: vince chi trova per primo la parola (+25 monete).',
+                            textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 13)),
+                      ]),
+                    ),
+                  ] else ...[
+                    Pannello(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Sfida qualcuno adesso', style: serif(21)),
+                        const SizedBox(height: 6),
+                        const Text('Create il duello, giocate lo stesso enigma nello stesso momento e vedete in diretta quanto è vicino l\'altro.',
+                            style: TextStyle(color: kSmorto, height: 1.35)),
+                        const SizedBox(height: 12),
+                        _occupato ? const Center(child: CircularProgressIndicator(color: kOro)) : PulsanteOro('Crea un duello', onTap: _crea),
+                      ]),
+                    ),
+                    const SizedBox(height: 14),
+                    Pannello(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Hai un codice?', style: serif(21)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _codice,
+                          keyboardType: TextInputType.number,
+                          maxLength: 4,
+                          textAlign: TextAlign.center,
+                          style: serif(30, spacing: .3),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: '0000',
+                            hintStyle: const TextStyle(color: kSmorto),
+                            filled: true,
+                            fillColor: const Color(0xCC110E26),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        PulsanteOro('Entra nel duello', onTap: _occupato ? null : _entra),
+                      ]),
+                    ),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Sopra la partita: l'avversario in diretta (aggiornato ogni 2 secondi).
+class _BarraDuello extends StatefulWidget {
+  final Gioco gioco;
+  final String codice;
+  const _BarraDuello({required this.gioco, required this.codice});
+  @override
+  State<_BarraDuello> createState() => _BarraDuelloState();
+}
+
+class _BarraDuelloState extends State<_BarraDuello> {
+  Timer? _t;
+  Map<String, dynamic>? _d;
+
+  @override
+  void initState() {
+    super.initState();
+    _leggi();
+    _t = Timer.periodic(const Duration(seconds: 2), (_) => _leggi());
+  }
+
+  Future<void> _leggi() async {
+    final (j, _) = await widget.gioco.account.acc('duello-stato', {'codice': widget.codice});
+    if (!mounted || j == null) return;
+    setState(() => _d = Map<String, dynamic>.from(j['duello'] as Map));
+    if ((_d!['vincitore'] ?? '').toString().isNotEmpty) _t?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = _d?['avversario'] as Map?;
+    final vincitore = (_d?['vincitore'] ?? '').toString();
+    final best = (a?['best'] as num? ?? 0).toDouble();
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x33FF7A7A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x88FF7A7A)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.bolt, color: Color(0xFFFF9B9B), size: 20),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            vincitore.isNotEmpty
+                ? (vincitore == '-' ? 'Nessuno l\'ha trovata' : '🏆 Ha vinto @$vincitore')
+                : a == null
+                    ? 'Aspetto l\'avversario…'
+                    : '@${a['nick']}: ${best.toStringAsFixed(1).replaceAll('.', ',')}% · ${a['tent']} tentativi${a['arreso'] == true ? ' · si è arreso' : ''}',
+            style: const TextStyle(color: kTesto, fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (a != null && vincitore.isEmpty)
+          SizedBox(
+            width: 70,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                  value: best / 100, minHeight: 6, color: const Color(0xFFFF9B9B), backgroundColor: const Color(0x33FFFFFF)),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- idea 1: enigmi dei giocatori
+
+/// Crea un enigma: parola + 5 indizi dal più difficile al più facile. L'admin lo approva; se entra nel gioco +50 monete.
+class SchermataCreaEnigma extends StatefulWidget {
+  final Gioco gioco;
+  const SchermataCreaEnigma({super.key, required this.gioco});
+  @override
+  State<SchermataCreaEnigma> createState() => _SchermataCreaEnigmaState();
+}
+
+class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
+  final _parola = TextEditingController();
+  final _indizi = List.generate(5, (_) => TextEditingController());
+  bool _invio = false;
+
+  @override
+  void dispose() {
+    _parola.dispose();
+    for (final c in _indizi) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _manda() async {
+    final g = widget.gioco;
+    final parola = normalizza(_parola.text.trim());
+    final indizi = [for (final c in _indizi) c.text.trim()];
+    String? err;
+    if (!g.account.registrato) {
+      err = 'Serve un account per proporre enigmi.';
+    } else if (parola.isEmpty || !g.sasd.conosce(parola)) {
+      err = 'Non conosco la parola «$parola»: scegline un\'altra.';
+    } else if (indizi.any((t) => t.length < 6)) {
+      err = 'Scrivi tutti e 5 gli indizi (almeno 6 caratteri).';
+    } else if (indizi.any((t) => !AehtraGioco.nonSvela(t, parola, const []))) {
+      err = 'Un indizio contiene la parola: riscrivilo.';
+    } else if (indizi.any((t) => !AehtraGioco.pulito(t)) || !AehtraGioco.pulito(parola)) {
+      err = 'C\'è una parola che non va bene.';
+    }
+    if (err != null) {
+      _avviso(context, err, errore: true);
+      return;
+    }
+    setState(() => _invio = true);
+    final (_, e) = await g.account.proponiEnigma(parola, indizi);
+    if (!mounted) return;
+    setState(() => _invio = false);
+    if (e != null) {
+      _avviso(context, e, errore: true);
+      return;
+    }
+    _avviso(context, 'Inviato! Se l\'admin lo approva entra nel gioco con il tuo nome e ricevi 50 monete.');
+    _parola.clear();
+    for (final c in _indizi) {
+      c.clear();
+    }
+  }
+
+  InputDecoration _stile(String t) => InputDecoration(
+        labelText: t,
+        labelStyle: const TextStyle(color: kSmorto),
+        filled: true,
+        fillColor: const Color(0xCC110E26),
+        isDense: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kOro)),
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(
+          child: SafeArea(
+            child: Column(children: [
+              Intestazione(gioco: widget.gioco, titolo: 'Crea un enigma'),
+              Expanded(
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  const Text(
+                      'Scegli una parola e scrivi 5 indizi, dal più difficile (il primo) al più facile (l\'ultimo, quasi una definizione). '
+                      'Non usare la parola negli indizi.',
+                      style: TextStyle(color: kSmorto, height: 1.4)),
+                  const SizedBox(height: 14),
+                  TextField(controller: _parola, style: const TextStyle(color: kTesto, fontSize: 18), decoration: _stile('La parola segreta')),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < 5; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TextField(
+                        controller: _indizi[i],
+                        maxLength: 160,
+                        maxLines: 2,
+                        minLines: 1,
+                        style: const TextStyle(color: kTesto),
+                        decoration: _stile('Indizio ${i + 1}${i == 0 ? ' · il più difficile' : i == 4 ? ' · il più facile' : ''}'),
+                      ),
+                    ),
+                  _invio ? const Center(child: CircularProgressIndicator(color: kOro)) : PulsanteOro('Manda all\'admin', onTap: _manda),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+// ---------------------------------------------------------------- idea 5: collezione di parole
+
+/// Tutte le parole che hai trovato, divise per tema, con quante ne mancano.
+class SchermataParole extends StatelessWidget {
+  final Gioco gioco;
+  const SchermataParole({super.key, required this.gioco});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = gioco;
+    final perTema = <String, List<Enigma>>{};
+    for (final e in g.catalogo.tutti) {
+      perTema.putIfAbsent(g.temaDi(e) ?? 'Varie', () => []).add(e);
+    }
+    final temi = perTema.keys.toList()
+      ..sort((a, b) {
+        double q(String t) => perTema[t]!.where((e) => g.progressi.risolti.contains(e.id)).length / perTema[t]!.length;
+        return q(b).compareTo(q(a));
+      });
+    final trovate = g.catalogo.tutti.where((e) => g.progressi.risolti.contains(e.id)).length;
+    return Scaffold(
+      body: Cosmo(
+        child: SafeArea(
+          child: Column(children: [
+            Intestazione(gioco: g, titolo: 'Le tue parole'),
+            Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
+                Text('$trovate parole trovate su ${g.catalogo.tutti.length}', style: serif(19)),
+                const SizedBox(height: 10),
+                for (final t in temi) _Tema(tema: t, enigmi: perTema[t]!, risolti: g.progressi.risolti),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tema extends StatelessWidget {
+  final String tema;
+  final List<Enigma> enigmi;
+  final Set<String> risolti;
+  const _Tema({required this.tema, required this.enigmi, required this.risolti});
+  @override
+  Widget build(BuildContext context) {
+    final presi = [for (final e in enigmi) if (risolti.contains(e.id)) e.parola]..sort();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B1738),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: presi.length == enigmi.length ? kBordoOro : const Color(0xFF3F3578)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(tema, style: serif(17, color: kOroTitolo, spacing: .02))),
+          Text('${presi.length}/${enigmi.length}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+              value: presi.length / enigmi.length, minHeight: 5, color: kOro, backgroundColor: const Color(0x33FFFFFF)),
+        ),
+        if (presi.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final p in presi)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0x33E9C88D)),
+                child: Text(p, style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- idea 7: storico partite
+
+/// Le ultime 150 partite, dalla più recente.
+class SchermataStorico extends StatelessWidget {
+  final Gioco gioco;
+  const SchermataStorico({super.key, required this.gioco});
+
+  static const _modi = {'classic': 'Classica', 'daily': 'Daily', 'aehtra': 'Nuovi', 'filo': 'Filo'};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = gioco.progressi.storico;
+    return Scaffold(
+      body: Cosmo(
+        child: SafeArea(
+          child: Column(children: [
+            Intestazione(gioco: gioco, titolo: 'Storico partite'),
+            Expanded(
+              child: l.isEmpty
+                  ? const Center(child: Text('Ancora nessuna partita registrata.', style: TextStyle(color: kSmorto)))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      itemCount: l.length,
+                      itemBuilder: (_, i) {
+                        final x = l[i];
+                        final vinta = x['r'] == true;
+                        final quando = (x['q'] ?? '').toString().replaceFirst('T', ' ');
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B1738),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: vinta ? const Color(0x667BE0A0) : const Color(0x44FF9B9B)),
+                          ),
+                          child: Row(children: [
+                            Icon(vinta ? Icons.check_circle_outline : Icons.cancel_outlined,
+                                color: vinta ? const Color(0xFF7BE0A0) : const Color(0xFFFF9B9B)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(x['p'].toString().toUpperCase(), style: serif(17, spacing: .08)),
+                                Text(
+                                    '${_modi[x['m']] ?? x['m']} · ${x['i']} indizi · ${x['t']} tentativi · ${x['s']} s'
+                                    '${vinta ? '' : ' · arrivato al ${x['b'] ?? 0}%'}',
+                                    style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                              ]),
+                            ),
+                            Text(quando.length >= 16 ? '${quando.substring(8, 10)}/${quando.substring(5, 7)}\n${quando.substring(11, 16)}' : quando,
+                                textAlign: TextAlign.right, style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+                          ]),
+                        );
+                      },
+                    ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

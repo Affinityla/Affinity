@@ -9,6 +9,7 @@ import 'benvenuto.dart';
 import 'negozio.dart';
 import 'prova.dart';
 import 'impostazioni.dart';
+import 'modalita.dart';
 
 /// Il profilo: avatar con cornice, nome e titolo, livello con barra, statistiche,
 /// medaglie, personaggi sbloccati e ultime parole trovate.
@@ -337,9 +338,19 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   tileColor: const Color(0xFF1B1738),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF3F3578))),
                   leading: const Icon(Icons.tune, color: kOro),
-                  title: const Text('Suoni, musica e notifiche', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                  title: const Text('Suoni, musica, notte e notifiche', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataImpostazioni(gioco: g))),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  tileColor: const Color(0xFF1B1738),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF3F3578))),
+                  leading: const Icon(Icons.history, color: kOro),
+                  title: const Text('Storico partite', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                  subtitle: Text('${pr.storico.length} partite registrate', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                  trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataStorico(gioco: g))),
                 ),
                 _sezione('Account'),
                 _account(),

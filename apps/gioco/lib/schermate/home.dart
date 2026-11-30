@@ -18,6 +18,7 @@ import 'detective.dart';
 import 'diario.dart';
 import 'infinito.dart';
 import 'lega.dart';
+import 'modalita.dart';
 import 'stagione.dart';
 import '../servizi/stagioni.dart';
 
@@ -203,10 +204,14 @@ class _SchermataHomeState extends State<SchermataHome> {
               ['Classica', 'Enigmi del catalogo, difficoltà adatta a te', true],
               ['Daily', 'La connessione del giorno, uguale per tutti', true],
               ['Nuovi enigmi', 'Gli enigmi appena creati', true],
-              ['Filo tematico', '5 enigmi legati da un tema nascosto', false],
-              ['Detective', 'Un caso, 5 parole da scoprire', false],
-              ['Enigma infinito', 'Scegli un tema, gli enigmi nascono al momento', false],
-              ['Mappa universale', 'Le parole sbloccate da tutti i giocatori', false],
+              ['Filo tematico', '5 enigmi legati da un tema nascosto', true],
+              ['Detective', 'Un caso, 5 parole da scoprire', true],
+              ['Enigma infinito', 'Scegli un tema, gli enigmi nascono al momento', true],
+              ['Mappa universale', 'Le parole sbloccate da tutti i giocatori', true],
+              ['Lampo', '90 secondi per enigma, bonus per la velocità', true],
+              ['Al contrario', 'Scrivi tu gli indizi, Aehtra indovina', true],
+              ['Duello dal vivo', 'Stesso enigma, nello stesso momento', true],
+              ['Allenamento', 'Il tema in cui vai peggio', true],
             ])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),
@@ -388,6 +393,22 @@ class _SchermataHomeState extends State<SchermataHome> {
                       _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso di Aehtra', onTap: () => _apri(SchermataDetective(gioco: g))),
                       _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'il tema lo scegli tu', onTap: () => _apri(SchermataInfinito(gioco: g))),
                       _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
+                      _Tessera(icona: Icons.bolt, titolo: 'Lampo', testo: '90 secondi, bonus', onTap: () async {
+                        await giocaLampo(context, g);
+                        if (mounted) setState(() {});
+                      }),
+                      _Tessera(
+                          icona: Icons.swap_horiz_rounded,
+                          titolo: 'Al contrario',
+                          testo: 'indovina Aehtra',
+                          onTap: () => _apri(SchermataContrario(gioco: g))),
+                      _Tessera(icona: Icons.sports_kabaddi_outlined, titolo: 'Duello', testo: 'dal vivo', onTap: () => _apri(SchermataDuello(gioco: g))),
+                      _Tessera(icona: Icons.fitness_center, titolo: 'Allenamento', testo: g.temaDebole ?? 'punti deboli', onTap: () async {
+                        await giocaAllenamento(context, g);
+                        if (mounted) setState(() {});
+                      }),
+                      _Tessera(icona: Icons.edit_note_rounded, titolo: 'Crea', testo: 'un tuo enigma', onTap: () => _apri(SchermataCreaEnigma(gioco: g))),
+                      _Tessera(icona: Icons.collections_bookmark_outlined, titolo: 'Parole', testo: 'la tua collezione', onTap: () => _apri(SchermataParole(gioco: g))),
                     ],
                   ),
                   const SizedBox(height: 14),

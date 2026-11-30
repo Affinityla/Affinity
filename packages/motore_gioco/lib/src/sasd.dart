@@ -136,6 +136,44 @@ class Sasd {
     return migliore;
   }
 
+  /// Modalità «al contrario»: dagli indizi (parole) del giocatore, le parole che il SASD pensa siano la risposta,
+  /// dalla più probabile. Si cercano tra le parole comuni, escludendo gli indizi stessi e quelle in [escludi].
+  List<String> indovina(List<String> indizi, {Set<String> escludi = const {}, int comuni = 20000, int quanti = 3}) {
+    final idx = [for (final w in indizi) _indice[normalizza(w)]].whereType<int>().where((i) => _norme[i] > 0).toList();
+    if (idx.isEmpty) return const [];
+    String radice(String x) => x.length <= 4 ? x : x.substring(0, x.length - 2 < 4 ? 4 : x.length - 2);
+    final vietate = {for (final w in [...indizi, ...escludi]) radice(normalizza(w))};
+    final parole = _indice.keys.toList(growable: false);
+    final n = math.min(comuni, parole.length);
+    final soloLettere = RegExp(r'^[a-zàèéìòù]{3,14}$');
+    final migliori = <(double, String)>[];
+    for (var w = 60; w < n; w++) {
+      final nw = _norme[w];
+      if (nw == 0 || idx.contains(w)) continue;
+      final ow = w * dim;
+      var somma = 0.0, minimo = 1.0;
+      for (final i in idx) {
+        final oi = i * dim;
+        var x = 0;
+        for (var k = 0; k < dim; k++) {
+          x += _vettori[ow + k] * _vettori[oi + k];
+        }
+        final c = x / (nw * _norme[i]);
+        somma += c;
+        if (c < minimo) minimo = c;
+      }
+      // media più un premio a chi è vicino a TUTTI gli indizi, non solo a uno
+      final punteggio = somma / idx.length * .7 + minimo * .3;
+      if (migliori.length == quanti && punteggio <= migliori.last.$1) continue;
+      final p = parole[w];
+      if (!soloLettere.hasMatch(p) || _funzionali.contains(p) || vietate.any((r) => p.startsWith(r) || r.startsWith(radice(p)))) continue;
+      migliori.add((punteggio, p));
+      migliori.sort((a, b) => b.$1.compareTo(a.$1));
+      if (migliori.length > quanti) migliori.removeLast();
+    }
+    return [for (final m in migliori) m.$2];
+  }
+
   /// Tutte le forme che valgono come risposta esatta.
   Set<String> formeEsatte(Enigma e) {
     final f = <String>{};

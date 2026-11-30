@@ -82,6 +82,10 @@ class Account {
   Future<(Map<String, dynamic>?, String?)> gestione(String rotta, [Map<String, dynamic>? dati]) =>
       _richiesta('/api/gestione/$rotta', dati);
 
+  /// Idea 1: un enigma scritto dal giocatore va all'admin (se approvato entra nel gioco, +50 monete all'autore).
+  Future<(Map<String, dynamic>?, String?)> proponiEnigma(String parola, List<String> indizi) =>
+      _richiesta('/api/enigma-proponi', {'parola': parola, 'indizi': indizi});
+
   Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati) async {
     try {
       final r = dati == null
@@ -205,6 +209,7 @@ class Account {
     if (nuovi.isEmpty) return const [];
     for (final r in nuovi) {
       progressi.monete += r.monete;
+      progressi.punti += r.punti;
       progressi.gettoni += r.gettoni;
       progressi.scudi = (progressi.scudi + r.scudi).clamp(0, Progressi.maxScudi);
       if (r.oggetto.isNotEmpty) progressi.posseduti.add(r.oggetto);
@@ -262,8 +267,8 @@ class Account {
 /// Un regalo arrivato dalla pagina admin.
 class Regalo {
   final String id, oggetto, messaggio;
-  final int monete, gettoni, scudi;
-  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0, this.scudi = 0});
+  final int monete, gettoni, scudi, punti;
+  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0, this.scudi = 0, this.punti = 0});
   factory Regalo.daJson(Map<String, dynamic> j) => Regalo(
         j['id'].toString(),
         (j['monete'] as num? ?? 0).toInt(),
@@ -271,5 +276,6 @@ class Regalo {
         (j['messaggio'] ?? '').toString(),
         gettoni: (j['gettoni'] as num? ?? 0).toInt(),
         scudi: (j['scudi'] as num? ?? 0).toInt(),
+        punti: (j['punti'] as num? ?? 0).toInt(),
       );
 }

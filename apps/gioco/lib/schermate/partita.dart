@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -23,7 +24,25 @@ class SchermataPartita extends StatefulWidget {
 
   /// Chiamato a fine partita con il risultato (sfide tra amici, Detective…).
   final void Function(Partita p)? onFine;
-  const SchermataPartita({super.key, required this.gioco, required this.enigma, required this.modo, this.titolo, this.onFine});
+
+  /// Lampo: tempo massimo; allo scadere l'enigma si chiude da solo.
+  final Duration? limite;
+
+  /// Dopo ogni tentativo (duello dal vivo: si manda il progresso all'avversario).
+  final void Function(Partita p)? onMossa;
+
+  /// Riquadro in più sotto il titolo (es. l'avversario del duello che gioca in diretta).
+  final Widget? sopra;
+  const SchermataPartita(
+      {super.key,
+      required this.gioco,
+      required this.enigma,
+      required this.modo,
+      this.titolo,
+      this.onFine,
+      this.limite,
+      this.onMossa,
+      this.sopra});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -48,9 +67,30 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final List<(String, String)> _ponti = [];
   static int _partiteAperte = 0;
 
+  /// Lampo: secondi rimasti (null se la partita non ha un limite).
+  int? _restano;
+  Timer? _orologio;
+
   @override
   void initState() {
     super.initState();
+    if (widget.limite != null) {
+      _restano = widget.limite!.inSeconds;
+      _orologio = Timer.periodic(const Duration(seconds: 1), (t) async {
+        if (!mounted || _p.finita) {
+          t.cancel();
+          return;
+        }
+        setState(() => _restano = _restano! - 1);
+        if (_restano! <= 5 && _restano! > 0) Effetti.vibra(1);
+        if (_restano! <= 0) {
+          t.cancel();
+          _p.arrenditi();
+          setState(() {});
+          await _concludi();
+        }
+      });
+    }
     _partiteAperte++;
     Effetti.avviaMusica();
     // idea 28: se la parola è del campo di un personaggio, è lui a presentarsi e a guidare la partita
@@ -86,6 +126,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   void dispose() {
     Effetti.vicinanza(0);
     _scroll.dispose();
+    _orologio?.cancel();
     super.dispose();
   }
 
@@ -130,6 +171,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
     _mostra(_regista.dopo(_p, e, risolti: _risolti));
+    widget.onMossa?.call(_p);
     _inCima();
     if (_p.finita) await _concludi();
   }
@@ -364,8 +406,17 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     Row(children: [
                       Text(_titolo, style: serif(17, color: kOro)),
                       const Spacer(),
-                      Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
+                      if (_restano != null)
+                        Text('⚡ ${_restano! ~/ 60}:${(_restano! % 60).toString().padLeft(2, '0')}',
+                            style: TextStyle(
+                                color: _restano! <= 10 ? const Color(0xFFFF7A7A) : kOroChiaro,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [FontFeature.tabularFigures()]))
+                      else
+                        Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
                     ]),
+                    if (widget.sopra != null) widget.sopra!,
                     // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
                     // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
                     OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),

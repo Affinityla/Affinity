@@ -93,6 +93,41 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                 await Effetti.imposta(musica: v);
                 setState(() {});
               }),
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: BoxDecoration(
+                    color: const Color(0xFF1B1738), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF3F3578))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Row(children: [
+                    Icon(Icons.nightlight_round, color: kOro),
+                    SizedBox(width: 14),
+                    Text('Modalità notte', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600, fontSize: 16)),
+                  ]),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 38, top: 2, bottom: 8),
+                    child: Text('Colori più caldi e meno luce blu, per giocare a letto', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 38),
+                    child: Wrap(spacing: 8, children: [
+                      for (final (v, t) in const [('spenta', 'Spenta'), ('auto', 'Dalle 22 alle 7'), ('accesa', 'Sempre')])
+                        ChoiceChip(
+                          label: Text(t),
+                          selected: Notte.modo.value == v,
+                          selectedColor: kOro,
+                          showCheckmark: false,
+                          backgroundColor: const Color(0xFF221C45),
+                          labelStyle: TextStyle(color: Notte.modo.value == v ? const Color(0xFF21132A) : kTesto),
+                          onSelected: (_) async {
+                            await Notte.imposta(v);
+                            setState(() {});
+                          },
+                        ),
+                    ]),
+                  ),
+                ]),
+              ),
               Material(
                 color: const Color(0xFF1B1738),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF3F3578))),

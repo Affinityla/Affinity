@@ -25,6 +25,8 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
   final monete = regali.fold<int>(0, (s, r) => s + r.monete);
   final gettoni = regali.fold<int>(0, (s, r) => s + r.gettoni);
   final scudi = regali.fold<int>(0, (s, r) => s + r.scudi);
+  final punti = regali.fold<int>(0, (s, r) => s + r.punti);
+  final soloMessaggi = monete + scudi + punti + regali.fold<int>(0, (s, r) => s + r.gettoni) == 0 && regali.every((r) => r.oggetto.isEmpty);
   final oggetti = [for (final r in regali) if (r.oggetto.isNotEmpty) _nomeOggetto(r.oggetto)];
   final messaggi = [for (final r in regali) if (r.messaggio.isNotEmpty) r.messaggio];
   return showDialog<void>(
@@ -35,13 +37,18 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
         raggio: 22,
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('🎁', style: TextStyle(fontSize: 54)),
+          Text(soloMessaggi ? '✉️' : '🎁', style: const TextStyle(fontSize: 54)),
           const SizedBox(height: 6),
-          Text(regali.length == 1 ? 'Un regalo per te!' : '${regali.length} regali per te!', style: serif(24)),
+          Text(soloMessaggi ? 'Un messaggio per te' : (regali.length == 1 ? 'Un regalo per te!' : '${regali.length} regali per te!'), style: serif(24)),
           const SizedBox(height: 4),
           const Text('da AFFINITY', style: TextStyle(color: kSmorto)),
           const SizedBox(height: 16),
           if (monete > 0) Monete(monete, dimensione: 26),
+          if (punti > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('✨ +$punti punti', style: const TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
           if (gettoni > 0)
             Padding(
               padding: const EdgeInsets.only(top: 8),
