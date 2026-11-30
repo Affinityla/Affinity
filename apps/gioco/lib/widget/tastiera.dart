@@ -11,8 +11,9 @@ class Tastiera extends StatelessWidget {
   final VoidCallback onInvio;
   final bool attiva;
 
-  /// Parola dettata con il microfono. Se manca, la parola entra lettera per lettera con [onLettera].
-  final void Function(String parola)? onDettata;
+  /// Parola dettata con il microfono: la riceve e la invia; restituisce false per smettere di ascoltare.
+  /// Se manca, la parola entra lettera per lettera con [onLettera] e parte [onInvio].
+  final bool Function(String parola)? onDettata;
   const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.onDettata});
 
   static const _righe = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -56,16 +57,16 @@ class Tastiera extends StatelessWidget {
             tasto('', onCancella, flex: 10 - 7 * 1.08, icona: Icons.backspace_outlined),
           ]),
           riga([
-            tasto('', () async {
-              final w = await dettaParola(context);
-              if (w == null) return;
-              if (onDettata != null) {
-                onDettata!(w);
-              } else {
+            tasto('', () {
+              dettaParole(context, (w) {
+                if (!attiva) return false;
+                if (onDettata != null) return onDettata!(w);
                 for (final l in w.split('')) {
                   onLettera(l);
                 }
-              }
+                onInvio();
+                return true;
+              });
             }, flex: 1.3, icona: Icons.mic_none_rounded),
             tasto('spazio', () => onLettera(' '), flex: 4.9),
             tasto('Invia', onInvio, flex: 3.8, sfondo: const LinearGradient(colors: [Color(0xFF8A5CFF), Color(0xFFB04DFF)])),

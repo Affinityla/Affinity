@@ -542,10 +542,15 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         if (_scritto.isNotEmpty) _scritto = _scritto.substring(0, _scritto.length - 1);
                       }),
                       onInvio: _prova,
-                      onDettata: (w) => setState(() {
-                        _avviso = null;
-                        _scritto = w;
-                      }),
+                      onDettata: (w) {
+                        if (_p.finita || !mounted) return false;
+                        setState(() {
+                          _avviso = null;
+                          _scritto = w;
+                        });
+                        _prova();
+                        return !_p.finita;
+                      },
                     ),
                     const SizedBox(height: 8),
                     Row(children: [
