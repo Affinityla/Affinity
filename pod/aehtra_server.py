@@ -11,9 +11,11 @@ import os
 import shutil
 import time
 import threading
+import urllib.error
+import urllib.request
 
 import torch
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from typing import List, Optional
 from pydantic import BaseModel
 
@@ -149,7 +151,57 @@ def salute():
         pass
     risposta["spazioModelloGB"] = _spazio_modello()
     risposta["spazioDisco"] = _spazio_disco()
+    risposta["voce"] = _stato_voce()
     return risposta
+
+
+# --- La voce di Aehtra (30/11/2026) -----------------------------------------
+# La sintesi vocale gira in un processo a parte (pod/aehtra_voce.py, ambiente
+# Python separato su 127.0.0.1:8001): qui la si inoltra soltanto.
+VOCE = "http://127.0.0.1:8001"
+
+
+def _stato_voce():
+    try:
+        with urllib.request.urlopen(VOCE + "/stato", timeout=2) as r:
+            return json.loads(r.read())
+    except Exception:
+        return {"pronta": False, "errore": "La voce non è ancora partita su questo pod."}
+
+
+class RichiestaVoce(BaseModel):
+    input: str
+
+
+@app.post("/v1/audio/speech")
+def voce(req: RichiestaVoce):
+    corpo = json.dumps({"testo": req.input[:600]}).encode("utf-8")
+    rq = urllib.request.Request(VOCE + "/parla", data=corpo, headers={"content-type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(rq, timeout=90) as r:
+            return Response(r.read(), media_type="audio/wav")
+    except urllib.error.HTTPError as e:
+        return Response(e.read(), status_code=e.code, media_type="application/json")
+    except Exception as e:
+        return Response(json.dumps({"errore": "La voce non risponde: " + str(e)[:200]}), status_code=503, media_type="application/json")
+
+
+@app.get("/voce/riferimento.wav")
+def voce_riferimento_wav():
+    try:
+        with urllib.request.urlopen(VOCE + "/riferimento.wav", timeout=10) as r:
+            return Response(r.read(), media_type="audio/wav")
+    except Exception:
+        return Response(status_code=404)
+
+
+@app.get("/voce/riferimento.txt")
+def voce_riferimento_txt():
+    try:
+        with urllib.request.urlopen(VOCE + "/riferimento.txt", timeout=10) as r:
+            return Response(r.read(), media_type="text/plain; charset=utf-8")
+    except Exception:
+        return Response(status_code=404)
 
 
 @app.post("/v1/chat/completions")

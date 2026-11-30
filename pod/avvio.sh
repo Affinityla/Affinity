@@ -4,7 +4,7 @@
 mkdir -p /workspace/aehtra/script
 cd /workspace/aehtra/script || exit 1
 S=${AFFINITY_URL:-https://affinity.sascau1607.workers.dev}
-for f in aehtra_avvio.py aehtra_addestra.py aehtra_server.py; do
+for f in aehtra_avvio.py aehtra_addestra.py aehtra_server.py aehtra_voce.py; do
   curl -fsSL "$S/pod/$f" -o "$f.nuovo" && mv "$f.nuovo" "$f"
 done
 python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvicorn
@@ -14,4 +14,16 @@ python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvico
 # modello lo segnala esplicitamente), e qui ripartiamo comunque da un ambiente vuoto.
 python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 2>/dev/null \
   || pip install -q --upgrade transformers accelerate bitsandbytes peft sentencepiece
+# La voce di Aehtra (Qwen3-TTS) in un ambiente separato: qwen-tts vuole
+# transformers==4.57.3, che romperebbe il modello di Aehtra (Qwen3.5). Gira in
+# sottofondo e non rallenta l'avvio della chat; l'ambiente resta in /workspace,
+# quindi l'installazione lunga si fa solo la prima volta su ogni pod.
+(
+  V=/workspace/aehtra/venv-voce
+  command -v sox >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all) >/dev/null 2>&1
+  [ -x "$V/bin/python" ] || python3 -m venv "$V"
+  "$V/bin/python" -c "import qwen_tts, fastapi, uvicorn" 2>/dev/null \
+    || "$V/bin/pip" install -q qwen-tts fastapi uvicorn
+  exec "$V/bin/python" aehtra_voce.py
+) >> /workspace/aehtra/voce.log 2>&1 &
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1
