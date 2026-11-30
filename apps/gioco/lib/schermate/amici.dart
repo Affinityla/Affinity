@@ -8,6 +8,7 @@ import '../widget/condividi.dart';
 import '../widget/qr_amico.dart';
 import 'filo.dart';
 import 'partita.dart';
+import 'sociale.dart';
 
 /// Idea 94, 95, 27: amici con il codice AFF-…, sfide dirette (stesso enigma, vince chi usa
 /// meno indizi), Filo condiviso (stessi 5 enigmi) e inviti con premio.
@@ -300,6 +301,26 @@ class _SchermataAmiciState extends State<SchermataAmici> {
           const SizedBox(width: 8),
           SizedBox(width: 110, child: PulsanteOro('Gioca', altezza: 50, dimensione: 15, onTap: _giocaCondiviso)),
         ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataAttivita(gioco: widget.gioco))),
+              icon: const Icon(Icons.dynamic_feed_outlined, color: kOroChiaro, size: 18),
+              label: const Text('Attività', style: TextStyle(color: kOroChiaro)),
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: kBordoOro)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataClub(gioco: widget.gioco))),
+              icon: const Icon(Icons.shield_outlined, color: kOroChiaro, size: 18),
+              label: const Text('Club', style: TextStyle(color: kOroChiaro)),
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: kBordoOro)),
+            ),
+          ),
+        ]),
         const SizedBox(height: 14),
         if (l.isEmpty) const Text('Ancora nessun amico: scambiatevi i codici!', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
         for (final a in l)
@@ -314,7 +335,10 @@ class _SchermataAmiciState extends State<SchermataAmici> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('@${a['nick']}', style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w700)),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: widget.gioco, nick: a['nick'].toString()))),
+                    child: Text('@${a['nick']} ›', style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
                   Text('Livello ${a['livello']} · livello onesto ${a['elo']}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                 ]),
               ),

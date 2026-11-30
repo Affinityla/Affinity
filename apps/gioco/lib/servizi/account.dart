@@ -63,6 +63,35 @@ class Account {
   /// Rotte dell'account (amici, sfide, inviti, lega…): /api/acc/...
   Future<(Map<String, dynamic>?, String?)> acc(String rotta, [Map<String, dynamic>? dati]) => _chiama(rotta, dati);
 
+  static const _kCoda = 'affinity-coda-v1';
+  static const _senzaRete = 'Nessuna connessione con il server. Riprova tra poco.';
+
+  /// Idea 37: come [acc], ma se manca la rete la chiamata resta in coda (sul telefono) e parte appena torna la connessione.
+  /// Prima di ogni nuova chiamata prova a svuotare la coda.
+  Future<void> accInCoda(String rotta, Map<String, dynamic> dati) async {
+    await svuotaCoda();
+    final (_, e) = await _chiama(rotta, {...dati, 'quando': DateTime.now().toUtc().toIso8601String()});
+    if (e == _senzaRete) {
+      final coda = _p.getStringList(_kCoda) ?? [];
+      coda.add(jsonEncode({'r': rotta, 'd': {...dati, 'quando': DateTime.now().toUtc().toIso8601String()}}));
+      await _p.setStringList(_kCoda, coda.length > 60 ? coda.sublist(coda.length - 60) : coda);
+    }
+  }
+
+  /// Manda le chiamate rimaste in coda senza rete (si ferma alla prima che fallisce ancora per la rete).
+  Future<int> svuotaCoda() async {
+    final coda = _p.getStringList(_kCoda) ?? [];
+    if (coda.isEmpty || token == null) return coda.length;
+    var i = 0;
+    for (; i < coda.length; i++) {
+      final m = jsonDecode(coda[i]) as Map<String, dynamic>;
+      final (_, e) = await _chiama(m['r'] as String, (m['d'] as Map).cast<String, dynamic>());
+      if (e == _senzaRete) break;
+    }
+    await _p.setStringList(_kCoda, coda.sublist(i));
+    return coda.length - i;
+  }
+
   /// Idea 97: chiede il codice per una password nuova (arriva per email).
   Future<String?> recupera(String email) async => (await _chiama('recupera', {'email': email.trim()})).$2;
 
@@ -95,7 +124,7 @@ class Account {
       if (r.statusCode >= 400 || j['errore'] != null) return (null, (j['errore'] ?? 'Errore del server.').toString());
       return (j, null);
     } catch (_) {
-      return (null, 'Nessuna connessione con il server. Riprova tra poco.');
+      return (null, _senzaRete);
     }
   }
 

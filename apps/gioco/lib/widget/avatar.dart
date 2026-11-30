@@ -60,6 +60,13 @@ class Titolo {
     Titolo('oracolo', 'Oracolo', 600),
     Titolo('leggenda', 'Leggenda di AFFINITY', 800),
   ];
+
+  /// Titoli che non si comprano: si vincono a fine stagione (classifica del mese).
+  static const premi = [
+    Titolo('stagione_campione', 'Campione di stagione', 0),
+    Titolo('stagione_elite', 'Élite di stagione', 0),
+    Titolo('stagione_stella', 'Stella di stagione', 0),
+  ];
 }
 
 /// Un ritratto da usare come avatar (i personaggi del gioco).

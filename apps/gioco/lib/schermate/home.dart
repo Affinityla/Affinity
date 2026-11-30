@@ -26,6 +26,7 @@ import 'online.dart';
 import 'stagione.dart';
 import 'party.dart';
 import 'ruota.dart';
+import 'minigiochi.dart';
 import '../servizi/stagioni.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
@@ -106,6 +107,47 @@ class _SchermataHomeState extends State<SchermataHome> {
   }
 
   /// Idea 92: calendario di 7 giorni con premi crescenti, forziere al 7°.
+  /// Idea 18: il lunedì (o alla prima apertura della settimana) il riassunto della settimana passata.
+  Future<void> _riepilogo() async {
+    final oggi = DateTime.now();
+    final lunedi = DateTime(oggi.year, oggi.month, oggi.day).subtract(Duration(days: oggi.weekday - 1));
+    final chiave = Progressi.giorno(lunedi);
+    if (g.prefs.getString('affinity-riepilogo') == chiave) return;
+    final inizio = lunedi.subtract(const Duration(days: 7));
+    final sett = [
+      for (final x in g.progressi.storico)
+        if (DateTime.tryParse('${x['q']}') case final d? when !d.isBefore(inizio) && d.isBefore(lunedi)) x
+    ];
+    await g.prefs.setString('affinity-riepilogo', chiave);
+    if (sett.length < 3 || !mounted) return;
+    final vinte = sett.where((x) => x['r'] == true).toList();
+    final veloce = vinte.isEmpty ? null : (vinte..sort((a, b) => (a['s'] as num).compareTo(b['s'] as num))).first;
+    final indizi = vinte.isEmpty ? 0.0 : vinte.map((x) => (x['i'] as num).toDouble()).reduce((a, b) => a + b) / vinte.length;
+    final giorni = {for (final x in sett) '${x['q']}'.substring(0, 10)}.length;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1838),
+        title: Text('La tua settimana', style: serif(23)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('🎮 ${sett.length} partite in $giorni giorni', style: const TextStyle(color: kTesto, height: 1.7)),
+          Text('🏆 ${vinte.length} parole trovate (${(100 * vinte.length / sett.length).round()}%)', style: const TextStyle(color: kTesto, height: 1.7)),
+          if (vinte.isNotEmpty) Text('💡 ${indizi.toStringAsFixed(1).replaceAll('.', ',')} indizi in media', style: const TextStyle(color: kTesto, height: 1.7)),
+          if (veloce != null) Text('⚡ La più veloce: «${veloce['p']}» in ${veloce['s']} s', style: const TextStyle(color: kTesto, height: 1.7)),
+          const SizedBox(height: 8),
+          Text(
+              vinte.length >= sett.length * .7
+                  ? 'Aehtra: «Settimana da campione. Questa la metto nel diario.»'
+                  : vinte.length >= sett.length * .4
+                      ? 'Aehtra: «Buon ritmo. Questa settimana proviamo a salire.»'
+                      : 'Aehtra: «Le parole difficili ti stanno allenando. Si vede.»',
+              style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Avanti!', style: TextStyle(color: kOroChiaro)))],
+      ),
+    );
+  }
+
   Future<void> _premioAccesso() async {
     final giorno = Obiettivi.accessoDiOggi(g.progressi);
     if (giorno == null || !mounted) return;
@@ -205,7 +247,10 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _premioAccesso();
+      if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
+    });
     g.scaricaDifficolta();
     g.scaricaModificheCatalogo();
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
@@ -455,6 +500,29 @@ class _SchermataHomeState extends State<SchermataHome> {
                     childAspectRatio: 1.05,
                     children: [
                       _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', testo: 'fino a 6 amici', evidenza: true, onTap: () => _apri(SchermataParty(gioco: g))),
+                      _Tessera(
+                          icona: Icons.person_pin_circle_outlined,
+                          titolo: 'Per te',
+                          testo: (pr.personale ?? '').endsWith('fatto') && (pr.personale ?? '').startsWith(Progressi.giorno(DateTime.now())) ? 'fatto, a domani' : 'enigma di oggi +40',
+                          onTap: () async {
+                            await giocaPersonale(context, g);
+                            if (mounted) setState(() {});
+                          }),
+                      _Tessera(
+                          icona: Icons.star_outline_rounded,
+                          titolo: 'Della settimana',
+                          testo: 'l\'enigma dei giocatori',
+                          onTap: () async {
+                            final e = await g.enigmaSettimana();
+                            if (!context.mounted) return;
+                            if (e == null) {
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(const SnackBar(content: Text('Questa settimana ancora nessun enigma dei giocatori: creane uno tu!')));
+                              return;
+                            }
+                            await _apri(SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA DELLA SETTIMANA · DI @${e.autore}'));
+                          }),
+                      _Tessera(icona: Icons.extension_outlined, titolo: 'Minigiochi', testo: 'Catena, Intruso, Ponte…', onTap: () => _apri(SchermataMinigiochi(gioco: g))),
                       _Tessera(
                           icona: Icons.casino_outlined,
                           titolo: 'Ruota',
@@ -958,3 +1026,4 @@ class _Tessera extends StatelessWidget {
         ),
       );
 }
+

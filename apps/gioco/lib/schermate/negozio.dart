@@ -481,7 +481,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                 ]),
                 _sezione('Titoli'),
-                for (final t in Titolo.tutti)
+                for (final t in [...Titolo.premi.where((t) => pr.posseduti.contains(t.id)), ...Titolo.tutti])
                   Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),

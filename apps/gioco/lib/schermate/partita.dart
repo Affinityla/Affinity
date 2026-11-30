@@ -53,6 +53,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final Map<int, bool> _voti = {};
   String _scritto = '';
   String? _avviso;
+  /// Idea 16: indizi personali chiesti ad Aehtra (30 monete l'uno).
+  final List<String> _sussurri = [];
+  bool _chiedendo = false;
   Commento? _commento;
 
   /// Dopo qualche secondo la battuta resta nel nastro ma più tenue, finché non arriva la prossima.
@@ -128,6 +131,43 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _scroll.dispose();
     _orologio?.cancel();
     super.dispose();
+  }
+
+  Future<void> _sussurro() async {
+    final g = widget.gioco, pr = g.progressi, e = widget.enigma;
+    if (_chiedendo || _p.finita) return;
+    if (pr.monete < 30) {
+      setState(() => _avviso = 'Servono 30 monete per un indizio di Aehtra');
+      return;
+    }
+    setState(() => _chiedendo = true);
+    final visti = [for (var i = 0; i < _p.indiziVisibili; i++) e.indizi[i], ..._sussurri];
+    final tentati = [for (final t in _p.classifica.take(5)) t.parola];
+    String? t = await g.aehtra.chiedi(
+        'Sei Aehtra e conduci un gioco di parole. Il giocatore deve indovinare la parola «${e.parola}». '
+        'Indizi già visti: ${visti.join(' / ')}. Parole già provate: ${tentati.join(', ')}. '
+        'Scrivi UN indizio nuovo e diverso, al massimo 14 parole, in italiano, senza scrivere la parola né parole con la stessa radice. '
+        'Rispondi solo con l\'indizio.',
+        massimo: 60,
+        attesa: const Duration(seconds: 10),
+        temperatura: .7);
+    if (t != null && !AehtraGioco.nonSvela(t, e.parola, e.forme)) t = null;
+    if (t == null && tentati.isNotEmpty) {
+      // senza Aehtra: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione
+      final ponte = g.sasd.ponte(tentati.first, e.parola, escludi: {...tentati});
+      if (ponte != null) t = 'Da «${tentati.first}» passa per «$ponte».';
+    }
+    if (!mounted) return;
+    setState(() {
+      _chiedendo = false;
+      if (t == null) {
+        _avviso = 'Aehtra ora non risponde: nessuna moneta spesa';
+      } else {
+        pr.monete -= 30;
+        _sussurri.add(t);
+      }
+    });
+    if (t != null) await pr.salva();
   }
 
   void _mostra(Commento? c) {
@@ -433,6 +473,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           controller: _scroll,
                           padding: const EdgeInsets.only(bottom: 12),
                           children: [
+                            for (final t in _sussurri.reversed) _Sussurro(testo: t),
                             for (final (tentato, frase) in _ponti.reversed)
                               _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
                             for (var k = _p.extraSvelati - 1; k >= 0; k--)
@@ -523,6 +564,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         Expanded(child: PulsanteScuro(icona: Icons.skip_next_outlined, testo: 'Salta', onTap: _p.finita ? null : _salta)),
                       ],
                     ]),
+                    if (!_p.finita && _p.tentativi.length >= 3)
+                      TextButton.icon(
+                        onPressed: _chiedendo ? null : _sussurro,
+                        icon: _chiedendo
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kCiano))
+                            : const Icon(Icons.auto_awesome, color: kCiano, size: 18),
+                        label: Text(_chiedendo ? 'Aehtra ci pensa…' : 'Chiedi un indizio ad Aehtra · 30 🪙', style: const TextStyle(color: kCiano)),
+                      ),
                   ]),
                 ),
               ),
@@ -610,6 +659,26 @@ class _Ponte extends StatelessWidget {
             const SizedBox(width: 4),
             _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: false, onTap: () => onVoto(false)),
           ]),
+        ]),
+      );
+}
+
+class _Sussurro extends StatelessWidget {
+  final String testo;
+  const _Sussurro({required this.testo});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: const Color(0x22B04DFF),
+          border: Border.all(color: const Color(0x99C9A0FF)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('AEHTRA TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(testo, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
         ]),
       );
 }

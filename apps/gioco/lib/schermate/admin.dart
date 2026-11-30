@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -1180,7 +1183,25 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     }
   }
 
+  /// Idea 42: esporta tutti i giocatori in un CSV e lo apre nella condivisione di iOS.
+  Future<void> _esporta() async {
+    final (j, e) = await widget.gioco.account.gestione('export');
+    if (!mounted) return;
+    if (e != null || j == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? 'Esportazione non riuscita')));
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}/affinity-giocatori-${Progressi.giorno(DateTime.now())}.csv');
+    await f.writeAsString(j['csv'].toString());
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    await Share.shareXFiles([XFile(f.path, mimeType: 'text/csv')],
+        subject: 'Giocatori AFFINITY', sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+  }
+
   List<Map<String, dynamic>> get _trovati {
+    if (_cerca == '!') return [for (final u in _utenti) if (u['sospetti'] is Map) u];
     if (_cerca.isEmpty) return _utenti;
     final q = _cerca.replaceAll('@', '');
     final esatti = [for (final u in _utenti) if ((u['codice'] ?? '').toString().toLowerCase() == q) u];
@@ -1401,7 +1422,20 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
           ]),
         ),
         const SizedBox(height: 16),
-        Text('Giocatori registrati · ${_utenti.length}', style: serif(19)),
+        Row(children: [
+          Expanded(child: Text('Giocatori registrati · ${_utenti.length}', style: serif(19))),
+          TextButton.icon(
+            onPressed: _esporta,
+            icon: const Icon(Icons.file_download_outlined, color: kOroChiaro, size: 18),
+            label: const Text('CSV', style: TextStyle(color: kOroChiaro)),
+          ),
+        ]),
+        if (_utenti.any((u) => u['sospetti'] is Map))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text('⚠️ ${_utenti.where((u) => u['sospetti'] is Map).length} giocatori con segnali di trucchi: cerca «!» per vederli',
+                style: const TextStyle(color: kArancio, fontSize: 13)),
+          ),
         const SizedBox(height: 8),
         TextField(
           onChanged: (t) => setState(() => _cerca = t.trim().toLowerCase()),
@@ -1455,6 +1489,9 @@ class _RigaGiocatore extends StatelessWidget {
                       : 'Livello ${app['livello']} · ${app['parole']} parole · ${app['punti']} punti',
                   style: const TextStyle(color: kSmorto, fontSize: 12.5)),
               if (regali > 0) Text('🎁 $regali regali in arrivo', style: const TextStyle(color: kCiano, fontSize: 12.5)),
+              if (u['sospetti'] is Map)
+                Text('⚠️ ${(u['sospetti'] as Map)['n']} segnali: ${((u['sospetti'] as Map)['motivi'] as List? ?? const []).toSet().join(', ')}',
+                    style: const TextStyle(color: kArancio, fontSize: 12)),
             ]),
           ),
           if (app != null) Monete((app['monete'] as num? ?? 0).toInt(), dimensione: 14),
@@ -1648,7 +1685,7 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
     });
   }
 
-  Widget _cifra(String etichetta, Object valore, IconData icona) => Expanded(
+  Widget _cifra(String etichetta, Object valore, IconData icona, {num? ieri}) => Expanded(
         child: Container(
           margin: const EdgeInsets.all(4),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -1661,6 +1698,15 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
             Icon(icona, color: kOro, size: 20),
             const SizedBox(height: 4),
             Text('$valore', style: serif(22, spacing: 0)),
+            if (ieri != null && valore is num)
+              Text(
+                  valore > ieri
+                      ? '▲ ${valore - ieri} su ieri'
+                      : valore < ieri
+                          ? '▼ ${ieri - valore} su ieri'
+                          : '= come ieri',
+                  style: TextStyle(
+                      color: valore > ieri ? const Color(0xFF7BE0A0) : valore < ieri ? const Color(0xFFFF8A8A) : kSmorto, fontSize: 11, fontWeight: FontWeight.w700)),
             Text(etichetta, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           ]),
         ),
@@ -1686,8 +1732,10 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
           _cifra('attivi in 7 giorni', d['attivi7'] ?? 0, Icons.bolt),
         ]),
         Row(children: [
-          _cifra('partite oggi', giorni.isEmpty ? 0 : giorni.last['partite'] ?? 0, Icons.sports_esports_outlined),
-          _cifra('giocatori oggi', giorni.isEmpty ? 0 : giorni.last['giocatori'] ?? 0, Icons.face_outlined),
+          _cifra('partite oggi', giorni.isEmpty ? 0 : giorni.last['partite'] ?? 0, Icons.sports_esports_outlined,
+              ieri: giorni.length < 2 ? null : giorni[giorni.length - 2]['partite'] as num?),
+          _cifra('giocatori oggi', giorni.isEmpty ? 0 : giorni.last['giocatori'] ?? 0, Icons.face_outlined,
+              ieri: giorni.length < 2 ? null : giorni[giorni.length - 2]['giocatori'] as num?),
           _cifra('monete in giro', d['monete'] ?? 0, Icons.toll_outlined),
         ]),
         Row(children: [

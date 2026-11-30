@@ -81,7 +81,8 @@ class Progressi {
 
   /// Skin dell'orbe e sfondo scelti nel negozio.
   String skin = 'classico', sfondo = 'classico';
-  String? ruotaGiorno;
+  String? ruotaGiorno, forziereGiorno, personale;
+  Map<String, int> recordMini = {};
   /// Trofei già annunciati (null = mai controllato: alla prima volta si segnano tutti senza banner).
   Set<String>? trofeiVisti;
   int serieDaily = 0, recordSerie = 0;
@@ -154,6 +155,9 @@ class Progressi {
     risoltiConPoco = (j['risoltiConPoco'] as num? ?? 0).toInt();
     skin = (j['skin'] as String?) ?? 'classico';
     ruotaGiorno = j['ruota'] as String?;
+    forziereGiorno = j['forziere'] as String?;
+    personale = j['personale'] as String?;
+    recordMini = {for (final e in ((j['recordMini'] as Map?) ?? {}).entries) e.key.toString(): (e.value as num).toInt()};
     trofeiVisti = j['trofeiVisti'] == null ? null : {...(j['trofeiVisti'] as List).cast<String>()};
     sfondo = (j['sfondo'] as String?) ?? 'classico';
     serieDaily = (j['serie'] ?? 0) as int;
@@ -383,6 +387,9 @@ class Progressi {
         'risoltiConPoco': risoltiConPoco,
         'skin': skin,
         'ruota': ruotaGiorno,
+        'forziere': forziereGiorno,
+        'personale': personale,
+        'recordMini': recordMini,
         if (trofeiVisti != null) 'trofeiVisti': [...trofeiVisti!],
         'sfondo': sfondo,
         'serie': serieDaily,
@@ -528,6 +535,20 @@ class Gioco {
       );
       if (r.statusCode != 200) return null;
       return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Idea 13: l'enigma dei giocatori della settimana (dal server), o null.
+  Future<Enigma?> enigmaSettimana() async {
+    try {
+      final r = await server.get('/api/enigma-settimana', attesa: const Duration(seconds: 10));
+      if (r.statusCode != 200) return null;
+      final e = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['enigma'];
+      if (e == null) return null;
+      final m = Map<String, dynamic>.from(e as Map);
+      return Enigma.daJson({...m, 'autore': (m['autore'] ?? '').toString().isEmpty ? 'giocatore' : m['autore']});
     } catch (_) {
       return null;
     }
@@ -859,7 +880,7 @@ class Gioco {
     Stagioni.partita(progressi, p);
     if (account.registrato) {
       // idea 33: la partita conta per la lega della settimana (il server controlla che sia credibile)
-      account.acc('lega-partita', {
+      account.accInCoda('lega-partita', {
         'risolta': p.risolta,
         'indizi': p.indiziUsati,
         'tentativi': p.tentativi.length,
@@ -867,6 +888,7 @@ class Gioco {
         'modo': p.modo.name,
         'elo': progressi.livelloOnesto,
         'grado': progressi.grado,
+        if (p.risolta) 'parola': p.enigma.parola,
       });
     }
     final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);

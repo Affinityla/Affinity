@@ -8,7 +8,7 @@ String _nomeOggetto(String id) {
   for (final c in Cornice.tutte) {
     if (c.id == id) return 'Cornice «${c.nome}»';
   }
-  for (final t in Titolo.tutti) {
+  for (final t in [...Titolo.tutti, ...Titolo.premi]) {
     if (t.id == id) return 'Titolo «${t.testo}»';
   }
   for (final r in Ritratto.tutti) {

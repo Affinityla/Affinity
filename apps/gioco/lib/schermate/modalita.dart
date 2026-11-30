@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -524,6 +525,28 @@ class _BarraDuello extends StatefulWidget {
 class _BarraDuelloState extends State<_BarraDuello> {
   Timer? _t;
   Map<String, dynamic>? _d;
+  /// Idea 20: la telecronaca di Aehtra (frasi locali, istantanee) quando l'avversario si muove.
+  String? _cronaca;
+  double _bestPrima = 0;
+  int _tentPrima = 0;
+  final _rnd = math.Random();
+
+  String? _commenta(Map a) {
+    final best = (a['best'] as num? ?? 0).toDouble(), tent = (a['tent'] as num? ?? 0).toInt(), n = '@${a['nick']}';
+    String? f;
+    if (best >= 90 && _bestPrima < 90) {
+      f = ['$n scotta: ${best.round()}%! Sbrigati!', 'Attenzione, $n è a un passo dalla parola.', '$n ha la mano sulla maniglia: ${best.round()}%.'][_rnd.nextInt(3)];
+    } else if (best >= 70 && _bestPrima < 70) {
+      f = ['$n si avvicina: ${best.round()}%.', 'Balzo di $n fino al ${best.round()}%!', '$n ha trovato la pista giusta.'][_rnd.nextInt(3)];
+    } else if (best - _bestPrima >= 15 && _bestPrima > 0) {
+      f = '$n sale di ${(best - _bestPrima).round()} punti.';
+    } else if (tent - _tentPrima >= 4 && best < 50) {
+      f = ['$n spara parole a raffica, ma è ancora al freddo.', '$n ci prova in tutti i modi: ${best.round()}%.'][_rnd.nextInt(2)];
+    }
+    _bestPrima = best;
+    _tentPrima = tent;
+    return f;
+  }
 
   @override
   void initState() {
@@ -535,7 +558,13 @@ class _BarraDuelloState extends State<_BarraDuello> {
   Future<void> _leggi() async {
     final (j, _) = await widget.gioco.account.acc('duello-stato', {'codice': widget.codice});
     if (!mounted || j == null) return;
-    setState(() => _d = Map<String, dynamic>.from(j['duello'] as Map));
+    final d = Map<String, dynamic>.from(j['duello'] as Map);
+    final a = d['avversario'] as Map?;
+    final c = a == null ? null : _commenta(a);
+    setState(() {
+      _d = d;
+      if (c != null) _cronaca = c;
+    });
     if ((_d!['vincitore'] ?? '').toString().isNotEmpty) _t?.cancel();
   }
 
@@ -558,7 +587,8 @@ class _BarraDuelloState extends State<_BarraDuello> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0x88FF7A7A)),
       ),
-      child: Row(children: [
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
         const Icon(Icons.bolt, color: Color(0xFFFF9B9B), size: 20),
         const SizedBox(width: 6),
         Expanded(
@@ -579,6 +609,12 @@ class _BarraDuelloState extends State<_BarraDuello> {
               child: LinearProgressIndicator(
                   value: best / 100, minHeight: 6, color: const Color(0xFFFF9B9B), backgroundColor: const Color(0x33FFFFFF)),
             ),
+          ),
+        ]),
+        if (_cronaca != null && vincitore.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('🎙 Aehtra: $_cronaca', style: const TextStyle(color: Color(0xFFFFC9C9), fontSize: 13, fontStyle: FontStyle.italic)),
           ),
       ]),
     );
@@ -710,6 +746,15 @@ class SchermataParole extends StatelessWidget {
         return q(b).compareTo(q(a));
       });
     final trovate = g.catalogo.tutti.where((e) => g.progressi.risolti.contains(e.id)).length;
+    // idea 30: album delle parole rare (difficoltà da «expert» in su)
+    final rari = {for (final e in g.catalogo.tutti) if (Progressi.valoreDifficolta(g.difficoltaDi(e)) >= 1300) e.id};
+    final rariPresi = rari.where(g.progressi.risolti.contains).length;
+    // idea 29: badge di maestria per tema
+    int medaglia(String t) {
+      final l = perTema[t]!, q = l.where((e) => g.progressi.risolti.contains(e.id)).length / l.length;
+      return q >= 1 ? 3 : q >= .6 ? 2 : q >= .25 ? 1 : 0;
+    }
+    final medaglie = [for (final t in temi) medaglia(t)];
     return Scaffold(
       body: Cosmo(
         child: SafeArea(
@@ -718,8 +763,13 @@ class SchermataParole extends StatelessWidget {
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
                 Text('$trovate parole trovate su ${g.catalogo.tutti.length}', style: serif(19)),
+                const SizedBox(height: 4),
+                Text('💎 Parole rare: $rariPresi su ${rari.length}   ·   🥇 ${medaglie.where((m) => m == 3).length}  🥈 ${medaglie.where((m) => m == 2).length}  🥉 ${medaglie.where((m) => m == 1).length}',
+                    style: const TextStyle(color: kOroChiaro)),
+                const Text('Maestria: bronzo al 25% del tema, argento al 60%, oro al 100%. Le parole rare brillano in viola.',
+                    style: TextStyle(color: kSmorto, fontSize: 12.5)),
                 const SizedBox(height: 10),
-                for (final t in temi) _Tema(tema: t, enigmi: perTema[t]!, risolti: g.progressi.risolti),
+                for (final (i, t) in temi.indexed) _Tema(tema: t, enigmi: perTema[t]!, risolti: g.progressi.risolti, rari: rari, medaglia: medaglie[i]),
               ]),
             ),
           ]),
@@ -732,11 +782,13 @@ class SchermataParole extends StatelessWidget {
 class _Tema extends StatelessWidget {
   final String tema;
   final List<Enigma> enigmi;
-  final Set<String> risolti;
-  const _Tema({required this.tema, required this.enigmi, required this.risolti});
+  final Set<String> risolti, rari;
+  final int medaglia;
+  const _Tema({required this.tema, required this.enigmi, required this.risolti, this.rari = const {}, this.medaglia = 0});
   @override
   Widget build(BuildContext context) {
-    final presi = [for (final e in enigmi) if (risolti.contains(e.id)) e.parola]..sort();
+    final presiE = [for (final e in enigmi) if (risolti.contains(e.id)) e]..sort((a, b) => a.parola.compareTo(b.parola));
+    final presi = [for (final e in presiE) e.parola];
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -747,6 +799,7 @@ class _Tema extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
+          if (medaglia > 0) Text(['', '🥉 ', '🥈 ', '🥇 '][medaglia], style: const TextStyle(fontSize: 17)),
           Expanded(child: Text(tema, style: serif(17, color: kOroTitolo, spacing: .02))),
           Text('${presi.length}/${enigmi.length}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
         ]),
@@ -759,11 +812,16 @@ class _Tema extends StatelessWidget {
         if (presi.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final p in presi)
+            for (final e in presiE)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0x33E9C88D)),
-                child: Text(p, style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  color: rari.contains(e.id) ? const Color(0x55B04DFF) : const Color(0x33E9C88D),
+                  border: rari.contains(e.id) ? Border.all(color: const Color(0xFFC9A0FF)) : null,
+                ),
+                child: Text(rari.contains(e.id) ? '💎 ${e.parola}' : e.parola,
+                    style: TextStyle(color: rari.contains(e.id) ? const Color(0xFFE6D2FF) : kOroChiaro, fontSize: 13)),
               ),
           ]),
         ],

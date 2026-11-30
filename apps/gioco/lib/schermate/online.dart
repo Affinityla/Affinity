@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import 'sociale.dart';
 import 'negozio.dart' show Intestazione;
 import 'partita.dart';
 
@@ -67,7 +68,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
         ),
       );
 
-  String _valore(num v) => switch (_tipo) { 'livello' => '${v.round()}', _ => '${v.round()} pt' };
+  String _valore(num v) => switch (_tipo) { 'livello' || 'duelli' => '${v.round()}', _ => '${v.round()} pt' };
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +85,8 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                 _scelta('livello', 'Livello onesto', _tipo, (v) => _tipo = v),
                 _scelta('settimana', 'Settimana', _tipo, (v) => _tipo = v),
-                _scelta('mese', 'Mese', _tipo, (v) => _tipo = v),
+                _scelta('mese', 'Stagione (mese)', _tipo, (v) => _tipo = v),
+                _scelta('duelli', 'Duelli (Elo)', _tipo, (v) => _tipo = v),
               ]),
             ),
             SizedBox(
@@ -94,6 +96,12 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                 _scelta('amici', '👥 Amici', _ambito, (v) => _ambito = v),
               ]),
             ),
+            if (_tipo == 'mese')
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text('Stagione: a fine mese 1° posto 1000 monete e titolo «Campione», dal 2° al 10° 400 e «Élite», fino al 100° 100 e «Stella».',
+                    style: TextStyle(color: kSmorto, fontSize: 12.5)),
+              ),
             if (!g.account.registrato && widget.prova == null)
               const Expanded(
                 child: Center(
@@ -144,8 +152,11 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                                               style: TextStyle(fontSize: (x['pos'] as num) <= 3 ? 22 : 15, color: kOroChiaro)),
                                         ),
                                         Expanded(
-                                            child: Text('@${x['nick']}',
-                                                style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600))),
+                                            child: GestureDetector(
+                                          onTap: () => Navigator.of(context).push(
+                                              MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: g, nick: x['nick'].toString()))),
+                                          child: Text('@${x['nick']}', style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600)),
+                                        )),
                                         Text(_valore(x['valore'] as num), style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
                                       ]),
                                     ),

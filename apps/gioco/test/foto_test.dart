@@ -24,6 +24,8 @@ import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/online.dart';
 import 'package:affinity/schermate/party.dart';
 import 'package:affinity/schermate/ruota.dart';
+import 'package:affinity/schermate/minigiochi.dart';
+import 'package:affinity/schermate/sociale.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -418,6 +420,30 @@ void main() {
         '24_torneo');
     await schermata(SchermataParty(gioco: g), '25_party');
     await schermata(SchermataRuota(gioco: g), '26_ruota');
+    await schermata(SchermataMinigiochi(gioco: g), '27_minigiochi');
+    await schermata(SchermataOrdina(gioco: g), '28_ordina');
+    await schermata(
+        SchermataProfiloPubblico(gioco: g, nick: 'giulia.b', prova: const {
+          'nick': 'giulia.b', 'livello': 14, 'elo': 1240, 'duello': 1085, 'gradoIndice': 5, 'ritratto': '', 'cornice': '', 'titolo': 'Mente brillante',
+          'partite': 212, 'vittorie': 168, 'serie': 19, 'settimana': 340, 'mese': 1290, 'club': 'Le Sinapsi', 'amico': true, 'ultimo': '2026-11-30T16:00:00Z',
+        }),
+        '29_profilo_pubblico');
+    await schermata(
+        SchermataClub(gioco: g, prova: const {
+          'club': {
+            'nome': 'Le Sinapsi', 'motto': 'Una parola tira l\'altra', 'punti': 1530,
+            'membri': [
+              {'nick': 'giulia.b', 'punti': 640, 'capo': true},
+              {'nick': 'andrei', 'punti': 520, 'capo': false},
+              {'nick': 'marco_92', 'punti': 370, 'capo': false},
+            ],
+          },
+          'classifica': [
+            {'nome': 'Le Sinapsi', 'membri': 3, 'punti': 1530, 'motto': 'Una parola tira l\'altra'},
+            {'nome': 'Lessico Famigliare', 'membri': 8, 'punti': 1210, 'motto': ''},
+          ],
+        }),
+        '30_club');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

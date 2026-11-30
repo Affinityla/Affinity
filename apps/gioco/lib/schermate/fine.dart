@@ -5,6 +5,7 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart' show annunciaTrofei;
+import 'minigiochi.dart' show apriForziere;
 import '../widget/condividi.dart';
 import '../widget/voto_enigma.dart';
 
@@ -301,6 +302,7 @@ class _RaccontoState extends State<_Racconto> {
     if (_partite % 3 == 0) _chiediAehtra();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) annunciaTrofei(context, widget.g.progressi);
+      if (mounted && widget.p.risolta) apriForziere(context, widget.g);
     });
   }
 
