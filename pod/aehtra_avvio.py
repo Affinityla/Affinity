@@ -420,7 +420,7 @@ def enigma_ok(e, gia):
         indizi = [i.strip() for i in e["indizi"]]
     except Exception:
         return "formato"
-    if not re.fullmatch(r"[a-zàèéìòù]{3,20}", parola):
+    if not re.fullmatch(r"[a-zàáèéìíòóùúäëïöüçñ']{2,30}", parola):
         return "parola non valida"
     if parola in gia:
         return "doppione"
@@ -430,14 +430,12 @@ def enigma_ok(e, gia):
     r = radice(parola)
     for i in indizi:
         low = i.lower()
-        if not (12 <= len(i) <= 160):
-            return "indizio troppo corto o lungo"
-        if VIETATE.search(i):
-            return "frase da schedario"
+        # Andrei 30/11: tolti i blocchi su lunghezza, «frasi da schedario» e parole straniere;
+        # restano solo quelli che rompono il gioco (indizio vuoto o che svela la parola) e il filtro sui contenuti inadatti
+        if not i:
+            return "indizio vuoto"
         if any(re.search(r"\b" + re.escape(f) + r"\b", low) for f in forme) or r in low:
             return "indizio rivela la parola"
-        if STRANIERE.search(re.sub(r"[^a-zàèéìòù ]", "", low)):
-            return "parole straniere"
         if INADATTE.search(low):
             return "contenuto inadatto"
     if INADATTE.search(parola):
@@ -557,10 +555,15 @@ def esempi_amati():
             "senza copiarne le parole:\n" + json.dumps(amati, ensure_ascii=False) + "\n")
 
 
+# Andrei 30/11: «togli tutti i blocchi sulla creazione di enigmi». L'autocontrollo scartava gli enigmi
+# che Aehtra non riusciva a risolvere da sola: resta nel codice ma è spento (rimettere True per riaccenderlo).
+AUTOCONTROLLO = False
+
+
 def autocontrollo(id_modello, lotto):
     """Idea 19: Aehtra rilegge i suoi enigmi da giocatrice. Per ogni enigma prova a indovinare la parola
     dai soli indizi: se non ci arriva (o arriva a un'altra parola) l'enigma è ambiguo e si scarta."""
-    if not lotto:
+    if not AUTOCONTROLLO or not lotto:
         return []
     prova = [{"n": i, "indizi": e["indizi"]} for i, e in enumerate(lotto)]
     prompt = ("Sei una giocatrice di un gioco di parole. Per ogni gruppo di 5 indizi indovina la parola italiana "
@@ -613,11 +616,10 @@ def crea_enigmi(id_modello):
         evita = ", ".join(sorted(gia)[-80:])
         prompt = (
             "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
-            "Ogni enigma: una parola sola, senza articolo (un sostantivo comune oppure, per geografia, città, viaggi e storia, "
-            "anche il nome di un luogo: paese, città, regione, fiume, lago, monte, mare, deserto, isola, continente) e 5 indizi. "
+            "Ogni enigma: una parola sola, senza articolo (qualsiasi parola: anche nomi di luoghi, persone, opere, marchi) e 5 indizi. "
             "Gli indizi vanno dal più vago al più preciso: il primo è generico, l'ultimo è quasi una definizione. "
             "Sono frasi da enigma eleganti, mai etichette (niente «Categoria:», «Definizione:», «Spesso compare con»). "
-            "Nessun indizio contiene la parola o una sua parte. Niente parole inglesi.\n"
+            "Nessun indizio contiene la parola o una sua parte.\n"
             "Esempi dello stile:\n" + json.dumps(ESEMPI, ensure_ascii=False) + "\n"
             + (f"Non usare queste parole già fatte: {evita}.\n" if evita else "")
             + lezione
@@ -741,14 +743,10 @@ def errori_da_non_ripetere():
 
 def indizio_ok(testo, parola, forme, altri):
     low = testo.lower()
-    if not (12 <= len(testo) <= 160):
-        return "troppo corto o lungo"
-    if VIETATE.search(testo):
-        return "frase da schedario"
+    if not testo.strip():
+        return "vuoto"
     if any(re.search(r"\b" + re.escape(f) + r"\b", low) for f in forme | {parola}) or radice(parola) in low:
         return "rivela la parola"
-    if STRANIERE.search(re.sub(r"[^a-zàèéìòù ]", "", low)):
-        return "parole straniere"
     if testo.strip().lower() in {a.strip().lower() for a in altri}:
         return "uguale a un altro indizio"
     if INADATTE.search(low):

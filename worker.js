@@ -827,8 +827,9 @@ export class Raccolta extends DurableObject {
     }
     if (pth === "/api/enigmi-proposta" && req.method === "POST") {
       const st = this.ctx.storage; let x; try { x = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
-      const parola = String(x.parola || "").toLowerCase().trim().slice(0, 40), indizi = (Array.isArray(x.indizi) ? x.indizi : []).map((t) => String(t).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 160)).filter((t) => t.length >= 6).slice(0, 5);
-      if (!/^[a-zàèéìòù' ]{2,40}$/.test(parola) || indizi.length < 5) return Response.json({ errore: "Servono la parola e 5 indizi (almeno 6 caratteri ciascuno)." }, { status: 400 });
+      const parola = String(x.parola || "").toLowerCase().trim().slice(0, 40), indizi = (Array.isArray(x.indizi) ? x.indizi : []).map((t) => String(t).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 160)).filter((t) => t.length >= 1).slice(0, 5);
+      // Andrei 30/11: niente più blocchi su lunghezza degli indizi e lettere della parola (restano: 5 indizi, parola non svelata, niente doppioni)
+      if (!/^[a-zà-ÿ' -]{2,40}$/.test(parola) || indizi.length < 5) return Response.json({ errore: "Servono la parola e 5 indizi." }, { status: 400 });
       if (indizi.some((t) => t.toLowerCase().includes(parola.slice(0, Math.max(4, parola.length - 2))))) return Response.json({ errore: "Un indizio contiene la parola: riscrivilo." }, { status: 400 });
       const dk = "qd:" + parola;
       if (await st.get(dk)) return Response.json({ errore: "Esiste già un enigma con questa parola: provane un'altra." }, { status: 409 });
