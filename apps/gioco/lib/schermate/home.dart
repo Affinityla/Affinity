@@ -12,6 +12,7 @@ import 'mappa.dart';
 import 'negozio.dart';
 import 'partita.dart';
 import 'profilo.dart';
+import 'prova.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
 /// castello e la rete, il grande GIOCA, le schede illustrate e la barra in basso.
@@ -140,6 +141,10 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
+    g.scaricaDifficolta();
+    g.dailyDiOggi().then((_) {
+      if (mounted) setState(() {});
+    });
     g.account.aggiorna().then((_) => g.account.ritiraRegali()).then((l) {
       if (!mounted) return;
       setState(() {});
@@ -152,7 +157,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     var prossimo = true;
     while (prossimo && mounted) {
       final Enigma? e = switch (modo) {
-        Modo.daily => g.catalogo.daily(DateTime.now()),
+        Modo.daily => await g.dailyDiOggi(),
         Modo.aehtra => g.catalogo.nuovoAehtra(g.progressi.risolti),
         Modo.classic || Modo.filo => g.catalogo.classic(g.progressi.risolti, livello: g.progressi.livello),
       };
@@ -215,7 +220,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   @override
   Widget build(BuildContext context) {
     final pr = g.progressi;
-    final dailyFatta = pr.dailyFatta(DateTime.now());
+    final dailyFatta = pr.dailyFatta(g.oggiDaily);
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
     return Scaffold(
       backgroundColor: kInchiostro,
@@ -329,6 +334,16 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                   ],
                   const SizedBox(height: 14),
+                  if (pr.provaDisponibile) ...[
+                    _SchedaProva(
+                      grado: pr.prossimoGrado!,
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProva(gioco: g)));
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
                   if (Obiettivi.ripasso(g) case final rip?) ...[
                     const SizedBox(height: 12),
@@ -691,5 +706,36 @@ class _MissioniDelGiorno extends StatelessWidget {
               );
             }),
         ]),
+      );
+}
+
+/// Idea 18: quando il livello basta, il grado nuovo si conquista con una prova.
+class _SchedaProva extends StatelessWidget {
+  final String grado;
+  final VoidCallback onTap;
+  const _SchedaProva({required this.grado, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(colors: [Color(0xFF3A2A12), Color(0xFF1B1738)]),
+            border: Border.all(color: kOro),
+            boxShadow: const [BoxShadow(color: Color(0x40E9C88D), blurRadius: 14)],
+          ),
+          child: Row(children: [
+            const Icon(Icons.workspace_premium_outlined, color: kOro, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Prova di grado: $grado', style: const TextStyle(color: kOroChiaro, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                const Text('3 enigmi un po\' sopra il tuo livello: risolvili tutti per salire', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right, color: kOroChiaro),
+          ]),
+        ),
       );
 }

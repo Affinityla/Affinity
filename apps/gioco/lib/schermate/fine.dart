@@ -57,8 +57,17 @@ class _Fine extends StatelessWidget {
             ),
             child: Text(e.definizione, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4, color: kTesto)),
           ),
+          if (g.difficoltaVere[e.parola] case final dv?) ...[
+            const SizedBox(height: 6),
+            Text(
+                'Difficoltà vera: ${Enigma.nomiDifficolta[dv['livello']] ?? '—'} · la trova il ${(100 * (dv['v'] as num) / (dv['g'] as num)).round()}% dei giocatori, '
+                'in media con ${(dv['i'] as num).toStringAsFixed(1).replaceAll('.', ',')} indizi',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+          ],
           const SizedBox(height: 10),
           _Racconto(p: p, g: g),
+          if (p.modo == Modo.daily) _ClassificaDaily(p: p, g: g),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _Dato('Tentativi', '${p.tentativi.length}'),
@@ -89,8 +98,24 @@ class _Fine extends StatelessWidget {
                 textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFB566), fontSize: 13.5, fontWeight: FontWeight.w600)),
           ],
           const SizedBox(height: 8),
-          Text('Livello ${g.progressi.livello} · ${g.progressi.grado} · ${g.progressi.monete} monete',
-              style: const TextStyle(color: kSmorto, fontSize: 13)),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: 'Livello onesto ${g.progressi.livelloOnesto} '),
+              if (r.deltaElo != 0)
+                TextSpan(
+                    text: '(${r.deltaElo > 0 ? '+' : ''}${r.deltaElo})',
+                    style: TextStyle(color: r.deltaElo > 0 ? const Color(0xFF7BE0A0) : const Color(0xFFFF8A8A), fontWeight: FontWeight.w700)),
+              TextSpan(text: ' · ${g.progressi.grado} · ${g.progressi.monete} monete'),
+            ]),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: kSmorto, fontSize: 13),
+          ),
+          if (r.provaSbloccata)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Hai sbloccato la prova per diventare ${g.progressi.prossimoGrado}: la trovi in Home.',
+                  textAlign: TextAlign.center, style: const TextStyle(color: kOro, fontSize: 13.5, fontWeight: FontWeight.w700)),
+            ),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -117,6 +142,55 @@ class _Fine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Idea 80: il risultato del Daily va al server, che lo controlla e dice la posizione di oggi.
+class _ClassificaDaily extends StatefulWidget {
+  final Partita p;
+  final Gioco g;
+  const _ClassificaDaily({required this.p, required this.g});
+  @override
+  State<_ClassificaDaily> createState() => _ClassificaDailyState();
+}
+
+class _ClassificaDailyState extends State<_ClassificaDaily> {
+  late final Future<Map<String, dynamic>?> _esito = widget.g.esitoDaily(widget.p);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
+        future: _esito,
+        builder: (_, s) {
+          final j = s.data;
+          if (j == null) return const SizedBox.shrink();
+          final pos = j['posizione'], su = j['su'];
+          final primi = [for (final x in j['primi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+          return Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFF15122C),
+              border: Border.all(color: kCiano.withValues(alpha: .5)),
+            ),
+            child: Column(children: [
+              Text(
+                  (j['sospetto'] as String? ?? '').isNotEmpty
+                      ? 'Risultato non in classifica: ${j['sospetto']}'
+                      : pos == null
+                          ? 'Classifica del Daily: $su giocatori oggi'
+                          : 'Oggi sei $pos° su $su${j['ripetuta'] == true ? ' (conta la prima partita)' : ''}',
+                  style: const TextStyle(color: kCiano, fontSize: 14, fontWeight: FontWeight.w700)),
+              for (var i = 0; i < primi.length && i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                      '${i + 1}. ${primi[i]['chi']} · ${primi[i]['risolta'] == true ? '${primi[i]['indizi']} indizi, ${primi[i]['tentativi']} tentativi' : 'non trovata'}',
+                      style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                ),
+            ]),
+          );
+        },
+      );
 }
 
 class _Dato extends StatelessWidget {

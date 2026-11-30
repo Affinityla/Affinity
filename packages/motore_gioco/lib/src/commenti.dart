@@ -9,14 +9,37 @@ class Personaggio {
 
   /// Enigmi risolti necessari per sbloccarlo (idea 29).
   final int sblocco;
-  const Personaggio(this.id, this.nome, this.carattere, {this.sblocco = 0});
 
-  static const nova = Personaggio('nova', 'NOVA', 'calda e incoraggiante');
-  static const atlas = Personaggio('atlas', 'ATLAS', 'analitico e preciso');
-  static const loki = Personaggio('loki', 'LOKI', 'ironico, il rivale');
-  static const nyx = Personaggio('nyx', 'NYX', 'enigmatica e riflessiva', sblocco: 10);
-  static const echo = Personaggio('echo', 'ECHO', 'rielabora le tue parole', sblocco: 25);
+  /// Idea 28: il suo campo (in breve) e i temi delle parole che conosce meglio.
+  final String campo;
+  final List<String> temi;
+  const Personaggio(this.id, this.nome, this.carattere, {this.sblocco = 0, this.campo = '', this.temi = const []});
+
+  static const nova = Personaggio('nova', 'NOVA', 'calda e incoraggiante', campo: 'scienza e cielo', temi: [
+    'Idee della scienza e del pensiero', 'Vulcani, vette e pianeti', 'Cielo, luce e orientamento', 'Tecnologia di casa', 'Volare in alto',
+  ]);
+  static const atlas = Personaggio('atlas', 'ATLAS', 'analitico e preciso', campo: 'luoghi e viaggi', temi: [
+    'Paesi e terre del mondo', 'Grandi città', 'Viaggi e grandi distanze', 'Mezzi di trasporto', 'Fiumi e acque', 'Montagna e neve',
+  ]);
+  static const loki = Personaggio('loki', 'LOKI', 'ironico, il rivale', campo: 'sport e cose di casa', temi: [
+    'Sport', 'Mestieri', 'Oggetti di tutti i giorni', 'Bagno e pulizia', 'Mobili e stanze',
+  ]);
+  static const nyx = Personaggio('nyx', 'NYX', 'enigmatica e riflessiva', sblocco: 10, campo: 'emozioni e natura', temi: [
+    'Emozioni e sentimenti', 'Libri e cultura', 'Savana e foreste', 'Piccole creature', 'Animali di casa e del bosco',
+  ]);
+  static const echo = Personaggio('echo', 'ECHO', 'rielabora le tue parole', sblocco: 25, campo: 'musica e cucina', temi: [
+    'Musica e strumenti', 'Colazione e cose dolci', 'Verdure e cucina', "Sapori di mare e d'estate",
+  ]);
   static const tutti = [nova, atlas, loki, nyx, echo];
+
+  /// Lo specialista del tema, se è già sbloccato.
+  static Personaggio? specialista(String? tema, int risolti) {
+    if (tema == null) return null;
+    for (final p in tutti) {
+      if (p.temi.contains(tema) && risolti >= p.sblocco) return p;
+    }
+    return null;
+  }
 }
 
 class Commento {
@@ -31,7 +54,22 @@ class Regista {
   final Set<String> _usate = {};
   int _silenzio = 0;
 
+  /// Idea 28: lo specialista della partita in corso (se la parola è del suo campo).
+  Personaggio? specialista;
+
   Regista({math.Random? rnd}) : _rnd = rnd ?? math.Random();
+
+  /// Da chiamare a inizio partita: se il tema è del campo di un personaggio, è lui a guidarla.
+  Commento? inizia(String? tema, int risolti) {
+    specialista = Personaggio.specialista(tema, risolti);
+    final s = specialista;
+    if (s == null) return null;
+    return Commento(s, _scegli([
+      'Questa è roba mia: ${s.campo}. Ti seguo da vicino.',
+      'Parola del mio campo, ${s.campo}: qui me la cavo.',
+      'Questa la conosco bene. ${s.campo[0].toUpperCase()}${s.campo.substring(1)}: è casa mia.',
+    ]));
+  }
 
   List<Personaggio> disponibili(int risolti) => Personaggio.tutti.where((p) => risolti >= p.sblocco).toList();
 
@@ -53,7 +91,9 @@ class Regista {
     final w = t.parola, pct = t.percentuale, n = p.tentativi.length;
     final prec = p.classifica.where((x) => x.parola != w).map((x) => x.parola).toList();
 
-    Commento c(Personaggio chi, List<String> frasi) => Commento(chi, _scegli(frasi));
+    // lo specialista prende la parola più spesso degli altri (le frasi restano le stesse, la voce cambia)
+    Commento c(Personaggio chi, List<String> frasi) =>
+        Commento(specialista != null && chi != Personaggio.loki && _rnd.nextDouble() < .6 ? specialista! : chi, _scegli(frasi));
 
     if (e.tipo == TipoEsito.risolto) {
       _silenzio = 0;
@@ -98,5 +138,5 @@ class Regista {
 
   /// Commento quando il giocatore chiede un indizio.
   Commento indizio(int numero) => Commento(
-      Personaggio.atlas, _scegli(['Indizio $numero: leggilo due volte.', 'Nuovo dato in arrivo. Aggiorna l\'ipotesi.', 'Più indizi, meno punti: usali con giudizio.']));
+      specialista ?? Personaggio.atlas, _scegli(['Indizio $numero: leggilo due volte.', 'Nuovo dato in arrivo. Aggiorna l\'ipotesi.', 'Più indizi, meno punti: usali con giudizio.']));
 }

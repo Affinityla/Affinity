@@ -13,6 +13,7 @@ class SchermataAdmin extends StatefulWidget {
   final List<Map<String, dynamic>>? utentiProva;
   final List<Map<String, dynamic>>? segnalazioniProva;
   final Map<String, dynamic>? numeriProva;
+  final Map<String, dynamic>? pagellaProva;
   final int schedaIniziale;
   const SchermataAdmin(
       {super.key,
@@ -21,6 +22,7 @@ class SchermataAdmin extends StatefulWidget {
       this.utentiProva,
       this.segnalazioniProva,
       this.numeriProva,
+      this.pagellaProva,
       this.schedaIniziale = 0});
   @override
   State<SchermataAdmin> createState() => _SchermataAdminState();
@@ -29,7 +31,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 4,
+        length: 5,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -53,12 +55,13 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Segnalati'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
                     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
                     _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
+                    _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
                     _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
                     _Regali(gioco: widget.gioco, prova: widget.utentiProva),
                   ]),
@@ -1013,6 +1016,11 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
           _cifra('giocatori oggi', giorni.isEmpty ? 0 : giorni.last['giocatori'] ?? 0, Icons.face_outlined),
           _cifra('monete in giro', d['monete'] ?? 0, Icons.toll_outlined),
         ]),
+        Row(children: [
+          _cifra('Daily giocati oggi', d['dailyOggi'] ?? 0, Icons.today_outlined),
+          _cifra('Daily sospetti oggi', d['sospettiOggi'] ?? 0, Icons.gpp_maybe_outlined),
+          _cifra('parole con difficoltà vera', d['parole'] ?? 0, Icons.query_stats),
+        ]),
         const SizedBox(height: 12),
         Pannello(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1058,6 +1066,154 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
                   Expanded(child: Text('${x['parola']}', style: const TextStyle(color: kTesto, fontSize: 15, fontWeight: FontWeight.w600))),
                   Text('${x['vinte']}/${x['giocate']} vinte · ${x['indizi']} indizi',
                       style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- pagella di Aehtra (idea 84)
+
+/// Settimana per settimana: quanti enigmi di Aehtra passano, quanti errori fa e su cosa,
+/// e quanto indovina la difficoltà. Serve a vedere se sta imparando.
+class _Pagella extends StatefulWidget {
+  final Gioco gioco;
+  final Map<String, dynamic>? prova;
+  const _Pagella({required this.gioco, this.prova});
+  @override
+  State<_Pagella> createState() => _PagellaState();
+}
+
+class _PagellaState extends State<_Pagella> with AutomaticKeepAliveClientMixin {
+  Map<String, dynamic>? _d;
+  String? _errore;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    if (widget.prova != null) {
+      setState(() => _d = widget.prova);
+      return;
+    }
+    setState(() => _errore = null);
+    final (j, e) = await widget.gioco.account.gestione('pagella');
+    if (!mounted) return;
+    setState(() {
+      _errore = e;
+      if (j != null) _d = j;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_errore != null) return _Messaggio(icona: Icons.wifi_off, testo: _errore!, onRiprova: _aggiorna);
+    final d = _d;
+    if (d == null) return const Center(child: CircularProgressIndicator(color: kOro));
+    final sett = [for (final x in d['settimane'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final motivi = [for (final x in d['motivi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final stime = Map<String, dynamic>.from(d['stime'] as Map? ?? const {});
+    int n(Map<String, dynamic> x, String k) => (x[k] as num? ?? 0).toInt();
+    double perc(Map<String, dynamic> x) {
+      final decisi = n(x, 'approvati') + n(x, 'scartati');
+      return decisi == 0 ? 0 : n(x, 'approvati') / decisi;
+    }
+
+    final ultima = sett.isEmpty ? null : sett.last, prima = sett.length < 2 ? null : sett[sett.length - 2];
+    final tendenza = ultima == null || prima == null ? null : perc(ultima) - perc(prima);
+    final maxErr = motivi.fold<int>(1, (m, x) => n(x, 'n') > m ? n(x, 'n') : m);
+    return RefreshIndicator(
+      color: kOro,
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [
+        Pannello(
+          child: Row(children: [
+            Image.asset(kImgPersonaggio('aehtra', 'base'), height: 74),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(ultima == null ? 'Nessun enigma ancora' : '${(100 * perc(ultima)).round()}% approvati', style: serif(22, spacing: 0)),
+                Text(
+                    tendenza == null
+                        ? 'questa settimana'
+                        : tendenza >= 0
+                            ? 'questa settimana · +${(100 * tendenza).round()} punti sulla precedente'
+                            : 'questa settimana · ${(100 * tendenza).round()} punti sulla precedente',
+                    style: TextStyle(color: tendenza == null || tendenza >= 0 ? const Color(0xFF7BE0A0) : const Color(0xFFFF8A8A), fontSize: 12.5)),
+                const SizedBox(height: 4),
+                Text(
+                    n(stime, 'totale') == 0
+                        ? 'Stime di difficoltà: servono enigmi giocati almeno 3 volte'
+                        : 'Difficoltà indovinata: ${n(stime, 'giuste')} su ${n(stime, 'totale')} (${(100 * n(stime, 'giuste') / n(stime, 'totale')).round()}%)',
+                    style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Pannello(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Settimana per settimana', style: serif(16)),
+            const SizedBox(height: 4),
+            const Text('Barra: % approvati sugli enigmi decisi · sotto: creati e errori segnalati', style: TextStyle(color: kSmorto, fontSize: 12)),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 150,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (final x in sett)
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Text('${(100 * perc(x)).round()}%', style: const TextStyle(color: kOroChiaro, fontSize: 11)),
+                      const SizedBox(height: 3),
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        height: 4 + 86 * perc(x),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF1E8F6A), Color(0xFF7BE0A0)]),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('s${'${x['settimana']}'.split('-').last}', style: const TextStyle(color: kSmorto, fontSize: 11)),
+                      Text('${n(x, 'creati')} · ${n(x, 'errori')}', style: const TextStyle(color: kSmorto, fontSize: 10.5)),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Pannello(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Errori più frequenti', style: serif(16)),
+            const SizedBox(height: 8),
+            if (motivi.isEmpty) const Text('Nessun indizio segnalato finora.', style: TextStyle(color: kSmorto, fontSize: 13)),
+            for (final x in motivi)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  SizedBox(
+                      width: 150,
+                      child: Text('${x['motivo']}'.isEmpty ? '—' : '${x['motivo']}'[0].toUpperCase() + '${x['motivo']}'.substring(1),
+                          overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 13.5))),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(value: n(x, 'n') / maxErr, minHeight: 8, color: const Color(0xFFFF8A8A), backgroundColor: const Color(0x22FFFFFF)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${x['n']}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                 ]),
               ),
           ]),

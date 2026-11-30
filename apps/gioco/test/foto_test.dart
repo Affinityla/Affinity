@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:affinity/schermate/admin.dart';
 import 'package:affinity/schermate/filo.dart';
 import 'package:affinity/schermate/mappa.dart';
+import 'package:affinity/schermate/prova.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/tema.dart';
@@ -206,7 +207,25 @@ void main() {
           {'chiave': 'sg:aehtra-41:2', 'enigma': 'aehtra-41', 'indizio': 2, 'testo': 'Gira la testa senza mai muoversi.', 'n': 4},
           {'chiave': 'sg:mare-3:0', 'enigma': 'mare-3', 'indizio': 0, 'testo': 'Ci fai il bagno d\'estate.', 'n': 1},
         ],
+        pagellaProva: {
+          'settimane': [
+            {'settimana': '2026-46', 'creati': 30, 'approvati': 14, 'scartati': 9, 'rivisti': 6, 'attesa': 7, 'errori': 11},
+            {'settimana': '2026-47', 'creati': 60, 'approvati': 35, 'scartati': 12, 'rivisti': 9, 'attesa': 13, 'errori': 14},
+            {'settimana': '2026-48', 'creati': 90, 'approvati': 61, 'scartati': 11, 'rivisti': 10, 'attesa': 18, 'errori': 12},
+            {'settimana': '2026-49', 'creati': 30, 'approvati': 22, 'scartati': 3, 'rivisti': 4, 'attesa': 5, 'errori': 4},
+          ],
+          'motivi': [
+            {'motivo': 'troppo vago', 'n': 17},
+            {'motivo': 'rivela la parola', 'n': 9},
+            {'motivo': 'troppo facile', 'n': 6},
+            {'motivo': 'italiano non corretto', 'n': 3},
+          ],
+          'stime': {'giuste': 23, 'totale': 41},
+        },
         numeriProva: {
+          'dailyOggi': 14,
+          'sospettiOggi': 1,
+          'parole': 212,
           'registrati': 37,
           'nuovi7': 9,
           'attivi7': 21,
@@ -233,6 +252,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('7b_admin_segnalati');
+    await tester.tap(find.text('Pagella'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() async {
+      await precacheImage(AssetImage(kImgPersonaggio('aehtra', 'base')), tester.element(find.byType(Scaffold).first));
+    });
+    await aspetta();
+    await foto('7d_admin_pagella');
     await tester.tap(find.text('Numeri'));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
@@ -241,6 +267,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('8_admin_regali');
+
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: temaAffinity,
+      home: SchermataProva(gioco: g, esitiProva: [true, null, null]),
+    ));
+    await aspetta();
+    await foto('11_prova_grado');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};

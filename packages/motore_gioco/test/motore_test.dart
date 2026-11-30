@@ -141,4 +141,15 @@ void main() {
     expect(f.finito, isTrue);
     expect(f.bonus, Filo.bonusIpotesi[2]! + Filo.bonusCompleto);
   });
+
+  test('specialità dei personaggi', () {
+    expect(Personaggio.specialista('Grandi città', 0)?.id, 'atlas');
+    expect(Personaggio.specialista('Musica e strumenti', 3), isNull); // ECHO non ancora sbloccato
+    expect(Personaggio.specialista('Musica e strumenti', 30)?.id, 'echo');
+    final r = Regista();
+    expect(r.inizia('Sport', 0)?.chi.id, 'loki');
+    expect(r.indizio(2).chi.id, 'loki');
+    expect(r.inizia(null, 0), isNull);
+    expect(r.indizio(2).chi.id, 'atlas');
+  });
 }

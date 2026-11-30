@@ -6,6 +6,7 @@ import '../widget/avatar.dart';
 import 'admin.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
+import 'prova.dart';
 
 /// Il profilo: avatar con cornice, nome e titolo, livello con barra, statistiche,
 /// medaglie, personaggi sbloccati e ultime parole trovate.
@@ -255,6 +256,21 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                           if (pr.titolo.isNotEmpty) Text(pr.titolo, style: const TextStyle(color: kCiano, fontSize: 13.5)),
                           const SizedBox(height: 2),
                           Text('${pr.grado} · Livello ${pr.livello}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w600)),
+                          if (pr.provaDisponibile)
+                            GestureDetector(
+                              onTap: () async {
+                                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProva(gioco: g)));
+                                if (mounted) setState(() {});
+                              },
+                              child: Text('Prova per ${pr.prossimoGrado} disponibile ›',
+                                  style: const TextStyle(color: kCiano, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            )
+                          else if (pr.prossimoGrado != null)
+                            Text(
+                                pr.livello >= pr.livelloProssimoGrado!
+                                    ? 'Prova per ${pr.prossimoGrado}: riprovi domani'
+                                    : 'Prova per ${pr.prossimoGrado} al livello ${pr.livelloProssimoGrado}',
+                                style: const TextStyle(color: kSmorto, fontSize: 12)),
                         ]),
                       ),
                     ]),
@@ -299,6 +315,14 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                             Text('${pr.scudi}', style: serif(18, spacing: 0)),
                           ]),
                           etichetta: 'scudi serie')),
+                      const SizedBox(width: 8),
+                      Expanded(child: _Capsula(
+                          figlio: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.insights, color: kOro, size: 18),
+                            const SizedBox(width: 6),
+                            Text('${pr.livelloOnesto}', style: serif(18, spacing: 0)),
+                          ]),
+                          etichetta: 'livello onesto')),
                     ]),
                   ]),
                 ),
@@ -463,7 +487,7 @@ class _CartaPersonaggio extends StatelessWidget {
             ]),
           ),
           Text(p.nome, style: serif(13, color: sbloccato ? kOro : kSmorto, spacing: .1)),
-          Text(sbloccato ? p.carattere.split(',').first : 'a ${p.sblocco} parole',
+          Text(sbloccato ? (p.campo.isEmpty ? p.carattere.split(',').first : p.campo) : 'a ${p.sblocco} parole',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSmorto, fontSize: 10.5)),
         ]),
       );

@@ -43,7 +43,7 @@ class Account {
   }
 
   bool get registrato => token != null;
-  Map<String, String> get _auth => token == null ? const {} : {'authorization': 'Bearer $token'};
+  Map<String, String> get auth => token == null ? const {} : {'authorization': 'Bearer $token'};
 
   Future<void> _ricorda() => _p.setString(
       _k,
@@ -67,8 +67,8 @@ class Account {
   Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati) async {
     try {
       final r = dati == null
-          ? await _s.get(percorso, intestazioni: _auth, attesa: const Duration(seconds: 20))
-          : await _s.post(percorso, dati, intestazioni: _auth, attesa: const Duration(seconds: 20));
+          ? await _s.get(percorso, intestazioni: auth, attesa: const Duration(seconds: 20))
+          : await _s.post(percorso, dati, intestazioni: auth, attesa: const Duration(seconds: 20));
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       if (r.statusCode >= 400 || j['errore'] != null) return (null, (j['errore'] ?? 'Errore del server.').toString());
       return (j, null);

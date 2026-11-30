@@ -47,8 +47,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   void initState() {
     super.initState();
     _partiteAperte++;
-    // i personaggi ricordano le partite passate (idea 7): un saluto ogni tanto, non sempre
-    if (_partiteAperte % 3 == 1) {
+    // idea 28: se la parola è del campo di un personaggio, è lui a presentarsi e a guidare la partita
+    final spec = _regista.inizia(widget.gioco.temaDi(widget.enigma), _risolti);
+    if (spec != null) {
+      Future<void>.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted && _p.tentativi.isEmpty) _mostra(spec);
+      });
+    } else if (_partiteAperte % 3 == 1) {
+      // i personaggi ricordano le partite passate (idea 7): un saluto ogni tanto, non sempre
       Future<void>.delayed(const Duration(milliseconds: 1400), () {
         if (mounted && _p.tentativi.isEmpty) _mostra(_saluto());
       });

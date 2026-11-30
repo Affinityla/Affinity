@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'package:aehtra_core/aehtra_core.dart';
 import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -30,7 +31,20 @@ class ArchivioTelefono implements Archivio {
 class Ricompensa {
   final int monete, bonusDaily, bonusLivello, scudiUsati;
   final bool nuovoLivello;
-  const Ricompensa({this.monete = 0, this.bonusDaily = 0, this.bonusLivello = 0, this.nuovoLivello = false, this.scudiUsati = 0});
+
+  /// Quanto è cambiato il livello onesto con questa partita.
+  final int deltaElo;
+
+  /// Vero se con questa partita si è sbloccata una prova di grado.
+  final bool provaSbloccata;
+  const Ricompensa(
+      {this.monete = 0,
+      this.bonusDaily = 0,
+      this.bonusLivello = 0,
+      this.nuovoLivello = false,
+      this.scudiUsati = 0,
+      this.deltaElo = 0,
+      this.provaSbloccata = false});
   int get totale => monete + bonusDaily + bonusLivello;
 }
 
@@ -63,6 +77,14 @@ class Progressi {
   String? accessoUltimo;
   int accessoSerie = 0;
   List<Map<String, dynamic>> ripasso = [];
+
+  /// Idea 17: livello onesto, un numero di abilità reale come l'Elo degli scacchi (parte da 1000).
+  double elo = 1000;
+  int partiteElo = 0;
+
+  /// Idea 18: grado raggiunto (indice in [gradi]); per salire si supera la prova di 3 enigmi.
+  int gradoIndice = -1;
+  String? provaRitento;
 
   /// Sfida settimanale di LOKI.
   String? lokiSettimana, lokiEnigma;
@@ -117,6 +139,11 @@ class Progressi {
     ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
     giornoVideo = j['giornoVideo'] as String?;
     videoOggi = (j['videoOggi'] ?? 0) as int;
+    elo = (j['elo'] as num? ?? 1000).toDouble();
+    partiteElo = (j['partiteElo'] ?? 0) as int;
+    // chi aveva già un grado dalla versione prima lo tiene: niente retrocessioni
+    gradoIndice = (j['gradoIndice'] ?? _gradoDalLivello) as int;
+    provaRitento = j['provaRitento'] as String?;
   }
 
   /// Livello: 400 punti per livello, come una scala lenta.
@@ -124,16 +151,53 @@ class Progressi {
   double get progressoLivello => (punti % 400) / 400;
   int get puntiAlProssimo => 400 - punti % 400;
 
-  static const _gradi = [
-    [1, 'Recluta'], [3, 'Apprendista'], [6, 'Esploratore'], [10, 'Cercatore'], [15, 'Associatore'],
-    [21, 'Stratega'], [28, 'Maestro'], [36, 'Gran Maestro'], [46, 'Mente Cosmica'], [60, 'Leggenda'],
+  /// Gradi: il livello sblocca la prova, la prova fa salire di grado.
+  static const gradi = <(int, String)>[
+    (1, 'Recluta'), (3, 'Apprendista'), (6, 'Esploratore'), (10, 'Cercatore'), (15, 'Associatore'),
+    (21, 'Stratega'), (28, 'Maestro'), (36, 'Gran Maestro'), (46, 'Mente Cosmica'), (60, 'Leggenda'),
   ];
-  String get grado {
-    var g = 'Recluta';
-    for (final x in _gradi) {
-      if (livello >= (x[0] as int)) g = x[1] as String;
+  int get _gradoDalLivello {
+    var i = 0;
+    for (var k = 0; k < gradi.length; k++) {
+      if (livello >= gradi[k].$1) i = k;
     }
-    return g;
+    return i;
+  }
+
+  String get grado => gradi[gradoIndice.clamp(0, gradi.length - 1)].$2;
+  String? get prossimoGrado => gradoIndice + 1 < gradi.length ? gradi[gradoIndice + 1].$2 : null;
+  int? get livelloProssimoGrado => gradoIndice + 1 < gradi.length ? gradi[gradoIndice + 1].$1 : null;
+
+  /// La prova per il grado successivo si può tentare (livello raggiunto e non in attesa dopo una prova fallita).
+  bool get provaDisponibile =>
+      gradoIndice + 1 < gradi.length && livello >= gradi[gradoIndice + 1].$1 && (provaRitento == null || provaRitento!.compareTo(giorno(DateTime.now())) <= 0);
+
+  /// Il livello onesto arrotondato, come si mostra.
+  int get livelloOnesto => elo.round();
+
+  /// Valore di difficoltà di un enigma sulla stessa scala del livello onesto.
+  static double valoreDifficolta(String d) => switch (d) {
+        'easy' => 850,
+        'normal' => 1000,
+        'hard' => 1150,
+        'expert' => 1300,
+        'legendary' => 1450,
+        'mythic' => 1600,
+        'impossible' => 1750,
+        _ => 1000,
+      };
+
+  /// Aggiorna il livello onesto: vincere un enigma difficile con pochi indizi fa salire molto,
+  /// perdere un enigma facile fa scendere. Restituisce la variazione.
+  int aggiornaElo(Partita p, String difficolta) {
+    final rd = valoreDifficolta(difficolta);
+    final atteso = 1 / (1 + math.pow(10, (rd - elo) / 400));
+    final risultato = !p.risolta ? 0.0 : (1 - .1 * (p.indiziUsati - 1) - (p.extraSvelati > 0 ? .15 : 0)).clamp(.45, 1.0);
+    final k = partiteElo < 20 ? 40 : 24;
+    final prima = elo;
+    elo = (elo + k * (risultato - atteso)).clamp(400, 2600).toDouble();
+    partiteElo++;
+    return (elo - prima).round();
   }
 
   int get percentualeVittorie => partite == 0 ? 0 : (100 * vittorie / partite).round();
@@ -175,9 +239,11 @@ class Progressi {
     return true;
   }
 
-  Future<Ricompensa> registra(Partita p, {String? tema}) async {
+  Future<Ricompensa> registra(Partita p, {String? tema, String? difficolta, DateTime? oggiDaily}) async {
     partite++;
     var scudiUsati = 0;
+    final provaPrima = provaDisponibile;
+    final deltaElo = aggiornaElo(p, difficolta ?? p.enigma.difficolta);
     if (tema != null) {
       final x = perTema[tema] ?? [0, 0, 0];
       x[0]++;
@@ -216,7 +282,8 @@ class Progressi {
       ultime = [p.enigma.parola, ...ultime.where((x) => x != p.enigma.parola)].take(20).toList();
     }
     if (p.modo == Modo.daily) {
-      final oggi = DateTime.now();
+      // il giorno del Daily lo dà il server: spostare l'orologio del telefono non serve (anti-trucchi)
+      final oggi = oggiDaily ?? DateTime.now();
       final ieri = giorno(oggi.subtract(const Duration(days: 1)));
       // giorno di grazia: niente serie punitive; ogni scudo copre un giorno saltato
       if (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) {
@@ -241,7 +308,14 @@ class Progressi {
     }
     monete += m + daily + bonusLiv;
     await salva();
-    return Ricompensa(monete: m, bonusDaily: daily, bonusLivello: bonusLiv, nuovoLivello: livello > livelloPrima, scudiUsati: scudiUsati);
+    return Ricompensa(
+        monete: m,
+        bonusDaily: daily,
+        bonusLivello: bonusLiv,
+        nuovoLivello: livello > livelloPrima,
+        scudiUsati: scudiUsati,
+        deltaElo: deltaElo,
+        provaSbloccata: !provaPrima && provaDisponibile);
   }
 
   Map<String, dynamic> toJson() => {
@@ -276,6 +350,10 @@ class Progressi {
         'ultime': ultime,
         'giornoVideo': giornoVideo,
         'videoOggi': videoOggi,
+        'elo': (elo * 10).round() / 10,
+        'partiteElo': partiteElo,
+        'gradoIndice': gradoIndice,
+        'provaRitento': provaRitento,
       };
 
   Future<void> salva() async {
@@ -304,6 +382,101 @@ class Gioco {
   String? temaDi(Enigma e) => (e.tema != null && e.tema!.isNotEmpty) ? e.tema : temi[e.parola];
 
   static const premioLoki = 60;
+
+  /// Idea 86: difficoltà vera di ogni parola (dal server, salvata sul telefono).
+  Map<String, Map<String, dynamic>> difficoltaVere = {};
+
+  /// La difficoltà da usare: quella vera se la parola è stata giocata abbastanza, altrimenti quella stimata.
+  String difficoltaDi(Enigma e) => (difficoltaVere[e.parola]?['livello'] as String?) ?? e.difficolta;
+
+  Future<void> scaricaDifficolta() async {
+    try {
+      final r = await server.get('/api/difficolta', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) return;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      difficoltaVere = {
+        for (final e in (j['parole'] as Map? ?? const {}).entries) e.key.toString(): Map<String, dynamic>.from(e.value as Map)
+      };
+      await prefs.setString('affinity-difficolta', jsonEncode(difficoltaVere));
+    } catch (_) {}
+  }
+
+  /// Idea 87 e 80: il giorno del Daily lo decide il server (orario italiano), non l'orologio del telefono.
+  String? giornoServer;
+  Enigma? _dailyServer;
+  DateTime get oggiDaily => (giornoServer == null ? null : DateTime.tryParse(giornoServer!)) ?? DateTime.now();
+
+  /// Il Daily di oggi: un enigma nuovo di Aehtra approvato e mai visto, se il server lo dà;
+  /// altrimenti (senza rete) quello del catalogo sul telefono.
+  Future<Enigma> dailyDiOggi() async {
+    try {
+      final r = await server.get('/api/daily', attesa: const Duration(seconds: 6));
+      if (r.statusCode == 200) {
+        final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+        giornoServer = j['giorno'] as String?;
+        final e = j['enigma'];
+        if (e is Map) {
+          _dailyServer = Enigma.daJson({...Map<String, dynamic>.from(e), 'autore': 'aehtra', 'daily': true});
+          await prefs.setString('affinity-daily', jsonEncode({'giorno': giornoServer, 'enigma': _dailyServer!.toJson()}));
+        } else {
+          _dailyServer = null;
+        }
+      }
+    } catch (_) {
+      try {
+        final j = jsonDecode(prefs.getString('affinity-daily') ?? '{}') as Map<String, dynamic>;
+        if (j['giorno'] == Progressi.giorno(DateTime.now()) && j['enigma'] is Map) {
+          _dailyServer = Enigma.daJson(Map<String, dynamic>.from(j['enigma'] as Map));
+          giornoServer = j['giorno'] as String;
+        }
+      } catch (_) {}
+    }
+    return _dailyServer ?? catalogo.daily(oggiDaily);
+  }
+
+  /// Codice anonimo del telefono (per la classifica del Daily degli ospiti).
+  String get dispositivo {
+    var d = prefs.getString('affinity-dispositivo');
+    if (d == null) {
+      final r = math.Random.secure();
+      d = List.generate(4, (_) => r.nextInt(1 << 16).toRadixString(16).padLeft(4, '0')).join('-');
+      prefs.setString('affinity-dispositivo', d);
+    }
+    return d;
+  }
+
+  /// Manda il risultato del Daily al server, che controlla che sia credibile e dà la posizione del giorno.
+  Future<Map<String, dynamic>?> esitoDaily(Partita p) async {
+    try {
+      final r = await server.post(
+        '/api/daily/esito',
+        {
+          'dispositivo': dispositivo,
+          'enigma': p.enigma.id,
+          'risolta': p.risolta,
+          'indizi': p.indiziUsati,
+          'tentativi': p.tentativi.length,
+          'secondi': p.durata.inSeconds,
+        },
+        intestazioni: account.auth,
+        attesa: const Duration(seconds: 10),
+      );
+      if (r.statusCode != 200) return null;
+      return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Idea 18: i 3 enigmi della prova di grado, un po' sopra il livello onesto, mai risolti.
+  List<Enigma> enigmiProva() {
+    final obiettivo = progressi.elo + 120;
+    final liberi = catalogo.tutti.where((e) => !progressi.risolti.contains(e.id)).toList()..shuffle();
+    liberi.sort((a, b) => (Progressi.valoreDifficolta(difficoltaDi(a)) - obiettivo)
+        .abs()
+        .compareTo((Progressi.valoreDifficolta(difficoltaDi(b)) - obiettivo).abs()));
+    return liberi.take(3).toList();
+  }
 
   /// Il tema in cui il giocatore va peggio (meno vittorie, più indizi), se ha giocato abbastanza.
   String? get temaDebole {
@@ -378,6 +551,12 @@ class Gioco {
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
     g.temi.addAll(temi);
     g._caricaAehtraLocali();
+    try {
+      g.difficoltaVere = {
+        for (final e in (jsonDecode(prefs.getString('affinity-difficolta') ?? '{}') as Map).entries)
+          e.key.toString(): Map<String, dynamic>.from(e.value as Map)
+      };
+    } catch (_) {}
     return g;
   }
 
@@ -444,7 +623,7 @@ class Gioco {
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
     Obiettivi.partita(progressi, p);
-    final r = await progressi.registra(p, tema: temaDi(p.enigma));
+    final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);
     await feedback.aggiungi({
       'tipo': 'partita',
       if (account.registrato) 'giocatore': account.nick,
@@ -457,6 +636,7 @@ class Gioco {
       'secondi': p.durata.inSeconds,
       'tentativi': [for (final t in p.tentativi) [t.parola, t.percentuale]],
       'extra': p.extraSvelati,
+      'elo': progressi.livelloOnesto,
     });
     feedback.invia();
     return r;
