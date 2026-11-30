@@ -214,8 +214,8 @@ class _Racconto extends StatefulWidget {
 }
 
 class _RaccontoState extends State<_Racconto> {
-  late String _testo = _locale();
-  bool _diAehtra = false;
+  // racconto scritto dal gioco con i dati veri della partita: Aehtra qui inventava frasi senza senso
+  late final String _testo = _locale();
 
   Partita get p => widget.p;
 
@@ -247,31 +247,6 @@ class _RaccontoState extends State<_Racconto> {
         'e in ${t.length} tentativi con ${p.indiziUsati} indizi hai trovato «$w».';
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _chiediAehtra();
-  }
-
-  Future<void> _chiediAehtra() async {
-    final a = widget.g.aehtra;
-    if (!a.forseAccesa || p.tentativi.isEmpty) return;
-    final percorso = p.tentativi.map((t) => '${t.parola} ${_pct(t.percentuale)}').join(' → ');
-    final r = await a.chiedi(
-      'Sei Aehtra, la voce di AFFINITY. Un giocatore cercava la parola «${p.enigma.parola}» '
-      '(${p.risolta ? 'trovata' : 'non trovata'}, ${p.indiziUsati} indizi usati). Il suo percorso: $percorso. '
-      'Racconta in 2 frasi brevi e calde come ha ragionato, citando una delle sue parole. In italiano, senza emoji. '
-      'Rispondi solo con le 2 frasi.',
-      massimo: 110,
-      attesa: const Duration(seconds: 9),
-    );
-    if (r == null || !mounted || r.length > 320) return;
-    setState(() {
-      _testo = r;
-      _diAehtra = true;
-    });
-  }
-
   /// Testo da condividere: la parola segreta viene nascosta per non rovinarla agli altri.
   String get _condiviso {
     final e = p.enigma;
@@ -295,7 +270,7 @@ class _RaccontoState extends State<_Racconto> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_diAehtra ? 'IL RACCONTO DI AEHTRA' : 'IL TUO PERCORSO',
+              Text('IL TUO PERCORSO',
                   style: const TextStyle(color: kCiano, fontSize: 10.5, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
               AnimatedSwitcher(
