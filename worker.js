@@ -148,8 +148,8 @@ async function trovaPod() {
   return assicuraImpostazioniPod(scelto);
 }
 // Accende il primo pod disponibile della lista di Andrei (30/11/2026, sua
-// richiesta): prima quello usato l'ultima volta, poi gli altri dal più
-// recente. Se RunPod non ha una GPU libera per un pod, prova il successivo.
+// richiesta): prima quelli con la GPU più veloce, a parità quello usato
+// l'ultima volta, poi il più recente. Se RunPod non ha una GPU libera per un pod, prova il successivo.
 // Non crea mai pod nuovi: usa solo quelli che ci sono già sull'account. Se
 // uno è già acceso, non ne accende un altro.
 async function accendiPrimoDisponibile(stub) {
@@ -170,7 +170,15 @@ async function accendiPrimoDisponibile(stub) {
   const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
   const ultimo = idPodDaUrl(info.url);
   const quando = (p) => Date.parse(p.startedAt || p.lastStartedAt || p.createdAt || "") || 0;
-  pod.sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
+  // Prima le GPU più veloci (30/11/2026, per risposte e voce più rapide), poi
+  // a parità quello usato l'ultima volta, poi il più recente.
+  const velocita = (p) => {
+    const g = String((p.gpu && (p.gpu.displayName || p.gpu.id)) || p.gpuTypeId || "").toUpperCase();
+    const elenco = [["5090", 9], ["4090", 8], ["A6000", 7], ["L40", 7], ["A5000", 6], ["3090", 6], ["A4500", 5], ["4000 ADA", 4], ["A4000", 3], ["2000 ADA", 2]];
+    for (const [nome, v] of elenco) if (g.includes(nome)) return v;
+    return 1;
+  };
+  pod.sort((a, b) => velocita(b) - velocita(a) || (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
   const tentativi = [];
   for (const p of pod.slice(0, 8)) {
     try {
@@ -2757,6 +2765,64 @@ function testoStato(s) {
 // per intero, A MENO che non sia esattamente "Andrea" (nome di persona
 // diverso, da lasciare stare). Resta un rischio noto, accettato, che questo
 // tocchi anche nomi/cognomi rari come "Andreina" o "Andreotti".
+// Rilegge lo stream SSE del pod e lo ripassa all'app togliendo il nome del
+// creatore come fa nascondiNomeCreatore() sulle risposte intere. Tiene indietro
+// gli ultimi caratteri finché non è sicuro che lì non stia comparendo il nome
+// (che può arrivare spezzato tra due pezzi), poi li manda.
+function streamSenzaNome(corpoPod, suRedazione) {
+  const dec = new TextDecoder(), encod = new TextEncoder();
+  let buffer = "", grezzo = "", inviato = 0, redatto = false;
+  const RISERVA = 24;
+  const evento = (testo) => encod.encode("data: " + JSON.stringify({ choices: [{ delta: { content: testo } }] }) + "\n\n");
+  let accodati = 0;
+  const manda = (ctrl, finale) => {
+    const pulito = nascondiNomeCreatore(grezzo);
+    if (pulito !== grezzo && !redatto) { redatto = true; suRedazione(); }
+    // quanto del testo pulito è "sicuro": tutto, se finale; altrimenti fino a
+    // RISERVA caratteri dalla fine, tagliando a uno spazio
+    let fino = pulito.length;
+    if (!finale) {
+      fino = Math.max(0, pulito.length - RISERVA);
+      const spazio = pulito.lastIndexOf(" ", fino);
+      fino = spazio > inviato ? spazio : inviato;
+    }
+    if (fino > inviato) { ctrl.enqueue(evento(pulito.slice(inviato, fino))); inviato = fino; accodati++; }
+  };
+  const lettore = corpoPod.getReader();
+  return new ReadableStream({
+    async pull(ctrl) {
+      // si continua a leggere finché non c'è qualcosa da mandare (o la fine):
+      // un pull che non accoda nulla può non essere richiamato
+      const prima = accodati;
+      while (accodati === prima) {
+      const { done, value } = await lettore.read();
+      if (done) {
+        manda(ctrl, true);
+        ctrl.enqueue(encod.encode("data: [DONE]\n\n"));
+        ctrl.close();
+        return;
+      }
+      buffer += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buffer.indexOf("\n\n")) >= 0) {
+        const blocco = buffer.slice(0, i); buffer = buffer.slice(i + 2);
+        for (const riga of blocco.split("\n")) {
+          if (!riga.startsWith("data:")) continue;
+          const dati = riga.slice(5).trim();
+          if (dati === "[DONE]") continue;
+          try {
+            const j = JSON.parse(dati);
+            if (j.errore) { ctrl.enqueue(encod.encode("data: " + JSON.stringify({ errore: j.errore }) + "\n\n")); accodati++; continue; }
+            grezzo += (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || "";
+          } catch (e) {}
+        }
+      }
+      manda(ctrl, false);
+      }
+    },
+    cancel() { lettore.cancel().catch(() => {}); },
+  });
+}
 function nascondiNomeCreatore(testo) {
   return String(testo || "").replace(/\bAndr[\wìòùé'’‘`´]*/g, (m) => {
     const pulito = m.toLowerCase().replace(/['’‘`´]/g, "");
@@ -3329,6 +3395,19 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           const pers = await (await stub.fetch(new Request("https://x/api/aehtra/personalita"))).json().catch(() => ({}));
           const carattere = pers && pers.carattere ? ["Il tuo carattere, da rispettare sempre nel modo di rispondere (tono, lunghezza, stile): " + pers.carattere] : [];
           corpo.messages = [{ role: "system", content: [testoStato(stato), ...istruzioni, ...carattere].join("\n\n") }, ...resto];
+        }
+        // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
+        if (corpo && corpo.stream === true && !gioco) {
+          const r = await fetch(info.url + "/v1/chat/completions", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify(corpo), signal: AbortSignal.timeout(150000),
+          });
+          if (!(r.headers.get("content-type") || "").includes("event-stream") || !r.body) {
+            return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+          }
+          return new Response(streamSenzaNome(r.body, () => ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/nome-redatto", { method: "POST" })).catch(() => {}))), {
+            headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+          });
         }
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },

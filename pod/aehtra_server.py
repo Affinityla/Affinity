@@ -16,6 +16,7 @@ import urllib.request
 
 import torch
 from fastapi import FastAPI, Response
+from fastapi.responses import StreamingResponse
 from typing import List, Optional
 from pydantic import BaseModel
 
@@ -92,6 +93,9 @@ class RichiestaChat(BaseModel):
     messages: List[Messaggio]
     max_tokens: Optional[int] = 300
     temperature: Optional[float] = 0.7
+    # Streaming (30/11/2026): le parole arrivano man mano (SSE in stile OpenAI),
+    # così l'app le mostra subito e la voce parte dalla prima frase pronta.
+    stream: Optional[bool] = False
 
 
 def _dimensione_cartella(percorso):
@@ -206,6 +210,28 @@ def voce_riferimento_txt():
         return Response(status_code=404)
 
 
+def _genera_a_pezzi(tok, model, enc, parametri):
+    """Genera in un thread e restituisce i pezzi di testo appena pronti, come
+    eventi SSE {"choices":[{"delta":{"content": ...}}]} e infine [DONE]."""
+    from transformers import TextIteratorStreamer
+
+    tokenizer = getattr(tok, "tokenizer", tok)  # il processore multimodale contiene il tokenizer
+    streamer = TextIteratorStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True, timeout=120)
+
+    def lavora():
+        with torch.no_grad():
+            model.generate(**enc, **parametri, streamer=streamer)
+
+    threading.Thread(target=lavora, daemon=True).start()
+    try:
+        for pezzo in streamer:
+            if pezzo:
+                yield "data: " + json.dumps({"choices": [{"delta": {"content": pezzo}}]}, ensure_ascii=False) + "\n\n"
+    except Exception as e:
+        yield "data: " + json.dumps({"errore": str(e)[:200]}, ensure_ascii=False) + "\n\n"
+    yield "data: [DONE]\n\n"
+
+
 @app.post("/v1/chat/completions")
 def chat(req: RichiestaChat):
     if not _stato["pronto"]:
@@ -232,13 +258,15 @@ def chat(req: RichiestaChat):
         # a mano invece di far fallire la richiesta con un 500.
         enc = tok(enc, return_tensors="pt")
     enc = {k: v.to(model.device) for k, v in enc.items()}
+    parametri = dict(
+        max_new_tokens=min(int(req.max_tokens or 300), int(os.environ.get("MAX_TOKENS", "1500"))),
+        do_sample=(req.temperature or 0) > 0.01,
+        temperature=max(req.temperature or 0.7, 0.01),
+    )
+    if req.stream:
+        return StreamingResponse(_genera_a_pezzi(tok, model, enc, parametri), media_type="text/event-stream")
     with torch.no_grad():
-        out = model.generate(
-            **enc,
-            max_new_tokens=min(int(req.max_tokens or 300), int(os.environ.get("MAX_TOKENS", "1500"))),
-            do_sample=(req.temperature or 0) > 0.01,
-            temperature=max(req.temperature or 0.7, 0.01),
-        )
+        out = model.generate(**enc, **parametri)
     risposta = tok.decode(out[0][enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
     return {
         "choices": [{"message": {"role": "assistant", "content": risposta}}],
