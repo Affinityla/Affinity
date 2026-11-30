@@ -80,7 +80,7 @@ class _SchermataStagioneState extends State<SchermataStagione> {
                     ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Capitolo ${i + 1} · ${s!.capitoli[i].titolo}', style: TextStyle(color: colore, fontSize: 15, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 6),
-                        Text(s!.capitoli[i].testo, style: const TextStyle(color: kTesto, fontSize: 15, height: 1.45)),
+                        Text(s.capitoli[i].testo, style: const TextStyle(color: kTesto, fontSize: 15, height: 1.45)),
                       ])
                     : Row(children: [
                         const Icon(Icons.lock_outline, color: kSmorto),

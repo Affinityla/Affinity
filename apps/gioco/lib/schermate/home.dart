@@ -56,13 +56,6 @@ class _SchermataHomeState extends State<SchermataHome> {
     setState(() => _sfideDaGiocare = (j['sfide'] as List? ?? const []).where((x) => x is Map && x['mio'] == null).length);
   }
 
-  Future<void> _apri(Widget schermata) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => schermata));
-    if (!mounted) return;
-    setState(() {});
-    _contaSfide();
-  }
-
   /// Idea 92: calendario di 7 giorni con premi crescenti, forziere al 7°.
   Future<void> _premioAccesso() async {
     final giorno = Obiettivi.accessoDiOggi(g.progressi);
@@ -235,7 +228,9 @@ class _SchermataHomeState extends State<SchermataHome> {
 
   Future<void> _apri(Widget pagina) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pagina));
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _contaSfide();
   }
 
   void _profilo() => _apri(SchermataProfilo(gioco: g));
