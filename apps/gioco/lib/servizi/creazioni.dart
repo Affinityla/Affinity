@@ -20,7 +20,7 @@ class Caso {
 /// Tutto viene controllato prima di arrivare al giocatore: parola conosciuta dal gioco,
 /// indizi che non la svelano, niente parole inadatte. Se Aehtra è spenta restituisce null.
 class Creazioni {
-  static final _parola = RegExp(r"^[a-zàèéìòù]{3,20}$");
+  static final _parola = RegExp(r"^[a-zà-ÿ']{2,30}$");
 
   static Map<String, dynamic>? _json(String? t) {
     if (t == null) return null;
@@ -40,7 +40,7 @@ class Creazioni {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
         'Sei Aehtra, l\'autrice degli enigmi di AFFINITY. Crea UN enigma in italiano sul tema «$tema». '
-        'Scegli una parola comune (un solo sostantivo, senza articolo)${evita.isEmpty ? '' : ' diversa da: ${evita.take(30).join(', ')}'}. '
+        'Scegli una parola sola, senza articolo (anche un nome di luogo o di persona)${evita.isEmpty ? '' : ' diversa da: ${evita.take(30).join(', ')}'}. '
         'Scrivi 5 indizi, dal più vago al più preciso: frasi eleganti da enigma, mai etichette, e nessun indizio contiene la parola o una sua parte. '
         'Rispondi SOLO con JSON {"parola": "...", "indizi": ["...", "...", "...", "...", "..."], "forme": ["singolare", "plurale"]}.',
         massimo: 600,
@@ -57,7 +57,8 @@ class Creazioni {
       final indizi = [for (final x in j['indizi'] as List? ?? const []) x.toString().trim()];
       final forme = {parola, for (final x in j['forme'] as List? ?? const []) x.toString().trim().toLowerCase()};
       if (!_parola.hasMatch(parola) || evita.contains(parola) || !g.sasd.conosce(parola) || indizi.length != 5) continue;
-      if (indizi.any((i) => i.length < 8 || i.length > 170 || !_ok(i) || !AehtraGioco.nonSvela(i, parola, forme))) continue;
+      // Andrei 30/11: niente limiti di lunghezza; restano indizio non vuoto, niente parole inadatte e parola non svelata
+      if (indizi.any((i) => !_ok(i) || !AehtraGioco.nonSvela(i, parola, forme))) continue;
       if (!_ok(parola)) continue;
       return Enigma(
         id: 'inf-${DateTime.now().millisecondsSinceEpoch}',

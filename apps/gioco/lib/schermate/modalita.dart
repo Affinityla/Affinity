@@ -654,8 +654,8 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
       err = 'Serve un account per proporre enigmi.';
     } else if (parola.isEmpty || !g.sasd.conosce(parola)) {
       err = 'Non conosco la parola «$parola»: scegline un\'altra.';
-    } else if (indizi.any((t) => t.length < 6)) {
-      err = 'Scrivi tutti e 5 gli indizi (almeno 6 caratteri).';
+    } else if (indizi.any((t) => t.isEmpty)) {
+      err = 'Scrivi tutti e 5 gli indizi.';
     } else if (indizi.any((t) => !AehtraGioco.nonSvela(t, parola, const []))) {
       err = 'Un indizio contiene la parola: riscrivilo.';
     } else if (indizi.any((t) => !AehtraGioco.pulito(t)) || !AehtraGioco.pulito(parola)) {
