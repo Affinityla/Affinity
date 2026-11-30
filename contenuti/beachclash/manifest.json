@@ -1,5 +1,5 @@
 {
- "versione": 7,
+ "versione": 8,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -1040,131 +1040,131 @@
   },
   {
    "nome": "unit_bagnino_atk0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_elite.webp",
@@ -1428,131 +1428,131 @@
   },
   {
    "nome": "unit_bagnino_front0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_balena_atk0.webp",
