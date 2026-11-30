@@ -106,6 +106,10 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
     body: JSON.stringify({ action: "start" }),
     signal: AbortSignal.timeout(15000),
   });
+  await stub.fetch(new Request("https://x/api/aehtra/storico-add", {
+    method: "POST",
+    body: JSON.stringify({ tipo: "accensione", motivo: "automatica (qualcuno ha scritto in chat)" }),
+  })).catch(() => {});
   await inviaNotifichePush(stub, "Aehtra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
 }
 
@@ -718,6 +722,26 @@ export class Raccolta extends DurableObject {
       const chiavi = [];
       for (const [k, v] of await st.list({ prefix: "chiave:" })) chiavi.push({ id: k.slice(7), ...v });
       chiavi.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+      // Correzioni/conferme arrivate in chat ma non ancora passate in un
+      // riaddestramento (quelle con data dopo l'ultimo "rData"): utile per
+      // capire quanto feedback fresco sta ancora aspettando. Con tanti eventi
+      // (oltre ~1000) andrà ripensato con una lista paginata invece di
+      // scorrerli tutti qui.
+      const rData = (await st.get("rData")) || null;
+      const sogliaMs = rData ? new Date(rData).getTime() : 0;
+      let correzioniNonIncorporate = 0;
+      for (const [, v] of await st.list({ prefix: "e:" })) {
+        if ((v.tipo === "correzione" || v.tipo === "conferma") && new Date(v.ricevuto || 0).getTime() > sogliaMs) correzioniNonIncorporate++;
+      }
+      // Ultime accensioni/spegnimenti del pod (manuali dal pannello o
+      // automatici), per lo storico e per capire da quando è acceso ora.
+      const storicoN = (await st.get("storicoN")) || 0;
+      const storico = [];
+      if (storicoN > 0) {
+        const da = Math.max(1, storicoN - 29);
+        for (const [, v] of await st.list({ prefix: "storico:", start: "storico:" + String(da).padStart(6, "0") })) storico.push(v);
+        storico.reverse();
+      }
       return Response.json({
         account,
         addestramento: {
@@ -726,17 +750,59 @@ export class Raccolta extends DurableObject {
           chatEventi: (await st.get("eN")) || 0, chatData: (await st.get("eData")) || null,
           giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
           riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
+          correzioniNonIncorporate,
         },
         sicurezza: {
           nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
           nomeRedattoData: (await st.get("nomeRedattoData")) || null,
         },
         chiavi,
+        storico,
+        manutenzione: (await st.get("manutenzione")) || "",
         pod: {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
           ultimoUsoChat: (await st.get("ultimoUsoChat")) || null, ultimoAvvioRichiesto: (await st.get("ultimoAvvioRichiesto")) || null,
         },
       });
+    }
+    // Registra un'accensione/spegnimento del pod nello storico (ultimi 200),
+    // sia manuali (dal pannello) sia automatici (auto-accensione in chat,
+    // auto-spegnimento per inattività).
+    if (pth === "/api/aehtra/storico-add" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      const n = ((await st.get("storicoN")) || 0) + 1;
+      await st.put("storico:" + String(n).padStart(6, "0"), { tipo: j.tipo || "?", motivo: j.motivo || "", quando: Date.now() });
+      await st.put("storicoN", n);
+      if (n > 200) await st.delete("storico:" + String(n - 200).padStart(6, "0"));
+      return Response.json({ ok: true });
+    }
+    // Messaggio di manutenzione: se impostato, la chat risponde con questo
+    // messaggio invece di provare a svegliare il pod (vedi /api/aehtra/chat).
+    // Vuoto/assente = funzionamento normale.
+    if (pth === "/api/aehtra/manutenzione") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        await st.put("manutenzione", String(j.messaggio || "").slice(0, 300));
+        return Response.json({ ok: true });
+      }
+      return Response.json({ messaggio: (await st.get("manutenzione")) || "" });
+    }
+    // "Avvia riaddestramento ora" dal pannello admin: un interruttore che il
+    // pod legge e consuma da solo (una volta letto, sparisce) nel suo ciclo
+    // ogni 10 minuti, per saltare l'attesa delle 2 ore e la soglia minima di
+    // esempi. Lettura pubblica come /api/lezioni (la legge il pod, senza
+    // chiave), scrittura protetta dalla chiave admin (vedi rotta esterna).
+    if (pth === "/api/aehtra/forza-riaddestramento") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        await st.put("forzaRiaddestramento", true);
+        return Response.json({ ok: true });
+      }
+      const f = (await st.get("forzaRiaddestramento")) || false;
+      if (f) await st.delete("forzaRiaddestramento");
+      return Response.json({ forzare: f });
     }
     // Contatore di sicurezza: quante volte la rete che nasconde il nome del
     // creatore è scattata davvero (vedi nascondiNomeCreatore, usata solo nella
@@ -879,6 +945,10 @@ export class Raccolta extends DurableObject {
       signal: AbortSignal.timeout(15000),
     });
     const stub = this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
+    await stub.fetch(new Request("https://x/api/aehtra/storico-add", {
+      method: "POST",
+      body: JSON.stringify({ tipo: "spegnimento", motivo: "automatico (un'ora senza domande)" }),
+    })).catch(() => {});
     await inviaNotifichePush(stub, "Aehtra si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
   }
 }
@@ -1364,6 +1434,11 @@ export default {
           signal: AbortSignal.timeout(15000),
         });
         if (!r.ok && r.status !== 204) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
+        const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+        ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/storico-add", {
+          method: "POST",
+          body: JSON.stringify({ tipo: azione === "start" ? "accensione" : "spegnimento", motivo: "manuale (pannello admin)" }),
+        })).catch(() => {}));
         return J({ ok: true, id: pod.id, nome: pod.name || null });
       } catch (e) {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
@@ -1406,6 +1481,27 @@ export default {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/chiavi-azione", { method: "POST", body: await req.text() }));
+    }
+    // Attiva/disattiva un messaggio di manutenzione custom (idea "spegni con
+    // messaggio custom"): mentre è impostato, la chat risponde con quello
+    // invece di provare a svegliare il pod.
+    if (u.pathname === "/api/aehtra/manutenzione" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/manutenzione", { method: "POST", body: await req.text() }));
+    }
+    // "Avvia riaddestramento ora": solo per accendere l'interruttore dal
+    // pannello (protetto dalla chiave); il pod lo legge da solo, senza chiave,
+    // dalla rotta interna (vedi sopra nel Durable Object).
+    if (u.pathname === "/api/aehtra/forza-riaddestramento" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/forza-riaddestramento", { method: "POST" }));
+    }
+    // Lettura pubblica (nessuna chiave): la fa solo il pod nel suo ciclo, per
+    // sapere se deve riaddestrarsi subito invece di aspettare la soglia.
+    if (u.pathname === "/api/aehtra/forza-riaddestramento" && req.method === "GET") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
@@ -1499,6 +1595,12 @@ export default {
     }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      // Manutenzione programmata (vedi /api/aehtra/manutenzione, pannello
+      // admin): se è impostato un messaggio, rispondiamo con quello e basta,
+      // senza nemmeno provare a svegliare il pod (per non vanificare lo
+      // spegnimento voluto).
+      const manutenzione = await (await stub.fetch(new Request("https://x/api/aehtra/manutenzione"))).json().catch(() => ({}));
+      if (manutenzione && manutenzione.messaggio) return J({ errore: manutenzione.messaggio }, 503);
       // Una vera domanda: resetta il conto alla rovescia dello spegnimento
       // automatico per inattività (il pod si spegne da solo se non arriva
       // nessuna domanda per un'ora). waitUntil: continua anche dopo la

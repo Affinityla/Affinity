@@ -733,7 +733,18 @@ def main():
             scrivi_diario(id_modello)
         except Exception as e:
             log("Diario non scritto (ciclo):", e)
-        if time.time() - ultimo < INTERVALLO:
+        # "Avvia riaddestramento ora" dal pannello admin: un interruttore
+        # lato server che, se acceso, salta l'attesa di INTERVALLO e la
+        # soglia minima di esempi (MIN_ESEMPI). Il server lo consuma da solo
+        # alla prima lettura (sparisce), quindi un solo ciclo lo vede attivo.
+        forzato = False
+        try:
+            forzato = bool(http("GET", f"{SERVER}/api/aehtra/forza-riaddestramento").get("forzare"))
+            if forzato:
+                log("Riaddestramento forzato dal pannello admin: salto l'attesa.")
+        except Exception as e:
+            log("Controllo riaddestramento forzato non riuscito:", e)
+        if time.time() - ultimo < INTERVALLO and not forzato:
             continue
         ultimo = time.time()
         try:
@@ -746,7 +757,10 @@ def main():
             log("Lezioni non ritirate (ciclo):", e)
             continue
         esempi_difficolta()
-        if esempi_in_attesa() < MIN_ESEMPI:
+        soglia = 1 if forzato else MIN_ESEMPI
+        if esempi_in_attesa() < soglia:
+            if forzato:
+                log("Riaddestramento forzato richiesto ma non c'è nessun esempio in coda: ignorato.")
             continue
         # Il riaddestramento carica un'altra copia del modello sulla stessa GPU:
         # con il server già acceso (che da solo occupa 6-8GB) non ci sta, va in
