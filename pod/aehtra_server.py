@@ -107,6 +107,10 @@ def _avvia_vllm():
         "--host", "127.0.0.1", "--port", str(VLLM_PORTA),
         "--gpu-memory-utilization", quota, "--max-model-len", os.environ.get("AEHTRA_VLLM_CONTESTO", "8192"),
         "--limit-mm-per-prompt", '{"image": 0, "video": 0}',
+        # Qwen3.5 ha strati "Mamba": ogni conversazione contemporanea vuole un
+        # blocco di cache; i 256 predefiniti non ci stanno (errore visto il
+        # 30/11/2026 su A4500 da 20 GB). A noi ne bastano pochi.
+        "--max-num-seqs", os.environ.get("AEHTRA_VLLM_SEQ", "8"),
     ]
     print("Avvio vLLM:", " ".join(cmd), flush=True)
     log = open(os.environ.get("AEHTRA_DIR", "/workspace/aehtra") + "/vllm.log", "a")
