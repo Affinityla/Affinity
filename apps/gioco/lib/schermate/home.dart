@@ -27,6 +27,9 @@ import 'stagione.dart';
 import 'party.dart';
 import 'ruota.dart';
 import 'minigiochi.dart';
+import 'avventura.dart';
+import 'stanze.dart';
+import 'tutorial.dart';
 import '../servizi/stagioni.dart';
 
 /// Home nello stile del gioco web: intestazione con monete e livello, hero con il
@@ -248,6 +251,10 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!Platform.environment.containsKey('FLUTTER_TEST') && SchermataTutorial.daMostrare(g)) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: g)));
+        if (mounted) setState(() {});
+      }
       await _premioAccesso();
       if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
     });
@@ -522,6 +529,9 @@ class _SchermataHomeState extends State<SchermataHome> {
                             }
                             await _apri(SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA DELLA SETTIMANA · DI @${e.autore}'));
                           }),
+                      _Tessera(icona: Icons.map_outlined, titolo: 'Avventura', testo: 'mondi e stelle', onTap: () => _apri(SchermataAvventura(gioco: g))),
+                      _Tessera(icona: Icons.meeting_room_outlined, titolo: 'Stanze', testo: '2 contro 2, battaglia', onTap: () => _apri(SchermataStanze(gioco: g))),
+                      _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
                       _Tessera(icona: Icons.extension_outlined, titolo: 'Minigiochi', testo: 'Catena, Intruso, Ponte…', onTap: () => _apri(SchermataMinigiochi(gioco: g))),
                       _Tessera(
                           icona: Icons.casino_outlined,

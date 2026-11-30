@@ -1430,6 +1430,8 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
             label: const Text('CSV', style: TextStyle(color: kOroChiaro)),
           ),
         ]),
+        _Backup(gioco: widget.gioco),
+        const SizedBox(height: 10),
         if (_utenti.any((u) => u['sospetti'] is Map))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -1943,4 +1945,114 @@ class _PagellaState extends State<_Pagella> with AutomaticKeepAliveClientMixin {
       ]),
     );
   }
+}
+
+
+/// Idea 39: backup notturni (ogni notte alle 3, si tengono gli ultimi 7) e ripristino.
+class _Backup extends StatefulWidget {
+  final Gioco gioco;
+  const _Backup({required this.gioco});
+  @override
+  State<_Backup> createState() => _BackupState();
+}
+
+class _BackupState extends State<_Backup> {
+  List<Map<String, dynamic>>? _l;
+  bool _aperto = false, _lavoro = false;
+
+  Future<void> _carica() async {
+    final (j, _) = await widget.gioco.account.gestione('backup-elenco');
+    if (mounted) setState(() => _l = [for (final x in j?['backup'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]);
+  }
+
+  void _avviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _ora() async {
+    setState(() => _lavoro = true);
+    final (j, e) = await widget.gioco.account.gestione('backup-ora', {});
+    if (!mounted) return;
+    setState(() => _lavoro = false);
+    _avviso(e ?? 'Backup fatto: ${(j?['backup']?['chiavi'] as Map?)?.values.fold<num>(0, (a, b) => a + (b as num))} chiavi salvate');
+    await _carica();
+  }
+
+  Future<void> _ripristina(Map<String, dynamic> b) async {
+    final nick = TextEditingController();
+    final scelta = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1838),
+        title: Text('Ripristina dal ${b['data']}', style: serif(19)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Un solo giocatore (scrivi il nickname) oppure tutto il gioco. I dati di quel giocatore tornano come erano in quel momento.',
+              style: TextStyle(color: kSmorto)),
+          const SizedBox(height: 8),
+          TextField(controller: nick, style: const TextStyle(color: kTesto), decoration: const InputDecoration(hintText: '@nickname')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
+          TextButton(onPressed: () => Navigator.pop(c, 'tutto'), child: const Text('Tutto', style: TextStyle(color: Color(0xFFFF8A8A)))),
+          TextButton(onPressed: () => Navigator.pop(c, 'uno'), child: const Text('Solo lui', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (scelta == null || !mounted) return;
+    if (scelta == 'tutto') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          title: Text('Sicuro?', style: serif(20)),
+          content: const Text('Tutti i giocatori e gli enigmi tornano come erano in quel backup. Le chiavi create dopo restano. Non si può annullare.',
+              style: TextStyle(color: kSmorto)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: kSmorto))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sì, ripristina tutto', style: TextStyle(color: Color(0xFFFF8A8A)))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() => _lavoro = true);
+    final (j, e) = await widget.gioco.account
+        .gestione('ripristina', {'data': b['data'], if (scelta == 'uno') 'nick': nick.text.trim().replaceAll('@', '').toLowerCase()});
+    if (!mounted) return;
+    setState(() => _lavoro = false);
+    _avviso(e ?? 'Ripristinate ${j?['ripristinate']} chiavi');
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xFF1B1738),
+        borderRadius: BorderRadius.circular(14),
+        child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.backup_outlined, color: kOro),
+            title: const Text('Backup notturni', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+            subtitle: const Text('Ogni notte alle 3, gli ultimi 7', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+            trailing: Icon(_aperto ? Icons.expand_less : Icons.expand_more, color: kSmorto),
+            onTap: () {
+              setState(() => _aperto = !_aperto);
+              if (_aperto && _l == null) _carica();
+            },
+          ),
+          if (_aperto) ...[
+            if (_lavoro) const LinearProgressIndicator(color: kOro),
+            for (final b in _l ?? const <Map<String, dynamic>>[])
+              ListTile(
+                dense: true,
+                title: Text('${b['data']}', style: const TextStyle(color: kTesto)),
+                subtitle: Text('${(b['chiavi'] as Map?)?['utenti'] ?? 0} chiavi giocatori · ${(b['chiavi'] as Map?)?['raccolta'] ?? 0} enigmi e voti',
+                    style: const TextStyle(color: kSmorto, fontSize: 12)),
+                trailing: TextButton(onPressed: _lavoro ? null : () => _ripristina(b), child: const Text('Ripristina', style: TextStyle(color: kOroChiaro))),
+              ),
+            if (_l != null && _l!.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Ancora nessun backup.', style: TextStyle(color: kSmorto))),
+            TextButton.icon(
+              onPressed: _lavoro ? null : _ora,
+              icon: const Icon(Icons.save_outlined, color: kOro),
+              label: const Text('Fai un backup adesso', style: TextStyle(color: kOro)),
+            ),
+          ],
+        ]),
+      );
 }

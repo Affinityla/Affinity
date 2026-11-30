@@ -3,6 +3,7 @@ import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../servizi/notifiche.dart';
 import '../tema.dart';
+import 'tutorial.dart';
 
 /// Idea 96, 76, 79: suoni, vibrazioni, musica ambient e la notifica giornaliera.
 class SchermataImpostazioni extends StatefulWidget {
@@ -156,6 +157,16 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                       onTap: _scegliOra,
                     ),
                 ]),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: const Color(0xFF1B1738),
+                borderRadius: BorderRadius.circular(16),
+                child: ListTile(
+                  leading: const Icon(Icons.school_outlined, color: kOro),
+                  title: const Text('Rivedi il tutorial con NOVA', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: widget.gioco))),
+                ),
               ),
             ]),
           ),

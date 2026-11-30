@@ -7,6 +7,7 @@ import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../widget/tastiera.dart';
 import 'partita.dart';
+import 'avventura.dart' show SchermataSvela;
 import 'negozio.dart' show Intestazione;
 
 /// Parole del catalogo adatte ai minigiochi (una sola parola, conosciuta dal SASD), con il loro tema.
@@ -716,6 +717,7 @@ class SchermataMinigiochi extends StatelessWidget {
                 voce('intruso', 'Intruso', '5 parole, una non c\'entra. Più sei veloce, più punti.', Icons.person_search_outlined, SchermataIntruso(gioco: gioco)),
                 voce('ponte', 'Ponte', 'Una parola vicina a due parole lontane.', Icons.alt_route, SchermataPonte(gioco: gioco)),
                 voce('ordina', 'Ordina', 'Metti le parole in ordine di vicinanza.', Icons.format_list_numbered, SchermataOrdina(gioco: gioco)),
+                voce('svela', 'Svela', 'Un\'immagine coperta: ogni parola vicina apre altre tessere.', Icons.grid_view_rounded, SchermataSvela(gioco: gioco)),
               ]),
             ),
           ]),

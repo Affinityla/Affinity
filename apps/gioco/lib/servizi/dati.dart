@@ -83,6 +83,8 @@ class Progressi {
   String skin = 'classico', sfondo = 'classico';
   String? ruotaGiorno, forziereGiorno, personale;
   Map<String, int> recordMini = {};
+  /// Idea 27: stelle dei livelli dell'avventura (id enigma → 1..3).
+  Map<String, int> avventura = {};
   /// Trofei già annunciati (null = mai controllato: alla prima volta si segnano tutti senza banner).
   Set<String>? trofeiVisti;
   int serieDaily = 0, recordSerie = 0;
@@ -157,6 +159,7 @@ class Progressi {
     ruotaGiorno = j['ruota'] as String?;
     forziereGiorno = j['forziere'] as String?;
     personale = j['personale'] as String?;
+    avventura = {for (final e in ((j['avventura'] as Map?) ?? {}).entries) e.key.toString(): (e.value as num).toInt()};
     recordMini = {for (final e in ((j['recordMini'] as Map?) ?? {}).entries) e.key.toString(): (e.value as num).toInt()};
     trofeiVisti = j['trofeiVisti'] == null ? null : {...(j['trofeiVisti'] as List).cast<String>()};
     sfondo = (j['sfondo'] as String?) ?? 'classico';
@@ -390,6 +393,7 @@ class Progressi {
         'forziere': forziereGiorno,
         'personale': personale,
         'recordMini': recordMini,
+        'avventura': avventura,
         if (trofeiVisti != null) 'trofeiVisti': [...trofeiVisti!],
         'sfondo': sfondo,
         'serie': serieDaily,

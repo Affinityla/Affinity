@@ -26,6 +26,9 @@ import 'package:affinity/schermate/party.dart';
 import 'package:affinity/schermate/ruota.dart';
 import 'package:affinity/schermate/minigiochi.dart';
 import 'package:affinity/schermate/sociale.dart';
+import 'package:affinity/schermate/stanze.dart';
+import 'package:affinity/schermate/avventura.dart';
+import 'package:affinity/schermate/tutorial.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -444,6 +447,28 @@ void main() {
           ],
         }),
         '30_club');
+    await schermata(
+        SchermataStanze(gioco: g, prova: const {
+          'codice': '48213', 'modo': '2v2', 'host': 'andrei', 'ioHost': true, 'round': 1, 'totale': 3, 'enigma': null, 'attesa': 4, 'resta': 124,
+          'giocatori': [
+            {'nick': 'andrei', 'squadra': 'A', 'punti': 1, 'io': true, 'best': 0, 'risolta': false},
+            {'nick': 'giulia.b', 'squadra': 'B', 'punti': 0, 'io': false, 'best': 0, 'risolta': false},
+            {'nick': 'marco_92', 'squadra': 'A', 'punti': 1, 'io': false, 'best': 0, 'risolta': false},
+            {'nick': 'sara', 'squadra': 'B', 'punti': 0, 'io': false, 'best': 0, 'risolta': false},
+          ],
+          'esiti': [
+            {'round': 0, 'A': 186, 'B': 141, 'vince': 'A', 'righe': [
+              {'nick': 'andrei', 'squadra': 'A', 'valore': 112}, {'nick': 'giulia.b', 'squadra': 'B', 'valore': 78},
+              {'nick': 'marco_92', 'squadra': 'A', 'valore': 74}, {'nick': 'sara', 'squadra': 'B', 'valore': 63},
+            ]},
+          ],
+          'finito': false, 'vince': '',
+        }),
+        '31_stanze');
+    await schermata(SchermataAvventura(gioco: g), '32_avventura');
+    await schermata(SchermataCostellazioni(gioco: g), '33_costellazioni');
+    await schermata(SchermataSvela(gioco: g), '34_svela');
+    await schermata(SchermataTutorial(gioco: g), '35_tutorial');
 
     final parolePr = [for (final e in g.catalogo.base) e.parola];
     final mondo = <String, dynamic>{};
