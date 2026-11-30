@@ -24,6 +24,7 @@ Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   ENIGMI             quanti enigmi creare a ogni ciclo (default 30)
   INTERVALLO_ORE     ogni quante ore ripetere il ciclo di controllo/riaddestramento (default 2)
 """
+import datetime
 import json, os, re, shutil, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
 
 SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
@@ -502,6 +503,41 @@ def scrivi_diario(id_modello):
     return True
 
 
+def _pasqua(anno):
+    a, b, c = anno % 19, anno // 100, anno % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mese = (h + l - 7 * m + 114) // 31
+    giorno = ((h + l - 7 * m + 114) % 31) + 1
+    return datetime.date(anno, mese, giorno)
+
+
+def festa_vicina(oggi=None):
+    """Enigmi a tema del calendario: (id, nome, descrizione del tema) se si avvicina una festa, altrimenti None."""
+    oggi = oggi or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).date()
+    a = oggi.year
+    pas = _pasqua(a)
+    feste = [
+        ("natale", "Natale", "il Natale: addobbi, tradizioni, dolci e atmosfera natalizia", datetime.date(a, 12, 1), datetime.date(a, 12, 26)),
+        ("capodanno", "Capodanno", "la notte di Capodanno e l'anno nuovo", datetime.date(a, 12, 27), datetime.date(a, 12, 31)),
+        ("capodanno", "Capodanno", "la notte di Capodanno, l'Epifania e l'anno nuovo", datetime.date(a, 1, 1), datetime.date(a, 1, 6)),
+        ("sanvalentino", "San Valentino", "San Valentino: affetto, regali e romanticismo (adatto a tutti)", datetime.date(a, 2, 7), datetime.date(a, 2, 14)),
+        ("carnevale", "Carnevale", "il Carnevale: maschere, coriandoli, carri e dolci", pas - datetime.timedelta(days=57), pas - datetime.timedelta(days=46)),
+        ("pasqua", "Pasqua", "la Pasqua e la primavera: uova, colombe, fiori", pas - datetime.timedelta(days=10), pas + datetime.timedelta(days=1)),
+        ("ferragosto", "Ferragosto", "Ferragosto e l'estate italiana: mare, vacanze, gite", datetime.date(a, 8, 5), datetime.date(a, 8, 16)),
+        ("halloween", "Halloween", "Halloween e l'autunno: zucche, travestimenti, foglie (niente di spaventoso davvero)", datetime.date(a, 10, 18), datetime.date(a, 10, 31)),
+    ]
+    for fid, nome, descr, da, a_ in feste:
+        if da <= oggi <= a_:
+            return fid, nome, descr
+    return None
+
+
 def crea_enigmi(id_modello):
     gia = set()
     try:
@@ -519,6 +555,10 @@ def crea_enigmi(id_modello):
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
         tentativi += 1
         tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
+        # vicino a una festa, un lotto su due è a tema (l'app li mostra in «Speciale …»)
+        festa = festa_vicina() if tentativi % 2 == 1 else None
+        if festa:
+            tema = festa[2]
         evita = ", ".join(sorted(gia)[-80:])
         prompt = (
             "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
@@ -547,7 +587,8 @@ def crea_enigmi(id_modello):
             gia.add(p)
             buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),
                           "tema": tema, "difficolta": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"),
-                          "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra"})
+                          "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra",
+                          **({"evento": festa[0], "tema": festa[1]} if festa else {})})
     if buoni:
         r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:N_ENIGMI])
         log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")
