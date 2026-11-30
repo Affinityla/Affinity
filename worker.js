@@ -307,6 +307,14 @@ function livelloVero(pd) {
 }
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
+// Torneo del weekend: si gioca sabato e domenica (ora italiana); la chiave è la data del sabato.
+function weekendTorneo(d = new Date()) {
+  const g = new Date(oggiRoma(d) + "T12:00:00Z"), dow = g.getUTCDay(); // 6 sabato, 0 domenica
+  const sab = new Date(g); sab.setUTCDate(g.getUTCDate() - (dow === 0 ? 1 : (dow + 1) % 7));
+  return { chiave: sab.toISOString().slice(0, 10), attivo: dow === 6 || dow === 0 };
+}
+const PREMI_TORNEO = [200, 120, 80];
+
 // chiave dello storage per un enigma: quelli di Aehtra sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
 function chiaveEnigma(id) {
   const t = String(id || "");
@@ -626,6 +634,20 @@ export class Raccolta extends DurableObject {
       await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
       return Response.json({ ok: true });
     }
+    // idea 12: evento a tempo (monete o punti doppi), deciso dall'admin
+    if (pth === "/api/evento") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+        if (!b.tipo) { await st.delete("evento"); return Response.json({ ok: true, evento: null }); }
+        const tipo = b.tipo === "punti" ? "punti" : "monete", ore = Math.max(1, Math.min(24 * 14, Math.floor(+b.ore || 48)));
+        const ev = { tipo, molt: 2, fino: new Date(Date.now() + ore * 3600000).toISOString(), titolo: String(b.titolo || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60) || (tipo === "punti" ? "Punti doppi" : "Monete doppie") };
+        await st.put("evento", ev);
+        return Response.json({ ok: true, evento: ev });
+      }
+      const ev = await st.get("evento");
+      return Response.json({ evento: ev && Date.parse(ev.fino) > Date.now() ? ev : null });
+    }
     // enigmi proposti dai giocatori: entrano nella bacheca dell'admin come «nuovi», con l'autore
     if (pth === "/api/enigmi-proposta" && req.method === "POST") {
       const st = this.ctx.storage; let x; try { x = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -670,8 +692,10 @@ export class Raccolta extends DurableObject {
       const voti = {};
       for (const [, x] of await this.ctx.storage.list({ prefix: "ev:" })) voti[x.id] = { su: x.tsu || 0, giu: x.tgiu || 0, inviati: x.inviati || 0 };
       for (const [, v] of await this.ctx.storage.list({ prefix: "cb:" })) out.push(voti[v.id] ? { ...v, voti: voti[v.id] } : v);
-      // anche i voti degli enigmi del catalogo mai toccati, per vedere quelli che non piacciono
-      return Response.json({ enigmi: out, voti });
+      // anche i voti e i numeri (partite, vittorie, indizi) degli enigmi del catalogo mai toccati
+      const stat = {};
+      for (const [k, x] of await this.ctx.storage.list({ prefix: "pd:" })) stat[k.slice(3)] = x;
+      return Response.json({ enigmi: out, voti, stat });
     }
     // per i telefoni: quali enigmi del catalogo sono fermi, tolti o corretti
     if (pth === "/api/catalogo-modifiche") {
@@ -703,7 +727,11 @@ export class Raccolta extends DurableObject {
       const m = await st.list({ prefix: "q:", reverse: true, limit: 2000 });
       const out = [], voti = {};
       for (const [, x] of await st.list({ prefix: "ev:" })) voti[x.id] = { su: x.tsu || 0, giu: x.tgiu || 0, inviati: x.inviati || 0 };
-      for (const [, v0] of m) {
+      const stat = {};
+      for (const [k, x] of await st.list({ prefix: "pd:" })) stat[k.slice(3)] = x;
+      for (const [, v1] of m) {
+        const pd = stat[String(v1.parola || "").toLowerCase()];
+        const v0 = pd ? { ...v1, stat: pd } : v1;
         const v = voti[v0.id] ? { ...v0, voti: voti[v0.id] } : v0;
         const s = v.stato || "nuovo";
         if ((f === "tornati" && s === "nuovo" && v.tornato) || (f === "bocciati" && v.voti && v.voti.giu > 0)) { out.push({ ...v, stato: s }); if (out.length >= 300) break; continue; }
@@ -1456,6 +1484,12 @@ export class Utenti extends DurableObject {
     if (req.method !== "POST" && req.method !== "GET") return J({ errore: "metodo" }, 405);
     let b = {};
     if (req.method === "POST") { try { b = JSON.parse(await req.text()); } catch (e) { return J({ errore: "json" }, 400); } }
+    if (p === "admin-programmati") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      let l = (await st.get("rprog")) || [];
+      if (b.annulla) { l = l.filter((x) => x.id !== b.annulla); await st.put("rprog", l); }
+      return J({ programmati: l.map((x) => ({ id: x.id, t: new Date(x.t).toISOString(), a: x.tutti ? "tutti" : "@" + x.nick, monete: x.reg.monete, punti: x.reg.punti || 0, gettoni: x.reg.gettoni, scudi: x.reg.scudi, oggetto: x.reg.oggetto, messaggio: x.reg.messaggio })) });
+    }
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
@@ -1496,6 +1530,14 @@ export class Utenti extends DurableObject {
       else { const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()); if (id) ids.push(id); }
       if (!ids.length) return J({ errore: "Giocatore non trovato." }, 404);
       const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, punti, gettoni, scudi, oggetto, messaggio, quando: new Date().toISOString() };
+      // idea 11: regalo o messaggio programmato (parte all'ora scelta)
+      const quando = b.programma ? Date.parse(b.programma) : NaN;
+      if (quando > Date.now() + 30000) {
+        const l = (await st.get("rprog")) || [];
+        l.push({ id: reg.id, t: quando, tutti: !!b.tutti, nick: String(b.nick || "").toLowerCase(), reg });
+        await st.put("rprog", l.slice(-100));
+        return J({ ok: true, programmato: new Date(quando).toISOString() });
+      }
       for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
       return J({ ok: true, a: ids.length });
     }
@@ -1605,7 +1647,10 @@ export class Utenti extends DurableObject {
       }
       return J({ ok: true });
     }
-    if (p === "regali") return J({ regali: (await st.get("r:" + s.id)) || [] });
+    if (p === "regali") {
+      await this.consegnaProgrammati();
+      return J({ regali: (await st.get("r:" + s.id)) || [] });
+    }
     if (p === "regali-ok") {
       const via = new Set((Array.isArray(b.ids) ? b.ids : []).map(String));
       const l = ((await st.get("r:" + s.id)) || []).filter((x) => !via.has(x.id));
@@ -1712,9 +1757,77 @@ export class Utenti extends DurableObject {
       await st.put(dk, fatte + 1);
       const lk = await this.legaDi(s.id, sett, Math.max(400, Math.min(2600, +b.elo || 1000)));
       const lg = await st.get(lk), m = lg.membri[s.id];
-      m.p += risolta ? Math.max(10, 60 - 10 * (indizi - 1)) + (b.modo === "daily" ? 20 : 0) : 2; m.g++;
+      const guadagno = risolta ? Math.max(10, 60 - 10 * (indizi - 1)) + (b.modo === "daily" ? 20 : 0) : 2;
+      m.p += guadagno; m.g++;
       await st.put(lk, lg);
+      // classifica globale: punti della settimana e del mese, e il livello onesto più recente
+      const mese = oggi.slice(0, 7);
+      await st.put("pw:" + sett + ":" + s.id, ((await st.get("pw:" + sett + ":" + s.id)) || 0) + guadagno);
+      await st.put("pm:" + mese + ":" + s.id, ((await st.get("pm:" + mese + ":" + s.id)) || 0) + guadagno);
+      await st.put("el:" + s.id, Math.max(400, Math.min(2600, Math.round(+b.elo || 1000))));
       return J({ ok: true, contata: true, punti: m.p });
+    }
+    // ---- classifica globale (idea 13) e tra amici (idea 5)
+    if (p === "classifica") {
+      const tipo = ["livello", "settimana", "mese"].includes(b.tipo) ? b.tipo : "livello";
+      const amici = b.ambito === "amici" ? new Set([s.id, ...((await st.get("am:" + s.id)) || [])]) : null;
+      const valori = [];
+      if (tipo === "livello") {
+        for (const [k, v] of await st.list({ prefix: "el:" })) { const id = k.slice(3); if (!amici || amici.has(id)) valori.push([id, v]); }
+      } else {
+        const pre = (tipo === "settimana" ? "pw:" + settimana() : "pm:" + oggiRoma().slice(0, 7)) + ":";
+        for (const [k, v] of await st.list({ prefix: pre })) { const id = k.slice(pre.length); if (!amici || amici.has(id)) valori.push([id, v]); }
+      }
+      valori.sort((a, b) => b[1] - a[1]);
+      const out = [];
+      for (let i = 0; i < valori.length && out.length < 100; i++) {
+        const u = await st.get("u:" + valori[i][0]); if (!u || u.bloccato) continue;
+        out.push({ pos: out.length + 1, nick: u.nick, valore: valori[i][1], io: valori[i][0] === s.id });
+      }
+      const mia = valori.findIndex((x) => x[0] === s.id);
+      return J({ tipo, ambito: amici ? "amici" : "tutti", classifica: out, mia: mia >= 0 ? { pos: mia + 1, valore: valori[mia][1] } : null, totale: valori.length });
+    }
+    // ---- torneo del weekend (idea 2): 5 enigmi uguali per tutti, sabato e domenica
+    if (p === "torneo" || p === "torneo-esito") {
+      await this.chiudiTorneo();
+      const w = weekendTorneo(), tk = "tn:" + w.chiave, tn = (await st.get(tk)) || { membri: {} };
+      if (p === "torneo-esito") {
+        if (!w.attivo || b.weekend !== w.chiave) return J({ errore: "Il torneo si gioca sabato e domenica." }, 400);
+        const i = Math.floor(+b.indice), indizi = Math.floor(+b.indizi || 0), sec = Math.floor(+b.secondi || 0);
+        if (!(i >= 0 && i < 5) || !(indizi >= 1 && indizi <= 5)) return J({ errore: "dati" }, 400);
+        const m = tn.membri[s.id] || { p: 0, fatti: [] };
+        if (!m.fatti.includes(i)) {
+          m.fatti.push(i);
+          if (b.risolta && sec >= 4) m.p += Math.max(20, 100 - 15 * (indizi - 1)) + (sec < 60 ? 10 : 0);
+          tn.membri[s.id] = m; await st.put(tk, tn);
+        }
+      }
+      const out = [];
+      for (const [id, m] of Object.entries(tn.membri)) { const u = await st.get("u:" + id); if (u) out.push({ nick: u.nick, punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
+      out.sort((a, b) => b.punti - a.punti || b.fatti - a.fatti);
+      const mio = tn.membri[s.id] || { p: 0, fatti: [] };
+      return J({ weekend: w.chiave, attivo: w.attivo, classifica: out.slice(0, 50), posizione: out.findIndex((x) => x.io) + 1, mio: { punti: mio.p, fatti: mio.fatti }, premi: PREMI_TORNEO });
+    }
+    // ---- 1v1 con avversario casuale (idea 14): coda di chi cerca, abbinati per livello simile
+    if (p === "duello-cerca" || p === "duello-annulla") {
+      const ora = Date.now(), elo = Math.max(400, Math.min(2600, +b.elo || 1000));
+      let coda = ((await st.get("dq")) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
+      if (p === "duello-annulla") { await st.put("dq", coda); return J({ ok: true }); }
+      const vicini = coda.filter((x) => Math.abs(x.elo - elo) <= 300);
+      const scelto = (vicini.length ? vicini : coda)[0];
+      if (scelto) {
+        coda = coda.filter((x) => x !== scelto); await st.put("dq", coda);
+        const d = await st.get("dl:" + scelto.codice);
+        if (d && !d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }; d.via = ora; await st.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
+      }
+      const enigma = String(b.enigma || "").slice(0, 80);
+      if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
+      let codice = "";
+      for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || ora - v.t > 3600000) codice = c; }
+      const d = { codice, enigma, t: ora, casuale: true, a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "" };
+      await st.put("dl:" + codice, d);
+      coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await st.put("dq", coda.slice(-50));
+      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
     if (p === "lega") {
       await this.chiudiLeghe();
@@ -1727,6 +1840,19 @@ export class Utenti extends DurableObject {
       return J({ settimana: sett, fine: giornoFine, lega: lg.n, membri: out, posizione: out.findIndex((x) => x.io) + 1, premi: PREMI_LEGA });
     }
     return J({ errore: "non trovato" }, 404);
+  }
+  async consegnaProgrammati() {
+    const st = this.ctx.storage, l = (await st.get("rprog")) || [], ora = Date.now();
+    const pronti = l.filter((x) => x.t <= ora);
+    if (!pronti.length) return;
+    await st.put("rprog", l.filter((x) => x.t > ora));
+    for (const x of pronti) {
+      let ids = [];
+      if (x.tutti) { for (const [, v] of await st.list({ prefix: "u:" })) ids.push(v.id); }
+      else { const id = await st.get("n:" + x.nick); if (id) ids.push(id); }
+      const reg = { ...x.reg, quando: new Date().toISOString() };
+      for (const id of ids) { const r = (await st.get("r:" + id)) || []; r.push(reg); await st.put("r:" + id, r.slice(-50)); }
+    }
   }
   vistaDuello(d, mio) {
     const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
@@ -1775,6 +1901,17 @@ export class Utenti extends DurableObject {
     const lg = await st.get(scelta); lg.membri[id] = { p: 0, g: 0, elo }; await st.put(scelta, lg);
     await st.put("lgp:" + sett + ":" + id, scelta);
     return scelta;
+  }
+  async chiudiTorneo() {
+    // il lunedì (o dopo) il torneo del weekend appena finito dà i premi ai primi 3, una volta sola
+    const st = this.ctx.storage, w = weekendTorneo();
+    if (w.attivo) return;
+    if (await st.get("tnChiuso:" + w.chiave)) return;
+    await st.put("tnChiuso:" + w.chiave, true);
+    const tn = await st.get("tn:" + w.chiave); if (!tn) return;
+    const ord = Object.entries(tn.membri).filter(([, m]) => m.p > 0).sort((a, b) => b[1].p - a[1].p);
+    for (let i = 0; i < Math.min(3, ord.length); i++)
+      await this.regalo(ord[i][0], { monete: PREMI_TORNEO[i], oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
   }
   async chiudiLeghe() {
     // a settimana finita i primi 3 di ogni lega ricevono il premio (una volta sola)
@@ -1882,6 +2019,18 @@ export default {
     if (u.pathname === "/api/diario-dati") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/diario-dati"));
+    }
+    if (u.pathname === "/api/evento" && req.method === "GET") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/evento"));
+    }
+    // idea 6: link per condividere un enigma (chi non ha l'app vede come giocarlo)
+    if (u.pathname.startsWith("/e/")) {
+      const id = decodeURIComponent(u.pathname.slice(3)).replace(/[^\w.-]/g, "").slice(0, 80);
+      const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Una sfida su AFFINITY</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1020;color:#f3ecff;font-family:system-ui,sans-serif;text-align:center}
+.c{max-width:420px;padding:28px}h1{color:#e9c88d;font-family:Georgia,serif;letter-spacing:.08em}code{display:block;margin:18px 0;padding:14px;border:1px solid #8a7049;border-radius:12px;background:#1b1738;color:#f6d999;font-size:17px;word-break:break-all}p{color:#c9c0e6;line-height:1.5}</style></head>
+<body><div class="c"><h1>AFFINITY</h1><p>Un amico ti sfida a trovare la parola nascosta di questo enigma.</p><code>${id}</code><p>Apri AFFINITY → <b>Amici</b> → <b>Gioca un enigma condiviso</b> e incolla questo codice.</p></div></body></html>`;
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily" || u.pathname === "/api/catalogo-modifiche") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname));
@@ -2334,6 +2483,8 @@ export default {
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
       if ((cosa === "rifai" || cosa === "elimina") && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-" + cosa, { method: "POST", body: await req.text() }));
+      if (cosa === "evento" && req.method === "POST") return rac.fetch(new Request("https://x/api/evento", { method: "POST", body: await req.text() }));
+      if (cosa === "programmati") return ut.fetch(new Request("https://x/api/acc/admin-programmati", { method: "POST", body: req.method === "POST" ? await req.text() : "{}", headers: { "x-admin": TOKEN } }));
       if (cosa === "catalogo") return rac.fetch(new Request("https://x/api/catalogo-revisione"));
       if (cosa === "catalogo-segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/catalogo-segnala", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
