@@ -370,7 +370,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                         border: Border.all(color: kBordoOro),
                                         boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 12)],
                                       ),
-                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra),
+                                      child: PersonaggioCheParla(commento: _commento!, destra: _destra, compatto: true),
                                     ),
                             ),
                           ),

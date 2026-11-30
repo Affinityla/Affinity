@@ -8,7 +8,10 @@ import '../tema.dart';
 class PersonaggioCheParla extends StatefulWidget {
   final Commento commento;
   final bool destra;
-  const PersonaggioCheParla({super.key, required this.commento, required this.destra});
+
+  /// Versione bassa (sopra l'orbe): ritratto piccolo e testo su 2 righe al massimo.
+  final bool compatto;
+  const PersonaggioCheParla({super.key, required this.commento, required this.destra, this.compatto = false});
   @override
   State<PersonaggioCheParla> createState() => _PersonaggioCheParlaState();
 }
@@ -37,9 +40,10 @@ class _PersonaggioCheParlaState extends State<PersonaggioCheParla> {
   @override
   Widget build(BuildContext context) {
     final id = widget.commento.chi.id;
+    final c = widget.compatto;
     final img = SizedBox(
-      width: 84,
-      height: 96,
+      width: c ? 50 : 84,
+      height: c ? 58 : 96,
       child: Stack(fit: StackFit.expand, children: [
         Image.asset(kImgPersonaggio(id, 'base'), fit: BoxFit.contain, gaplessPlayback: true),
         if (_bocca) Image.asset(kImgPersonaggio(id, 'parla'), fit: BoxFit.contain, gaplessPlayback: true),
@@ -47,6 +51,7 @@ class _PersonaggioCheParlaState extends State<PersonaggioCheParla> {
     );
     final testo = Expanded(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: widget.destra ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Text(widget.commento.chi.nome,
@@ -54,11 +59,13 @@ class _PersonaggioCheParlaState extends State<PersonaggioCheParla> {
           const SizedBox(height: 2),
           Text('«${widget.commento.frase}»',
               textAlign: widget.destra ? TextAlign.right : TextAlign.left,
-              style: const TextStyle(
-                fontSize: 15,
+              maxLines: c ? 2 : null,
+              overflow: c ? TextOverflow.ellipsis : null,
+              style: TextStyle(
+                fontSize: c ? 13.5 : 15,
                 fontStyle: FontStyle.italic,
                 height: 1.3,
-                shadows: [Shadow(color: Colors.black, blurRadius: 8)],
+                shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
               )),
         ],
       ),
