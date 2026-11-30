@@ -1,5 +1,5 @@
 {
- "versione": 11,
+ "versione": 12,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -19816,6 +19816,66 @@
   },
   {
    "nome": "ui_trophy.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_ball.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_bubble.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_buoy.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_cannon.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_coconut.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_harpoon.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_juggle.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_melon.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_note.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_sand.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_scoop.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_slipper.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_soccer.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_volley.webp",
+   "v": 1
+  },
+  {
+   "nome": "proj_wrench.webp",
    "v": 1
   }
  ],
