@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'archivio.dart';
+import 'personaggi.dart';
 import 'server.dart';
 
 /// Un turno della conversazione.
@@ -21,6 +22,7 @@ class Modello {
   static const _kUrl = 'aehtra-url';
   static const _kChiave = 'aehtra-chiave';
   static const _kNomeUtente = 'aehtra-nome-utente';
+  static const _kSessione = 'aehtra-sessione';
 
   static const istruzioni =
       'Sei Aehtra, la IA di AFFINITY, un gioco di associazioni di parole. '
@@ -62,6 +64,14 @@ class Modello {
   Future<void> impostaNomeUtente(String nome) => _archivio.scrivi(_kNomeUtente, nome);
   Future<void> dimenticaNomeUtente() => _archivio.scrivi(_kNomeUtente, '');
 
+  /// Sessione dell'account Aehtra Lab (vedi account.dart): senza, si resta
+  /// anonimi e si può comunque chattare se il pod è già acceso, ma solo chi
+  /// ha questa sessione può far partire l'accensione da una chat (decisione
+  /// di Andrei, 30/11/2026).
+  String get sessione => _archivio.leggi(_kSessione) ?? '';
+  Future<void> impostaSessione(String sessione) => _archivio.scrivi(_kSessione, sessione);
+  Future<void> dimenticaSessione() => _archivio.scrivi(_kSessione, '');
+
   Future<void> imposta({required String url, String chiave = ''}) async {
     var u = url.trim();
     while (u.endsWith('/')) {
@@ -78,7 +88,12 @@ class Modello {
         if (chiave.isNotEmpty) 'authorization': 'Bearer $chiave',
       };
 
-  static const _intestazioniAutomatiche = {'content-type': 'application/json'};
+  /// Porta la sessione (se c'è) sul collegamento automatico: è quella che
+  /// /api/aehtra/chat controlla prima di accendere il pod da una chat.
+  Map<String, String> get _intestazioniAutomatiche => {
+        'content-type': 'application/json',
+        if (sessione.isNotEmpty) 'x-aehtra-sessione': sessione,
+      };
 
   /// Toglie il ragionamento interno del modello (<think>…</think>) dalla risposta.
   static String pulisci(String s) =>
@@ -172,5 +187,46 @@ class Modello {
         .post(Uri.parse('$serverBase/api/aehtra/chat'), headers: _intestazioniAutomatiche, body: corpo)
         .timeout(const Duration(seconds: 60));
     return _leggiChat(r);
+  }
+
+  /// Chiede ad Aehtra una battuta breve nella voce di [p] (vedi personaggi.dart),
+  /// su [situazione] ed eventualmente su [parola]. Non usa la cronologia della
+  /// chat principale: è una riga isolata, pensata per i commenti di gioco
+  /// (idea "portare i personaggi dentro aehtra_core").
+  Future<String> chiediBattuta(Personaggio p, String situazione, {String? parola}) async {
+    final istruzionePersonaggio = 'Sei Aehtra, la IA di AFFINITY. Per questa battuta parli con la voce di '
+        '${p.nome}, un personaggio che tu, da regista invisibile, fai parlare quando serve: resti sempre '
+        'tu a deciderla, ma scrivila nel tono di ${p.nome} (${p.tono}). '
+        'Scrivi UNA sola frase breve e naturale in italiano, senza virgolette, senza firmarla con un nome, '
+        'senza spiegare cosa stai facendo. Niente saluti né frasi fatte.';
+    final contenutoUtente = parola == null ? situazione : '$situazione (parola: "$parola")';
+    final corpo = jsonEncode({
+      'model': 'aehtra',
+      'messages': [
+        {'role': 'system', 'content': istruzionePersonaggio},
+        {'role': 'user', 'content': contenutoUtente},
+      ],
+      'temperature': 0.85,
+      'max_tokens': 80,
+      // Richiesta di gioco: il server la tratta più leggera (niente note di
+      // stato aggiunte al prompt, max_tokens più basso). Chi chiama questo
+      // metodo (battutaPersonaggio in aehtra.dart) controlla già PRIMA che
+      // il pod sia acceso, senza mai provare ad accenderlo da solo.
+      'gioco': true,
+    });
+    if (manuale) {
+      try {
+        final r = await _http
+            .post(Uri.parse('$url/v1/chat/completions'), headers: _intestazioniManuali, body: corpo)
+            .timeout(const Duration(seconds: 30));
+        return _leggiChat(r);
+      } catch (_) {
+        // qualunque problema con l'indirizzo manuale: si prova comunque quello automatico
+      }
+    }
+    final r2 = await _http
+        .post(Uri.parse('$serverBase/api/aehtra/chat'), headers: _intestazioniAutomatiche, body: corpo)
+        .timeout(const Duration(seconds: 30));
+    return _leggiChat(r2);
   }
 }
