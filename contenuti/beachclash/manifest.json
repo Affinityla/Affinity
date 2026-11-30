@@ -1,5 +1,5 @@
 {
- "versione": 8,
+ "versione": 9,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -1036,135 +1036,135 @@
   },
   {
    "nome": "unit_bagnino.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk0.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk1.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk10.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk11.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk12.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk13.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk14.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk15.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk2.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk3.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk4.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk5.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk6.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk7.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk8.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_atk9.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back0.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back1.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back10.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back11.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back12.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back13.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back14.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back15.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back2.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back3.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back4.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back5.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back6.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back7.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back8.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_back9.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_elite.webp",
@@ -1428,131 +1428,131 @@
   },
   {
    "nome": "unit_bagnino_front0.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front1.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front10.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front11.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front12.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front13.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front14.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front15.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front2.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front3.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front4.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front5.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front6.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front7.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front8.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_front9.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side0.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side1.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side10.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side11.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side12.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side13.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side14.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side15.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side2.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side3.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side4.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side5.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side6.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side7.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side8.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_bagnino_side9.webp",
-   "v": 2
+   "v": 3
   },
   {
    "nome": "unit_balena_atk0.webp",
@@ -2900,7 +2900,7 @@
   },
   {
    "nome": "unit_castello.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_cavalluccio_atk0.webp",
@@ -5100,263 +5100,263 @@
   },
   {
    "nome": "unit_granchi.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_atk9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_back9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_front9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_side9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_granchi_veloci.webp",
@@ -6928,7 +6928,7 @@
   },
   {
    "nome": "unit_medusa.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_moto_atk0.webp",
@@ -7444,263 +7444,263 @@
   },
   {
    "nome": "unit_nonna.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_atk9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_back9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_front9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_side9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_nonna_w0.webp",
@@ -7720,7 +7720,7 @@
   },
   {
    "nome": "unit_onda.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_orca_ariete_atk0.webp",
@@ -10500,263 +10500,263 @@
   },
   {
    "nome": "unit_surfista.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_atk9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_back9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_front9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side10.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side11.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side12.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side13.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side14.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side15.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side2.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side3.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side4.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side5.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side6.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side7.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side8.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_side9.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_surfista_w0.webp",
@@ -11816,6 +11816,522 @@
   },
   {
    "nome": "unit_windsurf_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiani_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa_side9.webp",
    "v": 1
   }
  ],
