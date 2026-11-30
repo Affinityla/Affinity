@@ -1146,16 +1146,20 @@ function testoStato(s) {
 }
 
 // Rete di sicurezza in più sul nome del creatore di Aehtra, che deve restare
-// anonimo (vedi istruzioni di sistema lato app): tocca "Andrei" e le varianti
-// che il modello a volte scrive per lo stesso nome ("Andre'", "Andrè",
-// "André"), ma solo con la maiuscola, perché il condizionale "andrei" (da
-// "andare") si scrive quasi sempre minuscolo, a metà frase, e così resta
-// intatto; lascia stare anche nomi diversi come "Andrea" o "Sandra".
+// anonimo (vedi istruzioni di sistema lato app). Il modello a volte scrive il
+// nome in modo corrotto ("Andre'", "Andrè", "André", "Andreil", "Andre'li",
+// ...) in maniera imprevedibile, quindi invece di elencare ogni variante
+// prendiamo l'intera "parola" che inizia per "Andr" (maiuscola, altrimenti
+// confonderebbe il condizionale "andrei" scritto minuscolo) e la sostituiamo
+// per intero, A MENO che non sia esattamente "Andrea" (nome di persona
+// diverso, da lasciare stare). Resta un rischio noto, accettato, che questo
+// tocchi anche nomi/cognomi rari come "Andreina" o "Andreotti".
 function nascondiNomeCreatore(testo) {
-  return String(testo || "").replace(
-    /\bAndr(?:ei\b|[eèé]['’]?(?=[\s.,!?;:)]|$))/g,
-    "una persona che preferisce restare anonima",
-  );
+  return String(testo || "").replace(/\bAndr[\wìòùé'’‘`´]*/g, (m) => {
+    const pulito = m.toLowerCase().replace(/['’‘`´]/g, "");
+    if (pulito === "andrea") return m;
+    return "una persona che preferisce restare anonima";
+  });
 }
 
 const testoDi = (o) => {
