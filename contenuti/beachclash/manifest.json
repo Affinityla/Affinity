@@ -1,5 +1,5 @@
 {
- "versione": 6,
+ "versione": 7,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -24,6 +24,246 @@
   },
   {
    "nome": "unit_acquagym.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_acquagym_side9.webp",
    "v": 1
   },
   {
@@ -931,6 +1171,262 @@
    "v": 1
   },
   {
+   "nome": "unit_bagnino_elite_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_bagnino_front0.webp",
    "v": 1
   },
@@ -1835,11 +2331,523 @@
    "v": 1
   },
   {
+   "nome": "unit_beach_soccer_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_bodybuilder.webp",
    "v": 1
   },
   {
    "nome": "unit_bodybuilder_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_side9.webp",
    "v": 1
   },
   {
@@ -2159,11 +3167,523 @@
    "v": 1
   },
   {
+   "nome": "unit_chitarrista_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_ciclista.webp",
    "v": 1
   },
   {
    "nome": "unit_ciclista_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_side9.webp",
    "v": 1
   },
   {
@@ -3047,6 +4567,262 @@
    "v": 1
   },
   {
+   "nome": "unit_gelataio_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_gelataio_w0.webp",
    "v": 1
   },
@@ -3327,11 +5103,523 @@
    "v": 1
   },
   {
+   "nome": "unit_granchi_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_granchi_veloci.webp",
    "v": 1
   },
   {
    "nome": "unit_granchione.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione_side9.webp",
    "v": 1
   },
   {
@@ -3863,7 +6151,519 @@
    "v": 1
   },
   {
+   "nome": "unit_maestra_surf_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_maestro_racchettoni.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni_side9.webp",
    "v": 1
   },
   {
@@ -5439,7 +8239,519 @@
    "v": 1
   },
   {
+   "nome": "unit_paguro_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_paguro_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_pallavolista.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pallavolista_side9.webp",
    "v": 1
   },
   {
@@ -5491,6 +8803,246 @@
    "v": 1
   },
   {
+   "nome": "unit_pirata_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pirata_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_pirata_w0.webp",
    "v": 1
   },
@@ -5511,7 +9063,503 @@
    "v": 1
   },
   {
+   "nome": "unit_piratessa_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_piratessa_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_pistola.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_pistola_side9.webp",
    "v": 1
   },
   {
@@ -5563,6 +9611,246 @@
    "v": 1
   },
   {
+   "nome": "unit_re_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_re_side9.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_re_w0.webp",
    "v": 1
   },
@@ -5579,11 +9867,271 @@
    "v": 1
   },
   {
+   "nome": "unit_riccio.webp",
+   "v": 1
+  },
+  {
    "nome": "unit_sabbie_mobili.webp",
    "v": 1
   },
   {
    "nome": "unit_scimmia.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_scimmia_side9.webp",
    "v": 1
   },
   {
@@ -5712,6 +10260,226 @@
   },
   {
    "nome": "unit_sub_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_sub_side7.webp",
    "v": 1
   },
   {
@@ -6792,6 +11560,262 @@
   },
   {
    "nome": "unit_windsurf.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_windsurf_side9.webp",
    "v": 1
   }
  ],
