@@ -3010,7 +3010,13 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 300);
         if (corpo && !gioco && Array.isArray(corpo.messages)) {
           const stato = await (await stub.fetch(new Request("https://x/api/stato"))).json();
-          corpo.messages = [{ role: "system", content: testoStato(stato) }, ...corpo.messages];
+          // Un solo messaggio di sistema, all'inizio (30/11/2026): il template di
+          // Qwen3.5 va in errore (500 dal pod) se ce n'è più di uno o se non è il
+          // primo, e l'app manda già le sue istruzioni come "system". Si uniscono
+          // le note di stato con tutte le istruzioni di sistema arrivate.
+          const istruzioni = corpo.messages.filter((m) => m && m.role === "system").map((m) => String(m.content || "")).filter(Boolean);
+          const resto = corpo.messages.filter((m) => m && m.role !== "system");
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...istruzioni].join("\n\n") }, ...resto];
         }
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },
