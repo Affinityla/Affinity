@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:motore_gioco/motore_gioco.dart';
+import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
@@ -217,6 +218,10 @@ class _RaccontoState extends State<_Racconto> {
   // racconto scritto dal gioco con i dati veri della partita: Aehtra qui inventava frasi senza senso
   late final String _testo = _locale();
 
+  /// Una riga di Aehtra, ogni tanto e solo se ha senso (vedi _chiediAehtra).
+  String? _aehtra;
+  static int _partite = 0;
+
   Partita get p => widget.p;
 
   String _pct(double x) => '${x.round()}%';
@@ -247,6 +252,41 @@ class _RaccontoState extends State<_Racconto> {
         'e in ${t.length} tentativi con ${p.indiziUsati} indizi hai trovato «$w».';
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _partite++;
+    if (_partite % 3 == 0) _chiediAehtra();
+  }
+
+  /// Aehtra commenta in poche parole il tentativo migliore: domanda chiusa, risposta corta,
+  /// e la riga si mostra solo se cita davvero una parola del giocatore e non si ripete.
+  Future<void> _chiediAehtra() async {
+    final a = widget.g.aehtra;
+    if (!a.forseAccesa || p.tentativi.length < 2) return;
+    final provate = [for (final t in p.classifica) if (t.percentuale < 100) t];
+    if (provate.isEmpty) return;
+    final m = provate.first;
+    final r = await a.chiedi(
+      'La parola segreta era «${p.enigma.parola}». Il giocatore ci si è avvicinato con «${m.parola}». '
+      'In una frase di al massimo 12 parole, spiega che legame c\'è tra «${m.parola}» e «${p.enigma.parola}». '
+      'Esempio: «faro» e «candela» → Entrambi fanno luce nel buio, uno per le navi. Rispondi solo con la frase.',
+      massimo: 40,
+      temperatura: .3,
+      attesa: const Duration(seconds: 6),
+    );
+    if (r == null || !mounted) return;
+    final f = r.split('\n').first.replaceAll(RegExp(r'^.*→'), '').replaceAll(RegExp(r'^[«"\s]+|[»"\s]+$'), '').trim();
+    final parole = f.toLowerCase().split(RegExp(r"[^a-zàèéìòù']+")).where((x) => x.isNotEmpty).toList();
+    final trigrammi = <String>{};
+    var ripete = false;
+    for (var i = 0; i + 2 < parole.length; i++) {
+      if (!trigrammi.add('${parole[i]} ${parole[i + 1]} ${parole[i + 2]}')) ripete = true;
+    }
+    if (ripete || parole.length < 4 || parole.length > 16 || !AehtraGioco.pulito(f)) return;
+    setState(() => _aehtra = f[0].toUpperCase() + f.substring(1));
+  }
+
   /// Testo da condividere: la parola segreta viene nascosta per non rovinarla agli altri.
   String get _condiviso {
     final e = p.enigma;
@@ -273,11 +313,12 @@ class _RaccontoState extends State<_Racconto> {
               Text('IL TUO PERCORSO',
                   style: const TextStyle(color: kCiano, fontSize: 10.5, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 400),
-                child: Text(_testo,
-                    key: ValueKey(_testo), style: const TextStyle(color: kTesto, fontSize: 14, height: 1.35, fontStyle: FontStyle.italic)),
-              ),
+              Text(_testo, style: const TextStyle(color: kTesto, fontSize: 14, height: 1.35, fontStyle: FontStyle.italic)),
+              if (_aehtra != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Aehtra: «$_aehtra»', style: const TextStyle(color: kCiano, fontSize: 13.5, height: 1.3)),
+                ),
             ]),
           ),
           IconButton(

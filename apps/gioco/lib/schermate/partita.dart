@@ -161,9 +161,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   /// e ti orienta verso la parola, senza svelarla.
   Future<void> _ponteDalTentativo() async {
     final a = widget.gioco.aehtra;
-    if (_p.tentativi.isEmpty || !a.forseAccesa) return;
+    // con moderazione: al massimo 2 per partita, solo dal 2° tentativo e solo se il tentativo è a metà strada
+    if (_p.tentativi.length < 2 || !a.forseAccesa || _ponti.length >= 2) return;
     final t = _p.tentativi.last;
-    if (_ponti.any((x) => x.$1 == t.parola)) return;
+    if (_ponti.any((x) => x.$1 == t.parola) || t.percentuale < 12 || t.percentuale > 85) return;
     final e = widget.enigma;
     final r = await a.chiedi(
       'Parola segreta: «${e.parola}». Parola del giocatore: «${t.parola}». '
