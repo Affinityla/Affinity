@@ -24,6 +24,8 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
   android:
+    # Andrei: per ora solo il file per iPhone, così la compilazione è più veloce (rimettere true per l'apk)
+    if: false
     needs: verifica
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/gioco } }
