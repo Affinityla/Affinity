@@ -331,18 +331,41 @@ function calcolaCosti(storicoAsc, tariffaOraria) {
       cursore = limite;
     }
   };
-  let accesoDa = null, msAccesoTotale = 0;
+  // Ogni accensione può portare la tariffa del pod acceso in quel momento
+  // (30/11/2026: i pod hanno GPU e prezzi diversi). Si conta il costo di ogni
+  // intervallo con la sua tariffa; le voci vecchie senza tariffa usano quella
+  // attuale. Le ore restano le stesse, cambia solo quanto pesano.
+  const costoPerMese = new Map();
+  let costoTotale = 0;
+  const aggiungiCosto = (inizio, fine, tariffa) => {
+    let cursore = inizio;
+    while (cursore < fine) {
+      const d = new Date(cursore);
+      const chiave = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const limite = Math.min(fine, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+      const c = ((limite - cursore) / 3600000) * tariffa;
+      costoPerMese.set(chiave, (costoPerMese.get(chiave) || 0) + c);
+      costoTotale += c;
+      cursore = limite;
+    }
+  };
+  let accesoDa = null, tariffaDa = tariffaOraria, msAccesoTotale = 0;
   for (const s of storicoAsc) {
     if (s.tipo === "accensione") {
+      if (accesoDa != null) { // due accensioni di fila: la prima finisce qui
+        aggiungiIntervallo(accesoDa, s.quando); aggiungiCosto(accesoDa, s.quando, tariffaDa);
+        msAccesoTotale += s.quando - accesoDa;
+      }
       accesoDa = s.quando;
+      tariffaDa = Number(s.tariffa) > 0 ? Number(s.tariffa) : tariffaOraria;
     } else if (s.tipo === "spegnimento" && accesoDa != null) {
-      aggiungiIntervallo(accesoDa, s.quando);
+      aggiungiIntervallo(accesoDa, s.quando); aggiungiCosto(accesoDa, s.quando, tariffaDa);
       msAccesoTotale += s.quando - accesoDa;
       accesoDa = null;
     }
   }
   if (accesoDa != null) {
-    aggiungiIntervallo(accesoDa, oraMs);
+    aggiungiIntervallo(accesoDa, oraMs); aggiungiCosto(accesoDa, oraMs, tariffaDa);
     msAccesoTotale += oraMs - accesoDa;
   }
   const oggi = new Date();
@@ -353,14 +376,16 @@ function calcolaCosti(storicoAsc, tariffaOraria) {
   const oreMeseScorso = (minutiPerMese.get(chiaveMeseScorso) || 0) / 3600000;
   const giorniTrascorsi = oggi.getUTCDate();
   const giorniTotaliMese = new Date(Date.UTC(oggi.getUTCFullYear(), oggi.getUTCMonth() + 1, 0)).getUTCDate();
-  const costoMeseCorrente = oreMeseCorrente * tariffaOraria;
+  const costoMeseCorrente = costoPerMese.get(chiaveMeseCorrente) || 0;
   const proiezioneFineMese = giorniTrascorsi > 0 ? (costoMeseCorrente / giorniTrascorsi) * giorniTotaliMese : 0;
   return {
     tariffaOraria,
     oreAccesoTotali: Math.round((msAccesoTotale / 3600000) * 10) / 10,
-    costoStimatoTotale: Math.round(((msAccesoTotale / 3600000) * tariffaOraria) * 100) / 100,
+    oreMeseCorrente: Math.round(oreMeseCorrente * 10) / 10,
+    oreMeseScorso: Math.round(oreMeseScorso * 10) / 10,
+    costoStimatoTotale: Math.round(costoTotale * 100) / 100,
     costoMeseCorrente: Math.round(costoMeseCorrente * 100) / 100,
-    costoMeseScorso: Math.round((oreMeseScorso * tariffaOraria) * 100) / 100,
+    costoMeseScorso: Math.round((costoPerMese.get(chiaveMeseScorso) || 0) * 100) / 100,
     proiezioneFineMese: Math.round(proiezioneFineMese * 100) / 100,
   };
 }
@@ -913,6 +938,9 @@ export class Raccolta extends DurableObject {
       // per poterlo etichettare dopo (vedi /api/aehtra/feedback-tag).
       for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
+    }
+    if (pth === "/api/aehtra/macchina") {
+      return Response.json(await this._riconciliaPod(new URL(req.url).searchParams.get("forza") === "1"));
     }
     if (pth === "/api/aehtra/pod-scelto" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
@@ -1582,6 +1610,7 @@ export class Raccolta extends DurableObject {
   // nessuno stia visitando il sito in quel momento.
   async alarm() {
     prendiSegreti(this.env);
+    try { await this._riconciliaPod(true); } catch (e) {}
     try {
       const ultimo = (await this.ctx.storage.get("ultimoUsoChat")) || 0;
       const UNORA = 60 * 60 * 1000;
@@ -1623,6 +1652,64 @@ export class Raccolta extends DurableObject {
     } catch (e) {
       return url;
     }
+  }
+
+  // Legge da RunPod (sola lettura, mai riavvii) lo stato del pod di Aehtra e
+  // tiene in ordine il pannello admin (30/11/2026, richiesta di Andrei):
+  // - la tariffa oraria si aggiorna da sola con quella del pod acceso;
+  // - accensioni e spegnimenti fatti fuori dall'app (console RunPod, pod nuovi)
+  //   finiscono comunque nello storico, così ore e costi tornano.
+  // Al massimo una lettura al minuto, salvo forza=true.
+  async _riconciliaPod(forza) {
+    if (!forza && this._macchinaCache && Date.now() - (this._ultimaRiconciliazione || 0) < 60000) return this._macchinaCache;
+    this._ultimaRiconciliazione = Date.now();
+    const st = this.ctx.storage;
+    const id = idPodDaUrl(await this._podUrlAggiornato());
+    if (!id) return (this._macchinaCache = { errore: "Il pod di Aehtra non si è ancora registrato." });
+    let p;
+    try {
+      const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
+        headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) return (this._macchinaCache = { errore: "RunPod ha risposto " + r.status, id });
+      p = await r.json();
+    } catch (e) {
+      return (this._macchinaCache = { errore: "Non riesco a contattare RunPod: " + e, id });
+    }
+    if (!this._campiPodLoggati) {
+      this._campiPodLoggati = true;
+      console.log("POD_CAMPI", JSON.stringify({ chiavi: Object.keys(p), costPerHr: p.costPerHr, adjustedCostPerHr: p.adjustedCostPerHr, lastStartedAt: p.lastStartedAt, gpu: p.gpu, machine: p.machine }));
+    }
+    const tariffa = Number(p.costPerHr ?? p.adjustedCostPerHr ?? p.cost_per_hr) || 0;
+    const gpu = (p.gpu && (p.gpu.displayName || p.gpu.id)) || (p.machine && (p.machine.gpuDisplayName || p.machine.gpuTypeId)) || p.gpuTypeId || null;
+    const acceso = p.status === "RUNNING";
+    if (acceso && tariffa > 0) await st.put("tariffaOraria", tariffa);
+    // Ultima voce dello storico
+    const n = (await st.get("storicoN")) || 0;
+    const chiaveUltima = "storico:" + String(n).padStart(6, "0");
+    const ultima = n ? await st.get(chiaveUltima) : null;
+    const aggiungi = async (voce) => {
+      const m = ((await st.get("storicoN")) || 0) + 1;
+      await st.put("storico:" + String(m).padStart(6, "0"), voce);
+      await st.put("storicoN", m);
+      if (m > 200) await st.delete("storico:" + String(m - 200).padStart(6, "0"));
+    };
+    const accesoDalle = Date.parse(p.lastStartedAt || "") || Date.now();
+    if (acceso) {
+      if (!ultima || ultima.tipo !== "accensione") {
+        await aggiungi({ tipo: "accensione", motivo: "rilevata (pod acceso fuori dall'app)", quando: Math.max(accesoDalle, ultima ? ultima.quando + 1 : 0), tariffa, pod: id });
+      } else if (ultima.pod && ultima.pod !== id) {
+        const ora = Date.now();
+        await aggiungi({ tipo: "spegnimento", motivo: "passaggio a un altro pod", quando: ora - 1 });
+        await aggiungi({ tipo: "accensione", motivo: "rilevata (pod nuovo)", quando: ora, tariffa, pod: id });
+      } else if (!ultima.pod || (tariffa > 0 && !(Number(ultima.tariffa) > 0))) {
+        await st.put(chiaveUltima, { ...ultima, pod: id, tariffa: Number(ultima.tariffa) > 0 ? ultima.tariffa : tariffa });
+      }
+    } else if (ultima && ultima.tipo === "accensione") {
+      await aggiungi({ tipo: "spegnimento", motivo: "rilevato (pod spento fuori dall'app)", quando: Date.now() });
+    }
+    return (this._macchinaCache = { stato: p.status || "sconosciuto", nome: p.name || null, id, gpu, tariffaOraria: tariffa || null });
   }
 
   async _spegniSeAcceso() {
@@ -2671,12 +2758,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     if (u.pathname === "/api/aehtra/pod-stato-macchina") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
-      try {
-        const pod = await trovaPod();
-        return J({ stato: pod.status || "sconosciuto", nome: pod.name || null, id: pod.id });
-      } catch (e) {
-        return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
-      }
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const m = await (await stub.fetch(new Request("https://x/api/aehtra/macchina?forza=1"))).json().catch((e) => ({ errore: String(e) }));
+      return J(m, m.errore ? 502 : 200);
     }
     if (u.pathname === "/api/aehtra/pod-accendi" || u.pathname === "/api/aehtra/pod-spegni") {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
@@ -2749,14 +2833,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         method: "POST",
         body: JSON.stringify({ dispositivo: dispositivoDaUA(req.headers.get("user-agent")) }),
       })).catch(() => {}));
+      // Prima la macchina (aggiorna tariffa e storico), poi i dati: così i
+      // costi letti subito dopo usano già la tariffa del pod acceso adesso.
+      const macchina = await (await stub.fetch(new Request("https://x/api/aehtra/macchina?forza=1"))).json().catch((e) => ({ errore: String(e) }));
       const dati = await (await stub.fetch(new Request("https://x/api/aehtra/admin-dati"))).json();
-      let macchina = null;
-      try {
-        const pod = await trovaPod();
-        macchina = { stato: pod.status || "sconosciuto", nome: pod.name || null, id: pod.id };
-      } catch (e) {
-        macchina = { errore: "Non riesco a contattare RunPod: " + e };
-      }
       // Spazio occupato dal modello e spazio libero sul pod (idea "spazio del
       // modello sul pod"): lo dice solo il pod stesso tramite /salute, quindi
       // lo chiediamo solo se risulta acceso, con un timeout breve per non
@@ -2953,6 +3033,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
 
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/macchina")).catch(() => {}));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
       if (!info.url) return J({ pronto: false, acceso: false, errore: "Pod spento." });
       try {
