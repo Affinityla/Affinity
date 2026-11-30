@@ -60,6 +60,22 @@ _stato = {"pronta": False, "errore": None, "modello": None, "origineVoce": None,
 _blocco = threading.Lock()
 _modello = None
 _prompt = None
+_veloce = False  # True se si usa faster-qwen3-tts (grafi CUDA, ~5 volte piu' rapido)
+
+
+def _classe_modello():
+    """faster-qwen3-tts se installato (1/12/2026: la voce normale generava piu'
+    lenta del tempo reale, 11 s per 7 s di parlato su A5000), altrimenti qwen-tts."""
+    global _veloce
+    try:
+        from faster_qwen3_tts import FasterQwen3TTS
+        _veloce = True
+        return lambda nome: FasterQwen3TTS.from_pretrained(nome, device="cuda", dtype=torch.bfloat16)
+    except Exception as e:
+        _log("faster-qwen3-tts non disponibile, uso qwen-tts:", e)
+        from qwen_tts import Qwen3TTSModel
+        _veloce = False
+        return lambda nome: Qwen3TTSModel.from_pretrained(nome, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
 
 
 def _log(*a):
@@ -135,12 +151,8 @@ def _manda_al_sito(versione):
 
 def _disegna(versione, descrizione):
     """Crea la voce da una descrizione con VoiceDesign (una volta per versione)."""
-    from qwen_tts import Qwen3TTSModel
-
     _log(f"Disegno la voce v{versione}: {descrizione}")
-    m = Qwen3TTSModel.from_pretrained(
-        "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa"
-    )
+    m = _classe_modello()("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign")
     try:
         wavs, sr = m.generate_voice_design(text=TESTO_RIFERIMENTO, language=LINGUA, instruct=descrizione)
     finally:
@@ -166,7 +178,11 @@ def _prepara_voce(versione, descrizione):
         origine = "disegnata ora"
     with open(d + "/riferimento.txt", encoding="utf-8") as f:
         testo_rif = f.read().strip()
-    nuovo = _modello.create_voice_clone_prompt(ref_audio=d + "/riferimento.wav", ref_text=testo_rif, x_vector_only_mode=False)
+    if _veloce:
+        # faster-qwen3-tts prepara e tiene in cache il riferimento da solo.
+        nuovo = {"ref_audio": d + "/riferimento.wav", "ref_text": testo_rif}
+    else:
+        nuovo = {"voice_clone_prompt": _modello.create_voice_clone_prompt(ref_audio=d + "/riferimento.wav", ref_text=testo_rif, x_vector_only_mode=False)}
     with _blocco:
         _prompt = nuovo
     global RIF_WAV, RIF_TXT
@@ -192,7 +208,7 @@ def _carica():
     global _modello
     try:
         _aspetta_aehtra()
-        from qwen_tts import Qwen3TTSModel
+        carica = _classe_modello()
 
         descrizione, versione = _personalita()
         # Se la voce va disegnata, VoiceDesign si carica e si scarica prima del
@@ -204,8 +220,13 @@ def _carica():
         # 1.7B occupa ~4 GB: misurato il 30/11/2026 insieme a vLLM al 70% su A4500 da 20 GB.
         nome = "Qwen/Qwen3-TTS-12Hz-1.7B-Base" if libera_gb > float(os.environ.get("AEHTRA_VOCE_SOGLIA_GB", "5")) else "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
         _log(f"Memoria GPU libera {libera_gb:.1f} GB: carico {nome}")
-        _modello = Qwen3TTSModel.from_pretrained(nome, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+        _modello = carica(nome)
         _prepara_voce(versione, descrizione)
+        # Prima frase di prova: con faster-qwen3-tts cattura i grafi CUDA, cosi'
+        # la prima frase vera non paga l'attesa.
+        with _blocco:
+            _modello.generate_voice_clone(text="Ciao.", language=LINGUA, **_prompt)
+        _stato["motore"] = "faster-qwen3-tts" if _veloce else "qwen-tts"
         _stato.update(pronta=True, errore=None, modello=nome)
         _log("Voce pronta.")
         threading.Thread(target=_controlla_cambi, daemon=True).start()
@@ -264,7 +285,7 @@ def parla(req: Richiesta):
     if not testo:
         return Response(status_code=400)
     with _blocco:  # una frase alla volta sulla GPU
-        wavs, sr = _modello.generate_voice_clone(text=testo, language=LINGUA, voice_clone_prompt=_prompt)
+        wavs, sr = _modello.generate_voice_clone(text=testo, language=LINGUA, **_prompt)
     audio = np.asarray(wavs[0], dtype=np.float32)
     buf = io.BytesIO()
     sf.write(buf, audio, sr, format="WAV", subtype="PCM_16")

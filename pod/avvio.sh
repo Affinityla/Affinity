@@ -22,8 +22,16 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
   # Prima si aspetta che Aethra sia pronta (porta 8000): così l'installazione
   # della voce non le ruba banda e CPU mentre scarica e carica il modello.
   for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
-  V=/workspace/aehtra/venv-voce
   command -v sox >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all) >/dev/null 2>&1
+  # Prima scelta: faster-qwen3-tts (grafi CUDA, ~5 volte più rapido, 1/12/2026).
+  V=/workspace/aehtra/venv-voce-veloce
+  [ -x "$V/bin/python" ] || python3 -m venv "$V"
+  if "$V/bin/python" -c "import faster_qwen3_tts, fastapi, uvicorn, hf_transfer" 2>/dev/null \
+    || "$V/bin/pip" install -q faster-qwen3-tts fastapi uvicorn hf_transfer; then
+    exec "$V/bin/python" aehtra_voce.py
+  fi
+  # Ripiego: la voce normale (qwen-tts).
+  V=/workspace/aehtra/venv-voce
   [ -x "$V/bin/python" ] || python3 -m venv "$V"
   "$V/bin/python" -c "import qwen_tts, fastapi, uvicorn, hf_transfer" 2>/dev/null \
     || "$V/bin/pip" install -q qwen-tts fastapi uvicorn hf_transfer
