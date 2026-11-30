@@ -1,1937 +1,6797 @@
 {
- "versione": 5,
+ "versione": 6,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
-   "nome": "arena_bg.png",
+   "nome": "arena_bg.webp",
    "v": 1
   },
   {
-   "nome": "bar_0.png",
+   "nome": "bar_0.webp",
    "v": 1
   },
   {
-   "nome": "bar_1.png",
+   "nome": "bar_1.webp",
    "v": 1
   },
   {
-   "nome": "torre_0.png",
+   "nome": "torre_0.webp",
    "v": 1
   },
   {
-   "nome": "torre_1.png",
+   "nome": "torre_1.webp",
    "v": 1
   },
   {
-   "nome": "unit_acquagym.png",
+   "nome": "unit_acquagym.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore.png",
+   "nome": "unit_animatore.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk0.png",
+   "nome": "unit_animatore_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk1.png",
+   "nome": "unit_animatore_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk10.png",
+   "nome": "unit_animatore_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk11.png",
+   "nome": "unit_animatore_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk12.png",
+   "nome": "unit_animatore_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk13.png",
+   "nome": "unit_animatore_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk14.png",
+   "nome": "unit_animatore_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk15.png",
+   "nome": "unit_animatore_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk2.png",
+   "nome": "unit_animatore_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk3.png",
+   "nome": "unit_animatore_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk4.png",
+   "nome": "unit_animatore_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk5.png",
+   "nome": "unit_animatore_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk6.png",
+   "nome": "unit_animatore_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk7.png",
+   "nome": "unit_animatore_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk8.png",
+   "nome": "unit_animatore_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_atk9.png",
+   "nome": "unit_animatore_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back0.png",
+   "nome": "unit_animatore_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back1.png",
+   "nome": "unit_animatore_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back2.png",
+   "nome": "unit_animatore_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back3.png",
+   "nome": "unit_animatore_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back4.png",
+   "nome": "unit_animatore_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back5.png",
+   "nome": "unit_animatore_back5.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back6.png",
+   "nome": "unit_animatore_back6.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_back7.png",
+   "nome": "unit_animatore_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front0.png",
+   "nome": "unit_animatore_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front1.png",
+   "nome": "unit_animatore_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front2.png",
+   "nome": "unit_animatore_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front3.png",
+   "nome": "unit_animatore_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front4.png",
+   "nome": "unit_animatore_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front5.png",
+   "nome": "unit_animatore_front5.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front6.png",
+   "nome": "unit_animatore_front6.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_front7.png",
+   "nome": "unit_animatore_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side0.png",
+   "nome": "unit_animatore_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side1.png",
+   "nome": "unit_animatore_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side10.png",
+   "nome": "unit_animatore_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side11.png",
+   "nome": "unit_animatore_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side12.png",
+   "nome": "unit_animatore_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side13.png",
+   "nome": "unit_animatore_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side14.png",
+   "nome": "unit_animatore_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side15.png",
+   "nome": "unit_animatore_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side2.png",
+   "nome": "unit_animatore_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side3.png",
+   "nome": "unit_animatore_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side4.png",
+   "nome": "unit_animatore_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side5.png",
+   "nome": "unit_animatore_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side6.png",
+   "nome": "unit_animatore_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side7.png",
+   "nome": "unit_animatore_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side8.png",
+   "nome": "unit_animatore_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_side9.png",
+   "nome": "unit_animatore_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_w0.png",
+   "nome": "unit_animatore_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_w1.png",
+   "nome": "unit_animatore_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_w2.png",
+   "nome": "unit_animatore_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_animatore_w3.png",
+   "nome": "unit_animatore_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti.png",
+   "nome": "unit_aquilone_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti_a.png",
+   "nome": "unit_aquilone_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti_w0.png",
+   "nome": "unit_aquilone_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti_w1.png",
+   "nome": "unit_aquilone_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti_w2.png",
+   "nome": "unit_aquilone_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnanti_w3.png",
+   "nome": "unit_aquilone_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina.png",
+   "nome": "unit_aquilone_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk0.png",
-   "v": 2
+   "nome": "unit_aquilone_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_aquilone_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnanti_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_elite.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_balena_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_banana_boat_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barca_capitano_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_barista.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_beach_soccer.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_bodybuilder_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cabina.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cabina_medica.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_capitano_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_castello.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cavalluccio_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chiosco_gelati.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_chitarrista.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_ciclista_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cocco.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_costruttore_sabbia.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_crema.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_crema_scudo.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_cuoco_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_delfino_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_dj.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_esploratrice_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_faro.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_faro_prismatico.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fenicottero.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fortezza_sabbia.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fotografo_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_fuochi.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gabbiano_alfa_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_a.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_gelataio_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_giocoliere_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchi_veloci.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_granchione.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_guardiano_faro.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kayak_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_kitesurf_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_nuoto.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestra_surf.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_maestro_racchettoni.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_meccanico_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_medusa.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_moto_turbo_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_w3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_onda.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_atk9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_back9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front11.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front12.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front13.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front14.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front15.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front2.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front3.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front4.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front5.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front6.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front7.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front8.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_front9.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_side0.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_side1.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_side10.webp",
+   "v": 1
+  },
+  {
+   "nome": "unit_orca_ariete_side11.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_atk1.png",
-   "v": 2
+   "nome": "unit_orca_ariete_side12.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_atk10.png",
+   "nome": "unit_orca_ariete_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk11.png",
+   "nome": "unit_orca_ariete_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk12.png",
+   "nome": "unit_orca_ariete_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk13.png",
+   "nome": "unit_orca_ariete_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk14.png",
+   "nome": "unit_orca_ariete_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk15.png",
+   "nome": "unit_orca_ariete_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk2.png",
-   "v": 2
+   "nome": "unit_orca_ariete_side5.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_atk3.png",
-   "v": 2
+   "nome": "unit_orca_ariete_side6.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_atk4.png",
+   "nome": "unit_orca_ariete_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk5.png",
+   "nome": "unit_orca_ariete_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk6.png",
+   "nome": "unit_orca_ariete_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk7.png",
+   "nome": "unit_orca_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk8.png",
+   "nome": "unit_orca_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_atk9.png",
+   "nome": "unit_orca_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back0.png",
-   "v": 2
+   "nome": "unit_orca_atk11.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_back1.png",
-   "v": 2
+   "nome": "unit_orca_atk12.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_back10.png",
+   "nome": "unit_orca_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back11.png",
+   "nome": "unit_orca_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back12.png",
+   "nome": "unit_orca_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back13.png",
+   "nome": "unit_orca_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back14.png",
+   "nome": "unit_orca_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back15.png",
+   "nome": "unit_orca_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back2.png",
-   "v": 2
+   "nome": "unit_orca_atk5.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_back3.png",
-   "v": 2
+   "nome": "unit_orca_atk6.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_back4.png",
+   "nome": "unit_orca_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back5.png",
+   "nome": "unit_orca_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back6.png",
+   "nome": "unit_orca_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back7.png",
+   "nome": "unit_orca_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back8.png",
+   "nome": "unit_orca_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_back9.png",
+   "nome": "unit_orca_back10.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front0.png",
-   "v": 2
+   "nome": "unit_orca_back11.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_front1.png",
-   "v": 2
+   "nome": "unit_orca_back12.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_front10.png",
+   "nome": "unit_orca_back13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front11.png",
+   "nome": "unit_orca_back14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front12.png",
+   "nome": "unit_orca_back15.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front13.png",
+   "nome": "unit_orca_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front14.png",
+   "nome": "unit_orca_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front15.png",
+   "nome": "unit_orca_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front2.png",
-   "v": 2
+   "nome": "unit_orca_back5.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_front3.png",
-   "v": 2
+   "nome": "unit_orca_back6.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_front4.png",
+   "nome": "unit_orca_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front5.png",
+   "nome": "unit_orca_back8.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front6.png",
+   "nome": "unit_orca_back9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front7.png",
+   "nome": "unit_orca_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front8.png",
+   "nome": "unit_orca_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_front9.png",
+   "nome": "unit_orca_front10.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side0.png",
-   "v": 2
+   "nome": "unit_orca_front11.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_side1.png",
-   "v": 2
+   "nome": "unit_orca_front12.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_side10.png",
+   "nome": "unit_orca_front13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side11.png",
+   "nome": "unit_orca_front14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side12.png",
+   "nome": "unit_orca_front15.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side13.png",
+   "nome": "unit_orca_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side14.png",
+   "nome": "unit_orca_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side15.png",
+   "nome": "unit_orca_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side2.png",
-   "v": 2
+   "nome": "unit_orca_front5.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_side3.png",
-   "v": 2
+   "nome": "unit_orca_front6.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnina_side4.png",
+   "nome": "unit_orca_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side5.png",
+   "nome": "unit_orca_front8.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side6.png",
+   "nome": "unit_orca_front9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side7.png",
+   "nome": "unit_orca_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side8.png",
+   "nome": "unit_orca_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_side9.png",
+   "nome": "unit_orca_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_w0.png",
+   "nome": "unit_orca_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_w1.png",
+   "nome": "unit_orca_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_w2.png",
+   "nome": "unit_orca_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnina_w3.png",
+   "nome": "unit_orca_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino.png",
+   "nome": "unit_orca_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk0.png",
-   "v": 2
+   "nome": "unit_orca_side2.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_atk1.png",
-   "v": 2
+   "nome": "unit_orca_side3.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_atk10.png",
+   "nome": "unit_orca_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk11.png",
+   "nome": "unit_orca_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk12.png",
+   "nome": "unit_orca_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk13.png",
+   "nome": "unit_orca_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk14.png",
+   "nome": "unit_orca_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk15.png",
+   "nome": "unit_orca_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk2.png",
-   "v": 2
+   "nome": "unit_paguro.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_atk3.png",
-   "v": 2
+   "nome": "unit_pallavolista.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_atk4.png",
+   "nome": "unit_pallavolista_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk5.png",
+   "nome": "unit_pallavolista_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk6.png",
+   "nome": "unit_pallavolista_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk7.png",
+   "nome": "unit_pallavolista_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk8.png",
+   "nome": "unit_pallone.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_atk9.png",
+   "nome": "unit_pescatore.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back0.png",
-   "v": 2
+   "nome": "unit_pescatore_w0.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_back1.png",
-   "v": 2
+   "nome": "unit_pescatore_w1.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_back10.png",
+   "nome": "unit_pescatore_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back11.png",
+   "nome": "unit_pescatore_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back12.png",
+   "nome": "unit_pirata.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back13.png",
+   "nome": "unit_pirata_a.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back14.png",
+   "nome": "unit_pirata_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back15.png",
+   "nome": "unit_pirata_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back2.png",
-   "v": 2
+   "nome": "unit_pirata_w2.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_back3.png",
-   "v": 2
+   "nome": "unit_pirata_w3.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_back4.png",
+   "nome": "unit_piratessa.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back5.png",
+   "nome": "unit_pistola.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back6.png",
+   "nome": "unit_pistola_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back7.png",
+   "nome": "unit_pistola_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back8.png",
+   "nome": "unit_pistola_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_back9.png",
+   "nome": "unit_pistola_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_elite.png",
+   "nome": "unit_pompiere.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front0.png",
-   "v": 2
+   "nome": "unit_racchettoni.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_front1.png",
-   "v": 2
+   "nome": "unit_racchettoni_w0.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_front10.png",
+   "nome": "unit_racchettoni_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front11.png",
+   "nome": "unit_racchettoni_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front12.png",
+   "nome": "unit_racchettoni_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front13.png",
+   "nome": "unit_re.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front14.png",
+   "nome": "unit_re_a.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front15.png",
+   "nome": "unit_re_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front2.png",
-   "v": 2
+   "nome": "unit_re_w1.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_front3.png",
-   "v": 2
+   "nome": "unit_re_w2.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_front4.png",
+   "nome": "unit_re_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front5.png",
+   "nome": "unit_sabbie_mobili.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front6.png",
+   "nome": "unit_scimmia.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front7.png",
+   "nome": "unit_sirena.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front8.png",
+   "nome": "unit_sirena_a.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_front9.png",
+   "nome": "unit_sirena_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side0.png",
-   "v": 2
+   "nome": "unit_sirena_atk1.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_side1.png",
-   "v": 2
+   "nome": "unit_sirena_atk10.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_side10.png",
+   "nome": "unit_sirena_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side11.png",
+   "nome": "unit_sirena_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side12.png",
+   "nome": "unit_sirena_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side13.png",
+   "nome": "unit_sirena_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side14.png",
+   "nome": "unit_sirena_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side15.png",
+   "nome": "unit_sirena_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side2.png",
-   "v": 2
+   "nome": "unit_sirena_atk7.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_side3.png",
-   "v": 2
+   "nome": "unit_sirena_atk8.webp",
+   "v": 1
   },
   {
-   "nome": "unit_bagnino_side4.png",
+   "nome": "unit_sirena_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side5.png",
+   "nome": "unit_sirena_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side6.png",
+   "nome": "unit_sirena_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side7.png",
+   "nome": "unit_sirena_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side8.png",
+   "nome": "unit_sirena_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bagnino_side9.png",
+   "nome": "unit_sirena_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_barista.png",
+   "nome": "unit_sirena_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_beach_soccer.png",
+   "nome": "unit_sirena_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder.png",
+   "nome": "unit_sirena_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder_a.png",
+   "nome": "unit_sirena_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder_w0.png",
+   "nome": "unit_sirena_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder_w1.png",
+   "nome": "unit_sirena_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder_w2.png",
+   "nome": "unit_sirena_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_bodybuilder_w3.png",
+   "nome": "unit_sirena_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_cabina.png",
+   "nome": "unit_sirena_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_cabina_medica.png",
+   "nome": "unit_sirena_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano.png",
+   "nome": "unit_sirena_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano_a.png",
+   "nome": "unit_sub.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano_w0.png",
+   "nome": "unit_sub_a.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano_w1.png",
+   "nome": "unit_sub_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano_w2.png",
+   "nome": "unit_sub_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_capitano_w3.png",
+   "nome": "unit_sub_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_castello.png",
+   "nome": "unit_sub_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_chiosco_gelati.png",
+   "nome": "unit_surfista.webp",
    "v": 1
   },
   {
-   "nome": "unit_chitarrista.png",
+   "nome": "unit_surfista_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista.png",
+   "nome": "unit_surfista_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista_a.png",
+   "nome": "unit_surfista_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista_w0.png",
+   "nome": "unit_surfista_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista_w1.png",
+   "nome": "unit_surfista_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista_w2.png",
+   "nome": "unit_surfista_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_ciclista_w3.png",
+   "nome": "unit_surfista_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_cocco.png",
+   "nome": "unit_surfista_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_costruttore_sabbia.png",
+   "nome": "unit_surfista_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_crema.png",
+   "nome": "unit_surfista_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_crema_scudo.png",
+   "nome": "unit_surfista_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco.png",
+   "nome": "unit_surfista_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco_a.png",
+   "nome": "unit_surfista_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco_w0.png",
+   "nome": "unit_surfista_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco_w1.png",
+   "nome": "unit_surfista_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco_w2.png",
+   "nome": "unit_surfista_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_cuoco_w3.png",
+   "nome": "unit_surfista_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_dj.png",
+   "nome": "unit_surfista_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_esploratrice.png",
+   "nome": "unit_surfista_back10.webp",
    "v": 1
   },
   {
-   "nome": "unit_faro.png",
+   "nome": "unit_surfista_back11.webp",
    "v": 1
   },
   {
-   "nome": "unit_faro_prismatico.png",
+   "nome": "unit_surfista_back12.webp",
    "v": 1
   },
   {
-   "nome": "unit_fenicottero.png",
+   "nome": "unit_surfista_back13.webp",
    "v": 1
   },
   {
-   "nome": "unit_fortezza_sabbia.png",
+   "nome": "unit_surfista_back14.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo.png",
+   "nome": "unit_surfista_back15.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo_a.png",
+   "nome": "unit_surfista_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo_w0.png",
+   "nome": "unit_surfista_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo_w1.png",
+   "nome": "unit_surfista_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo_w2.png",
+   "nome": "unit_surfista_back5.webp",
    "v": 1
   },
   {
-   "nome": "unit_fotografo_w3.png",
+   "nome": "unit_surfista_back6.webp",
    "v": 1
   },
   {
-   "nome": "unit_fuochi.png",
+   "nome": "unit_surfista_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio.png",
+   "nome": "unit_surfista_back8.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio_a.png",
+   "nome": "unit_surfista_back9.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio_w0.png",
+   "nome": "unit_surfista_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio_w1.png",
+   "nome": "unit_surfista_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio_w2.png",
+   "nome": "unit_surfista_front10.webp",
    "v": 1
   },
   {
-   "nome": "unit_gelataio_w3.png",
+   "nome": "unit_surfista_front11.webp",
    "v": 1
   },
   {
-   "nome": "unit_giocoliere.png",
+   "nome": "unit_surfista_front12.webp",
    "v": 1
   },
   {
-   "nome": "unit_granchi.png",
+   "nome": "unit_surfista_front13.webp",
    "v": 1
   },
   {
-   "nome": "unit_granchi_veloci.png",
+   "nome": "unit_surfista_front14.webp",
    "v": 1
   },
   {
-   "nome": "unit_granchione.png",
+   "nome": "unit_surfista_front15.webp",
    "v": 1
   },
   {
-   "nome": "unit_guardiano_faro.png",
+   "nome": "unit_surfista_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_kitesurf.png",
+   "nome": "unit_surfista_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_maestra_nuoto.png",
+   "nome": "unit_surfista_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_maestra_surf.png",
+   "nome": "unit_surfista_front5.webp",
    "v": 1
   },
   {
-   "nome": "unit_maestro_racchettoni.png",
+   "nome": "unit_surfista_front6.webp",
    "v": 1
   },
   {
-   "nome": "unit_meccanico.png",
+   "nome": "unit_surfista_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_medusa.png",
+   "nome": "unit_surfista_front8.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna.png",
+   "nome": "unit_surfista_front9.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk0.png",
+   "nome": "unit_surfista_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk1.png",
+   "nome": "unit_surfista_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk10.png",
+   "nome": "unit_surfista_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk11.png",
+   "nome": "unit_surfista_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk12.png",
+   "nome": "unit_surfista_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk13.png",
+   "nome": "unit_surfista_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk14.png",
+   "nome": "unit_surfista_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk15.png",
+   "nome": "unit_surfista_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk2.png",
+   "nome": "unit_surfista_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk3.png",
+   "nome": "unit_surfista_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk4.png",
+   "nome": "unit_surfista_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk5.png",
+   "nome": "unit_surfista_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk6.png",
+   "nome": "unit_surfista_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk7.png",
+   "nome": "unit_surfista_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk8.png",
+   "nome": "unit_surfista_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_atk9.png",
+   "nome": "unit_surfista_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back0.png",
+   "nome": "unit_surfista_w0.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back1.png",
+   "nome": "unit_surfista_w1.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back10.png",
+   "nome": "unit_surfista_w2.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back11.png",
+   "nome": "unit_surfista_w3.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back12.png",
+   "nome": "unit_tartaruga_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back13.png",
+   "nome": "unit_tartaruga_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back14.png",
+   "nome": "unit_tartaruga_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back15.png",
+   "nome": "unit_tartaruga_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back2.png",
+   "nome": "unit_tartaruga_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back3.png",
+   "nome": "unit_tartaruga_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back4.png",
+   "nome": "unit_tartaruga_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back5.png",
+   "nome": "unit_tartaruga_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back6.png",
+   "nome": "unit_tartaruga_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back7.png",
+   "nome": "unit_tartaruga_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back8.png",
+   "nome": "unit_tartaruga_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_back9.png",
+   "nome": "unit_tartaruga_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front0.png",
+   "nome": "unit_tartaruga_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front1.png",
+   "nome": "unit_tartaruga_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front10.png",
+   "nome": "unit_tartaruga_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front11.png",
+   "nome": "unit_tartaruga_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front12.png",
+   "nome": "unit_tartaruga_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front13.png",
+   "nome": "unit_tartaruga_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front14.png",
+   "nome": "unit_tartaruga_back10.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front15.png",
+   "nome": "unit_tartaruga_back11.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front2.png",
+   "nome": "unit_tartaruga_back12.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front3.png",
+   "nome": "unit_tartaruga_back13.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front4.png",
+   "nome": "unit_tartaruga_back14.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front5.png",
+   "nome": "unit_tartaruga_back15.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front6.png",
+   "nome": "unit_tartaruga_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front7.png",
+   "nome": "unit_tartaruga_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front8.png",
+   "nome": "unit_tartaruga_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_front9.png",
+   "nome": "unit_tartaruga_back5.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side0.png",
+   "nome": "unit_tartaruga_back6.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side1.png",
+   "nome": "unit_tartaruga_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side10.png",
+   "nome": "unit_tartaruga_back8.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side11.png",
+   "nome": "unit_tartaruga_back9.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side12.png",
+   "nome": "unit_tartaruga_corazzata_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side13.png",
+   "nome": "unit_tartaruga_corazzata_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side14.png",
+   "nome": "unit_tartaruga_corazzata_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side15.png",
+   "nome": "unit_tartaruga_corazzata_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side2.png",
+   "nome": "unit_tartaruga_corazzata_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side3.png",
+   "nome": "unit_tartaruga_corazzata_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side4.png",
+   "nome": "unit_tartaruga_corazzata_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side5.png",
+   "nome": "unit_tartaruga_corazzata_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side6.png",
+   "nome": "unit_tartaruga_corazzata_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side7.png",
+   "nome": "unit_tartaruga_corazzata_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side8.png",
+   "nome": "unit_tartaruga_corazzata_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_side9.png",
+   "nome": "unit_tartaruga_corazzata_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_w0.png",
+   "nome": "unit_tartaruga_corazzata_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_w1.png",
+   "nome": "unit_tartaruga_corazzata_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_w2.png",
+   "nome": "unit_tartaruga_corazzata_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_nonna_w3.png",
+   "nome": "unit_tartaruga_corazzata_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_onda.png",
+   "nome": "unit_tartaruga_corazzata_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_paguro.png",
+   "nome": "unit_tartaruga_corazzata_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallavolista.png",
+   "nome": "unit_tartaruga_corazzata_back10.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallavolista_w0.png",
+   "nome": "unit_tartaruga_corazzata_back11.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallavolista_w1.png",
+   "nome": "unit_tartaruga_corazzata_back12.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallavolista_w2.png",
+   "nome": "unit_tartaruga_corazzata_back13.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallavolista_w3.png",
+   "nome": "unit_tartaruga_corazzata_back14.webp",
    "v": 1
   },
   {
-   "nome": "unit_pallone.png",
+   "nome": "unit_tartaruga_corazzata_back15.webp",
    "v": 1
   },
   {
-   "nome": "unit_pescatore.png",
+   "nome": "unit_tartaruga_corazzata_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_pescatore_w0.png",
+   "nome": "unit_tartaruga_corazzata_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_pescatore_w1.png",
+   "nome": "unit_tartaruga_corazzata_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_pescatore_w2.png",
+   "nome": "unit_tartaruga_corazzata_back5.webp",
    "v": 1
   },
   {
-   "nome": "unit_pescatore_w3.png",
+   "nome": "unit_tartaruga_corazzata_back6.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata.png",
+   "nome": "unit_tartaruga_corazzata_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata_a.png",
+   "nome": "unit_tartaruga_corazzata_back8.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata_w0.png",
+   "nome": "unit_tartaruga_corazzata_back9.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata_w1.png",
+   "nome": "unit_tartaruga_corazzata_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata_w2.png",
+   "nome": "unit_tartaruga_corazzata_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_pirata_w3.png",
+   "nome": "unit_tartaruga_corazzata_front10.webp",
    "v": 1
   },
   {
-   "nome": "unit_piratessa.png",
+   "nome": "unit_tartaruga_corazzata_front11.webp",
    "v": 1
   },
   {
-   "nome": "unit_pistola.png",
+   "nome": "unit_tartaruga_corazzata_front12.webp",
    "v": 1
   },
   {
-   "nome": "unit_pistola_w0.png",
+   "nome": "unit_tartaruga_corazzata_front13.webp",
    "v": 1
   },
   {
-   "nome": "unit_pistola_w1.png",
+   "nome": "unit_tartaruga_corazzata_front14.webp",
    "v": 1
   },
   {
-   "nome": "unit_pistola_w2.png",
+   "nome": "unit_tartaruga_corazzata_front15.webp",
    "v": 1
   },
   {
-   "nome": "unit_pistola_w3.png",
+   "nome": "unit_tartaruga_corazzata_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_pompiere.png",
+   "nome": "unit_tartaruga_corazzata_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_racchettoni.png",
+   "nome": "unit_tartaruga_corazzata_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_racchettoni_w0.png",
+   "nome": "unit_tartaruga_corazzata_front5.webp",
    "v": 1
   },
   {
-   "nome": "unit_racchettoni_w1.png",
+   "nome": "unit_tartaruga_corazzata_front6.webp",
    "v": 1
   },
   {
-   "nome": "unit_racchettoni_w2.png",
+   "nome": "unit_tartaruga_corazzata_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_racchettoni_w3.png",
+   "nome": "unit_tartaruga_corazzata_front8.webp",
    "v": 1
   },
   {
-   "nome": "unit_re.png",
+   "nome": "unit_tartaruga_corazzata_front9.webp",
    "v": 1
   },
   {
-   "nome": "unit_re_a.png",
+   "nome": "unit_tartaruga_corazzata_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_re_w0.png",
+   "nome": "unit_tartaruga_corazzata_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_re_w1.png",
+   "nome": "unit_tartaruga_corazzata_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_re_w2.png",
+   "nome": "unit_tartaruga_corazzata_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_re_w3.png",
+   "nome": "unit_tartaruga_corazzata_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_sabbie_mobili.png",
+   "nome": "unit_tartaruga_corazzata_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_scimmia.png",
+   "nome": "unit_tartaruga_corazzata_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena.png",
+   "nome": "unit_tartaruga_corazzata_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_a.png",
+   "nome": "unit_tartaruga_corazzata_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk0.png",
+   "nome": "unit_tartaruga_corazzata_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk1.png",
+   "nome": "unit_tartaruga_corazzata_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk10.png",
+   "nome": "unit_tartaruga_corazzata_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk11.png",
+   "nome": "unit_tartaruga_corazzata_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk2.png",
+   "nome": "unit_tartaruga_corazzata_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk3.png",
+   "nome": "unit_tartaruga_corazzata_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk4.png",
+   "nome": "unit_tartaruga_corazzata_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk5.png",
+   "nome": "unit_tartaruga_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk6.png",
+   "nome": "unit_tartaruga_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk7.png",
+   "nome": "unit_tartaruga_front10.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk8.png",
+   "nome": "unit_tartaruga_front11.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_atk9.png",
+   "nome": "unit_tartaruga_front12.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_back0.png",
+   "nome": "unit_tartaruga_front13.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_back1.png",
+   "nome": "unit_tartaruga_front14.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_back2.png",
+   "nome": "unit_tartaruga_front15.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_back3.png",
+   "nome": "unit_tartaruga_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_front0.png",
+   "nome": "unit_tartaruga_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_front1.png",
+   "nome": "unit_tartaruga_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_front2.png",
+   "nome": "unit_tartaruga_front5.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_front3.png",
+   "nome": "unit_tartaruga_front6.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_side0.png",
+   "nome": "unit_tartaruga_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_side1.png",
+   "nome": "unit_tartaruga_front8.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_side2.png",
+   "nome": "unit_tartaruga_front9.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_side3.png",
+   "nome": "unit_tartaruga_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_w0.png",
+   "nome": "unit_tartaruga_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_w1.png",
+   "nome": "unit_tartaruga_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_w2.png",
+   "nome": "unit_tartaruga_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_sirena_w3.png",
+   "nome": "unit_tartaruga_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub.png",
+   "nome": "unit_tartaruga_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub_a.png",
+   "nome": "unit_tartaruga_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub_w0.png",
+   "nome": "unit_tartaruga_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub_w1.png",
+   "nome": "unit_tartaruga_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub_w2.png",
+   "nome": "unit_tartaruga_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_sub_w3.png",
+   "nome": "unit_tartaruga_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista.png",
+   "nome": "unit_tartaruga_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk0.png",
+   "nome": "unit_tartaruga_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk1.png",
+   "nome": "unit_tartaruga_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk10.png",
+   "nome": "unit_tartaruga_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk11.png",
+   "nome": "unit_tartaruga_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk12.png",
+   "nome": "unit_tempesta.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk13.png",
+   "nome": "unit_torre_ombrellone.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk14.png",
+   "nome": "unit_tsunami.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk15.png",
+   "nome": "unit_venditore_anguria.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk2.png",
+   "nome": "unit_vongole_atk0.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk3.png",
+   "nome": "unit_vongole_atk1.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk4.png",
+   "nome": "unit_vongole_atk10.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk5.png",
+   "nome": "unit_vongole_atk11.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk6.png",
+   "nome": "unit_vongole_atk12.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk7.png",
+   "nome": "unit_vongole_atk13.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk8.png",
+   "nome": "unit_vongole_atk14.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_atk9.png",
+   "nome": "unit_vongole_atk15.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back0.png",
+   "nome": "unit_vongole_atk2.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back1.png",
+   "nome": "unit_vongole_atk3.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back10.png",
+   "nome": "unit_vongole_atk4.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back11.png",
+   "nome": "unit_vongole_atk5.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back12.png",
+   "nome": "unit_vongole_atk6.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back13.png",
+   "nome": "unit_vongole_atk7.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back14.png",
+   "nome": "unit_vongole_atk8.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back15.png",
+   "nome": "unit_vongole_atk9.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back2.png",
+   "nome": "unit_vongole_back0.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back3.png",
+   "nome": "unit_vongole_back1.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back4.png",
+   "nome": "unit_vongole_back10.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back5.png",
+   "nome": "unit_vongole_back11.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back6.png",
+   "nome": "unit_vongole_back12.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back7.png",
+   "nome": "unit_vongole_back13.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back8.png",
+   "nome": "unit_vongole_back14.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_back9.png",
+   "nome": "unit_vongole_back15.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front0.png",
+   "nome": "unit_vongole_back2.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front1.png",
+   "nome": "unit_vongole_back3.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front10.png",
+   "nome": "unit_vongole_back4.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front11.png",
+   "nome": "unit_vongole_back5.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front12.png",
+   "nome": "unit_vongole_back6.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front13.png",
+   "nome": "unit_vongole_back7.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front14.png",
+   "nome": "unit_vongole_back8.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front15.png",
+   "nome": "unit_vongole_back9.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front2.png",
+   "nome": "unit_vongole_front0.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front3.png",
+   "nome": "unit_vongole_front1.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front4.png",
+   "nome": "unit_vongole_front10.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front5.png",
+   "nome": "unit_vongole_front11.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front6.png",
+   "nome": "unit_vongole_front12.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front7.png",
+   "nome": "unit_vongole_front13.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front8.png",
+   "nome": "unit_vongole_front14.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_front9.png",
+   "nome": "unit_vongole_front15.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side0.png",
+   "nome": "unit_vongole_front2.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side1.png",
+   "nome": "unit_vongole_front3.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side10.png",
+   "nome": "unit_vongole_front4.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side11.png",
+   "nome": "unit_vongole_front5.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side12.png",
+   "nome": "unit_vongole_front6.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side13.png",
+   "nome": "unit_vongole_front7.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side14.png",
+   "nome": "unit_vongole_front8.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side15.png",
+   "nome": "unit_vongole_front9.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side2.png",
+   "nome": "unit_vongole_side0.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side3.png",
+   "nome": "unit_vongole_side1.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side4.png",
+   "nome": "unit_vongole_side10.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side5.png",
+   "nome": "unit_vongole_side11.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side6.png",
+   "nome": "unit_vongole_side12.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side7.png",
+   "nome": "unit_vongole_side13.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side8.png",
+   "nome": "unit_vongole_side14.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_side9.png",
+   "nome": "unit_vongole_side15.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_w0.png",
+   "nome": "unit_vongole_side2.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_w1.png",
+   "nome": "unit_vongole_side3.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_w2.png",
+   "nome": "unit_vongole_side4.webp",
    "v": 1
   },
   {
-   "nome": "unit_surfista_w3.png",
+   "nome": "unit_vongole_side5.webp",
    "v": 1
   },
   {
-   "nome": "unit_tempesta.png",
+   "nome": "unit_vongole_side6.webp",
    "v": 1
   },
   {
-   "nome": "unit_torre_ombrellone.png",
+   "nome": "unit_vongole_side7.webp",
    "v": 1
   },
   {
-   "nome": "unit_tsunami.png",
+   "nome": "unit_vongole_side8.webp",
    "v": 1
   },
   {
-   "nome": "unit_venditore_anguria.png",
+   "nome": "unit_vongole_side9.webp",
    "v": 1
   },
   {
-   "nome": "unit_windsurf.png",
+   "nome": "unit_windsurf.webp",
    "v": 1
   }
  ],
@@ -2738,5 +7598,6 @@
    ],
    "hitsAir": true
   }
- ]
+ ],
+ "formato": "webp"
 }
