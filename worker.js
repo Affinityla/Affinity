@@ -228,6 +228,14 @@ function livelloVero(pd) {
 }
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
+// chiave dello storage per un enigma: quelli di Aehtra sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
+function chiaveEnigma(id) {
+  const t = String(id || "");
+  if (t.startsWith("aehtra-")) { const n = +t.slice(7); return n > 0 ? "q:" + String(n).padStart(9, "0") : null; }
+  const c = t.replace(/[^\w.-]/g, "").slice(0, 80);
+  return c ? "cb:" + c : null;
+}
+
 export class Raccolta extends DurableObject {
   // Tiene da parte 3 enigmi approvati di Aehtra mai giocati da nessuno: i prossimi Daily.
   async riempiCodaDaily(usati) {
@@ -454,6 +462,8 @@ export class Raccolta extends DurableObject {
     if (pth === "/api/enigmi-da-rivedere") {
       const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), out = [];
       for (const [, v] of m) if (v.stato === "revisione") out.push(v);
+      // anche gli enigmi del catalogo dell'app che l'admin ha mandato in revisione
+      for (const [, v] of await st.list({ prefix: "cb:" })) if (v.stato === "revisione") out.push(v);
       return Response.json({ enigmi: out, errori: ((await st.get("qErrori")) || []).slice(-40) });
     }
     if (pth === "/api/enigmi-segnala" && req.method === "POST") {
@@ -470,9 +480,48 @@ export class Raccolta extends DurableObject {
       await this.evento({ tipo: "indizio_sbagliato", enigma: v.id, parola: v.parola, indice: i, indizio: v.indizi[i], motivo, indizi: v.indizi });
       return Response.json({ ok: true });
     }
+    // enigmi del catalogo dell'app (quelli scritti prima di Aehtra): l'admin li controlla e, se serve, li manda in revisione
+    if (pth === "/api/catalogo-segnala" && req.method === "POST") {
+      const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const e = b.enigma || {}, id = String(e.id || "").replace(/[^\w.-]/g, "").slice(0, 80);
+      if (!id || id.startsWith("aehtra-") || typeof e.parola !== "string" || !Array.isArray(e.indizi) || e.indizi.length < 3) return Response.json({ errore: "Enigma non valido." }, { status: 400 });
+      const k = "cb:" + id;
+      const v = (await st.get(k)) || { id, parola: e.parola.toLowerCase().trim().slice(0, 60), difficolta: String(e.difficolta || "normal").slice(0, 20), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), originali: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo", creato: new Date().toISOString() };
+      if (b.tutto === true) {
+        // tutto l'enigma è da buttare: lo si toglie dal gioco senza riscriverlo
+        v.stato = "no"; v.revisionato = new Date().toISOString(); v.motivoTolto = String(b.motivo || "").slice(0, 200);
+        await st.put(k, v); await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
+        return Response.json({ ok: true });
+      }
+      const i = Math.floor(+b.indice), motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200);
+      if (!(i >= 0 && i < v.indizi.length)) return Response.json({ errore: "Indizio non valido." }, { status: 400 });
+      if (motivo.length < 3) return Response.json({ errore: "Scrivi perché è sbagliato." }, { status: 400 });
+      v.segnalati = (v.segnalati || []).filter((x) => x.indice !== i);
+      v.segnalati.push({ indice: i, indizio: v.indizi[i], motivo, quando: new Date().toISOString() });
+      v.stato = "revisione"; await st.put(k, v);
+      await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
+      const er = (await st.get("qErrori")) || []; er.push({ parola: v.parola, indizio: v.indizi[i], motivo }); await st.put("qErrori", er.slice(-200));
+      await this.evento({ tipo: "indizio_sbagliato", enigma: v.id, parola: v.parola, indice: i, indizio: v.indizi[i], motivo, indizi: v.indizi });
+      return Response.json({ ok: true });
+    }
+    if (pth === "/api/catalogo-revisione") {
+      const out = [];
+      for (const [, v] of await this.ctx.storage.list({ prefix: "cb:" })) out.push(v);
+      return Response.json({ enigmi: out });
+    }
+    // per i telefoni: quali enigmi del catalogo sono fermi, tolti o corretti
+    if (pth === "/api/catalogo-modifiche") {
+      const sospesi = [], tolti = [], corretti = [];
+      for (const [, v] of await this.ctx.storage.list({ prefix: "cb:" })) {
+        if (v.stato === "no") tolti.push(v.id);
+        else if (v.stato === "ok") corretti.push({ id: v.id, indizi: v.indizi });
+        else sospesi.push(v.id);
+      }
+      return Response.json({ sospesi, tolti, corretti });
+    }
     if (pth === "/api/enigmi-rivisto" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
-      const n = +String(b.id || "").replace("aehtra-", ""), k = "q:" + String(n).padStart(9, "0"), v = n && (await st.get(k));
+      const k = chiaveEnigma(b.id), v = k && (await st.get(k));
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
       const nuovi = b.nuovi && typeof b.nuovi === "object" ? b.nuovi : {};
       const ora = new Date().toISOString(); v.storia = v.storia || [];
@@ -506,9 +555,9 @@ export class Raccolta extends DurableObject {
     }
     if (pth === "/api/enigmi-stato" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
-      const n = +String(b.id || "").replace("aehtra-", ""), stato = ["ok", "no", "nuovo"].includes(b.stato) ? b.stato : null;
-      if (!n || !stato) return Response.json({ errore: "dati" }, { status: 400 });
-      const k = "q:" + String(n).padStart(9, "0"), v = await st.get(k);
+      const k = chiaveEnigma(b.id), stato = ["ok", "no", "nuovo"].includes(b.stato) ? b.stato : null;
+      if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
+      const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
       v.stato = stato; v.revisionato = new Date().toISOString();
       // approvata una revisione di Aehtra: le correzioni diventano esempi per il riaddestramento
@@ -1241,7 +1290,7 @@ export default {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/diario-dati"));
     }
-    if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily") {
+    if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily" || u.pathname === "/api/catalogo-modifiche") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname));
     }
     if (u.pathname === "/api/daily/esito" && req.method === "POST") {
@@ -1544,6 +1593,8 @@ export default {
       if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
+      if (cosa === "catalogo") return rac.fetch(new Request("https://x/api/catalogo-revisione"));
+      if (cosa === "catalogo-segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/catalogo-segnala", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
       if (cosa === "pagella") return rac.fetch(new Request("https://x/api/pagella"));
       if (cosa === "segnalazione-chiudi" && req.method === "POST") return rac.fetch(new Request("https://x/api/segnalazioni", { method: "POST", body: await req.text() }));
