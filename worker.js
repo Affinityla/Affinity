@@ -734,6 +734,42 @@ export class Raccolta extends DurableObject {
       return Response.json({ ok: true });
     }
     // idea 12: evento a tempo (monete o punti doppi), deciso dall'admin
+    if (pth === "/api/errore" && req.method === "POST") {
+      // beta: errori dell'app, raggruppati per messaggio (stesso errore = un solo record con il conteggio)
+      const st = this.ctx.storage; let b = {}; try { b = await req.json(); } catch (e) {}
+      const msg = String(b.messaggio || "").slice(0, 400), stack = String(b.stack || "").slice(0, 1500);
+      if (!msg) return Response.json({ ok: false });
+      const h = hex(await crypto.subtle.digest("SHA-256", enc(msg + stack.slice(0, 300)))).slice(0, 16), k = "err:" + h;
+      const v = (await st.get(k)) || { h, messaggio: msg, stack, n: 0, primo: new Date().toISOString(), versioni: [] };
+      v.n++; v.ultimo = new Date().toISOString(); v.dove = String(b.dove || "").slice(0, 80);
+      const ver = String(b.versione || "").slice(0, 20); if (ver && !v.versioni.includes(ver)) v.versioni = [...v.versioni, ver].slice(-5);
+      await st.put(k, v);
+      return Response.json({ ok: true });
+    }
+    if (pth === "/api/errori") {
+      const out = [...(await this.ctx.storage.list({ prefix: "err:" })).values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo)));
+      return Response.json({ errori: out.slice(0, 100) });
+    }
+    if (pth === "/api/versione") {
+      // beta: ultima versione dell'app (l'admin la aggiorna dal pannello); l'app avvisa chi ne ha una più vecchia
+      const st = this.ctx.storage;
+      if (req.method === "POST") { let b = {}; try { b = await req.json(); } catch (e) {} await st.put("versione", { nome: String(b.nome || "").slice(0, 20), build: Math.floor(+b.build || 0), note: String(b.note || "").slice(0, 400), quando: new Date().toISOString() }); }
+      return Response.json({ versione: (await st.get("versione")) || null });
+    }
+    if (pth === "/api/uso") {
+      // beta: quante volte si apre ogni modalità (per giorno), per capire cosa piace
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let b = {}; try { b = await req.json(); } catch (e) {}
+        const voci = (Array.isArray(b.voci) ? b.voci : []).slice(0, 50), k = "uso:" + oggiRoma(), d = (await st.get(k)) || {};
+        for (const [nome, n] of voci) { const x = String(nome).replace(/[^\w àèéìòù-]/g, "").slice(0, 40); if (x) d[x] = (d[x] || 0) + Math.min(50, Math.max(0, Math.floor(+n || 0))); }
+        await st.put(k, d);
+        return Response.json({ ok: true });
+      }
+      const tot = {}, giorni = [];
+      for (const [k, d] of await st.list({ prefix: "uso:", reverse: true, limit: 7 })) { giorni.push(k.slice(4)); for (const [x, n] of Object.entries(d)) tot[x] = (tot[x] || 0) + n; }
+      return Response.json({ giorni, uso: Object.entries(tot).sort((a, b) => b[1] - a[1]) });
+    }
     if (pth === "/api/evento") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -1798,6 +1834,12 @@ export class Utenti extends DurableObject {
       if (b.annulla) { l = l.filter((x) => x.id !== b.annulla); await st.put("rprog", l); }
       return J({ programmati: l.map((x) => ({ id: x.id, t: new Date(x.t).toISOString(), a: x.tutti ? "tutti" : "@" + x.nick, monete: x.reg.monete, punti: x.reg.punti || 0, gettoni: x.reg.gettoni, scudi: x.reg.scudi, oggetto: x.reg.oggetto, messaggio: x.reg.messaggio })) });
     }
+    if (p === "admin-problemi") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      if (b.id && b.stato) { const k = "bug:" + String(b.id), v = await st.get(k); if (v) { v.stato = b.stato === "risolto" ? "risolto" : "nuovo"; await st.put(k, v); } }
+      const out = [...(await st.list({ prefix: "bug:", reverse: true, limit: 200 })).values()];
+      return J({ problemi: out, nuovi: out.filter((x) => x.stato === "nuovo").length });
+    }
     if (p === "admin-backup-pagina" || p === "admin-backup-scrivi") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       return paginaBackup(st, p, new Request("https://x", { method: "POST", body: JSON.stringify(b) }));
@@ -1970,6 +2012,17 @@ export class Utenti extends DurableObject {
       return J({ ok: true });
     }
     if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
+    // ---- beta: «Segnala un problema» dall'app (massimo 10 al giorno a testa)
+    if (p === "segnala-problema") {
+      const testo = String(b.testo || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 1500);
+      if (testo.length < 5) return J({ errore: "Scrivi cosa è successo." }, 400);
+      const gk = "bgn:" + oggiRoma() + ":" + s.id, n = (await st.get(gk)) || 0;
+      if (n >= 10) return J({ errore: "Hai già mandato 10 segnalazioni oggi: grazie!" }, 429);
+      await st.put(gk, n + 1);
+      const id = new Date().toISOString() + "-" + hex(crypto.getRandomValues(new Uint8Array(3)));
+      await st.put("bug:" + id, { id, nick: s.u.nick, testo, dove: String(b.dove || "").slice(0, 80), versione: String(b.versione || "").slice(0, 20), dispositivo: String(b.dispositivo || "").slice(0, 80), quando: new Date().toISOString(), stato: "nuovo" });
+      return J({ ok: true });
+    }
     // ---- cancellazione dell'account (richiesta da Apple): tutto ciò che riguarda il giocatore sparisce dal server
     if (p === "elimina-account") {
       if (b.conferma !== "ELIMINA") return J({ errore: "Conferma mancante." }, 400);
@@ -2182,7 +2235,7 @@ export class Utenti extends DurableObject {
         if (c.membri.length >= 30) return J({ errore: "Il club è pieno (30 giocatori)." }, 409);
         c.membri.push(s.id);
       }
-      await st.put(k, c); await st.put("ucl:" + s.id, c.nome);
+      await st.put(k, c); await st.put("ucl:" + s.id, c.nome); if (this.cache) this.cache.delete("club");
       await this.attivita(s.id, (p === "club-crea" ? "ha fondato il club «" : "è entrato nel club «") + c.nome + "»");
       return J({ ok: true, club: await this.vistaClub(c) });
     }
@@ -2199,10 +2252,16 @@ export class Utenti extends DurableObject {
     if (p === "club") {
       const nome = await st.get("ucl:" + s.id);
       const c = nome && await st.get("cl:" + nome.toLowerCase());
-      const tutti = [];
-      for (const [, x] of await st.list({ prefix: "cl:" })) { const v = await this.vistaClub(x, true); tutti.push({ nome: v.nome, membri: v.membri.length, punti: v.punti, motto: x.motto || "" }); }
-      tutti.sort((a, b2) => b2.punti - a.punti);
-      return J({ club: c ? await this.vistaClub(c) : null, classifica: tutti.slice(0, 50) });
+      this.cache = this.cache || new Map();
+      let cc = this.cache.get("club");
+      if (!cc || Date.now() - cc.t > 120000) {
+        const tutti = [];
+        for (const [, x] of await st.list({ prefix: "cl:" })) { const v = await this.vistaClub(x, true); tutti.push({ nome: v.nome, membri: v.membri.length, punti: v.punti, motto: x.motto || "" }); }
+        tutti.sort((a, b2) => b2.punti - a.punti);
+        cc = { t: Date.now(), lista: tutti.slice(0, 50) };
+        this.cache.set("club", cc);
+      }
+      return J({ club: c ? await this.vistaClub(c) : null, classifica: cc.lista });
     }
     // ---- idea 33: leghe settimanali da 30 giocatori di livello simile
     if (p === "lega-partita") {
@@ -2236,15 +2295,24 @@ export class Utenti extends DurableObject {
     if (p === "classifica") {
       const tipo = ["livello", "settimana", "mese", "duelli"].includes(b.tipo) ? b.tipo : "livello";
       const amici = b.ambito === "amici" ? new Set([s.id, ...((await st.get("am:" + s.id)) || [])]) : null;
-      const valori = [];
-      if (tipo === "livello" || tipo === "duelli") {
-        const pre = tipo === "livello" ? "el:" : "de:";
-        for (const [k, v] of await st.list({ prefix: pre })) { const id = k.slice(3); if (!amici || amici.has(id)) valori.push([id, v]); }
-      } else {
-        const pre = (tipo === "settimana" ? "pw:" + settimana() : "pm:" + oggiRoma().slice(0, 7)) + ":";
-        for (const [k, v] of await st.list({ prefix: pre })) { const id = k.slice(pre.length); if (!amici || amici.has(id)) valori.push([id, v]); }
+      // beta: l'elenco ordinato di tutti si ricalcola al massimo una volta al minuto (con tanti giocatori list() costa)
+      this.cache = this.cache || new Map();
+      const ck = "cl-" + tipo, c = this.cache.get(ck);
+      let tutti;
+      if (c && Date.now() - c.t < 60000) tutti = c.valori;
+      else {
+        tutti = [];
+        if (tipo === "livello" || tipo === "duelli") {
+          const pre = tipo === "livello" ? "el:" : "de:";
+          for (const [k, v] of await st.list({ prefix: pre })) tutti.push([k.slice(3), v]);
+        } else {
+          const pre = (tipo === "settimana" ? "pw:" + settimana() : "pm:" + oggiRoma().slice(0, 7)) + ":";
+          for (const [k, v] of await st.list({ prefix: pre })) tutti.push([k.slice(pre.length), v]);
+        }
+        tutti.sort((a, b) => b[1] - a[1]);
+        this.cache.set(ck, { t: Date.now(), valori: tutti });
       }
-      valori.sort((a, b) => b[1] - a[1]);
+      const valori = amici ? tutti.filter((x) => amici.has(x[0])) : tutti;
       const out = [];
       for (let i = 0; i < valori.length && out.length < 100; i++) {
         const u = await st.get("u:" + valori[i][0]); if (!u || u.bloccato) continue;
@@ -2666,6 +2734,14 @@ export default {
     if (u.pathname === "/api/diario-dati") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/diario-dati"));
+    }
+    if ((u.pathname === "/api/errore" || u.pathname === "/api/uso") && req.method === "POST") {
+      const len = +(req.headers.get("content-length") || 0);
+      if (len > 20000) return new Response("grande", { status: 413 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname, { method: "POST", body: await req.text() }));
+    }
+    if (u.pathname === "/api/versione" && req.method === "GET") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/versione"));
     }
     if (u.pathname === "/api/evento" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/evento"));
@@ -3248,6 +3324,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "backup-elenco") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/elenco"));
       if (cosa === "backup-ora" && req.method === "POST") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/backup", { method: "POST", body: JSON.stringify({ data: oggiRoma() + "-" + new Date().toISOString().slice(11, 16).replace(":", "") }) }));
       if (cosa === "ripristina" && req.method === "POST") return env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/ripristina", { method: "POST", body: await req.text() }));
+      if (cosa === "problemi") return ut.fetch(new Request("https://x/api/acc/admin-problemi", { method: "POST", body: req.method === "POST" ? await req.text() : "{}", headers: { "x-admin": TOKEN } }));
+      if (cosa === "errori") return rac.fetch(new Request("https://x/api/errori"));
+      if (cosa === "uso") return rac.fetch(new Request("https://x/api/uso"));
+      if (cosa === "versione" && req.method === "POST") return rac.fetch(new Request("https://x/api/versione", { method: "POST", body: await req.text() }));
       if (cosa === "export") {
         // idea 42: tutti i giocatori in CSV (si apre con Excel o Numbers)
         const x = await (await ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }))).json();
