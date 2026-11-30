@@ -28,7 +28,7 @@ class PremioStudio {
   final int soglia;
   const PremioStudio(this.id, this.categoria, this.nome, this.rarita, this.misura, this.soglia);
 
-  String get immagine => 'assets/studio/$categoria/${id.substring(id.length - 2)}.webp';
+  String get immagine => 'assets/studio/$categoria/${id.split('_').last}.webp';
   Color get colore => coloreDiRarita(rarita);
 
   /// Quanto manca: il valore attuale della misura.
@@ -102,16 +102,25 @@ int? prezzoStudio(String r) => switch (r) { 'Comune' => 150, 'Non comune' => 250
 
 String _n(int i) => (i + 1).toString().padLeft(2, '0');
 
-final premiBadge = [for (var i = 0; i < 30; i++) PremioStudio('badge_${_n(i)}', 'badge', _nomi[i], _rarita[i], Misura.risolti, _sogliaBadge[i])];
-final premiMedaglie = [
-  for (var i = 0; i < 30; i++) PremioStudio('medaglia_${_n(i)}', 'medaglie', _nomi[i], _rarita[i], _medaglie[i].$1, _medaglie[i].$2)
+final premiBadge = [
+  for (var i = 0; i < 30; i++) PremioStudio('badge_${_n(i)}', 'badge', _nomi[i], _rarita[i], Misura.risolti, _sogliaBadge[i]),
+  ..._studio6('badge', 'badge', _nomi6B, (_) => Misura.risolti, _rBadge),
 ];
-final premiTrofei = [for (var i = 0; i < 30; i++) PremioStudio('trofeo_${_n(i)}', 'trofei', _nomi[i], _rarita[i], _trofei[i].$1, _trofei[i].$2)];
+final premiMedaglie = [
+  for (var i = 0; i < 30; i++) PremioStudio('medaglia_${_n(i)}', 'medaglie', _nomi[i], _rarita[i], _medaglie[i].$1, _medaglie[i].$2),
+  ..._studio6('medaglia', 'medaglie', _nomi6M, (i) => const [Misura.serie, Misura.perfetti, Misura.pochiIndizi][i % 3], _rMedaglie),
+];
+final premiTrofei = [
+  for (var i = 0; i < 30; i++) PremioStudio('trofeo_${_n(i)}', 'trofei', _nomi[i], _rarita[i], _trofei[i].$1, _trofei[i].$2),
+  ..._studio6('trofeo', 'trofei', _nomi6T, (_) => Misura.partite, _rTrofei),
+];
 final premiCornici = [
-  for (var i = 0; i < 30; i++) PremioStudio('cornice_studio_${_n(i)}', 'cornici', _nomi[i], _rarita[i], Misura.livello, livelliStudio[i])
+  for (var i = 0; i < 30; i++) PremioStudio('cornice_studio_${_n(i)}', 'cornici', _nomi[i], _rarita[i], Misura.livello, livelliStudio[i]),
+  ..._studio6('cornice_studio', 'cornici', _nomi6C, (_) => Misura.livello, _rCornici),
 ];
 final premiRitratti = [
-  for (var i = 0; i < 30; i++) PremioStudio('ritratto_studio_${_n(i)}', 'avatar', _nomiAvatar[i], _rarita[i], Misura.livello, livelliStudio[i])
+  for (var i = 0; i < 30; i++) PremioStudio('ritratto_studio_${_n(i)}', 'avatar', _nomiAvatar[i], _rarita[i], Misura.livello, livelliStudio[i]),
+  ..._studio6('ritratto_studio', 'avatar', _nomi6A, (_) => Misura.livello, _rRitratti),
 ];
 
 /// Tutti i premi che si vincono giocando (bacheca) e quelli col livello (cornici, ritratti).
@@ -156,6 +165,25 @@ const sfondiProfilo = [
   SfondoProfilo('sp07', 'Quasar', 36, Color(0xFF7EE9FF)), SfondoProfilo('sp08', 'Orione', 42, Color(0xFFEF8CBD)),
   SfondoProfilo('sp09', 'Alba', 48, Color(0xFFFFD38D)), SfondoProfilo('sp10', 'Singolarità', 54, Color(0xFFA4A1FF)),
   SfondoProfilo('sp11', 'Prisma', 60, Color(0xFF72F0DA)), SfondoProfilo('sp12', 'Infinity', 66, Color(0xFFE9EDFF)),
+  // pacchetto Studio 6
+  SfondoProfilo('sp13', 'Cometa', 3, Color(0xFFFFE67F)),
+  SfondoProfilo('sp14', 'Pulsar', 8, Color(0xFFFF99C8)),
+  SfondoProfilo('sp15', 'Vortice', 15, Color(0xFF7FFFFF)),
+  SfondoProfilo('sp16', 'Solstizio', 21, Color(0xFFA8B9FF)),
+  SfondoProfilo('sp17', 'Equinozio', 27, Color(0xFFFFFFC6)),
+  SfondoProfilo('sp18', 'Aurora boreale', 33, Color(0xFFFFFFFF)),
+  SfondoProfilo('sp19', 'Meteora', 39, Color(0xFFDA9AFF)),
+  SfondoProfilo('sp20', 'Andromeda', 44, Color(0xFFFF9E72)),
+  SfondoProfilo('sp21', 'Cassiopea', 50, Color(0xFF9BF9FF)),
+  SfondoProfilo('sp22', 'Lira', 56, Color(0xFFE8B2FF)),
+  SfondoProfilo('sp23', 'Vega', 62, Color(0xFFFFE67F)),
+  SfondoProfilo('sp24', 'Sirio', 68, Color(0xFFFF99C8)),
+  SfondoProfilo('sp25', 'Polaris', 72, Color(0xFF7FFFFF)),
+  SfondoProfilo('sp26', 'Antares', 78, Color(0xFFA8B9FF)),
+  SfondoProfilo('sp27', 'Altair', 84, Color(0xFFFFFFC5)),
+  SfondoProfilo('sp28', 'Deneb', 90, Color(0xFFFFFFFF)),
+  SfondoProfilo('sp29', 'Betelgeuse', 95, Color(0xFFD99AFF)),
+  SfondoProfilo('sp30', 'Costellazione', 99, Color(0xFFFF9E72)),
 ];
 
 class EffettoVittoria {
@@ -172,3 +200,45 @@ const effettiVittoria = [
   EffettoVittoria('e5', 'Zenit', 36, Color(0xFFE8C77B)), EffettoVittoria('e6', 'Nebulosa', 45, Color(0xFFD78AFF)),
   EffettoVittoria('e7', 'Quasar', 54, Color(0xFF7EE9FF)), EffettoVittoria('e8', 'Orione', 63, Color(0xFFEF8CBD)),
 ];
+const _nomi6B = <(String, String)>[('Stella · Eclissi', 'Rara'), ('Connessione · Supernova', 'Rara'), ('Occhio · Zenit', 'Rara'), ('Fulmine · Nebulosa', 'Rara'), ('Corona · Quasar', 'Rara'), ('Clessidra · Alba', 'Rara'), ('Cristallo · Singolarità', 'Rara'), ('Cometa · Prisma', 'Rara'), ('Luna · Pulsar', 'Rara'), ('Infinito · Vortice', 'Rara'), ('Libro · Cometa', 'Rara'), ('Bersaglio · Equinozio', 'Rara'), ('Fiamma · Andromeda', 'Rara'), ('Scudo · Antares', 'Epica'), ('Chiave · Vega', 'Epica'), ('Pianeta · Lyra', 'Epica'), ('Cuore · Pegaso', 'Epica'), ('Ali · Fenice', 'Epica'), ('Portale · Astra', 'Epica'), ('Oracolo · Nadir', 'Epica'), ('Sole · Miraggio', 'Epica'), ('Onda · Oltre', 'Epica'), ('Montagna · Nexus', 'Epica'), ('Clava · Luce', 'Epica'), ('Labirinto · Iride', 'Epica'), ('Maschera · Corona', 'Epica'), ('Spirale · Marea', 'Epica'), ('Diamante · Tempesta', 'Epica'), ('Faro · Nova', 'Leggendaria'), ('Fenice · Aurora', 'Leggendaria'), ('Stella · Eclissi', 'Leggendaria'), ('Connessione · Supernova', 'Leggendaria'), ('Occhio · Zenit', 'Leggendaria'), ('Fulmine · Nebulosa', 'Leggendaria'), ('Corona · Quasar', 'Leggendaria'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Mitica'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Mitica'), ('Clava · Luce', 'Mitica'), ('Labirinto · Iride', 'Mitica'), ('Maschera · Corona', 'Mitica'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity'), ('Stella · Eclissi', 'Infinity'), ('Connessione · Supernova', 'Infinity'), ('Occhio · Zenit', 'Infinity'), ('Fulmine · Nebulosa', 'Infinity'), ('Corona · Quasar', 'Infinity'), ('Clessidra · Alba', 'Infinity'), ('Cristallo · Singolarità', 'Infinity'), ('Cometa · Prisma', 'Infinity'), ('Luna · Pulsar', 'Infinity'), ('Infinito · Vortice', 'Infinity')];
+const _nomi6M = <(String, String)>[('Stella · Eclissi', 'Rara'), ('Connessione · Supernova', 'Rara'), ('Occhio · Zenit', 'Rara'), ('Fulmine · Nebulosa', 'Rara'), ('Corona · Quasar', 'Rara'), ('Clessidra · Alba', 'Rara'), ('Cristallo · Singolarità', 'Rara'), ('Cometa · Prisma', 'Rara'), ('Luna · Pulsar', 'Rara'), ('Infinito · Vortice', 'Rara'), ('Libro · Cometa', 'Rara'), ('Bersaglio · Equinozio', 'Rara'), ('Fiamma · Andromeda', 'Rara'), ('Scudo · Antares', 'Epica'), ('Chiave · Vega', 'Epica'), ('Pianeta · Lyra', 'Epica'), ('Cuore · Pegaso', 'Epica'), ('Ali · Fenice', 'Epica'), ('Portale · Astra', 'Epica'), ('Oracolo · Nadir', 'Epica'), ('Sole · Miraggio', 'Epica'), ('Onda · Oltre', 'Epica'), ('Montagna · Nexus', 'Epica'), ('Clava · Luce', 'Epica'), ('Labirinto · Iride', 'Epica'), ('Maschera · Corona', 'Epica'), ('Spirale · Marea', 'Epica'), ('Diamante · Tempesta', 'Epica'), ('Faro · Nova', 'Leggendaria'), ('Fenice · Aurora', 'Leggendaria'), ('Stella · Eclissi', 'Leggendaria'), ('Connessione · Supernova', 'Leggendaria'), ('Occhio · Zenit', 'Leggendaria'), ('Fulmine · Nebulosa', 'Leggendaria'), ('Corona · Quasar', 'Leggendaria'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Mitica'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Mitica'), ('Clava · Luce', 'Mitica'), ('Labirinto · Iride', 'Mitica'), ('Maschera · Corona', 'Mitica'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity'), ('Stella · Eclissi', 'Infinity'), ('Connessione · Supernova', 'Infinity'), ('Occhio · Zenit', 'Infinity'), ('Fulmine · Nebulosa', 'Infinity'), ('Corona · Quasar', 'Infinity'), ('Clessidra · Alba', 'Infinity'), ('Cristallo · Singolarità', 'Infinity'), ('Cometa · Prisma', 'Infinity'), ('Luna · Pulsar', 'Infinity'), ('Infinito · Vortice', 'Infinity')];
+const _nomi6T = <(String, String)>[('Stella · Eclissi', 'Epica'), ('Connessione · Supernova', 'Epica'), ('Occhio · Zenit', 'Epica'), ('Fulmine · Nebulosa', 'Epica'), ('Corona · Quasar', 'Epica'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Leggendaria'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Infinity'), ('Clava · Luce', 'Infinity'), ('Labirinto · Iride', 'Infinity'), ('Maschera · Corona', 'Infinity'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity')];
+const _nomi6C = <(String, String)>[('Stella · Eclissi', 'Epica'), ('Connessione · Supernova', 'Epica'), ('Occhio · Zenit', 'Epica'), ('Fulmine · Nebulosa', 'Epica'), ('Corona · Quasar', 'Epica'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Leggendaria'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Infinity'), ('Clava · Luce', 'Infinity'), ('Labirinto · Iride', 'Infinity'), ('Maschera · Corona', 'Infinity'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity')];
+const _nomi6A = <(String, String)>[('AEHTRA · Nebulosa', 'Rara'), ('NYX · Nebulosa', 'Rara'), ('ATLAS · Nebulosa', 'Rara'), ('NOVA · Nebulosa', 'Rara'), ('ECHO · Nebulosa', 'Rara'), ('LOKI · Quasar', 'Rara'), ('AEHTRA · Quasar', 'Rara'), ('NYX · Quasar', 'Rara'), ('ATLAS · Quasar', 'Rara'), ('NOVA · Quasar', 'Rara'), ('ECHO · Quasar', 'Rara'), ('LOKI · Orione', 'Rara'), ('AEHTRA · Orione', 'Rara'), ('NYX · Orione', 'Epica'), ('ATLAS · Orione', 'Epica'), ('NOVA · Orione', 'Epica'), ('ECHO · Orione', 'Epica'), ('LOKI · Alba', 'Epica'), ('AEHTRA · Alba', 'Epica'), ('NYX · Alba', 'Epica'), ('ATLAS · Alba', 'Epica'), ('NOVA · Alba', 'Epica'), ('ECHO · Alba', 'Epica'), ('LOKI · Singolarità', 'Epica'), ('AEHTRA · Singolarità', 'Epica'), ('NYX · Singolarità', 'Epica'), ('ATLAS · Singolarità', 'Epica'), ('NOVA · Singolarità', 'Epica'), ('ECHO · Singolarità', 'Leggendaria'), ('LOKI · Prisma', 'Leggendaria'), ('AEHTRA · Prisma', 'Leggendaria'), ('NYX · Prisma', 'Leggendaria'), ('ATLAS · Prisma', 'Leggendaria'), ('NOVA · Prisma', 'Leggendaria'), ('ECHO · Prisma', 'Leggendaria'), ('LOKI · Infinity', 'Leggendaria'), ('AEHTRA · Infinity', 'Leggendaria'), ('NYX · Infinity', 'Leggendaria'), ('ATLAS · Infinity', 'Leggendaria'), ('NOVA · Infinity', 'Leggendaria'), ('ECHO · Infinity', 'Leggendaria'), ('LOKI · Pulsar', 'Leggendaria'), ('AEHTRA · Pulsar', 'Mitica'), ('NYX · Pulsar', 'Mitica'), ('ATLAS · Pulsar', 'Mitica'), ('NOVA · Pulsar', 'Mitica'), ('ECHO · Pulsar', 'Mitica'), ('LOKI · Vortice', 'Mitica'), ('AEHTRA · Vortice', 'Mitica'), ('NYX · Vortice', 'Mitica'), ('ATLAS · Vortice', 'Mitica'), ('NOVA · Vortice', 'Mitica'), ('ECHO · Vortice', 'Mitica'), ('LOKI · Cometa', 'Mitica'), ('AEHTRA · Cometa', 'Mitica'), ('NYX · Cometa', 'Mitica'), ('ATLAS · Cometa', 'Infinity'), ('NOVA · Cometa', 'Infinity'), ('ECHO · Cometa', 'Infinity'), ('LOKI · Solstizio', 'Infinity'), ('AEHTRA · Solstizio', 'Infinity'), ('NYX · Solstizio', 'Infinity'), ('ATLAS · Solstizio', 'Infinity'), ('NOVA · Solstizio', 'Infinity'), ('ECHO · Solstizio', 'Infinity'), ('LOKI · Equinozio', 'Infinity'), ('AEHTRA · Equinozio', 'Infinity'), ('NYX · Equinozio', 'Infinity'), ('ATLAS · Equinozio', 'Infinity'), ('NOVA · Equinozio', 'Infinity')];
+
+// ── Pacchetto Studio 6: altri 270 premi, con traguardi lunghi per chi gioca tanto ──
+// Ogni rarità ha un intervallo di soglie; i premi della stessa rarità lo coprono in ordine.
+
+typedef _Intervalli = Map<String, (int, int)>;
+const _Intervalli _rBadge = {'Rara': (60, 190), 'Epica': (220, 480), 'Leggendaria': (550, 1400), 'Mitica': (1600, 4500), 'Infinity': (5000, 10000)};
+const _Intervalli _rTrofei = {'Epica': (600, 900), 'Leggendaria': (1100, 2200), 'Mitica': (2600, 5000), 'Infinity': (5500, 10000)};
+const _Intervalli _rCornici = {'Epica': (42, 50), 'Leggendaria': (52, 66), 'Mitica': (68, 84), 'Infinity': (86, 99)};
+const _Intervalli _rRitratti = {'Rara': (10, 30), 'Epica': (32, 50), 'Leggendaria': (52, 68), 'Mitica': (70, 86), 'Infinity': (88, 99)};
+// medaglie: la soglia dipende anche dalla misura (serie, colpi perfetti, pochi indizi)
+const _rMedaglieMisura = <Misura, _Intervalli>{
+  Misura.serie: {'Rara': (8, 25), 'Epica': (28, 55), 'Leggendaria': (60, 120), 'Mitica': (130, 250), 'Infinity': (270, 365)},
+  Misura.perfetti: {'Rara': (8, 30), 'Epica': (32, 70), 'Leggendaria': (80, 160), 'Mitica': (180, 350), 'Infinity': (400, 800)},
+  Misura.pochiIndizi: {'Rara': (20, 90), 'Epica': (110, 240), 'Leggendaria': (260, 600), 'Mitica': (650, 1500), 'Infinity': (1600, 3000)},
+};
+const _Intervalli _rMedaglie = {};
+
+int _tonda(double v) {
+  final passo = v >= 1000 ? 50 : v >= 100 ? 10 : v >= 20 ? 5 : 1;
+  return ((v / passo).round() * passo).clamp(1, 1 << 30);
+}
+
+List<PremioStudio> _studio6(String prefisso, String cartella, List<(String, String)> voci, Misura Function(int) misura, _Intervalli intervalli) {
+  final out = <PremioStudio>[];
+  for (var i = 0; i < voci.length; i++) {
+    final (nome, rar) = voci[i];
+    final m = misura(i);
+    final tabella = intervalli.isEmpty ? _rMedaglieMisura[m]! : intervalli;
+    final (lo, hi) = tabella[rar] ?? (1, 1);
+    // posizione del premio tra quelli della stessa rarità (e, per le medaglie, della stessa misura)
+    final stessi = [for (var j = 0; j < voci.length; j++) if (voci[j].$2 == rar && misura(j) == m) j];
+    final k = stessi.indexOf(i), n = stessi.length;
+    final v = n <= 1 ? lo.toDouble() : lo + (hi - lo) * k / (n - 1);
+    out.add(PremioStudio('${prefisso}_${(31 + i).toString().padLeft(3, '0')}', cartella, nome, rar, m, _tonda(v)));
+  }
+  return out;
+}

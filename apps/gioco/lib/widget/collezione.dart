@@ -4,6 +4,7 @@ import '../servizi/premi.dart';
 import '../servizi/stagioni.dart';
 import '../tema.dart';
 import 'premio_laterale.dart';
+import 'sblocco_raro.dart';
 
 /// Skin dell'orbe dell'affinità (si comprano nel negozio).
 class SkinOrbe {
@@ -75,8 +76,14 @@ Future<void> annunciaTrofei(BuildContext context, Progressi p) async {
     PremioLaterale.mostra(context, titolo: t.coppa ? 'Nuova coppa!' : 'Nuova medaglia!', testo: t.nome, immagine: t.immagine);
     await Future<void>.delayed(const Duration(milliseconds: 3900));
   }
-  // al massimo 3 banner per volta: gli altri si vedono nella bacheca
-  for (final x in studio.take(3)) {
+  // i rari (Epica e oltre) a schermo intero, al massimo 2; gli altri col banner, al massimo 3:
+  // il resto si vede nella bacheca
+  final rari = [for (final x in studio) if (rarita.indexOf(x.rarita) >= 3) x];
+  for (final x in rari.take(2)) {
+    if (!context.mounted) return;
+    await mostraSbloccoRaro(context, x);
+  }
+  for (final x in studio.where((x) => !rari.contains(x)).take(3)) {
     if (!context.mounted) return;
     PremioLaterale.mostra(context, titolo: _titoloStudio(x), testo: '${x.nome} · ${x.rarita}', immagine: x.immagine);
     await Future<void>.delayed(const Duration(milliseconds: 3900));

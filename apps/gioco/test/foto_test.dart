@@ -30,6 +30,8 @@ import 'package:affinity/schermate/stanze.dart';
 import 'package:affinity/schermate/avventura.dart';
 import 'package:affinity/schermate/tutorial.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:affinity/servizi/premi.dart';
+import 'package:affinity/widget/sblocco_raro.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -209,6 +211,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('6d_bacheca_trofei');
+    // pacchetto Studio 6: lo sblocco raro a schermo intero
+    mostraSbloccoRaro(tester.element(find.byType(Scaffold).last), premiBadge[60]);
+    await tester.pump(const Duration(milliseconds: 400));
+    await aspetta();
+    await foto('6e_sblocco_raro');
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 5));
     await tester.tap(find.byIcon(Icons.arrow_back).last);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

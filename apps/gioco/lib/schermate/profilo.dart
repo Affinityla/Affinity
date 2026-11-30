@@ -710,7 +710,7 @@ class _Personalizza extends StatelessWidget {
         const Text('Sfondo del profilo', style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 6),
         _riga([
-          for (final s in sfondiProfilo)
+          for (final s in [...sfondiProfilo]..sort((a, b) => a.livello.compareTo(b.livello)))
             GestureDetector(
               onTap: () {
                 if (p.livello < s.livello) return _bloccato(context, s.livello);

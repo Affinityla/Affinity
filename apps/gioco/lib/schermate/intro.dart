@@ -61,7 +61,19 @@ class _SchermataIntroState extends State<SchermataIntro> {
 
   Widget _aehtra(String testo, {String posa = 'parla'}) => Column(children: [
         // pacchetto Studio 5: Aehtra viva che parla (con il movimento ridotto resta ferma)
-        SizedBox(height: 230, child: RitrattoVivo(id: 'aehtra', stato: posa == 'parla' ? StatoVivo.parla : StatoVivo.felice, battuta: testo.length)),
+        SizedBox(
+          height: 230,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, .72, 1],
+            ).createShader(r),
+            child: RitrattoVivo(id: 'aehtra', stato: posa == 'parla' ? StatoVivo.parla : StatoVivo.felice, battuta: testo.length),
+          ),
+        ),
         const SizedBox(height: 12),
         Pannello(
           raggio: 18,

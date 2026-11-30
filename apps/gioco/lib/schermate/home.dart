@@ -678,7 +678,7 @@ class _HeroState extends State<_Hero> {
             ),
             const _Lato(arte: 'castello', sinistra: true),
             Positioned(
-              right: -6,
+              right: -28,
               bottom: 0,
               height: 180,
               child: GestureDetector(
