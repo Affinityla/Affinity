@@ -25,6 +25,13 @@ import threading
 import time
 import urllib.request
 
+# L'immagine RunPod imposta HF_HUB_ENABLE_HF_TRANSFER=1: se nell'ambiente
+# della voce manca il pacchetto hf_transfer, i download fallirebbero.
+try:
+    import hf_transfer  # noqa: F401
+except ImportError:
+    os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "0"
+
 import numpy as np
 import soundfile as sf
 import torch
@@ -60,13 +67,24 @@ def _log(*a):
 
 
 TOKEN = os.environ.get("AFFINITY_TOKEN", "")
+UA = {"user-agent": "Mozilla/5.0 (X11; Linux x86_64) AehtraPod/1.0"}
+
+
+def _apri(url, timeout, dati=None, tipo=None):
+    """urlopen con lo user-agent degli script del pod: Cloudflare blocca (403)
+    quello di default di urllib."""
+    h = dict(UA)
+    if tipo:
+        h["content-type"] = tipo
+    rq = urllib.request.Request(url, data=dati, headers=h, method="POST" if dati is not None else "GET")
+    return urllib.request.urlopen(rq, timeout=timeout)
 
 
 def _personalita():
     """Descrizione della voce scelta dal pannello admin (sezione Personalità)."""
     try:
         import json
-        j = json.loads(urllib.request.urlopen(SERVER + "/api/aehtra/personalita", timeout=15).read())
+        j = json.loads(_apri(SERVER + "/api/aehtra/personalita", 15).read())
         return (j.get("voce") or "").strip() or DESCRIZIONE_VOCE, int(j.get("versioneVoce") or 1)
     except Exception as e:
         _log("Personalità non letta, uso quella di base:", e)
@@ -83,7 +101,7 @@ def _prendi_dal_sito(versione):
         return False
     try:
         import base64, json
-        j = json.loads(urllib.request.urlopen(f"{SERVER}/api/aehtra/voce-campione?v={versione}", timeout=30).read())
+        j = json.loads(_apri(f"{SERVER}/api/aehtra/voce-campione?v={versione}", 30).read())
         wav = base64.b64decode(j["wav"])
         if len(wav) < 10000 or not j.get("testo"):
             return False
@@ -109,8 +127,7 @@ def _manda_al_sito(versione):
             testo = f.read()
         corpo = json.dumps({"wav": wav, "testo": testo}).encode()
         url = f"{SERVER}/api/aehtra/voce-campione?v={versione}&k={urllib.parse.quote(TOKEN)}"
-        rq = urllib.request.Request(url, data=corpo, headers={"content-type": "application/json"}, method="POST")
-        urllib.request.urlopen(rq, timeout=60).read()
+        _apri(url, 60, dati=corpo, tipo="application/json").read()
         _log(f"Campione della voce v{versione} salvato sul sito.")
     except Exception as e:
         _log("Campione non salvato sul sito:", e)

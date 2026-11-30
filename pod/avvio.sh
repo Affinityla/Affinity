@@ -22,8 +22,8 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
   V=/workspace/aehtra/venv-voce
   command -v sox >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all) >/dev/null 2>&1
   [ -x "$V/bin/python" ] || python3 -m venv "$V"
-  "$V/bin/python" -c "import qwen_tts, fastapi, uvicorn" 2>/dev/null \
-    || "$V/bin/pip" install -q qwen-tts fastapi uvicorn
+  "$V/bin/python" -c "import qwen_tts, fastapi, uvicorn, hf_transfer" 2>/dev/null \
+    || "$V/bin/pip" install -q qwen-tts fastapi uvicorn hf_transfer
   exec "$V/bin/python" aehtra_voce.py
 ) >> /workspace/aehtra/voce.log 2>&1 &
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1
