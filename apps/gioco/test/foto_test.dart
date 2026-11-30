@@ -198,7 +198,7 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
     await aspetta();
     await foto('6b_personalizza');
-    await tester.ensureVisible(find.text('badge, medaglie e trofei'));
+    await tester.scrollUntilVisible(find.text('badge, medaglie e trofei'), -200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(find.text('badge, medaglie e trofei'));
     await tester.pump(const Duration(seconds: 1));
