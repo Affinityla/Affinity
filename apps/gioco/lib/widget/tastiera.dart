@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../servizi/effetti.dart';
+import '../servizi/voce.dart';
 
 /// Tastiera interna di AFFINITY nello stile del gioco web: tasti con bordo,
 /// riga delle vocali accentate, «spazio» e «Invia» viola. Si adatta alla larghezza.
@@ -9,7 +10,10 @@ class Tastiera extends StatelessWidget {
   final VoidCallback onCancella;
   final VoidCallback onInvio;
   final bool attiva;
-  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true});
+
+  /// Parola dettata con il microfono. Se manca, la parola entra lettera per lettera con [onLettera].
+  final void Function(String parola)? onDettata;
+  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.onDettata});
 
   static const _righe = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
   static const _accenti = ['à', 'è', 'é', 'ì', 'ò', 'ù', "'"];
@@ -52,7 +56,18 @@ class Tastiera extends StatelessWidget {
             tasto('', onCancella, flex: 10 - 7 * 1.08, icona: Icons.backspace_outlined),
           ]),
           riga([
-            tasto('spazio', () => onLettera(' '), flex: 6.2),
+            tasto('', () async {
+              final w = await dettaParola(context);
+              if (w == null) return;
+              if (onDettata != null) {
+                onDettata!(w);
+              } else {
+                for (final l in w.split('')) {
+                  onLettera(l);
+                }
+              }
+            }, flex: 1.3, icona: Icons.mic_none_rounded),
+            tasto('spazio', () => onLettera(' '), flex: 4.9),
             tasto('Invia', onInvio, flex: 3.8, sfondo: const LinearGradient(colors: [Color(0xFF8A5CFF), Color(0xFFB04DFF)])),
           ]),
         ]);
