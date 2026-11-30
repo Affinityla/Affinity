@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'schermate/benvenuto.dart';
 import 'schermate/home.dart';
+import 'schermate/intro.dart';
 import 'servizi/dati.dart';
 import 'tema.dart';
 
@@ -43,8 +44,9 @@ class _AvvioState extends State<_Avvio> {
         builder: (c, s) {
           if (s.hasData) {
             final g = s.data!;
-            if (!g.account.registrato) return SchermataBenvenuto(gioco: g);
-            return SchermataHome(gioco: g);
+            final Widget dopo = g.account.registrato ? SchermataHome(gioco: g) : SchermataBenvenuto(gioco: g);
+            if (SchermataIntro.daMostrare(g)) return SchermataIntro(gioco: g, dopo: dopo);
+            return dopo;
           }
           return Scaffold(
             body: Cosmo(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
+import '../servizi/missioni.dart';
 import '../tema.dart';
 import 'negozio.dart' show Intestazione;
 
@@ -42,6 +43,7 @@ class _SchermataMappaState extends State<SchermataMappa> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
+    if (widget.prova == null) Obiettivi.evento(g.progressi, 'mappa');
     _prepara();
   }
 

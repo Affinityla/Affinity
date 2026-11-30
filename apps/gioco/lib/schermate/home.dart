@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widget/regali.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
+import '../servizi/missioni.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
@@ -38,6 +39,72 @@ class _SchermataHomeState extends State<SchermataHome> {
     });
   }
 
+  /// Idea 92: calendario di 7 giorni con premi crescenti, forziere al 7°.
+  Future<void> _premioAccesso() async {
+    final giorno = Obiettivi.accessoDiOggi(g.progressi);
+    if (giorno == null || !mounted) return;
+    final (monete, oggetto) = await Obiettivi.ritiraAccesso(g.progressi, giorno);
+    if (!mounted) return;
+    setState(() {});
+    await showDialog<void>(
+      context: context,
+      builder: (c) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Pannello(
+          raggio: 22,
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(giorno == 7 ? 'Il forziere!' : 'Bentornato!', style: serif(24)),
+            const SizedBox(height: 4),
+            Text('Giorno $giorno di 7 · torna domani per il premio dopo', style: const TextStyle(color: kSmorto, fontSize: 13)),
+            const SizedBox(height: 14),
+            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+              for (var i = 1; i <= 7; i++)
+                Container(
+                  width: 52,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: i == giorno ? const Color(0x33E9C88D) : (i < giorno ? const Color(0x2266E9AE) : const Color(0xFF1B1738)),
+                    border: Border.all(color: i == giorno ? kOro : (i < giorno ? const Color(0x997BE0A0) : const Color(0xFF3F3578))),
+                  ),
+                  child: Column(children: [
+                    Text(i == 7 ? '🎁' : '$i', style: serif(16, spacing: 0)),
+                    const SizedBox(height: 2),
+                    Text('${Obiettivi.premiAccesso[i - 1]}', style: const TextStyle(color: kOroChiaro, fontSize: 11)),
+                    if (i < giorno) const Icon(Icons.check, color: Color(0xFF7BE0A0), size: 13),
+                  ]),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Monete(monete, dimensione: 24),
+            if (oggetto != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('+ $oggetto', style: const TextStyle(color: kCiano, fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            const SizedBox(height: 16),
+            PulsanteOro('Ritira', altezza: 46, dimensione: 16, onTap: () => Navigator.pop(c)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _ritiraMissione(String id) async {
+    final n = await Obiettivi.ritira(g.progressi, id);
+    if (!mounted || n == 0) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFF1E3A2C), content: Text('Missione completata: +$n monete')));
+  }
+
+  Future<void> _rivincita(Enigma e) async {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'RIVINCITA'),
+    ));
+    if (mounted) setState(() {});
+  }
+
   Future<void> _sfidaLoki(Enigma e) async {
     await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'SFIDA DI LOKI'),
@@ -72,6 +139,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
     g.account.aggiorna().then((_) => g.account.ritiraRegali()).then((l) {
       if (!mounted) return;
       setState(() {});
@@ -256,6 +324,34 @@ class _SchermataHomeState extends State<SchermataHome> {
                             Monete(Gioco.premioLoki, dimensione: 14),
                             const Text('questa settimana', style: TextStyle(color: kSmorto, fontSize: 10)),
                           ]),
+                        ]),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
+                  if (Obiettivi.ripasso(g) case final rip?) ...[
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: () => _rivincita(rip),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: const Color(0xFF1B1738),
+                          border: Border.all(color: kCiano.withValues(alpha: .6)),
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.replay_circle_filled_outlined, color: kCiano, size: 30),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const Text('Rivincita', style: TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                              Text('Una parola che ti era sfuggita · ${rip.parola.length} lettere, indizi in un altro ordine',
+                                  style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                            ]),
+                          ),
+                          const Icon(Icons.chevron_right, color: kOroChiaro),
                         ]),
                       ),
                     ),
@@ -538,4 +634,62 @@ class _Dock extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Idea 91: le 3 missioni del giorno con il pulsante per ritirare il premio.
+class _MissioniDelGiorno extends StatelessWidget {
+  final List<Map<String, dynamic>> lista;
+  final void Function(String id) onRitira;
+  const _MissioniDelGiorno({required this.lista, required this.onRitira});
+  @override
+  Widget build(BuildContext context) => Pannello(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.flag_circle_outlined, color: kOro, size: 22),
+            const SizedBox(width: 8),
+            Text('Missioni del giorno', style: serif(17)),
+            const Spacer(),
+            Text('${lista.where((x) => x['ritirata'] == true).length}/${lista.length}', style: const TextStyle(color: kSmorto, fontSize: 13)),
+          ]),
+          const SizedBox(height: 6),
+          for (final x in lista)
+            Builder(builder: (_) {
+              final m = Missione.per(x['id'] as String);
+              final prog = x['prog'] as int;
+              final fatta = prog >= m.obiettivo, ritirata = x['ritirata'] == true;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Icon(ritirata ? Icons.check_circle : Icons.radio_button_unchecked,
+                      color: ritirata ? const Color(0xFF7BE0A0) : (fatta ? kOro : kSmorto), size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(m.testo,
+                          style: TextStyle(
+                              color: ritirata ? kSmorto : kTesto,
+                              fontSize: 14,
+                              decoration: ritirata ? TextDecoration.lineThrough : null)),
+                      if (m.obiettivo > 1 && !ritirata)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                                value: prog / m.obiettivo, minHeight: 5, color: kCiano, backgroundColor: const Color(0x22FFFFFF)),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  if (fatta && !ritirata)
+                    SizedBox(width: 92, child: PulsanteOro('Ritira ${m.premio}', altezza: 34, dimensione: 13, onTap: () => onRitira(m.id)))
+                  else
+                    Opacity(opacity: ritirata ? .4 : 1, child: Monete(m.premio, dimensione: 13)),
+                ]),
+              );
+            }),
+        ]),
+      );
 }

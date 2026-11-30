@@ -35,12 +35,21 @@ class AehtraGioco {
       var t = (((j['choices'] as List).first as Map)['message'] as Map)['content'].toString();
       t = t.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').replaceAll(RegExp(r'<think>[\s\S]*$'), '').trim();
       t = t.replaceAll(RegExp(r'^["«“]+|["»”]+$'), '').trim();
-      return t.isEmpty ? null : t;
+      if (t.isEmpty || !pulito(t)) return null;
+      return t;
     } catch (_) {
       _spentaFinoA = DateTime.now().add(const Duration(minutes: 1));
       return null;
     }
   }
+
+  /// Idea 74: parole che Aehtra non deve mai dire in partita (se capita, si usa la frase locale).
+  static final _vietate = RegExp(
+      r"\b(cazz\w*|minchi\w*|stronz\w*|vaffanc\w*|fancul\w*|merd\w*|puttan\w*|troi\w*|coglion\w*|figa|fighe|porco ?dio|porca ?madonna|dio ?cane|negr[oi]|froci\w*|ricchion\w*|frocio|ritardat\w*|suicid\w*|ammazzat\w*|bastard\w*|zoccol\w*|sesso|porno\w*|nazist\w*)\b",
+      caseSensitive: false);
+
+  /// Vero se il testo è adatto al gioco.
+  static bool pulito(String testo) => !_vietate.hasMatch(testo);
 
   /// Vero se il testo non svela la parola segreta (né le sue forme, né la sua radice).
   static bool nonSvela(String testo, String parola, Iterable<String> forme) {

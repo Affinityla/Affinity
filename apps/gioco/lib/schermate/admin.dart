@@ -11,7 +11,17 @@ class SchermataAdmin extends StatefulWidget {
   /// Solo per le foto di prova: dati già pronti invece del server.
   final List<Map<String, dynamic>>? enigmiProva;
   final List<Map<String, dynamic>>? utentiProva;
-  const SchermataAdmin({super.key, required this.gioco, this.enigmiProva, this.utentiProva});
+  final List<Map<String, dynamic>>? segnalazioniProva;
+  final Map<String, dynamic>? numeriProva;
+  final int schedaIniziale;
+  const SchermataAdmin(
+      {super.key,
+      required this.gioco,
+      this.enigmiProva,
+      this.utentiProva,
+      this.segnalazioniProva,
+      this.numeriProva,
+      this.schedaIniziale = 0});
   @override
   State<SchermataAdmin> createState() => _SchermataAdminState();
 }
@@ -19,7 +29,8 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
+        length: 4,
+        initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
           body: Cosmo(
@@ -35,16 +46,20 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   ]),
                 ),
                 const TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   indicatorColor: kOro,
                   labelColor: kOroChiaro,
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi di Aehtra'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Segnalati'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
                     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
+                    _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
+                    _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
                     _Regali(gioco: widget.gioco, prova: widget.utentiProva),
                   ]),
                 ),
@@ -247,6 +262,11 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
             ),
         ]),
       ),
+      if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Text('Scorri → per approvare · ← per scartare', style: TextStyle(color: kSmorto, fontSize: 12)),
+        ),
       Expanded(
         child: _carica
             ? const Center(child: CircularProgressIndicator(color: kOro))
@@ -267,12 +287,24 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                         child: ListView.builder(
                           padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                           itemCount: _enigmi.length,
-                          itemBuilder: (_, i) => _CartaEnigma(
-                            e: _enigmi[i],
-                            onTieni: () => _decidi(_enigmi[i], 'ok'),
-                            onScarta: () => _decidi(_enigmi[i], 'no'),
-                            onSegnala: (k) => _segnala(_enigmi[i], k),
-                          ),
+                          itemBuilder: (_, i) {
+                            final e = _enigmi[i];
+                            final carta = _CartaEnigma(
+                              e: e,
+                              onTieni: () => _decidi(e, 'ok'),
+                              onScarta: () => _decidi(e, 'no'),
+                              onSegnala: (k) => _segnala(e, k),
+                            );
+                            if (_filtro != 'nuovi') return carta;
+                            // Idea 83: scorri a destra per approvare, a sinistra per scartare.
+                            return Dismissible(
+                              key: ValueKey('enigma-${e['id']}'),
+                              background: const _Sfondo(destra: false),
+                              secondaryBackground: const _Sfondo(destra: true),
+                              onDismissed: (d) => _decidi(e, d == DismissDirection.startToEnd ? 'ok' : 'no'),
+                              child: carta,
+                            );
+                          },
                         ),
                       ),
       ),
@@ -482,6 +514,78 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     super.dispose();
   }
 
+  /// Idea 90: rinomina un nickname offensivo o blocca un account.
+  Future<void> _azioni(Map<String, dynamic> u) async {
+    final nick = u['nick'].toString(), bloccato = u['bloccato'] == true;
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.all(10),
+        child: Pannello(
+          raggio: 20,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('@$nick', style: serif(20)),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: kOroChiaro),
+              title: const Text('Cambia nickname', style: TextStyle(color: kTesto)),
+              onTap: () => Navigator.pop(c, 'rinomina'),
+            ),
+            ListTile(
+              leading: Icon(bloccato ? Icons.lock_open : Icons.block, color: bloccato ? const Color(0xFF7BE0A0) : const Color(0xFFFF8A8A)),
+              title: Text(bloccato ? 'Sblocca account' : 'Blocca account', style: const TextStyle(color: kTesto)),
+              subtitle: bloccato ? null : const Text('Non potrà più entrare finché non lo sblocchi', style: TextStyle(color: kSmorto, fontSize: 12)),
+              onTap: () => Navigator.pop(c, 'blocca'),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (scelta == null || !mounted) return;
+    Map<String, dynamic> dati;
+    if (scelta == 'rinomina') {
+      final ctl = TextEditingController();
+      final nuovo = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1B1738),
+          title: Text('Nuovo nickname per @$nick', style: const TextStyle(color: kTesto, fontSize: 17)),
+          content: TextField(controller: ctl, autofocus: true, style: const TextStyle(color: kTesto)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla')),
+            TextButton(onPressed: () => Navigator.pop(c, ctl.text.trim().toLowerCase()), child: const Text('Cambia')),
+          ],
+        ),
+      );
+      ctl.dispose();
+      if (nuovo == null || nuovo.isEmpty || !mounted) return;
+      dati = {'nick': nick, 'nuovo': nuovo};
+    } else {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1B1738),
+          title: Text(bloccato ? 'Sbloccare @$nick?' : 'Bloccare @$nick?', style: const TextStyle(color: kTesto, fontSize: 17)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(bloccato ? 'Sblocca' : 'Blocca')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      dati = {'nick': nick, 'blocca': !bloccato};
+    }
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione(scelta, dati);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? (scelta == 'rinomina' ? 'Nickname cambiato.' : (bloccato ? '@$nick sbloccato.' : '@$nick bloccato.'))),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+    _aggiorna();
+  }
+
   Future<void> _aggiorna() async {
     setState(() {
       _carica = true;
@@ -632,7 +736,8 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         const SizedBox(height: 16),
         Text('Giocatori registrati · ${_utenti.length}', style: serif(19)),
         const SizedBox(height: 8),
-        for (final u in _utenti) _RigaGiocatore(u: u, onTap: () => setState(() => _chi = u['nick'].toString())),
+        for (final u in _utenti)
+          _RigaGiocatore(u: u, onTap: () => setState(() => _chi = u['nick'].toString()), onAzioni: () => _azioni(u)),
       ]),
     );
   }
@@ -640,8 +745,8 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
 
 class _RigaGiocatore extends StatelessWidget {
   final Map<String, dynamic> u;
-  final VoidCallback onTap;
-  const _RigaGiocatore({required this.u, required this.onTap});
+  final VoidCallback onTap, onAzioni;
+  const _RigaGiocatore({required this.u, required this.onTap, required this.onAzioni});
   @override
   Widget build(BuildContext context) {
     final app = u['app'] is Map ? Map<String, dynamic>.from(u['app'] as Map) : null;
@@ -664,6 +769,8 @@ class _RigaGiocatore extends StatelessWidget {
                     child: Text('@${u['nick']}',
                         overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w700))),
                 if (u['admin'] == true) const Padding(padding: EdgeInsets.only(left: 6), child: Text('⭐', style: TextStyle(fontSize: 13))),
+                if (u['bloccato'] == true)
+                  const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.block, color: Color(0xFFFF8A8A), size: 15)),
               ]),
               Text(
                   app == null
@@ -674,8 +781,288 @@ class _RigaGiocatore extends StatelessWidget {
             ]),
           ),
           if (app != null) Monete((app['monete'] as num? ?? 0).toInt(), dimensione: 14),
+          IconButton(
+            onPressed: onAzioni,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.more_vert, color: kSmorto),
+          ),
         ]),
       ),
+    );
+  }
+}
+
+class _Sfondo extends StatelessWidget {
+  final bool destra;
+  const _Sfondo({required this.destra});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        alignment: destra ? Alignment.centerRight : Alignment.centerLeft,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: destra ? const Color(0x665A1F2A) : const Color(0x661E3A2C),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(destra ? Icons.delete_outline : Icons.check_circle_outline,
+              color: destra ? const Color(0xFFFF8A8A) : const Color(0xFF7BE0A0), size: 30),
+          const SizedBox(width: 8),
+          Text(destra ? 'Scarta' : 'Approva',
+              style: TextStyle(color: destra ? const Color(0xFFFF8A8A) : const Color(0xFF7BE0A0), fontSize: 16, fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+// ---------------------------------------------------------------- segnalati (idea 85)
+
+/// Gli indizi che i giocatori hanno bocciato con il pollice giù.
+/// Per gli enigmi di Aehtra: «Manda ad Aehtra» li rimanda in revisione, così impara.
+class _Segnalati extends StatefulWidget {
+  final Gioco gioco;
+  final List<Map<String, dynamic>>? prova;
+  const _Segnalati({required this.gioco, this.prova});
+  @override
+  State<_Segnalati> createState() => _SegnalatiState();
+}
+
+class _SegnalatiState extends State<_Segnalati> with AutomaticKeepAliveClientMixin {
+  List<Map<String, dynamic>> _lista = [];
+  String? _errore;
+  bool _carica = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    setState(() {
+      _carica = true;
+      _errore = null;
+    });
+    if (widget.prova != null) {
+      setState(() {
+        _lista = [...widget.prova!];
+        _carica = false;
+      });
+      return;
+    }
+    final (j, e) = await widget.gioco.account.gestione('segnalazioni');
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      _errore = e;
+      if (j != null) _lista = [for (final x in j['segnalazioni'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    });
+  }
+
+  Future<void> _chiudi(Map<String, dynamic> s, {bool adAehtra = false}) async {
+    setState(() => _lista.remove(s));
+    if (widget.prova != null) return;
+    String? err;
+    if (adAehtra) {
+      final n = (s['n'] as num? ?? 1).toInt();
+      err = (await widget.gioco.account.gestione('segnala', {
+        'id': s['enigma'],
+        'indice': (s['indizio'] as num? ?? 0).toInt(),
+        'motivo': 'Bocciato da $n ${n == 1 ? 'giocatore' : 'giocatori'} con il pollice giù',
+      })).$2;
+    }
+    err ??= (await widget.gioco.account.gestione('segnalazione-chiudi', {'chiave': s['chiave']})).$2;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? (adAehtra ? 'Mandato ad Aehtra: lo riscrive e impara dall\'errore.' : 'Segnalazione chiusa.')),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+    if (err != null) _aggiorna();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_carica) return const Center(child: CircularProgressIndicator(color: kOro));
+    if (_errore != null) return _Messaggio(icona: Icons.wifi_off, testo: _errore!, onRiprova: _aggiorna);
+    if (_lista.isEmpty) {
+      return _Messaggio(icona: Icons.thumb_up_alt_outlined, testo: 'Nessun indizio bocciato dai giocatori.', onRiprova: _aggiorna);
+    }
+    return RefreshIndicator(
+      color: kOro,
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 24), children: [
+        for (final s in _lista)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B1738),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF3F3578)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.thumb_down_alt_outlined, color: Color(0xFFFF8A8A), size: 18),
+                const SizedBox(width: 6),
+                Text('${s['n']} ${(s['n'] as num? ?? 1) == 1 ? 'voto' : 'voti'}',
+                    style: const TextStyle(color: Color(0xFFFF8A8A), fontSize: 13, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('${s['enigma']} · indizio ${(s['indizio'] as num? ?? 0).toInt() + 1}',
+                      overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text('«${s['testo']}»', style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3)),
+              const SizedBox(height: 4),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(onPressed: () => _chiudi(s), child: const Text('Va bene così', style: TextStyle(color: kSmorto))),
+                if ('${s['enigma']}'.startsWith('aehtra'))
+                  TextButton.icon(
+                    onPressed: () => _chiudi(s, adAehtra: true),
+                    icon: const Icon(Icons.auto_fix_high, color: kCiano, size: 18),
+                    label: const Text('Manda ad Aehtra', style: TextStyle(color: kCiano, fontWeight: FontWeight.w700)),
+                  ),
+              ]),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- numeri (idea 88)
+
+class _Numeri extends StatefulWidget {
+  final Gioco gioco;
+  final Map<String, dynamic>? prova;
+  const _Numeri({required this.gioco, this.prova});
+  @override
+  State<_Numeri> createState() => _NumeriState();
+}
+
+class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
+  Map<String, dynamic>? _d;
+  String? _errore;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    if (widget.prova != null) {
+      setState(() => _d = widget.prova);
+      return;
+    }
+    setState(() => _errore = null);
+    final (j, e) = await widget.gioco.account.gestione('cruscotto');
+    if (!mounted) return;
+    setState(() {
+      _errore = e;
+      if (j != null) _d = j;
+    });
+  }
+
+  Widget _cifra(String etichetta, Object valore, IconData icona) => Expanded(
+        child: Container(
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1738),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF3F3578)),
+          ),
+          child: Column(children: [
+            Icon(icona, color: kOro, size: 20),
+            const SizedBox(height: 4),
+            Text('$valore', style: serif(22, spacing: 0)),
+            Text(etichetta, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_errore != null) return _Messaggio(icona: Icons.wifi_off, testo: _errore!, onRiprova: _aggiorna);
+    final d = _d;
+    if (d == null) return const Center(child: CircularProgressIndicator(color: kOro));
+    final giorni = [for (final x in d['giorni'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final difficili = [for (final x in d['difficili'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final massimo = giorni.fold<int>(1, (m, x) => (x['partite'] as num? ?? 0).toInt() > m ? (x['partite'] as num).toInt() : m);
+    const nomi = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+    return RefreshIndicator(
+      color: kOro,
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.fromLTRB(10, 12, 10, 24), children: [
+        Row(children: [
+          _cifra('registrati', d['registrati'] ?? 0, Icons.people_alt_outlined),
+          _cifra('nuovi in 7 giorni', d['nuovi7'] ?? 0, Icons.person_add_alt),
+          _cifra('attivi in 7 giorni', d['attivi7'] ?? 0, Icons.bolt),
+        ]),
+        Row(children: [
+          _cifra('partite oggi', giorni.isEmpty ? 0 : giorni.last['partite'] ?? 0, Icons.sports_esports_outlined),
+          _cifra('giocatori oggi', giorni.isEmpty ? 0 : giorni.last['giocatori'] ?? 0, Icons.face_outlined),
+          _cifra('monete in giro', d['monete'] ?? 0, Icons.toll_outlined),
+        ]),
+        const SizedBox(height: 12),
+        Pannello(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Partite negli ultimi 7 giorni', style: serif(16)),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 130,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (final x in giorni)
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Text('${x['partite']}', style: const TextStyle(color: kOroChiaro, fontSize: 11)),
+                      const SizedBox(height: 3),
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 5),
+                        height: 4 + 86 * (x['partite'] as num? ?? 0) / massimo,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF6B4FD8), kCiano]),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(nomi[(DateTime.tryParse('${x['giorno']}')?.weekday ?? 1) - 1],
+                          style: const TextStyle(color: kSmorto, fontSize: 11)),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Pannello(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Le parole più difficili', style: serif(16)),
+            const SizedBox(height: 2),
+            const Text('Meno vinte, più indizi usati (almeno 3 partite)', style: TextStyle(color: kSmorto, fontSize: 12)),
+            const SizedBox(height: 8),
+            if (difficili.isEmpty) const Text('Servono ancora un po\' di partite.', style: TextStyle(color: kSmorto, fontSize: 13)),
+            for (final x in difficili)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Expanded(child: Text('${x['parola']}', style: const TextStyle(color: kTesto, fontSize: 15, fontWeight: FontWeight.w600))),
+                  Text('${x['vinte']}/${x['giocate']} vinte · ${x['indizi']} indizi',
+                      style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 }

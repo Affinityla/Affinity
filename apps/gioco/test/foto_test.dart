@@ -58,7 +58,7 @@ void main() {
       'affinity-progressi-v1':
           '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":16,"vittorie":12,"tentativi":61,"indizi":27,'
               '"perfetti":2,"serie":3,"record":5,"monete":340,"nome":"Andrei","cornice":"corona","titolo":"Mente brillante",'
-              '"ritratto":"ritratto_nova","gettoni":4,"scudi":1,"posseduti":["aurora","brillante","corona","ritratto_nova"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
+              '"ritratto":"ritratto_nova","gettoni":4,"scudi":1,"accessoUltimo":"${Progressi.giorno(DateTime.now().subtract(const Duration(days: 1)))}","accessoSerie":3,"posseduti":["aurora","brillante","corona","ritratto_nova"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
     });
 
     Future<void> aspetta([int ms = 600]) async {
@@ -74,8 +74,8 @@ void main() {
           await precacheImage(AssetImage(kImgArte(a)), ctx);
         }
         await precacheImage(const AssetImage('assets/grafica/icona.png'), ctx);
-        for (final p in ['nova', 'atlas', 'loki', 'nyx', 'echo']) {
-          for (final x in ['base', 'parla']) {
+        for (final p in ['nova', 'atlas', 'loki', 'nyx', 'echo', 'aehtra']) {
+          for (final x in ['base', 'parla', 'posa2']) {
             await precacheImage(AssetImage(kImgPersonaggio(p, x)), ctx);
           }
         }
@@ -90,6 +90,19 @@ void main() {
     await tester.pumpWidget(AffinityApp(gioco: Future.value(g)));
     await tester.pump();
     await immagini();
+    await aspetta();
+    await foto('00_intro');
+    await tester.tap(find.text('Avanti'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Avanti'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField).first, 'spiaggia');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(seconds: 1));
+    await foto('00b_intro_prova');
+    await tester.tap(find.text('Inizia a giocare'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await aspetta();
     await foto('0_benvenuto');
 
@@ -108,7 +121,16 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await immagini();
     await aspetta();
+    await foto('1a_premio_accesso');
+    await tester.tap(find.text('Ritira').first);
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
     await foto('1_home');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await aspetta();
+    await foto('1b_missioni');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 700));
+    await aspetta();
 
     await tester.tap(find.text('Shop'));
     await tester.pump(const Duration(seconds: 1));
@@ -176,12 +198,43 @@ void main() {
         utentiProva: [
           {'nick': 'andrei', 'admin': true, 'regali': 0, 'app': {'livello': 7, 'punti': 2650, 'monete': 340, 'parole': 12}},
           {'nick': 'giulia.b', 'regali': 1, 'app': {'livello': 3, 'punti': 980, 'monete': 210, 'parole': 5}},
-          {'nick': 'marco_92', 'regali': 0},
+          {'nick': 'marco_92', 'regali': 0, 'bloccato': true},
         ],
+        segnalazioniProva: [
+          {'chiave': 'sg:aehtra-41:2', 'enigma': 'aehtra-41', 'indizio': 2, 'testo': 'Gira la testa senza mai muoversi.', 'n': 4},
+          {'chiave': 'sg:mare-3:0', 'enigma': 'mare-3', 'indizio': 0, 'testo': 'Ci fai il bagno d\'estate.', 'n': 1},
+        ],
+        numeriProva: {
+          'registrati': 37,
+          'nuovi7': 9,
+          'attivi7': 21,
+          'monete': 18450,
+          'giorni': [
+            for (var i = 6; i >= 0; i--)
+              {
+                'giorno': DateTime(2026, 11, 30).subtract(Duration(days: i)).toIso8601String().substring(0, 10),
+                'partite': [12, 18, 9, 25, 31, 22, 27][6 - i],
+                'giocatori': [4, 6, 3, 8, 11, 7, 9][6 - i],
+              }
+          ],
+          'difficili': [
+            {'parola': 'nostalgia', 'giocate': 9, 'vinte': 2, 'indizi': 4.6},
+            {'parola': 'eco', 'giocate': 7, 'vinte': 2, 'indizi': 4.1},
+            {'parola': 'bussola', 'giocate': 11, 'vinte': 4, 'indizi': 3.8},
+          ],
+        },
       ),
     ));
     await aspetta();
     await foto('7_admin_enigmi');
+    await tester.tap(find.text('Segnalati'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('7b_admin_segnalati');
+    await tester.tap(find.text('Numeri'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('7c_admin_numeri');
     await tester.tap(find.text('Giocatori e regali'));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();

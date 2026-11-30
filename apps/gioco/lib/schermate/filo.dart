@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
+import '../servizi/missioni.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import 'negozio.dart' show Intestazione;
@@ -44,6 +45,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
       await g.progressi.aggiungiMonete(f.bonus);
       HapticFeedback.mediumImpact();
     }
+    await Obiettivi.evento(g.progressi, 'filo');
     g.feedback.aggiungi({'tipo': 'filo', 'tema': f.tema, 'trovate': f.trovate, 'ipotesi': f.ipotesi, 'dopo': f.ipotesiDopo});
     if (mounted) setState(() {});
   }

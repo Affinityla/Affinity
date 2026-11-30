@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'account.dart';
 import 'acquisti.dart';
 import 'aehtra_gioco.dart';
+import 'missioni.dart';
 import 'pubblicita.dart';
 
 /// Archivio sul telefono.
@@ -57,6 +58,12 @@ class Progressi {
   /// Le ultime partite, per la memoria dei personaggi.
   List<Map<String, dynamic>> ricordi = [];
 
+  /// Missioni del giorno, premio di accesso e parole da ripassare.
+  Map<String, dynamic> missioni = {};
+  String? accessoUltimo;
+  int accessoSerie = 0;
+  List<Map<String, dynamic>> ripasso = [];
+
   /// Sfida settimanale di LOKI.
   String? lokiSettimana, lokiEnigma;
   bool lokiFatta = false;
@@ -102,6 +109,10 @@ class Progressi {
     lokiSettimana = j['lokiSett'] as String?;
     lokiEnigma = j['lokiEnigma'] as String?;
     lokiFatta = j['lokiFatta'] == true;
+    missioni = Map<String, dynamic>.from(j['missioni'] as Map? ?? const {});
+    accessoUltimo = j['accessoUltimo'] as String?;
+    accessoSerie = (j['accessoSerie'] ?? 0) as int;
+    ripasso = [for (final r in j['ripasso'] as List? ?? const []) Map<String, dynamic>.from(r as Map)];
     posseduti = {'nessuna', for (final x in j['posseduti'] as List? ?? const []) x.toString()};
     ultime = [for (final x in j['ultime'] as List? ?? const []) x.toString()];
     giornoVideo = j['giornoVideo'] as String?;
@@ -173,6 +184,11 @@ class Progressi {
       if (p.risolta) x[1]++;
       x[2] += p.indiziUsati;
       perTema[tema] = x;
+    }
+    // ripasso degli errori: le parole perse tornano dopo qualche giorno, quelle trovate escono
+    ripasso.removeWhere((r) => r['id'] == p.enigma.id);
+    if (!p.risolta && p.modo != Modo.daily) {
+      ripasso = [...ripasso, {'id': p.enigma.id, 'giorno': giorno(DateTime.now())}].reversed.take(30).toList().reversed.toList();
     }
     ricordi = [
       {
@@ -252,6 +268,10 @@ class Progressi {
         'lokiSett': lokiSettimana,
         'lokiEnigma': lokiEnigma,
         'lokiFatta': lokiFatta,
+        'missioni': missioni,
+        'accessoUltimo': accessoUltimo,
+        'accessoSerie': accessoSerie,
+        'ripasso': ripasso,
         'posseduti': posseduti.toList(),
         'ultime': ultime,
         'giornoVideo': giornoVideo,
@@ -423,6 +443,7 @@ class Gioco {
 
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
+    Obiettivi.partita(progressi, p);
     final r = await progressi.registra(p, tema: temaDi(p.enigma));
     await feedback.aggiungi({
       'tipo': 'partita',
