@@ -79,6 +79,19 @@ function idPodDaUrl(url) {
   return m ? m[1] : null;
 }
 
+// Un'indicazione approssimativa del dispositivo per il log accessi del
+// pannello admin (solo questo: non c'è un vero sistema di account/ruoli
+// diversi, chiunque abbia la chiave admin è di fatto Andrei).
+function dispositivoDaUA(ua) {
+  const s = String(ua || "");
+  if (/iPhone/.test(s)) return "iPhone";
+  if (/iPad/.test(s)) return "iPad";
+  if (/Android/.test(s)) return "Android";
+  if (/Macintosh/.test(s)) return "Mac";
+  if (/Windows/.test(s)) return "Windows";
+  return "Dispositivo sconosciuto";
+}
+
 // Se arriva una domanda in chat e il pod non risponde, lo riaccendiamo da
 // soli invece di lasciare che chi gioca debba andare su RunPod a mano. Non lo
 // rifà troppo spesso (vedi /api/aehtra/ultimo-avvio): l'avvio richiede un
@@ -798,16 +811,25 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of await st.list({ prefix: "chiave:" })) chiavi.push({ id: k.slice(7), ...v });
       chiavi.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       // Correzioni/conferme arrivate in chat ma non ancora passate in un
-      // riaddestramento (quelle con data dopo l'ultimo "rData"): utile per
-      // capire quanto feedback fresco sta ancora aspettando. Con tanti eventi
-      // (oltre ~1000) andrà ripensato con una lista paginata invece di
-      // scorrerli tutti qui.
+      // riaddestramento (quelle con data dopo l'ultimo "rData"), e le
+      // domande più ricorrenti tra chi scrive ad Aehtra (stesso giro sugli
+      // eventi, per non scorrerli due volte). Con tanti eventi (oltre
+      // ~1000) andrà ripensato con una lista paginata invece di scorrerli
+      // tutti qui.
       const rData = (await st.get("rData")) || null;
       const sogliaMs = rData ? new Date(rData).getTime() : 0;
       let correzioniNonIncorporate = 0;
+      const conteggioDomande = new Map();
       for (const [, v] of await st.list({ prefix: "e:" })) {
         if ((v.tipo === "correzione" || v.tipo === "conferma") && new Date(v.ricevuto || 0).getTime() > sogliaMs) correzioniNonIncorporate++;
+        const d = typeof v.domanda === "string" ? v.domanda.trim().toLowerCase().replace(/\s+/g, " ") : "";
+        if (d.length >= 3 && d.length <= 200) conteggioDomande.set(d, (conteggioDomande.get(d) || 0) + 1);
       }
+      const domandeFrequenti = [...conteggioDomande.entries()]
+        .filter(([, n]) => n > 1)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([domanda, volte]) => ({ domanda, volte }));
       // Ultime accensioni/spegnimenti del pod (manuali dal pannello o
       // automatici), per lo storico e per capire da quando è acceso ora.
       const storicoN = (await st.get("storicoN")) || 0;
@@ -816,6 +838,16 @@ export class Raccolta extends DurableObject {
         const da = Math.max(1, storicoN - 29);
         for (const [, v] of await st.list({ prefix: "storico:", start: "storico:" + String(da).padStart(6, "0") })) storico.push(v);
         storico.reverse();
+      }
+      // Ultimi accessi al pannello admin (quando e da che tipo di
+      // dispositivo): non è un vero log di più admin diversi, solo un
+      // promemoria utile se il telefono si perde o la chiave gira.
+      const accessiN = (await st.get("accessiAdminN")) || 0;
+      const accessiAdmin = [];
+      if (accessiN > 0) {
+        const da = Math.max(1, accessiN - 14);
+        for (const [, v] of await st.list({ prefix: "accessoAdmin:", start: "accessoAdmin:" + String(da).padStart(6, "0") })) accessiAdmin.push(v);
+        accessiAdmin.reverse();
       }
       return Response.json({
         account,
@@ -826,6 +858,7 @@ export class Raccolta extends DurableObject {
           giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
           riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
           correzioniNonIncorporate,
+          domandeFrequenti,
         },
         sicurezza: {
           nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
@@ -833,6 +866,7 @@ export class Raccolta extends DurableObject {
         },
         chiavi,
         storico,
+        accessiAdmin,
         manutenzione: (await st.get("manutenzione")) || "",
         pod: {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
@@ -850,6 +884,17 @@ export class Raccolta extends DurableObject {
       await st.put("storico:" + String(n).padStart(6, "0"), { tipo: j.tipo || "?", motivo: j.motivo || "", quando: Date.now() });
       await st.put("storicoN", n);
       if (n > 200) await st.delete("storico:" + String(n - 200).padStart(6, "0"));
+      return Response.json({ ok: true });
+    }
+    // Registra un accesso al pannello admin (quando e, approssimativamente,
+    // da che dispositivo): ultimi 50 tenuti.
+    if (pth === "/api/aehtra/log-accesso" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      const n = ((await st.get("accessiAdminN")) || 0) + 1;
+      await st.put("accessoAdmin:" + String(n).padStart(6, "0"), { dispositivo: j.dispositivo || "?", quando: Date.now() });
+      await st.put("accessiAdminN", n);
+      if (n > 50) await st.delete("accessoAdmin:" + String(n - 50).padStart(6, "0"));
       return Response.json({ ok: true });
     }
     // Messaggio di manutenzione: se impostato, la chat risponde con questo
@@ -1540,6 +1585,10 @@ export default {
     if (u.pathname === "/api/aehtra/admin") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/log-accesso", {
+        method: "POST",
+        body: JSON.stringify({ dispositivo: dispositivoDaUA(req.headers.get("user-agent")) }),
+      })).catch(() => {}));
       const dati = await (await stub.fetch(new Request("https://x/api/aehtra/admin-dati"))).json();
       let macchina = null;
       try {
