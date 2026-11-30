@@ -118,6 +118,10 @@ async function trovaPod() {
   }
   return assicuraImpostazioniPod(scelto);
 }
+async function sha256Hex(testo) {
+  const buf = await crypto.subtle.digest("SHA-256", enc(testo));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 // --- Notifiche push (Firebase Cloud Messaging) per accensione/spegnimento del pod ---
 function base64url(dati) {
   const bytes = typeof dati === "string" ? enc(dati) : new Uint8Array(dati);
@@ -565,6 +569,32 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ token: (await this.ctx.storage.get("tokenFcm")) || [] });
     }
+    // Account leggeri e facoltativi per chi scrive ad Aehtra nell'app Lab: solo per
+    // farle imparare un nome, non è un vero sistema di permessi. Chi non si registra
+    // resta semplicemente anonimo agli occhi di Aehtra (vedi istruzioni del modello).
+    // Password con sale+hash (SHA-256): basta a evitare che un altro telefono rubi
+    // un nome già preso, non serve altro per un'app condivisa solo con chi vuoi tu.
+    if (pth === "/api/aehtra/account" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const nome = String(j.nome || "").trim().slice(0, 24);
+      const password = String(j.password || "");
+      const azione = j.azione === "accedi" ? "accedi" : "registrati";
+      if (!/^[a-zà-ÿ0-9 ]{2,24}$/i.test(nome)) return J({ errore: "Nome non valido (2-24 lettere o numeri)." }, 400);
+      if (password.length < 4 || password.length > 200) return J({ errore: "Password di almeno 4 caratteri." }, 400);
+      const chiave = "utente:" + nome.toLowerCase();
+      const esistente = await this.ctx.storage.get(chiave);
+      if (azione === "registrati") {
+        if (esistente) return J({ errore: "Questo nome è già registrato: prova ad accedere." }, 409);
+        const salt = crypto.randomUUID();
+        const hash = await sha256Hex(password + salt);
+        await this.ctx.storage.put(chiave, { nome, salt, hash, creato: Date.now() });
+        return J({ ok: true, nome });
+      }
+      if (!esistente) return J({ errore: "Questo nome non risulta registrato." }, 404);
+      const hash = await sha256Hex(password + esistente.salt);
+      if (hash !== esistente.hash) return J({ errore: "Password sbagliata." }, 403);
+      return J({ ok: true, nome: esistente.nome });
+    }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
       const st = this.ctx.storage;
@@ -955,6 +985,16 @@ export default {
       } catch (e) {
         return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
       }
+    }
+    // Chiamate pubbliche dall'app (nessuna chiave admin: le usa solo l'app stessa
+    // per registrarsi alle notifiche o per il "chi sei" facoltativo in chat).
+    if (u.pathname === "/api/aehtra/notifiche-token" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/notifiche-token", { method: "POST", body: await req.text() }));
+    }
+    if (u.pathname === "/api/aehtra/account" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/account", { method: "POST", body: await req.text() }));
     }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
