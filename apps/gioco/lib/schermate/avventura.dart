@@ -466,10 +466,10 @@ class _SchermataSvelaState extends State<SchermataSvela> {
               Text('Immagine ${_indice + 1} di ${_parole.length} · $_punti punti · tentativi ${_tentativi}/$_maxTentativi',
                   style: const TextStyle(color: kOroChiaro)),
               const SizedBox(height: 8),
-              AspectRatio(
-                aspectRatio: 1.35,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AspectRatio(
+                  aspectRatio: 1.35,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: Stack(fit: StackFit.expand, children: [
