@@ -8,6 +8,7 @@ Espone: POST /v1/chat/completions  {messages:[...], max_tokens?, temperature?}
 """
 import json
 import os
+import shutil
 import time
 import threading
 
@@ -77,6 +78,43 @@ class RichiestaChat(BaseModel):
     temperature: Optional[float] = 0.7
 
 
+def _dimensione_cartella(percorso):
+    """Somma le dimensioni dei file in una cartella (solo stat, niente letture)."""
+    totale = 0
+    for base, _, file in os.walk(percorso):
+        for f in file:
+            try:
+                totale += os.path.getsize(os.path.join(base, f))
+            except OSError:
+                pass
+    return totale
+
+
+def _spazio_modello():
+    """Spazio occupato dal modello + eventuale adattatore sul pod, in GB
+    (idea pannello admin "spazio del modello sul pod": utile prima di un
+    riaddestramento). None se non riusciamo a leggerlo."""
+    try:
+        totale = 0
+        origine = MODELLO if os.path.isdir(MODELLO) else None
+        if origine:
+            totale += _dimensione_cartella(origine)
+        if os.path.isdir(ADATTATORE):
+            totale += _dimensione_cartella(ADATTATORE)
+        return round(totale / (1024 ** 3), 2) if totale else None
+    except Exception:
+        return None
+
+
+def _spazio_disco():
+    """Spazio libero/totale su /workspace, in GB."""
+    try:
+        uso = shutil.disk_usage("/workspace")
+        return {"liberoGB": round(uso.free / (1024 ** 3), 1), "totaleGB": round(uso.total / (1024 ** 3), 1)}
+    except Exception:
+        return None
+
+
 @app.get("/salute")
 def salute():
     risposta = {"pronto": _stato["pronto"], "errore": _stato["errore"]}
@@ -85,6 +123,8 @@ def salute():
             risposta["ultimo_riaddestramento"] = json.load(f)
     except Exception:
         pass
+    risposta["spazioModelloGB"] = _spazio_modello()
+    risposta["spazioDisco"] = _spazio_disco()
     return risposta
 
 

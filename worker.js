@@ -734,7 +734,9 @@ export class Raccolta extends DurableObject {
       const da = +(new URL(req.url).searchParams.get("da") || 0);
       const m = await st.list({ prefix: "e:", start: "e:" + String(da + 1).padStart(9, "0"), limit: 1000 });
       const out = []; let ult = da;
-      for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
+      // "id" è il numero progressivo dell'evento: serve al pannello admin
+      // per poterlo etichettare dopo (vedi /api/aehtra/feedback-tag).
+      for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
     if (pth === "/api/aehtra/pod") {
@@ -883,19 +885,39 @@ export class Raccolta extends DurableObject {
       // sotto perché vivono in un altro elenco.
       const oggi0 = new Date(); oggi0.setUTCHours(0, 0, 0, 0);
       const inizioFinestra = oggi0.getTime() - 13 * 86400000;
+      const settimanaFa = Date.now() - 7 * 86400000;
       const chiaveGiorno = (ms) => { const d = new Date(ms); d.setUTCHours(0, 0, 0, 0); return d.getTime(); };
       const scambiPerGiorno = new Map(), correzioniPerGiorno = new Map();
+      // Tag liberi sui feedback (idea "tag/categoria sui feedback", vedi
+      // /api/aehtra/feedback-tag), dispositivi che hanno scritto ad Aehtra
+      // negli ultimi 7 giorni (idea "utenti attivi di recente": contiamo i
+      // dispositivi, non gli account, perché la maggior parte di chi scrive
+      // non si registra) e il tempo di risposta medio sulle ultime chat che
+      // lo hanno misurato (idea "tempo di risposta medio", solo gli scambi
+      // mandati dopo che l'app ha iniziato a mandarlo, i precedenti non ce
+      // l'hanno e vengono ignorati).
+      const conteggioTag = new Map();
+      const dispositiviAttivi = new Set();
+      const latenzeTutte = [];
       for (const [, v] of await st.list({ prefix: "e:" })) {
         if ((v.tipo === "correzione" || v.tipo === "conferma") && new Date(v.ricevuto || 0).getTime() > sogliaMs) correzioniNonIncorporate++;
         const d = typeof v.domanda === "string" ? v.domanda.trim().toLowerCase().replace(/\s+/g, " ") : "";
         if (d.length >= 3 && d.length <= 200) conteggioDomande.set(d, (conteggioDomande.get(d) || 0) + 1);
+        if (typeof v.tag === "string" && v.tag) conteggioTag.set(v.tag, (conteggioTag.get(v.tag) || 0) + 1);
         const ricevutoMs = new Date(v.ricevuto || 0).getTime();
         if (ricevutoMs >= inizioFinestra) {
           const g = chiaveGiorno(ricevutoMs);
           if (v.tipo === "chat") scambiPerGiorno.set(g, (scambiPerGiorno.get(g) || 0) + 1);
           if (v.tipo === "correzione" || v.tipo === "conferma") correzioniPerGiorno.set(g, (correzioniPerGiorno.get(g) || 0) + 1);
         }
+        if (v.tipo === "chat") {
+          if (ricevutoMs >= settimanaFa && v.dispositivo) dispositiviAttivi.add(v.dispositivo);
+          if (typeof v.latenzaMs === "number" && v.latenzaMs > 0) latenzeTutte.push(v.latenzaMs);
+        }
       }
+      const tagPiuFrequenti = [...conteggioTag.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([tag, volte]) => ({ tag, volte }));
+      const ultimeLatenze = latenzeTutte.slice(-50);
+      const tempoRispostaMedioMs = ultimeLatenze.length ? Math.round(ultimeLatenze.reduce((a, b) => a + b, 0) / ultimeLatenze.length) : null;
       const enigmiPerGiorno = new Map();
       for (const [, v] of await st.list({ prefix: "q:" })) {
         const creatoMs = new Date(v.creato || 0).getTime();
@@ -945,12 +967,16 @@ export class Raccolta extends DurableObject {
           correzioniNonIncorporate,
           domandeFrequenti,
           andamento,
+          tagPiuFrequenti,
+          tempoRispostaMedioMs,
+          tempoRispostaCampione: ultimeLatenze.length,
         },
         costi,
         sicurezza: {
           nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
           nomeRedattoData: (await st.get("nomeRedattoData")) || null,
         },
+        utentiAttivi7gg: dispositiviAttivi.size,
         chiavi,
         storico,
         accessiAdmin,
@@ -1096,6 +1122,35 @@ export class Raccolta extends DurableObject {
         if (v.ricevuto && (!ultimo || v.ricevuto > ultimo)) ultimo = v.ricevuto;
       }
       return Response.json({ nome, scambi, conferme, correzioni, ultimo });
+    }
+    // Etichetta un feedback con un tag libero (idea "tag/categoria sui
+    // feedback"), per vedere nel tempo dove Aehtra sbaglia di più. "id" è il
+    // numero progressivo dell'evento, restituito da /api/fb/eventi.
+    if (pth === "/api/aehtra/feedback-tag" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const id = Number(j.id);
+      if (!Number.isFinite(id) || id <= 0) return J({ errore: "Id mancante." }, 400);
+      const chiave = "e:" + String(id).padStart(9, "0");
+      const esistente = await st.get(chiave);
+      if (!esistente) return J({ errore: "Evento non trovato." }, 404);
+      await st.put(chiave, { ...esistente, tag: String(j.tag || "").trim().slice(0, 40) });
+      return Response.json({ ok: true });
+    }
+    // Esporta tutti i feedback di Aehtra (scambi, conferme, correzioni) come
+    // backup in formato JSONL (idea "export dei dati di training").
+    if (pth === "/api/aehtra/export-training") {
+      const st = this.ctx.storage;
+      const righe = [];
+      for (const [, v] of await st.list({ prefix: "e:" })) {
+        if (v.tipo === "chat" || v.tipo === "conferma" || v.tipo === "correzione") righe.push(JSON.stringify(v));
+      }
+      return new Response(righe.join("\n"), {
+        headers: {
+          "content-type": "application/x-ndjson; charset=utf-8",
+          "content-disposition": 'attachment; filename="aehtra-training-' + new Date().toISOString().slice(0, 10) + '.jsonl"',
+        },
+      });
     }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
@@ -1735,7 +1790,21 @@ export default {
       } catch (e) {
         macchina = { errore: "Non riesco a contattare RunPod: " + e };
       }
-      return J({ ...dati, macchina });
+      // Spazio occupato dal modello e spazio libero sul pod (idea "spazio del
+      // modello sul pod"): lo dice solo il pod stesso tramite /salute, quindi
+      // lo chiediamo solo se risulta acceso, con un timeout breve per non
+      // rallentare troppo il pannello se il pod non rispondesse.
+      let salute = null;
+      if (macchina && macchina.stato === "RUNNING") {
+        try {
+          const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+          if (info.url) {
+            const r = await fetch(info.url + "/salute", { signal: AbortSignal.timeout(5000) });
+            if (r.ok) salute = await r.json();
+          }
+        } catch (e) { /* niente di grave: la sezione resta vuota nel pannello */ }
+      }
+      return J({ ...dati, macchina, salute });
     }
     // Aggiungere/modificare/rimuovere una voce del registro chiavi API (sola
     // lettura già inclusa in /api/aehtra/admin qui sopra): stessa chiave admin.
@@ -1763,6 +1832,20 @@ export default {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/utente-dettaglio?nome=" + encodeURIComponent(u.searchParams.get("nome") || "")));
+    }
+    // Etichetta un feedback con un tag libero (idea "tag/categoria sui feedback").
+    if (u.pathname === "/api/aehtra/feedback-tag" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/feedback-tag", { method: "POST", body: await req.text() }));
+    }
+    // Scarica tutti i feedback di Aehtra come JSONL (idea "export dei dati di
+    // training"): link diretto aperto nel browser esterno, non una chiamata
+    // dall'app, perché deve attivare il download del telefono.
+    if (u.pathname === "/api/aehtra/export-training") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/export-training"));
     }
     // Attiva/disattiva un messaggio di manutenzione custom (idea "spegni con
     // messaggio custom"): mentre è impostato, la chat risponde con quello
