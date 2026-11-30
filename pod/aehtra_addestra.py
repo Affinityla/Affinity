@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Breve riaddestramento di Aehtra con i feedback (LoRA sopra il suo modello).
+"""Breve riaddestramento di Aethra con i feedback (LoRA sopra il suo modello).
 
 Impara gli esempi nuovi (esempi_da_imparare.jsonl) ripassando anche una parte
 di quelli già imparati, così non dimentica. Continua l'adattatore esistente.

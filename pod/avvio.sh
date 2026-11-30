@@ -1,5 +1,5 @@
 #!/bin/bash
-# Avvio automatico di Aehtra: da mettere nel "Container Start Command" del pod RunPod.
+# Avvio automatico di Aethra: da mettere nel "Container Start Command" del pod RunPod.
 # Scarica sempre l'ultima versione degli script dal server, poi parte.
 mkdir -p /workspace/aehtra/script
 cd /workspace/aehtra/script || exit 1
@@ -14,12 +14,12 @@ python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvico
 # modello lo segnala esplicitamente), e qui ripartiamo comunque da un ambiente vuoto.
 python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 2>/dev/null \
   || pip install -q --upgrade transformers accelerate bitsandbytes peft sentencepiece
-# La voce di Aehtra (Qwen3-TTS) in un ambiente separato: qwen-tts vuole
-# transformers==4.57.3, che romperebbe il modello di Aehtra (Qwen3.5). Gira in
+# La voce di Aethra (Qwen3-TTS) in un ambiente separato: qwen-tts vuole
+# transformers==4.57.3, che romperebbe il modello di Aethra (Qwen3.5). Gira in
 # sottofondo e non rallenta l'avvio della chat; l'ambiente resta in /workspace,
 # quindi l'installazione lunga si fa solo la prima volta su ogni pod.
 (
-  # Prima si aspetta che Aehtra sia pronta (porta 8000): così l'installazione
+  # Prima si aspetta che Aethra sia pronta (porta 8000): così l'installazione
   # della voce non le ruba banda e CPU mentre scarica e carica il modello.
   for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
   V=/workspace/aehtra/venv-voce

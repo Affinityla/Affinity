@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Avvio automatico di Aehtra sul pod RunPod.
+"""Avvio automatico di Aethra sul pod RunPod.
 
 All'accensione:
   1. ritira dal server i feedback nuovi (dall'ultima volta);
   2. se ci sono abbastanza correzioni, fa un breve riaddestramento (LoRA);
-  3. avvia Aehtra (porta 8000);
+  3. avvia Aethra (porta 8000);
   4. le fa creare un lotto di enigmi, li controlla e li carica sul server
      (vanno ai giocatori solo dopo l'approvazione dell'admin nell'app);
      poi riscrive gli indizi che l'admin ha segnalato come sbagliati (anche
@@ -16,7 +16,7 @@ All'accensione:
 
 Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   AFFINITY_TOKEN     chiave del server (obbligatoria)
-  MODELLO            cartella del modello di Aehtra (default /workspace/aehtra/aehtra-qwen3.5-9b-merged;
+  MODELLO            cartella del modello di Aethra (default /workspace/aehtra/aehtra-qwen3.5-9b-merged;
                      se la cartella non esiste, aehtra_server.py e aehtra_addestra.py scaricano
                      direttamente da Hugging Face usando MODELLO_HF, default Qwen/Qwen3.5-9B)
   MIN_ESEMPI         correzioni minime per riaddestrare (default 20)
@@ -93,7 +93,7 @@ def ritira_feedback():
         q, a = e.get("domanda"), e.get("risposta_giusta") or (e.get("risposta") if e.get("tipo") == "conferma" else None)
         if e.get("tipo") in ("correzione", "conferma") and isinstance(q, str) and isinstance(a, str) and a.strip():
             esempi.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a.strip()}]})
-    # indizi corretti da Aehtra dopo una segnalazione dell'admin e poi approvati:
+    # indizi corretti da Aethra dopo una segnalazione dell'admin e poi approvati:
     # diventano esempi per riconoscere l'errore e per scrivere l'indizio giusto
     for e in nuovi:
         if e.get("tipo") != "indizio_corretto":
@@ -119,7 +119,7 @@ def ritira_feedback():
 
 
 # Le "lezioni insegnate da Andrei tramite Claude" (/api/aehtra/insegna-blocco,
-# protetto dalla chiave admin) finora finivano SOLO nel conteggio che Aehtra si
+# protetto dalla chiave admin) finora finivano SOLO nel conteggio che Aethra si
 # vede raccontare nel contesto (testoStato, "insegnateDaAndrei"): non
 # diventavano mai veri esempi per il riaddestramento LoRA, al contrario di
 # quello che le viene detto. Qui le ritiriamo da /api/lezioni (pubblico, senza
@@ -189,7 +189,7 @@ def backup_adattatore():
 def ripristina_backup():
     """Torna all'ultima versione buona nota, provando le versioni via via più
     vecchie se la più recente non ci fosse. Se non ce n'era nessuna (primo
-    riaddestramento in assoluto), toglie l'adattatore: Aehtra riparte dal
+    riaddestramento in assoluto), toglie l'adattatore: Aethra riparte dal
     modello di base invece di tenere una versione che ha dato segni sospetti."""
     shutil.rmtree(ADATTATORE, ignore_errors=True)
     for i in range(1, N_BACKUP + 1):
@@ -217,7 +217,7 @@ def _sembra_italiano(testo):
 
 def verifica_adattatore(id_modello):
     """Un piccolo controllo dopo il riaddestramento, prima di fidarsi del nuovo
-    adattatore: un paio di domande di base a cui Aehtra deve rispondere giusto,
+    adattatore: un paio di domande di base a cui Aethra deve rispondere giusto,
     più una domanda generica per controllare che risponda ancora in modo
     sensato e in italiano. Se qualcosa risulta sospetto, meglio non tenerlo."""
     controlli = [
@@ -267,7 +267,7 @@ DOMANDE_CONFRONTO = [
 
 
 def cattura_risposte_confronto(id_modello):
-    """Risposte di Aehtra alle domande-tipo fisse, con l'adattatore attuale.
+    """Risposte di Aethra alle domande-tipo fisse, con l'adattatore attuale.
     Mai critico: una domanda che non risponde lascia solo una stringa vuota,
     non blocca le altre né il riaddestramento."""
     out = []
@@ -316,7 +316,7 @@ def riaddestra():
     qui = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, qui + "/aehtra_addestra.py"], env={**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE, "FB": FB})
     if r.returncode != 0:
-        log("Riaddestramento non riuscito: Aehtra parte con la versione di prima.")
+        log("Riaddestramento non riuscito: Aethra parte con la versione di prima.")
         scrivi_stato("non_riuscito", "il riaddestramento è andato in errore (vedi server.log)")
         # non perdere nulla: rimettiamo tutto in coda per riprovare al prossimo giro
         with open(p, "w") as f:
@@ -334,7 +334,7 @@ def riaddestra():
     return True
 
 
-# ---------------------------------------------------------------- 3. avvio di Aehtra
+# ---------------------------------------------------------------- 3. avvio di Aethra
 def avvia_server():
     # Server leggero (FastAPI + 4-bit) al posto di vLLM: la GPU del pod ha
     # solo 16GB di VRAM e il modello intero in bf16 da solo ne userebbe già
@@ -343,29 +343,29 @@ def avvia_server():
     qui = os.path.dirname(os.path.abspath(__file__))
     env = {**os.environ, "MODELLO": MODELLO, "ADATTATORE": ADATTATORE}
     cmd = [sys.executable, "-m", "uvicorn", "aehtra_server:app", "--host", "0.0.0.0", "--port", str(PORTA)]
-    log("Avvio Aehtra:", " ".join(cmd))
+    log("Avvio Aethra:", " ".join(cmd))
     processo = subprocess.Popen(cmd, cwd=qui, env=env, stdout=open(BASE + "/server.log", "a"), stderr=subprocess.STDOUT)
     for _ in range(90):
         try:
             s = http("GET", f"http://127.0.0.1:{PORTA}/salute", attesa=5)
             if s.get("pronto"):
-                log("Aehtra è pronta.")
+                log("Aethra è pronta.")
                 return NOME, processo
             if s.get("errore"):
-                raise SystemExit("Aehtra non è partita: " + s["errore"])
+                raise SystemExit("Aethra non è partita: " + s["errore"])
         except SystemExit:
             raise
         except Exception:
             pass
         time.sleep(10)
-    raise SystemExit("Aehtra non è partita: guarda " + BASE + "/server.log")
+    raise SystemExit("Aethra non è partita: guarda " + BASE + "/server.log")
 
 
 def riavvia_server(processo):
     # Il server carica il modello e l'adattatore una sola volta all'avvio:
     # dopo un riaddestramento serve riavviarlo perché il nuovo adattatore
     # venga davvero usato nelle risposte.
-    log("Riavvio Aehtra per usare il nuovo adattatore…")
+    log("Riavvio Aethra per usare il nuovo adattatore…")
     try:
         processo.terminate()
         processo.wait(timeout=30)
@@ -474,7 +474,7 @@ def chiedi(id_modello, prompt):
 
 
 def scrivi_diario(id_modello):
-    """Idea 75: una pagina di diario a settimana, scritta da Aehtra su quello che ha imparato dai giocatori."""
+    """Idea 75: una pagina di diario a settimana, scritta da Aethra su quello che ha imparato dai giocatori."""
     d = http("GET", f"{SERVER}/api/diario-dati?k={TOKEN_URL}")
     if d.get("scritto"):
         return False
@@ -488,7 +488,7 @@ def scrivi_diario(id_modello):
     if d.get("accese"):
         fatti.append("stelle accese sulla mappa universale questa settimana: " + ", ".join(d["accese"]))
     fatti.append(f"parole trovate da tutti insieme questa settimana: {d.get('trovate', 0)}")
-    prompt = ("Sei Aehtra, l'intelligenza di AFFINITY. Scrivi la pagina del tuo diario pubblico di questa settimana per i giocatori: "
+    prompt = ("Sei Aethra, l'intelligenza di AFFINITY. Scrivi la pagina del tuo diario pubblico di questa settimana per i giocatori: "
               "in prima persona, in italiano, calda e un po' misteriosa, 80-130 parole, senza elenchi. Racconta cosa hai imparato da loro "
               "usando solo questi fatti, senza inventarne altri:\n- " + "\n- ".join(fatti)
               + "\nRispondi SOLO con un oggetto JSON {\"titolo\": \"...\", \"testo\": \"...\"}.")
@@ -556,12 +556,12 @@ def esempi_amati():
 
 
 # Andrei 30/11: «togli tutti i blocchi sulla creazione di enigmi». L'autocontrollo scartava gli enigmi
-# che Aehtra non riusciva a risolvere da sola: resta nel codice ma è spento (rimettere True per riaccenderlo).
+# che Aethra non riusciva a risolvere da sola: resta nel codice ma è spento (rimettere True per riaccenderlo).
 AUTOCONTROLLO = False
 
 
 def autocontrollo(id_modello, lotto):
-    """Idea 19: Aehtra rilegge i suoi enigmi da giocatrice. Per ogni enigma prova a indovinare la parola
+    """Idea 19: Aethra rilegge i suoi enigmi da giocatrice. Per ogni enigma prova a indovinare la parola
     dai soli indizi: se non ci arriva (o arriva a un'altra parola) l'enigma è ambiguo e si scarta."""
     if not AUTOCONTROLLO or not lotto:
         return []
@@ -615,7 +615,7 @@ def crea_enigmi(id_modello):
             tema = festa[2]
         evita = ", ".join(sorted(gia)[-80:])
         prompt = (
-            "Sei Aehtra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
+            "Sei Aethra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
             "Ogni enigma: una parola sola, senza articolo (qualsiasi parola: anche nomi di luoghi, persone, opere, marchi) e 5 indizi. "
             "Gli indizi vanno dal più vago al più preciso: il primo è generico, l'ultimo è quasi una definizione. "
             "Sono frasi da enigma eleganti, mai etichette (niente «Categoria:», «Definizione:», «Spesso compare con»). "
@@ -665,7 +665,7 @@ NOMI_STIMA = {"easy": "facile", "normal": "normale", "hard": "difficile", "exper
 
 
 def difficolta_vere():
-    """Idea 86: per ogni enigma di Aehtra giocato almeno 3 volte, la sua stima e la difficoltà vera."""
+    """Idea 86: per ogni enigma di Aethra giocato almeno 3 volte, la sua stima e la difficoltà vera."""
     vere = http("GET", f"{SERVER}/api/difficolta").get("parole", {})
     out, da = [], 0
     while True:
@@ -681,7 +681,7 @@ def difficolta_vere():
 
 
 def lezione_difficolta():
-    """Le stime sbagliate più recenti vanno nel prompt: Aehtra corregge subito il suo metro."""
+    """Le stime sbagliate più recenti vanno nel prompt: Aethra corregge subito il suo metro."""
     try:
         d = [x for x in difficolta_vere() if x["stima"] != x["livello"]][-10:]
     except Exception:
@@ -722,7 +722,7 @@ def esempi_difficolta():
 
 
 def errori_da_non_ripetere():
-    """Gli indizi che l'admin ha segnalato come sbagliati, con il motivo: Aehtra li legge
+    """Gli indizi che l'admin ha segnalato come sbagliati, con il motivo: Aethra li legge
     prima di creare o rivedere, così evita subito di ripetere lo stesso tipo di errore."""
     try:
         d = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}")
@@ -755,7 +755,7 @@ def indizio_ok(testo, parola, forme, altri):
 
 
 def rivedi_enigmi(id_modello):
-    """Enigmi rimandati dall'admin: Aehtra riscrive gli indizi segnalati tenendo conto del motivo."""
+    """Enigmi rimandati dall'admin: Aethra riscrive gli indizi segnalati tenendo conto del motivo."""
     try:
         da_rivedere = http("GET", f"{SERVER}/api/enigmi-da-rivedere?k={TOKEN_URL}").get("enigmi", [])
     except Exception as e:
@@ -773,7 +773,7 @@ def rivedi_enigmi(id_modello):
                 continue
             numerati = "\n".join(f"{j + 1}. {x}" for j, x in enumerate(indizi))
             prompt = (
-                f"Sei Aehtra, l'autrice degli enigmi di AFFINITY. Nell'enigma della parola «{parola}» l'indizio numero {i + 1} "
+                f"Sei Aethra, l'autrice degli enigmi di AFFINITY. Nell'enigma della parola «{parola}» l'indizio numero {i + 1} "
                 f"è stato segnalato come sbagliato.\nIndizi attuali (dal più vago al più preciso):\n{numerati}\n"
                 f"Indizio sbagliato: «{s.get('indizio')}»\nMotivo: {s.get('motivo')}\n" + lezione +
                 f"Riscrivi SOLO l'indizio numero {i + 1}: deve correggere quell'errore, restare al suo posto nella scala "
@@ -855,7 +855,7 @@ def main():
         pass
     log("Tutto pronto:", riepilogo)
 
-    # Finché il pod resta acceso, Aehtra continua a controllare da sola se
+    # Finché il pod resta acceso, Aethra continua a controllare da sola se
     # ci sono abbastanza correzioni nuove e, in caso, si riaddestra di nuovo
     # e riavvia il proprio server — senza bisogno di spegnere e riaccendere.
     log(f"Ciclo di auto-riaddestramento attivo: controllo ogni {INTERVALLO/3600:g} ore.")
@@ -904,14 +904,14 @@ def main():
         # con il server già acceso (che da solo occupa 6-8GB) non ci sta, va in
         # CUDA out of memory (verificato). Va fermato prima, e riacceso dopo —
         # con l'adattatore nuovo se il riaddestramento è andato bene, altrimenti
-        # con quello di prima: Aehtra non resta mai spenta per un errore qui.
+        # con quello di prima: Aethra non resta mai spenta per un errore qui.
         # Risposte di "prima" per il confronto (idea "confronto risposte
         # prima/dopo"), catturate qui perché è l'ultimo momento in cui il
         # server gira ancora con l'adattatore attuale: dopo si ferma per
         # liberare la GPU. Se poi il riaddestramento non va in porto, queste
         # risposte restano semplicemente inutilizzate.
         risposte_prima = cattura_risposte_confronto(id_modello)
-        log("Fermo Aehtra per liberare la GPU prima di riaddestrarla…")
+        log("Fermo Aethra per liberare la GPU prima di riaddestrarla…")
         try:
             processo.terminate()
             processo.wait(timeout=30)

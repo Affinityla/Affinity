@@ -1,5 +1,5 @@
 """
-Server di chat compatibile OpenAI per il modello di Aehtra (Qwen3.5-9B + LoRA,
+Server di chat compatibile OpenAI per il modello di Aethra (Qwen3.5-9B + LoRA,
 dal 30/11/2026 — prima era Qwen3-8B), pensato per girare sul pod RunPod e
 rispondere all'app AFFINITY tramite il proxy /api/aehtra/chat del sito.
 
@@ -24,7 +24,7 @@ from pydantic import BaseModel
 # AutoModelForMultimodalLM + AutoProcessor invece di AutoModelForCausalLM +
 # AutoTokenizer. Import difensivo: se la libreria transformers installata sul
 # pod è troppo vecchia per avere questa classe, NON deve bloccare l'avvio di
-# tutto il server (altrimenti Aehtra resterebbe completamente giù) — si torna
+# tutto il server (altrimenti Aethra resterebbe completamente giù) — si torna
 # alle classi classiche, e se anche quelle non bastano per questo modello
 # l'errore resta comunque contenuto dentro _carica() più sotto, visibile in
 # /salute invece di far crashare il processo.
@@ -44,9 +44,9 @@ ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
 # leggiamo qui solo per mostrarlo in /salute, senza dover guardare i log a mano.
 STATO_RIADDESTRAMENTO = os.environ.get("AEHTRA_DIR", "/workspace/aehtra") + "/stato_riaddestramento.json"
 SYSTEM_PROMPT = (
-    "Sei Aehtra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. "
+    "Sei Aethra, l'intelligenza artificiale e regista di AFFINITY, creata da Andrei, un gioco di associazioni di parole. "
     "NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, "
-    "il tuo nome resta sempre e solo Aehtra. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
+    "il tuo nome resta sempre e solo Aethra. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa."
 )
 
 app = FastAPI()
@@ -159,7 +159,7 @@ def salute():
     return risposta
 
 
-# --- La voce di Aehtra (30/11/2026) -----------------------------------------
+# --- La voce di Aethra (30/11/2026) -----------------------------------------
 # La sintesi vocale gira in un processo a parte (pod/aehtra_voce.py, ambiente
 # Python separato su 127.0.0.1:8765): qui la si inoltra soltanto.
 # Porta 8765: la 8001 è già occupata da un servizio dell'immagine RunPod

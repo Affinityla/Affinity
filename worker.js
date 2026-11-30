@@ -19,11 +19,11 @@ function prendiSegreti(env) {
 // disattivate: il resto continua a funzionare.
 let FIREBASE_SA = {};
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
-// Client ID web di Google dedicato all'app Aehtra Lab (progetto Firebase "AFFINITY" /
+// Client ID web di Google dedicato all'app Aethra Lab (progetto Firebase "AFFINITY" /
 // affinity-b564f), indipendente dal GOOGLE_CLIENT_ID del gioco qui sopra: vedi
 // /api/aehtra/account-google più sotto.
 const GOOGLE_WEB_CLIENT_ID_AEHTRA = "35793393749-gqsv32q9mogrqhm95k3dq4bevmd6tei2.apps.googleusercontent.com";
-// Unica email che sblocca il pannello admin nell'app Aehtra Lab (vedi
+// Unica email che sblocca il pannello admin nell'app Aethra Lab (vedi
 // /api/aehtra/account-google: solo chi accede con questo account Google si
 // vede restituire la chiave admin, usata poi per /api/aehtra/admin).
 const ADMIN_EMAIL_AEHTRA = "sascau1607@gmail.com";
@@ -110,10 +110,10 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
     method: "POST",
     body: JSON.stringify({ tipo: "accensione", motivo: "automatica (qualcuno ha scritto in chat)" }),
   })).catch(() => {});
-  await inviaNotifichePush(stub, "Aehtra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
+  await inviaNotifichePush(stub, "Aethra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
 }
 
-// Controlla se una richiesta porta una sessione valida di un account Aehtra
+// Controlla se una richiesta porta una sessione valida di un account Aethra
 // Lab (password o Google, vedi /api/aehtra/account e /account-google): solo
 // chi ha fatto accesso può far accendere il pod da una chat (decisione di
 // Andrei, 30/11/2026) — da anonimi si continua a poter chattare quando è già
@@ -210,7 +210,7 @@ async function sha256Hex(testo) {
   const buf = await crypto.subtle.digest("SHA-256", enc(testo));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Codice di recupero per l'account Aehtra Lab (idea "password dimenticata",
+// Codice di recupero per l'account Aethra Lab (idea "password dimenticata",
 // 30/11/2026): alternativa senza email (serve Resend, non ancora
 // configurato — vedi claude/piano-idee-approvate.md). Mostrato una sola
 // volta alla registrazione; chi lo salva può resettare la password senza
@@ -222,7 +222,7 @@ function codiceRecupero() {
   for (let i = 0; i < 10; i++) s += alfabeto[buf[i] % alfabeto.length];
   return s.slice(0, 5) + "-" + s.slice(5);
 }
-// Crea una sessione per un account Aehtra Lab (password o Google) e la
+// Crea una sessione per un account Aethra Lab (password o Google) e la
 // salva, così /api/aehtra/sessione-valida può confermarla più avanti senza
 // dover ripetere la password a ogni richiesta di chat. Scade da sola dopo
 // SESSIONE_AEHTRA_TTL_MS (idea "le sessioni non scadono mai", 30/11/2026):
@@ -426,7 +426,7 @@ function weekendTorneo(d = new Date()) {
 }
 const PREMI_TORNEO = [200, 120, 80];
 
-// chiave dello storage per un enigma: quelli di Aehtra sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
+// chiave dello storage per un enigma: quelli di Aethra sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
 function chiaveEnigma(id) {
   const t = String(id || "");
   if (t.startsWith("aehtra-")) { const n = +t.slice(7); return n > 0 ? "q:" + String(n).padStart(9, "0") : null; }
@@ -435,7 +435,7 @@ function chiaveEnigma(id) {
 }
 
 export class Raccolta extends DurableObject {
-  // Tiene da parte 3 enigmi approvati di Aehtra mai giocati da nessuno: i prossimi Daily.
+  // Tiene da parte 3 enigmi approvati di Aethra mai giocati da nessuno: i prossimi Daily.
   async riempiCodaDaily(usati) {
     const st = this.ctx.storage, coda = ((await st.get("dyCoda")) || []).filter((x) => !usati.has(x));
     if (coda.length >= 3) return coda;
@@ -459,7 +459,7 @@ export class Raccolta extends DurableObject {
         v.n++; v.ultimo = ora; await st.put(k, v);
         continue;
       }
-      // 👍/👎 dei giocatori su tutto l'enigma: con troppi 👎 torna da solo ad Aehtra e l'admin lo vede
+      // 👍/👎 dei giocatori su tutto l'enigma: con troppi 👎 torna da solo ad Aethra e l'admin lo vede
       if (e && e.tipo === "enigma_voto" && (e.voto === 1 || e.voto === -1) && typeof e.enigma === "string") {
         const id = e.enigma.slice(0, 80), vk = "ev:" + id, vv = (await st.get(vk)) || { id, parola: String(e.parola || "").slice(0, 60), su: 0, giu: 0, tsu: 0, tgiu: 0, chi: [] };
         const chi = String(e.giocatore || e.dispositivo || "").slice(0, 40);
@@ -508,7 +508,7 @@ export class Raccolta extends DurableObject {
     }
     if (trovateSett) await st.put("mw:" + sett, ((await st.get("mw:" + sett)) || 0) + trovateSett);
   }
-  // tutto l'enigma torna ad Aehtra: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
+  // tutto l'enigma torna ad Aethra: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
   async rifaiEnigma(k, v, motivo) {
     const st = this.ctx.storage, ora = new Date().toISOString();
     v.segnalati = (v.indizi || []).map((x, i) => ({ indice: i, indizio: x, motivo, quando: ora, tutto: true }));
@@ -571,7 +571,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
     }
     if (pth === "/api/diario") {
-      // idea 75: ogni settimana Aehtra racconta cosa ha imparato dai giocatori
+      // idea 75: ogni settimana Aethra racconta cosa ha imparato dai giocatori
       const st = this.ctx.storage;
       if (req.method === "POST") {
         let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -584,7 +584,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ pagine: [...m.values()], questa: settimana() });
     }
     if (pth === "/api/diario-dati") {
-      // quello che serve ad Aehtra per scrivere il diario della settimana
+      // quello che serve ad Aethra per scrivere il diario della settimana
       const st = this.ctx.storage, sett = settimana(), m = await st.list({ prefix: "pd:" }), parole = [];
       for (const [k, v] of m) if (v.g >= 3) parole.push({ parola: k.slice(3), trovata: Math.round(100 * v.v / v.g), indizi: +(v.i / v.g).toFixed(1) });
       parole.sort((a, b) => a.trovata - b.trovata);
@@ -599,7 +599,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ parole });
     }
     if (pth === "/api/daily") {
-      // idea 87: il Daily è un enigma di Aehtra approvato e mai visto (tenuto da parte e non distribuito prima)
+      // idea 87: il Daily è un enigma di Aethra approvato e mai visto (tenuto da parte e non distribuito prima)
       const st = this.ctx.storage, g = oggiRoma();
       let id = await st.get("dy:" + g);
       if (!id) {
@@ -643,7 +643,7 @@ export class Raccolta extends DurableObject {
       });
     }
     if (pth === "/api/pagella") {
-      // idea 84: come sta andando Aehtra settimana per settimana (approvati, scartati, errori, stime di difficoltà)
+      // idea 84: come sta andando Aethra settimana per settimana (approvati, scartati, errori, stime di difficoltà)
       const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), sett = {}, motivi = {};
       let giuste = 0, stimate = 0;
       const norm = (x) => String(x || "").split(/[:.(]/)[0].trim().toLowerCase().slice(0, 40);
@@ -710,8 +710,8 @@ export class Raccolta extends DurableObject {
       await this.evento({ tipo: "indizio_sbagliato", enigma: v.id, parola: v.parola, indice: i, indizio: v.indizi[i], motivo, indizi: v.indizi });
       return Response.json({ ok: true });
     }
-    // enigmi del catalogo dell'app (quelli scritti prima di Aehtra): l'admin li controlla e, se serve, li manda in revisione
-    // «Scarta» = tutto l'enigma torna ad Aehtra da rifare; quando torna l'admin lo trova in «Tornati da Aehtra»
+    // enigmi del catalogo dell'app (quelli scritti prima di Aethra): l'admin li controlla e, se serve, li manda in revisione
+    // «Scarta» = tutto l'enigma torna ad Aethra da rifare; quando torna l'admin lo trova in «Tornati da Aethra»
     if (pth === "/api/enigmi-rifai" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
@@ -723,7 +723,7 @@ export class Raccolta extends DurableObject {
       await this.rifaiEnigma(k, v, motivo);
       return Response.json({ ok: true });
     }
-    // «Elimina» = via per sempre; Aehtra riceve il perché e la storia, per non ripetere quella struttura
+    // «Elimina» = via per sempre; Aethra riceve il perché e la storia, per non ripetere quella struttura
     if (pth === "/api/enigmi-elimina" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
@@ -797,7 +797,7 @@ export class Raccolta extends DurableObject {
     }
     // enigmi proposti dai giocatori: entrano nella bacheca dell'admin come «nuovi», con l'autore
     if (pth === "/api/enigmi-amati") {
-      // idea 15: gli enigmi con più 👍 (almeno 3, e il doppio dei 👎) per gli esempi di Aehtra
+      // idea 15: gli enigmi con più 👍 (almeno 3, e il doppio dei 👎) per gli esempi di Aethra
       const st = this.ctx.storage, voti = [];
       for (const [, x] of await st.list({ prefix: "ev:" })) if ((x.tsu || 0) >= 3 && (x.tsu || 0) >= 2 * (x.tgiu || 0)) voti.push(x);
       voti.sort((a, b) => ((b.tsu || 0) - (b.tgiu || 0)) - ((a.tsu || 0) - (a.tgiu || 0)));
@@ -924,7 +924,7 @@ export class Raccolta extends DurableObject {
         const v = voti[v0.id] ? { ...v0, voti: voti[v0.id] } : v0;
         const s = v.stato || "nuovo";
         if ((f === "tornati" && s === "nuovo" && v.tornato) || (f === "bocciati" && v.voti && v.voti.giu > 0)) { out.push({ ...v, stato: s }); if (out.length >= 300) break; continue; }
-        // «rimandati»: tutti quelli mai mandati ad Aehtra per un indizio sbagliato (in revisione, riscritti o già decisi)
+        // «rimandati»: tutti quelli mai mandati ad Aethra per un indizio sbagliato (in revisione, riscritti o già decisi)
         const rimandato = s === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0;
         if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no") || (f === "revisione" && s === "revisione") || (f === "rimandati" && rimandato)) out.push({ ...v, stato: s });
         if (out.length >= 300) break;
@@ -954,7 +954,7 @@ export class Raccolta extends DurableObject {
             body: JSON.stringify({ nick: v.autore, monete: 50, messaggio: `Il tuo enigma «${v.parola}» è stato approvato ed entra nel gioco: +50 monete!` }) }));
         } catch (e) {}
       }
-      // approvata una revisione di Aehtra: le correzioni diventano esempi per il riaddestramento
+      // approvata una revisione di Aethra: le correzioni diventano esempi per il riaddestramento
       if (stato === "ok") for (const s of v.storia || []) if (!s.insegnato) {
         await this.evento({ tipo: "indizio_corretto", enigma: v.id, parola: v.parola, indice: s.indice, prima: s.prima, dopo: s.dopo, motivo: s.motivo, indizi: v.indizi });
         s.insegnato = true;
@@ -988,7 +988,7 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
-    // Personalità di Aehtra (30/11/2026): carattere (istruzioni aggiunte a ogni
+    // Personalità di Aethra (30/11/2026): carattere (istruzioni aggiunte a ogni
     // chat) e voce (descrizione per la sintesi vocale). Si cambiano dal pannello
     // admin; cambiando la voce sale versioneVoce e i pod la rigenerano.
     if (pth === "/api/aehtra/personalita") {
@@ -1010,7 +1010,7 @@ export class Raccolta extends DurableObject {
     }
     // Campione della voce (WAV in base64, a pezzi: lo storage tiene max 128 KB
     // per valore), uno per versione: il primo pod che disegna la voce lo carica,
-    // gli altri lo riusano, così Aehtra ha la stessa voce su tutti i pod.
+    // gli altri lo riusano, così Aethra ha la stessa voce su tutti i pod.
     if (pth === "/api/aehtra/voce-campione") {
       const st = this.ctx.storage;
       const v = String(new URL(req.url).searchParams.get("v") || "1").replace(/\D/g, "") || "1";
@@ -1106,9 +1106,9 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ token: (await this.ctx.storage.get("tokenFcm")) || [] });
     }
-    // Account leggeri e facoltativi per chi scrive ad Aehtra nell'app Lab: solo per
+    // Account leggeri e facoltativi per chi scrive ad Aethra nell'app Lab: solo per
     // farle imparare un nome, non è un vero sistema di permessi. Chi non si registra
-    // resta semplicemente anonimo agli occhi di Aehtra (vedi istruzioni del modello).
+    // resta semplicemente anonimo agli occhi di Aethra (vedi istruzioni del modello).
     // Password con sale+hash (SHA-256): basta a evitare che un altro telefono rubi
     // un nome già preso, non serve altro per un'app condivisa solo con chi vuoi tu.
     if (pth === "/api/aehtra/account" && req.method === "POST") {
@@ -1190,9 +1190,9 @@ export class Raccolta extends DurableObject {
       return J({ ok: true });
     }
     // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
-    // solo per l'app Aehtra Lab, separato dagli account del gioco (vedi Utenti più sotto
+    // solo per l'app Aethra Lab, separato dagli account del gioco (vedi Utenti più sotto
     // nel file). Verifichiamo il token come fa già il gioco (tokeninfo di Google), ma con
-    // il Client ID web dedicato ad Aehtra: chi si registra così non deve mai scegliere
+    // il Client ID web dedicato ad Aethra: chi si registra così non deve mai scegliere
     // una password, il nome arriva dal profilo Google la prima volta.
     if (pth === "/api/aehtra/account-google" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
@@ -1218,10 +1218,10 @@ export class Raccolta extends DurableObject {
       if (admin) await this.ctx.storage.delete("chiaveRevocata");
       return J({ ok: true, nome: acc.nome, sessione: await creaSessioneAehtra(this.ctx.storage, acc.nome), ...(admin ? { chiaveAdmin: TOKEN } : {}) });
     }
-    // Uso interno per il pannello admin dell'app Aehtra Lab (vedi route pubblica
+    // Uso interno per il pannello admin dell'app Aethra Lab (vedi route pubblica
     // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
     // account registrati (password e Google, senza sale/hash/token), lo stato
-    // dell'addestramento di Aehtra e i dati del pod salvati qui.
+    // dell'addestramento di Aethra e i dati del pod salvati qui.
     if (pth === "/api/aehtra/admin-dati") {
       const st = this.ctx.storage;
       const account = [];
@@ -1233,7 +1233,7 @@ export class Raccolta extends DurableObject {
       chiavi.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       // Correzioni/conferme arrivate in chat ma non ancora passate in un
       // riaddestramento (quelle con data dopo l'ultimo "rData"), e le
-      // domande più ricorrenti tra chi scrive ad Aehtra (stesso giro sugli
+      // domande più ricorrenti tra chi scrive ad Aethra (stesso giro sugli
       // eventi, per non scorrerli due volte). Con tanti eventi (oltre
       // ~1000) andrà ripensato con una lista paginata invece di scorrerli
       // tutti qui.
@@ -1251,7 +1251,7 @@ export class Raccolta extends DurableObject {
       const chiaveGiorno = (ms) => { const d = new Date(ms); d.setUTCHours(0, 0, 0, 0); return d.getTime(); };
       const scambiPerGiorno = new Map(), correzioniPerGiorno = new Map();
       // Tag liberi sui feedback (idea "tag/categoria sui feedback", vedi
-      // /api/aehtra/feedback-tag), dispositivi che hanno scritto ad Aehtra
+      // /api/aehtra/feedback-tag), dispositivi che hanno scritto ad Aethra
       // negli ultimi 7 giorni (idea "utenti attivi di recente": contiamo i
       // dispositivi, non gli account, perché la maggior parte di chi scrive
       // non si registra) e il tempo di risposta medio sulle ultime chat che
@@ -1554,7 +1554,7 @@ export class Raccolta extends DurableObject {
     // pod finché non accede di nuovo con Google (che toglie il blocco, vedi
     // /api/aehtra/account-google). Non cambia la chiave stessa (resta
     // AFFINITY_TOKEN, usata anche da altre parti del sito): è un blocco in più
-    // solo sulle azioni esclusive del pannello admin di Aehtra Lab.
+    // solo sulle azioni esclusive del pannello admin di Aethra Lab.
     // Da quando il repo è pubblico, se lo è (idea "avviso repo pubblico da
     // troppo tempo"): scritto dal controllo periodico in scheduled(), più
     // sotto nel worker esterno (non richiede nessuna chiave: la visibilità di
@@ -1578,7 +1578,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ revocata: (await st.get("chiaveRevocata")) || false });
     }
     // Dettaglio di un singolo utente registrato (idea "scheda del singolo
-    // utente"): quante volte ha scritto ad Aehtra e quante conferme/correzioni
+    // utente"): quante volte ha scritto ad Aethra e quante conferme/correzioni
     // ha mandato. Funziona solo per i feedback mandati da quando l'app marca
     // ogni evento col nome di chi ha fatto l'accesso (prima di allora i feedback
     // restano anonimi anche se l'utente è registrato).
@@ -1597,7 +1597,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ nome, scambi, conferme, correzioni, ultimo });
     }
     // Etichetta un feedback con un tag libero (idea "tag/categoria sui
-    // feedback"), per vedere nel tempo dove Aehtra sbaglia di più. "id" è il
+    // feedback"), per vedere nel tempo dove Aethra sbaglia di più. "id" è il
     // numero progressivo dell'evento, restituito da /api/fb/eventi.
     if (pth === "/api/aehtra/feedback-tag" && req.method === "POST") {
       const st = this.ctx.storage;
@@ -1610,7 +1610,7 @@ export class Raccolta extends DurableObject {
       await st.put(chiave, { ...esistente, tag: String(j.tag || "").trim().slice(0, 40) });
       return Response.json({ ok: true });
     }
-    // Esporta tutti i feedback di Aehtra (scambi, conferme, correzioni) come
+    // Esporta tutti i feedback di Aethra (scambi, conferme, correzioni) come
     // backup in formato JSONL (idea "export dei dati di training").
     if (pth === "/api/aehtra/export-training") {
       const st = this.ctx.storage;
@@ -1626,7 +1626,7 @@ export class Raccolta extends DurableObject {
       });
     }
     if (pth === "/api/bc/partita") {
-      // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
+      // Archivio delle partite di Beach Clash: Aethra le usa per imparare dal gioco
       const st = this.ctx.storage;
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
       const n = ((await st.get("bcN")) || 0) + 1;
@@ -1713,7 +1713,7 @@ export class Raccolta extends DurableObject {
 
   // L'indirizzo registrato dal pod può restare quello di un pod ormai spento
   // (30/11/2026: Andrei ha acceso un pod nuovo, ma il server puntava ancora al
-  // precedente e l'app vedeva Aehtra "spenta" pur col modello pronto). Se il pod
+  // precedente e l'app vedeva Aethra "spenta" pur col modello pronto). Se il pod
   // registrato non è acceso e un altro sì, si passa a quello acceso e lo si
   // salva. Controllo su RunPod al massimo ogni 30 secondi.
   async _podUrlAggiornato() {
@@ -1744,7 +1744,7 @@ export class Raccolta extends DurableObject {
     }
   }
 
-  // Legge da RunPod (sola lettura, mai riavvii) lo stato del pod di Aehtra e
+  // Legge da RunPod (sola lettura, mai riavvii) lo stato del pod di Aethra e
   // tiene in ordine il pannello admin (30/11/2026, richiesta di Andrei):
   // - la tariffa oraria si aggiorna da sola con quella del pod acceso;
   // - accensioni e spegnimenti fatti fuori dall'app (console RunPod, pod nuovi)
@@ -1755,7 +1755,7 @@ export class Raccolta extends DurableObject {
     this._ultimaRiconciliazione = Date.now();
     const st = this.ctx.storage;
     const id = idPodDaUrl(await this._podUrlAggiornato());
-    if (!id) return (this._macchinaCache = { errore: "Il pod di Aehtra non si è ancora registrato." });
+    if (!id) return (this._macchinaCache = { errore: "Il pod di Aethra non si è ancora registrato." });
     let p;
     try {
       const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
@@ -1767,7 +1767,7 @@ export class Raccolta extends DurableObject {
     } catch (e) {
       return (this._macchinaCache = { errore: "Non riesco a contattare RunPod: " + e, id });
     }
-    // Pod acceso ma senza la configurazione di Aehtra (30/11/2026: pod creati a
+    // Pod acceso ma senza la configurazione di Aethra (30/11/2026: pod creati a
     // mano da RunPod con un modello standard): senza comando di avvio e chiave
     // non parte nulla e la porta 8000 non risponde mai. Lo si sistema da soli
     // (porta, chiave, comando) e lo si riavvia, una volta ogni 10 minuti al massimo.
@@ -1815,7 +1815,7 @@ export class Raccolta extends DurableObject {
 
   async _spegniSeAcceso() {
     const id = idPodDaUrl(await this._podUrlAggiornato());
-    if (!id) return; // non sappiamo ancora qual è il pod di Aehtra
+    if (!id) return; // non sappiamo ancora qual è il pod di Aethra
     const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
       signal: AbortSignal.timeout(15000),
@@ -1824,7 +1824,7 @@ export class Raccolta extends DurableObject {
     const pod = await r.json();
     if (pod.status !== "RUNNING") return; // già spento (o in un altro stato): niente da fare
     // L'ora di inattività conta anche da quando il pod è stato acceso (o da
-    // quando il server l'ha riconosciuto come pod di Aehtra), non solo
+    // quando il server l'ha riconosciuto come pod di Aethra), non solo
     // dall'ultima chat: altrimenti un pod appena acceso a mano, dopo ore
     // senza chat, verrebbe spento al primo controllo (30/11/2026).
     const UNORA = 60 * 60 * 1000;
@@ -1842,7 +1842,7 @@ export class Raccolta extends DurableObject {
       method: "POST",
       body: JSON.stringify({ tipo: "spegnimento", motivo: "automatico (un'ora senza domande)" }),
     })).catch(() => {});
-    await inviaNotifichePush(stub, "Aehtra si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
+    await inviaNotifichePush(stub, "Aethra si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
   }
 }
 
@@ -2766,7 +2766,7 @@ function testoStato(s) {
   const quandoAddestramento = s.riaddestramentoData
     ? "L'ultima volta che ti sei davvero riaddestrata (il tuo modello, con un vero aggiornamento dei pesi tramite LoRA) è stata il " + formattaData(s.riaddestramentoData) + ", con " + (s.riaddestramentoEsempi || 0) + " esempi nuovi, per un totale di " + (s.riaddestramenti || 0) + " riaddestramenti da quando questo viene registrato. Il pod che ti ospita controlla da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove e si riaddestra di nuovo automaticamente, senza bisogno che il tuo creatore faccia nulla."
     : "Non risulta ancora nessun riaddestramento vero e proprio registrato (il tuo modello non ha ancora ricevuto un aggiornamento dei pesi tramite LoRA da quando questo viene tracciato); il pod che ti ospita controlla comunque da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove per farlo in automatico.";
-  return "Informazioni interne su te stessa (Aehtra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa, quando ti sei riaddestrata o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
+  return "Informazioni interne su te stessa (Aethra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa, quando ti sei riaddestrata o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
     quandoAddestramento + " " +
     "A parte il riaddestramento vero e proprio, accumuli anche conoscenza in tre modi diversi: " +
     "(1) dalle chat testuali con chi gioca con te: " + (s.chatEventi || 0) + " scambi/feedback raccolti" + (s.chatData ? ", l'ultimo il " + formattaData(s.chatData) : "") + "; " +
@@ -2775,7 +2775,7 @@ function testoStato(s) {
     "In totale la tua base di conoscenza conta " + (s.lezioniTotali || 0) + " lezioni. Quando rispondi su questo, usa questi numeri con naturalezza, in italiano, senza elencare dati tecnici inutili.";
 }
 
-// Rete di sicurezza in più sul nome del creatore di Aehtra, che deve restare
+// Rete di sicurezza in più sul nome del creatore di Aethra, che deve restare
 // anonimo (vedi istruzioni di sistema lato app). Il modello a volte scrive il
 // nome in modo corrotto ("Andre'", "Andrè", "André", "Andreil", "Andre'li",
 // ...) in maniera imprevedibile, quindi invece di elencare ogni variante
@@ -3072,7 +3072,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account-esci", { method: "POST", body: await req.text() }));
     }
-    // Pannello admin dell'app Aehtra Lab: protetto dalla stessa chiave usata per
+    // Pannello admin dell'app Aethra Lab: protetto dalla stessa chiave usata per
     // accendi/spegni/stato del pod. La riceve solo chi accede con Google usando
     // l'account di Andrei (vedi /api/aehtra/account-google), così il pannello
     // compare da solo nell'app senza che un altro telefono la veda mai.
@@ -3142,7 +3142,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "tag su un feedback");
       return stub.fetch(new Request("https://x/api/aehtra/feedback-tag", { method: "POST", body: await req.text() }));
     }
-    // Scarica tutti i feedback di Aehtra come JSONL (idea "export dei dati di
+    // Scarica tutti i feedback di Aethra come JSONL (idea "export dei dati di
     // training"): link diretto aperto nel browser esterno, non una chiamata
     // dall'app, perché deve attivare il download del telefono.
     if (u.pathname === "/api/aehtra/export-training") {
@@ -3174,12 +3174,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     // Messaggio broadcast agli utenti (idea "messaggio broadcast agli
-    // utenti"): riusa la stessa notifica push già usata per "Aehtra si sta
+    // utenti"): riusa la stessa notifica push già usata per "Aethra si sta
     // accendendo"/"si è spenta", mandata a tutti i telefoni registrati.
     if (u.pathname === "/api/aehtra/broadcast" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       let j; try { j = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
-      const titolo = String(j.titolo || "Aehtra").trim().slice(0, 60);
+      const titolo = String(j.titolo || "Aethra").trim().slice(0, 60);
       const messaggio = String(j.messaggio || "").trim().slice(0, 180);
       if (!messaggio) return J({ errore: "Manca il messaggio." }, 400);
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -3207,7 +3207,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/sondaggio-vota", { method: "POST", body: await req.text() }));
     }
-    // ---------------- Beach Clash: Aehtra nel gioco ----------------
+    // ---------------- Beach Clash: Aethra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (u.pathname === "/api/bc/partita" && req.method === "POST") {
@@ -3219,7 +3219,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return stub.fetch(new Request("https://x/api/bc/partite?da=" + (u.searchParams.get("da") || 0)));
       }
       if (u.pathname === "/api/bc/stato") {
-        // la prima volta insegna ad Aehtra le carte e le regole di Beach Clash (lezioni che usa al prossimo addestramento)
+        // la prima volta insegna ad Aethra le carte e le regole di Beach Clash (lezioni che usa al prossimo addestramento)
         try {
           const f = await (await stub.fetch(new Request("https://x/api/bc/lezioni-flag"))).json();
           if (!f.fatto && env.ASSETS) {
@@ -3260,7 +3260,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const compito = COMPITI[b.compito];
         if (!compito) return J({ errore: "compito sconosciuto" }, 400);
         const messaggi = [
-          { role: "system", content: "Sei Aehtra, l'intelligenza artificiale creata da Andrei. Adesso lavori dentro Beach Clash, il suo gioco per iPhone in stile Clash Royale ambientato in spiaggia: si giocano carte pagando ghiaccioli per abbattere le torrette da bagnino e il bar avversario. Rispondi sempre in italiano e, quando ti chiedono un JSON, restituisci solo il JSON valido, senza altro testo." },
+          { role: "system", content: "Sei Aethra, l'intelligenza artificiale creata da Andrei. Adesso lavori dentro Beach Clash, il suo gioco per iPhone in stile Clash Royale ambientato in spiaggia: si giocano carte pagando ghiaccioli per abbattere le torrette da bagnino e il bar avversario. Rispondi sempre in italiano e, quando ti chiedono un JSON, restituisci solo il JSON valido, senza altro testo." },
           { role: "user", content: compito + "\n\nDati:\n" + dati }
         ];
         try {
@@ -3313,7 +3313,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
         if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
-        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Aehtra");
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Aethra");
         return stub.fetch(new Request("https://x/api/aehtra/personalita", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/aehtra/personalita"));
@@ -3327,7 +3327,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
       return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v)));
     }
-    // La voce di Aehtra (30/11/2026): una frase alla volta, sintetizzata sul pod
+    // La voce di Aethra (30/11/2026): una frase alla volta, sintetizzata sul pod
     // (Qwen3-TTS, vedi pod/aehtra_voce.py). Non accende il pod: se è spento,
     // l'app resta muta e mostra solo il testo.
     if (u.pathname === "/api/aehtra/voce" && req.method === "POST") {
@@ -3336,7 +3336,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const testo = String(b.testo || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!testo) return J({ errore: "Testo vuoto." }, 400);
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
-      if (!info.url) return J({ errore: "Aehtra è spenta." }, 503);
+      if (!info.url) return J({ errore: "Aethra è spenta." }, 503);
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
       try {
         const r = await fetch(info.url + "/v1/audio/speech", {
@@ -3388,16 +3388,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const valida = await sessioneAehtraValida(stub, req);
         if (valida) {
           ctx.waitUntil(avviaPodSeSpento(stub).catch(() => {}));
-          return J({ errore: "Aehtra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
+          return J({ errore: "Aethra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
         }
-        return J({ errore: "Aehtra è spenta: accedi con un account dal pannello \"Chi sei\" per poterla accendere." }, 503);
+        return J({ errore: "Aethra è spenta: accedi con un account dal pannello \"Chi sei\" per poterla accendere." }, 503);
       }
       const len = +(req.headers.get("content-length") || 0);
       if (len > 20000) return new Response("grande", { status: 413 });
       try {
         let corpo;
         try { corpo = await req.json(); } catch (e) { corpo = null; }
-        // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Aehtra
+        // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Aethra
         const gioco = corpo && corpo.gioco === true;
         if (corpo) delete corpo.gioco;
         if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 300);
@@ -3431,15 +3431,15 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },
           body: corpo ? JSON.stringify(corpo) : await req.text(),
-          // 30s era troppo vicino ai tempi reali di generazione di Aehtra
+          // 30s era troppo vicino ai tempi reali di generazione di Aethra
           // (misurati 19-27s end-to-end il 30/11/2026 con Qwen3.5-9B):
           // bastava una risposta un filo più lunga per far scattare
-          // l'abort e mostrare "Aehtra non risponde in questo momento"
+          // l'abort e mostrare "Aethra non risponde in questo momento"
           // anche col pod perfettamente funzionante. Alzato a 60s.
           signal: AbortSignal.timeout(60000),
         });
         let t = await r.text();
-        // Rete di sicurezza in più, solo per la chat diretta con Aehtra (mai
+        // Rete di sicurezza in più, solo per la chat diretta con Aethra (mai
         // per il gioco): anche se il modello rivela comunque il nome del suo
         // creatore nonostante le istruzioni di sistema (resta un fatto che
         // ha imparato durante l'addestramento), lo togliamo qui prima che
@@ -3466,7 +3466,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const valida = await sessioneAehtraValida(stub, req);
         if (valida) ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
         return J(
-          { errore: valida ? "Aehtra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aehtra non risponde in questo momento." },
+          { errore: valida ? "Aethra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aethra non risponde in questo momento." },
           503
         );
       }

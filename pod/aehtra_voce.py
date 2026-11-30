@@ -1,9 +1,9 @@
 """
-La voce di Aehtra (30/11/2026): sintesi vocale con Qwen3-TTS, in un ambiente
+La voce di Aethra (30/11/2026): sintesi vocale con Qwen3-TTS, in un ambiente
 Python separato (/workspace/aehtra/venv-voce), perché il pacchetto qwen-tts
-richiede transformers==4.57.3, troppo vecchio per il modello di Aehtra
+richiede transformers==4.57.3, troppo vecchio per il modello di Aethra
 (Qwen3.5). Gira solo in locale sul pod (127.0.0.1:8765; la 8001 è già usata
-da un servizio dell'immagine RunPod); il server di Aehtra
+da un servizio dell'immagine RunPod); il server di Aethra
 (aehtra_server.py) le passa le richieste da /v1/audio/speech.
 
 La voce è sempre la stessa su tutti i pod:
@@ -50,7 +50,7 @@ DESCRIZIONE_VOCE = (
     "Ritmo fluido e scorrevole, pronuncia nitida, nessuna esitazione."
 )
 TESTO_RIFERIMENTO = (
-    "Ciao, sono Aehtra. Mi piace scoprire i legami nascosti tra le parole: "
+    "Ciao, sono Aethra. Mi piace scoprire i legami nascosti tra le parole: "
     "a volte sono evidenti, altre volte bisogna cercarli con un po' di fantasia. "
     "Allora, da dove vuoi cominciare?"
 )
@@ -175,7 +175,7 @@ def _prepara_voce(versione, descrizione):
 
 
 def _aspetta_aehtra():
-    """La voce parte solo quando il modello di Aehtra è già caricato: così
+    """La voce parte solo quando il modello di Aethra è già caricato: così
     misura la memoria GPU davvero libera e non gliela ruba (pod da 16 GB)."""
     for _ in range(240):  # fino a 40 minuti
         try:
