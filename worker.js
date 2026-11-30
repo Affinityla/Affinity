@@ -3400,7 +3400,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Aethra
         const gioco = corpo && corpo.gioco === true;
         if (corpo) delete corpo.gioco;
-        if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 300);
+        // Il tetto di 300 token troncava i casi del Detective (ne chiede 1100) e gli enigmi di Infinito (600):
+        // il JSON arrivava a metà e l'app scartava tutto. Ora il tetto è 1400.
+        if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 1400);
+        const lungo = !!(corpo && gioco && corpo.max_tokens > 300);
         if (corpo && !gioco && Array.isArray(corpo.messages)) {
           const stato = await (await stub.fetch(new Request("https://x/api/stato"))).json();
           // Un solo messaggio di sistema, all'inizio (30/11/2026): il template di
@@ -3436,7 +3439,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // bastava una risposta un filo più lunga per far scattare
           // l'abort e mostrare "Aethra non risponde in questo momento"
           // anche col pod perfettamente funzionante. Alzato a 60s.
-          signal: AbortSignal.timeout(60000),
+          // le richieste lunghe del gioco (caso del Detective) possono superare il minuto
+          signal: AbortSignal.timeout(lungo ? 120000 : 60000),
         });
         let t = await r.text();
         // Rete di sicurezza in più, solo per la chat diretta con Aethra (mai
