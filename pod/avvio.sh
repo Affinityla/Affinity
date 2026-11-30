@@ -29,4 +29,16 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
     || "$V/bin/pip" install -q qwen-tts fastapi uvicorn hf_transfer
   exec "$V/bin/python" aehtra_voce.py
 ) >> /workspace/aehtra/voce.log 2>&1 &
+# Motore veloce (vLLM) per le prossime accensioni: si installa in sottofondo
+# dopo che Aehtra è pronta, insieme al modello compresso per lui. Dal riavvio
+# successivo aehtra_server.py lo usa da solo (e torna al motore di prima se
+# qualcosa non va).
+(
+  for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
+  W=/workspace/aehtra/venv-vllm
+  if [ ! -x "$W/bin/python" ] || ! "$W/bin/python" -c "import vllm" 2>/dev/null; then
+    python3 -m venv "$W" && "$W/bin/pip" install -q -U pip uv && "$W/bin/uv" pip install --python "$W/bin/python" -q vllm hf_transfer
+  fi
+  HF_HUB_ENABLE_HF_TRANSFER=1 "$W/bin/python" -c "from huggingface_hub import snapshot_download; snapshot_download('${AEHTRA_VLLM_MODELLO:-RedHatAI/Qwen3.5-9B-quantized.w4a16}')"
+) >> /workspace/aehtra/vllm_installa.log 2>&1 &
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1

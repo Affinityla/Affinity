@@ -81,7 +81,68 @@ def _carica():
         print("Errore nel caricamento del modello:", e, flush=True)
 
 
-threading.Thread(target=_carica, daemon=True).start()
+# --- Motore veloce: vLLM (30/11/2026) ----------------------------------------
+# Con transformers in 4-bit (bitsandbytes) Aehtra scrive lenta. Se sul pod c'è
+# l'ambiente di vLLM (/workspace/aehtra/venv-vllm, installato in sottofondo da
+# avvio.sh), si avvia vLLM con una versione del modello già compressa per lui
+# (INT4 W4A16) e questo server gli passa le domande. Se vLLM non parte entro il
+# tempo limite, si torna al motore di prima (transformers), così Aehtra non resta
+# mai senza modello. AEHTRA_MOTORE=transformers forza il motore di prima.
+VLLM_PY = os.environ.get("AEHTRA_VLLM_PY", "/workspace/aehtra/venv-vllm/bin/python")
+VLLM_MODELLO = os.environ.get("AEHTRA_VLLM_MODELLO", "RedHatAI/Qwen3.5-9B-quantized.w4a16")
+VLLM_PORTA = int(os.environ.get("AEHTRA_VLLM_PORTA", "8100"))
+VLLM_URL = f"http://127.0.0.1:{VLLM_PORTA}"
+
+
+def _avvia_vllm():
+    """Prova ad avviare vLLM; True se risponde entro il tempo limite."""
+    import subprocess
+
+    if os.environ.get("AEHTRA_MOTORE", "auto") == "transformers" or not os.path.exists(VLLM_PY):
+        return False
+    quota = os.environ.get("AEHTRA_VLLM_MEMORIA", "0.55")  # il resto della GPU resta alla voce
+    cmd = [
+        VLLM_PY, "-m", "vllm.entrypoints.openai.api_server",
+        "--model", VLLM_MODELLO, "--served-model-name", "aehtra",
+        "--host", "127.0.0.1", "--port", str(VLLM_PORTA),
+        "--gpu-memory-utilization", quota, "--max-model-len", os.environ.get("AEHTRA_VLLM_CONTESTO", "8192"),
+        "--limit-mm-per-prompt", '{"image": 0, "video": 0}',
+    ]
+    print("Avvio vLLM:", " ".join(cmd), flush=True)
+    log = open(os.environ.get("AEHTRA_DIR", "/workspace/aehtra") + "/vllm.log", "a")
+    env = {**os.environ, "HF_HUB_ENABLE_HF_TRANSFER": os.environ.get("HF_HUB_ENABLE_HF_TRANSFER", "0")}
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
+    _stato["vllm_proc"] = proc
+    limite = time.time() + int(os.environ.get("AEHTRA_VLLM_ATTESA", "900"))
+    while time.time() < limite:
+        if proc.poll() is not None:
+            print("vLLM si è chiuso (codice", proc.returncode, "): torno al motore di prima.", flush=True)
+            return False
+        try:
+            with urllib.request.urlopen(VLLM_URL + "/v1/models", timeout=5) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(5)
+    print("vLLM non è partito in tempo: torno al motore di prima.", flush=True)
+    proc.kill()
+    return False
+
+
+def _avvio():
+    try:
+        if _avvia_vllm():
+            _stato.update(motore="vllm", pronto=True, errore=None)
+            print("Aehtra pronta con vLLM.", flush=True)
+            return
+    except Exception as e:
+        print("vLLM non disponibile:", e, flush=True)
+    _stato["motore"] = "transformers"
+    _carica()
+
+
+threading.Thread(target=_avvio, daemon=True).start()
 
 
 class Messaggio(BaseModel):
@@ -147,7 +208,7 @@ def _spazio_disco():
 
 @app.get("/salute")
 def salute():
-    risposta = {"pronto": _stato["pronto"], "errore": _stato["errore"]}
+    risposta = {"pronto": _stato["pronto"], "errore": _stato["errore"], "motore": _stato.get("motore")}
     try:
         with open(STATO_RIADDESTRAMENTO) as f:
             risposta["ultimo_riaddestramento"] = json.load(f)
@@ -210,6 +271,46 @@ def voce_riferimento_txt():
         return Response(status_code=404)
 
 
+def _chat_vllm(msgs, req):
+    """Passa la domanda a vLLM (API compatibile OpenAI): stesso formato di
+    risposta, sia intera sia in streaming."""
+    corpo = json.dumps({
+        "model": "aehtra",
+        "messages": msgs,
+        "max_tokens": min(int(req.max_tokens or 300), int(os.environ.get("MAX_TOKENS", "1500"))),
+        "temperature": max(req.temperature or 0.7, 0.0),
+        "stream": bool(req.stream),
+        "chat_template_kwargs": {"enable_thinking": False},
+    }).encode("utf-8")
+    rq = urllib.request.Request(VLLM_URL + "/v1/chat/completions", data=corpo, headers={"content-type": "application/json"}, method="POST")
+    if req.stream:
+        def pezzi():
+            try:
+                with urllib.request.urlopen(rq, timeout=300) as r:
+                    for riga in r:
+                        riga = riga.decode("utf-8").strip()
+                        if not riga.startswith("data:"):
+                            continue
+                        dati = riga[5:].strip()
+                        if dati == "[DONE]":
+                            break
+                        try:
+                            j = json.loads(dati)
+                            c = (j.get("choices") or [{}])[0].get("delta", {}).get("content")
+                        except Exception:
+                            c = None
+                        if c:
+                            yield "data: " + json.dumps({"choices": [{"delta": {"content": c}}]}, ensure_ascii=False) + "\n\n"
+            except Exception as e:
+                yield "data: " + json.dumps({"errore": "vLLM: " + str(e)[:200]}, ensure_ascii=False) + "\n\n"
+            yield "data: [DONE]\n\n"
+        return StreamingResponse(pezzi(), media_type="text/event-stream")
+    with urllib.request.urlopen(rq, timeout=300) as r:
+        j = json.loads(r.read())
+    testo = ((j.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    return {"choices": [{"message": {"role": "assistant", "content": testo.strip()}}], "created": int(time.time()), "model": "aehtra"}
+
+
 def _genera_a_pezzi(tok, model, enc, parametri):
     """Genera in un thread e restituisce i pezzi di testo appena pronti, come
     eventi SSE {"choices":[{"delta":{"content": ...}}]} e infine [DONE]."""
@@ -237,10 +338,12 @@ def chat(req: RichiestaChat):
     if not _stato["pronto"]:
         msg = "Il modello si sta ancora caricando, riprova tra poco." if not _stato["errore"] else ("Modello non disponibile: " + _stato["errore"])
         return {"choices": [{"message": {"role": "assistant", "content": msg}}]}
-    tok, model = _stato["tok"], _stato["model"]
     msgs = [m.dict() for m in req.messages]
     if not msgs or msgs[0]["role"] != "system":
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + msgs
+    if _stato.get("motore") == "vllm":
+        return _chat_vllm(msgs, req)
+    tok, model = _stato["tok"], _stato["model"]
     if MULTIMODALE:
         # Il processore multimodale di Qwen3.5 vuole il content come lista di
         # "parti" anche per il solo testo (vedi esempio ufficiale sulla scheda
