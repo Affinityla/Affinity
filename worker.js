@@ -1408,7 +1408,7 @@ export class Utenti extends DurableObject {
     const m = await st.list({ prefix: "lg:" + prima + ":" });
     for (const [, lg] of m) {
       const ord = Object.entries(lg.membri).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
-      for (let i = 0; i < Math.min(3, ord.length); i++) await this.regalo(ord[i][0], { monete: PREMI_LEGA[i], messaggio: (i + 1) + "° posto nella lega della settimana: complimenti!" });
+      for (let i = 0; i < Math.min(3, ord.length); i++) await this.regalo(ord[i][0], { monete: PREMI_LEGA[i], oggetto: ["coppa_lega_oro", "coppa_lega_argento", "coppa_lega_bronzo"][i], messaggio: (i + 1) + "° posto nella lega della settimana: complimenti!" });
     }
   }
 }
