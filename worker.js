@@ -121,12 +121,26 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 export class Raccolta extends DurableObject {
   // ---- Mappa universale: ogni parola degli enigmi si accende per tutti dopo SOGLIA_MAPPA scoperte o usi
   async aggiornaMappa(eventi) {
-    const st = this.ctx.storage, ora = new Date().toISOString(), sett = settimana();
+    const st = this.ctx.storage, ora = new Date().toISOString(), sett = settimana(), oggi = ora.slice(0, 10);
     let trovateSett = 0;
     for (const e of eventi) {
+      // pollice giù dei giocatori su un indizio: va nel pannello admin
+      if (e && e.tipo === "indizio_voto" && e.voto === -1 && typeof e.enigma === "string") {
+        const k = "sg:" + e.enigma.slice(0, 60) + ":" + (+e.indizio || 0), v = (await st.get(k)) || { enigma: e.enigma, indizio: +e.indizio || 0, testo: String(e.testo || "").slice(0, 300), n: 0 };
+        v.n++; v.ultimo = ora; await st.put(k, v);
+        continue;
+      }
       if (!e || e.tipo !== "partita" || typeof e.parola !== "string") continue;
       const p = e.parola.toLowerCase().trim().slice(0, 40);
       if (!p) continue;
+      // statistiche del giorno e della parola (cruscotto admin, difficoltà vera)
+      const sk = "st:" + oggi, s = (await st.get(sk)) || { p: 0, v: 0, g: [], a: 0 };
+      s.p++; if (e.risolta) s.v++;
+      if (typeof e.giocatore === "string" && e.giocatore) { if (!s.g.includes(e.giocatore) && s.g.length < 500) s.g.push(e.giocatore); } else s.a++;
+      await st.put(sk, s);
+      const pk = "pd:" + p, pd = (await st.get(pk)) || { g: 0, v: 0, i: 0, t: 0 };
+      pd.g++; if (e.risolta) pd.v++; pd.i += +e.indizi || 0; pd.t += Array.isArray(e.tentativi) ? e.tentativi.length : 0;
+      await st.put(pk, pd);
       const chi = typeof e.giocatore === "string" && /^[a-z0-9_.]{3,16}$/.test(e.giocatore) ? e.giocatore : "";
       const k = "m:" + p, v = (await st.get(k)) || { c: 0, f: 0, t: {} };
       if (e.risolta) { v.c++; v.f++; trovateSett++; }
@@ -192,6 +206,25 @@ export class Raccolta extends DurableObject {
       const nonOk = [];
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
+    }
+    if (pth === "/api/statistiche") {
+      const st = this.ctx.storage, giorni = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10), s = (await st.get("st:" + d)) || { p: 0, v: 0, g: [], a: 0 };
+        giorni.push({ giorno: d, partite: s.p, vinte: s.v, giocatori: s.g.length, anonime: s.a });
+      }
+      const m = await st.list({ prefix: "pd:" }), parole = [];
+      for (const [k, v] of m) if (v.g >= 3) parole.push({ parola: k.slice(3), giocate: v.g, vinte: v.v, indizi: +(v.i / v.g).toFixed(1), tentativi: +(v.t / v.g).toFixed(1) });
+      parole.sort((a, b) => a.vinte / a.giocate - b.vinte / b.giocate || b.indizi - a.indizi);
+      return Response.json({ giorni, difficili: parole.slice(0, 10), parole: parole.length });
+    }
+    if (pth === "/api/segnalazioni") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") { let b; try { b = await req.json(); } catch (e) { b = {}; } await st.delete(String(b.chiave || "")); return Response.json({ ok: true }); }
+      const m = await st.list({ prefix: "sg:" }), out = [];
+      for (const [k, v] of m) out.push({ ...v, chiave: k });
+      out.sort((a, b) => b.n - a.n);
+      return Response.json({ segnalazioni: out.slice(0, 200) });
     }
     if (pth === "/api/mappa") {
       const st = this.ctx.storage, m = await st.list({ prefix: "m:" }), parole = {};
@@ -426,7 +459,9 @@ async function pbkdf(pw, salt) {
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, k, 256));
 }
 const pulisciNome = (n) => String(n || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);
-const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n);
+// parole offensive: vietate nei nickname e filtrate dai testi
+const PAROLE_VIETATE = /(cazz|merd|troia|puttan|stronz|vaffanc|coglion|froci|nazis|hitler|mussolin|porcodio|dioporc|porcamadonn|bastard|zoccol|suicid|porno|stupr|pedofil|vagin|sborr|minchi|terron|ricchion|negro$|negri$)/;
+const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n) && !PAROLE_VIETATE.test(n.replace(/[._0-9]/g, ""));
 const okMail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 
 export class Utenti extends DurableObject {
@@ -436,7 +471,7 @@ export class Utenti extends DurableObject {
     const s = await this.ctx.storage.get("s:" + t);
     if (!s) return null;
     const u = await this.ctx.storage.get("u:" + s.id);
-    return u ? { t, id: s.id, u } : null;
+    return u && !u.bloccato ? { t, id: s.id, u } : null;
   }
   async nuovaSessione(id) {
     const t = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -464,7 +499,7 @@ export class Utenti extends DurableObject {
     const u = new URL(req.url), p = u.pathname.replace("/api/acc/", ""), st = this.ctx.storage;
     if (p === "nick" && req.method === "GET") {
       const n = (u.searchParams.get("n") || "").toLowerCase();
-      if (!okNick(n)) return J({ libero: false, motivo: "3-16 caratteri: lettere, numeri, _ e ." });
+      if (!okNick(n)) return J({ libero: false, motivo: /^[a-z0-9_.]{3,16}$/.test(n) ? "Questo nickname non è permesso." : "3-16 caratteri: lettere, numeri, _ e ." });
       return J({ libero: !(await st.get("n:" + n)) });
     }
     if (req.method !== "POST" && req.method !== "GET") return J({ errore: "metodo" }, 405);
@@ -473,9 +508,20 @@ export class Utenti extends DurableObject {
     if (p === "admin-elenco") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const m = await st.list({ prefix: "u:" }); const out = [];
-      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa, rg = (await st.get("r:" + v.id)) || []; out.push({ regali: rg.length, admin: !!v.admin, nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
+      for (const [, v] of m) { const d = await st.get("d:" + v.id); const n = d && d.dati && d.dati.nativa, rg = (await st.get("r:" + v.id)) || []; out.push({ regali: rg.length, admin: !!v.admin, bloccato: !!v.bloccato, nick: v.nick, nome: v.nome, codice: v.codice, email: v.email, provider: v.provider || "email", creato: v.creato || "", salvataggio: d ? d.quando : "", app: n ? { livello: 1 + Math.min(98, Math.floor((n.punti || 0) / 400)), punti: n.punti || 0, monete: n.monete || 0, parole: (n.risolti || []).length } : null }); }
       out.sort((a, b) => String(b.creato).localeCompare(String(a.creato)));
       return J({ totale: out.length, utenti: out });
+    }
+    if (p === "admin-rinomina" || p === "admin-blocca") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()), v = id && (await st.get("u:" + id));
+      if (!v) return J({ errore: "Giocatore non trovato." }, 404);
+      if (p === "admin-blocca") { v.bloccato = !!b.blocca; await st.put("u:" + id, v); return J({ ok: true, bloccato: v.bloccato }); }
+      const nuovo = String(b.nuovo || "").trim().toLowerCase();
+      if (!okNick(nuovo)) return J({ errore: "Nickname non valido o non permesso." }, 400);
+      if (await st.get("n:" + nuovo)) return J({ errore: "Nickname già preso." }, 409);
+      await st.delete("n:" + v.nick); await st.put("n:" + nuovo, id); v.nick = nuovo; v.nome = nuovo; await st.put("u:" + id, v);
+      return J({ ok: true, nick: nuovo });
     }
     if (p === "admin-ruolo") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
@@ -522,6 +568,7 @@ export class Utenti extends DurableObject {
       const salt = rec && rec.salt ? Uint8Array.from(rec.salt.match(/../g).map((x) => parseInt(x, 16))) : null;
       if (!rec || !salt || (await pbkdf(pw, salt)) !== rec.hash) { f.n++; await st.put("f:" + chi, f); return J({ errore: "Email/nickname o password errati." }, 401); }
       await st.delete("f:" + chi);
+      if (rec.bloccato) return J({ errore: "Questo account è stato bloccato." }, 403);
       return J({ token: await this.nuovaSessione(rec.id), profilo: this.pub(rec), salvataggio: (await st.get("d:" + rec.id)) || null });
     }
     if (p === "google") {
@@ -839,6 +886,17 @@ export default {
       if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
+      if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
+      if (cosa === "segnalazione-chiudi" && req.method === "POST") return rac.fetch(new Request("https://x/api/segnalazioni", { method: "POST", body: await req.text() }));
+      if ((cosa === "rinomina" || cosa === "blocca") && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
+      if (cosa === "cruscotto") {
+        const s = await (await rac.fetch(new Request("https://x/api/statistiche"))).json();
+        const u = await (await ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }))).json();
+        const settimana = new Set(); let monete = 0, nuovi7 = 0;
+        const limite = new Date(Date.now() - 7 * 86400000).toISOString();
+        for (const x of u.utenti) { if (x.app) monete += +x.app.monete || 0; if (String(x.creato) >= limite) nuovi7++; if (String(x.salvataggio) >= limite) settimana.add(x.nick); }
+        return J({ ...s, registrati: u.totale, nuovi7, attivi7: settimana.size, monete });
+      }
       if (cosa === "utenti") return ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
       if (cosa === "regalo" && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
       return J({ errore: "non trovato" }, 404);

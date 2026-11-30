@@ -109,3 +109,4 @@ v1.77 Nessuna nuova fonte (ruolo admin sugli account; /api/gestione per revision
 v1.78 Nessuna nuova fonte (enigmi di Aehtra opt-in: ai giocatori solo quelli approvati; indizi segnalati dall'admin rivisti da Aehtra; correzioni approvate diventano esempi di addestramento ed errori da non ripetere)
 v1.79 Nessuna nuova fonte (Mappa universale: contatori mondiali per parola, sblocco a 5, scopritore, obiettivo della settimana)
 v1.80 Nessuna nuova fonte (chat di gioco breve per Aehtra; scudi serie nei regali)
+v1.81 Nessuna nuova fonte (segnalazioni dei giocatori, cruscotto admin, statistiche per parola, nickname vietati, rinomina/blocca account, filtro contenuti inadatti nel pod)

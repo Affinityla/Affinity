@@ -315,6 +315,8 @@ TEMI = ["natura", "casa", "cucina", "corpo umano", "sport", "musica", "mestieri"
 
 VIETATE = re.compile(r"^\s*[\wàèéìòù ]{2,25}:|spesso compare con|più in dettaglio|completa la frase|tra le sue parole vicine|pensa a|lo associ a|sta all'incrocio|appartiene all'ambito|categoria", re.I)
 STRANIERE = re.compile(r"[kwxyj]|th|sh|ck", re.I)
+# filtro di sicurezza: niente parolacce o contenuti inadatti negli enigmi
+INADATTE = re.compile(r"\b(cazz|merd|troi|puttan|stronz|vaffanc|coglion|froci|bastard|zoccol|suicid|porno|stupr|pedofil|sborr|minchi|droga|cocaina|eroina)", re.I)
 
 
 def radice(p):
@@ -346,6 +348,10 @@ def enigma_ok(e, gia):
             return "indizio rivela la parola"
         if STRANIERE.search(re.sub(r"[^a-zàèéìòù ]", "", low)):
             return "parole straniere"
+        if INADATTE.search(low):
+            return "contenuto inadatto"
+    if INADATTE.search(parola):
+        return "contenuto inadatto"
     if len(set(indizi)) < 5:
         return "indizi ripetuti"
     return None
@@ -453,6 +459,8 @@ def indizio_ok(testo, parola, forme, altri):
         return "parole straniere"
     if testo.strip().lower() in {a.strip().lower() for a in altri}:
         return "uguale a un altro indizio"
+    if INADATTE.search(low):
+        return "contenuto inadatto"
     return None
 
 
