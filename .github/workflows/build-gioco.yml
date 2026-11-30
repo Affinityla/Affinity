@@ -8,7 +8,7 @@ on:
         description: 'Macchina per iOS (se macos-latest è piena: macos-15-intel, macos-14)'
         default: macos-latest
       android:
-        description: 'Costruisci anche l\'apk per Android'
+        description: 'Costruisci anche il file apk per Android'
         type: boolean
         default: false
 permissions:
