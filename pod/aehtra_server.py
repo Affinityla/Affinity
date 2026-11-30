@@ -1,7 +1,7 @@
 """
-Server di chat compatibile OpenAI per il modello Aertha (Qwen3-8B + LoRA),
-pensato per girare sul pod RunPod e rispondere all'app AFFINITY tramite
-il proxy /api/aehtra/chat del sito.
+Server di chat compatibile OpenAI per il modello di Aehtra (Qwen3.5-9B + LoRA,
+dal 30/11/2026 — prima era Qwen3-8B), pensato per girare sul pod RunPod e
+rispondere all'app AFFINITY tramite il proxy /api/aehtra/chat del sito.
 
 Espone: POST /v1/chat/completions  {messages:[...], max_tokens?, temperature?}
          GET  /salute              controllo rapido che il modello sia pronto
@@ -16,10 +16,24 @@ import torch
 from fastapi import FastAPI
 from typing import List, Optional
 from pydantic import BaseModel
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
-MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Kokkob/aertha-qwen3-8b-merged")
+# Qwen3.5 è nativamente multimodale: la scheda ufficiale (Hugging Face) usa
+# AutoModelForMultimodalLM + AutoProcessor invece di AutoModelForCausalLM +
+# AutoTokenizer. Import difensivo: se la libreria transformers installata sul
+# pod è troppo vecchia per avere questa classe, NON deve bloccare l'avvio di
+# tutto il server (altrimenti Aehtra resterebbe completamente giù) — si torna
+# alle classi classiche, e se anche quelle non bastano per questo modello
+# l'errore resta comunque contenuto dentro _carica() più sotto, visibile in
+# /salute invece di far crashare il processo.
+try:
+    from transformers import AutoModelForMultimodalLM as _ClasseModello, AutoProcessor as _ClasseProcessore, BitsAndBytesConfig
+    MULTIMODALE = True
+except ImportError:
+    from transformers import AutoModelForCausalLM as _ClasseModello, AutoTokenizer as _ClasseProcessore, BitsAndBytesConfig
+    MULTIMODALE = False
+
+MODELLO = os.environ.get("MODELLO", "/workspace/aehtra/aehtra-qwen3.5-9b-merged")
+MODELLO_HF_FALLBACK = os.environ.get("MODELLO_HF", "Qwen/Qwen3.5-9B")
 # Adattatore LoRA creato da un riaddestramento incrementale (pod/aehtra_addestra.py),
 # se presente viene applicato sopra il modello di base già caricato.
 ADATTATORE = os.environ.get("ADATTATORE", "/workspace/aehtra/adattatore")
@@ -46,8 +60,8 @@ def _carica():
             bnb_4bit_compute_dtype=torch.bfloat16,
             bnb_4bit_use_double_quant=True,
         )
-        tok = AutoTokenizer.from_pretrained(origine)
-        model = AutoModelForCausalLM.from_pretrained(
+        tok = _ClasseProcessore.from_pretrained(origine)
+        model = _ClasseModello.from_pretrained(
             origine, quantization_config=bnb, device_map="auto", torch_dtype=torch.bfloat16
         )
         if os.path.exists(ADATTATORE + "/adapter_config.json"):
@@ -137,7 +151,16 @@ def chat(req: RichiestaChat):
     msgs = [m.dict() for m in req.messages]
     if not msgs or msgs[0]["role"] != "system":
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + msgs
-    enc = tok.apply_chat_template(msgs, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
+    if MULTIMODALE:
+        # Il processore multimodale di Qwen3.5 vuole il content come lista di
+        # "parti" anche per il solo testo (vedi esempio ufficiale sulla scheda
+        # del modello), non come stringa semplice.
+        msgs = [{"role": m["role"], "content": [{"type": "text", "text": m["content"]}]} for m in msgs]
+    try:
+        enc = tok.apply_chat_template(msgs, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
+    except TypeError:
+        # enable_thinking potrebbe non essere supportato dal template di questo modello
+        enc = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
     enc = {k: v.to(model.device) for k, v in enc.items()}
     with torch.no_grad():
         out = model.generate(

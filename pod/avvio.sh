@@ -10,6 +10,8 @@ done
 python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvicorn
 # Librerie per caricare il modello (su un pod nuovo l'ambiente Python riparte da zero:
 # /workspace persiste, i pacchetti installati col pip no, vanno rimessi ogni volta).
+# --upgrade su transformers: Qwen3.5 richiede una versione recente (la scheda del
+# modello lo segnala esplicitamente), e qui ripartiamo comunque da un ambiente vuoto.
 python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 2>/dev/null \
-  || pip install -q transformers accelerate bitsandbytes peft sentencepiece
+  || pip install -q --upgrade transformers accelerate bitsandbytes peft sentencepiece
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1

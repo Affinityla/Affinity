@@ -16,7 +16,9 @@ All'accensione:
 
 Variabili (impostale in RunPod → Edit Pod → Environment Variables):
   AFFINITY_TOKEN     chiave del server (obbligatoria)
-  MODELLO            cartella del modello di Aehtra (default /workspace/aertha/aertha-qwen3-8b-merged)
+  MODELLO            cartella del modello di Aehtra (default /workspace/aehtra/aehtra-qwen3.5-9b-merged;
+                     se la cartella non esiste, aehtra_server.py e aehtra_addestra.py scaricano
+                     direttamente da Hugging Face usando MODELLO_HF, default Qwen/Qwen3.5-9B)
   MIN_ESEMPI         correzioni minime per riaddestrare (default 20)
   MAX_ESEMPI_PER_CICLO  tetto di esempi usati in un solo riaddestramento: se la
                      coda è più lunga, il resto aspetta i cicli successivi
@@ -34,7 +36,7 @@ TOKEN = os.environ.get("AFFINITY_TOKEN", "")
 # perché scrive la richiesta assumendo caratteri ASCII nell'indirizzo.
 TOKEN_URL = urllib.parse.quote(TOKEN, safe="")
 BASE = os.environ.get("AEHTRA_DIR", "/workspace/aehtra")
-MODELLO = os.environ.get("MODELLO", "/workspace/aertha/aertha-qwen3-8b-merged")
+MODELLO = os.environ.get("MODELLO", "/workspace/aehtra/aehtra-qwen3.5-9b-merged")
 ADATTATORE = BASE + "/adattatore"
 N_BACKUP = 2  # quante versioni precedenti tenere a rotazione (oltre non serve: occupano solo spazio)
 STATO_RIADDESTRAMENTO = BASE + "/stato_riaddestramento.json"  # letto da aehtra_server.py per /salute
