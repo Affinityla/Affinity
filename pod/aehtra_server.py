@@ -157,8 +157,10 @@ def salute():
 
 # --- La voce di Aehtra (30/11/2026) -----------------------------------------
 # La sintesi vocale gira in un processo a parte (pod/aehtra_voce.py, ambiente
-# Python separato su 127.0.0.1:8001): qui la si inoltra soltanto.
-VOCE = "http://127.0.0.1:8001"
+# Python separato su 127.0.0.1:8765): qui la si inoltra soltanto.
+# Porta 8765: la 8001 è già occupata da un servizio dell'immagine RunPod
+# (scoperto il 30/11/2026: la voce non riusciva a partire).
+VOCE = "http://127.0.0.1:" + os.environ.get("AEHTRA_VOCE_PORTA", "8765")
 
 
 def _stato_voce():

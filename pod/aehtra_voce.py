@@ -2,7 +2,8 @@
 La voce di Aehtra (30/11/2026): sintesi vocale con Qwen3-TTS, in un ambiente
 Python separato (/workspace/aehtra/venv-voce), perché il pacchetto qwen-tts
 richiede transformers==4.57.3, troppo vecchio per il modello di Aehtra
-(Qwen3.5). Gira solo in locale sul pod (127.0.0.1:8001); il server di Aehtra
+(Qwen3.5). Gira solo in locale sul pod (127.0.0.1:8765; la 8001 è già usata
+da un servizio dell'immagine RunPod); il server di Aehtra
 (aehtra_server.py) le passa le richieste da /v1/audio/speech.
 
 La voce è sempre la stessa su tutti i pod:
@@ -256,4 +257,4 @@ if __name__ == "__main__":
     import uvicorn
 
     threading.Thread(target=_carica, daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=8001, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("AEHTRA_VOCE_PORTA", "8765")), log_level="warning")
