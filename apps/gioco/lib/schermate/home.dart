@@ -158,6 +158,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
     g.scaricaDifficolta();
+    g.scaricaModificheCatalogo();
     _contaSfide();
     g.dailyDiOggi().then((_) {
       if (mounted) setState(() {});
@@ -176,7 +177,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       final Enigma? e = switch (modo) {
         Modo.daily => await g.dailyDiOggi(),
         Modo.aehtra => g.catalogo.nuovoAehtra(g.progressi.risolti),
-        Modo.classic || Modo.filo => g.catalogo.classic(g.progressi.risolti, livello: g.progressi.livello),
+        Modo.classic || Modo.filo => g.enigmaPerTe(),
       };
       if (e == null) break;
       final r = await Navigator.of(context).push<bool>(MaterialPageRoute(

@@ -117,7 +117,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         TipoEsito.sconosciuta => 'Non conosco «$t»: prova un\'altra parola',
         _ => null,
       };
-      if (e.tipo != TipoEsito.sconosciuta) _scritto = '';
+      _scritto = '';
     });
     if (e.tipo == TipoEsito.risolto) {
       Effetti.vibra(3);

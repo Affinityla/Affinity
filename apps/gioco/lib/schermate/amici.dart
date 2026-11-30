@@ -103,7 +103,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
       ),
     );
     if (tipo == null) return;
-    final e = tipo == 'enigma' ? g.catalogo.classic(g.progressi.risolti, livello: g.progressi.livello) : null;
+    final e = tipo == 'enigma' ? g.enigmaPerTe() : null;
     final (j, err) = await g.account.acc('sfida-crea', {
       'nick': nick,
       'tipo': tipo,

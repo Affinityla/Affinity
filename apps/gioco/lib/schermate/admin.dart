@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
@@ -14,6 +15,7 @@ class SchermataAdmin extends StatefulWidget {
   final List<Map<String, dynamic>>? segnalazioniProva;
   final Map<String, dynamic>? numeriProva;
   final Map<String, dynamic>? pagellaProva;
+  final Map<String, Map<String, dynamic>>? catalogoProva;
   final int schedaIniziale;
   const SchermataAdmin(
       {super.key,
@@ -23,6 +25,7 @@ class SchermataAdmin extends StatefulWidget {
       this.segnalazioniProva,
       this.numeriProva,
       this.pagellaProva,
+      this.catalogoProva,
       this.schedaIniziale = 0});
   @override
   State<SchermataAdmin> createState() => _SchermataAdminState();
@@ -31,7 +34,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 5,
+        length: 6,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -55,11 +58,12 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
                     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
+                    _Catalogo(gioco: widget.gioco, prova: widget.catalogoProva),
                     _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
                     _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
                     _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
@@ -148,74 +152,11 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     }
   }
 
-  static const _motiviRapidi = [
-    'Rivela la parola',
-    'Troppo vago',
-    'Troppo facile',
-    'Falso o impreciso',
-    'Fuori posto nella scala',
-    'Italiano non corretto',
-  ];
 
   /// Segnala un indizio sbagliato: l'enigma torna ad Aehtra, che lo riscrive e impara dall'errore.
   Future<void> _segnala(Map<String, dynamic> e, int indice) async {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
-    final ctl = TextEditingController();
-    String? scelto;
-    final motivo = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (c) => StatefulBuilder(
-        builder: (c, aggiorna) => Padding(
-          padding: EdgeInsets.fromLTRB(10, 10, 10, 10 + MediaQuery.of(c).viewInsets.bottom),
-          child: Pannello(
-            raggio: 22,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Indizio ${indice + 1} sbagliato', style: serif(21)),
-              const SizedBox(height: 6),
-              Text('«${indizi[indice]}»', style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
-              const SizedBox(height: 12),
-              const Text('Perché? Aehtra lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final m in _motiviRapidi)
-                  ChoiceChip(
-                    selected: scelto == m,
-                    onSelected: (_) => aggiorna(() => scelto = scelto == m ? null : m),
-                    label: Text(m),
-                    labelStyle: TextStyle(color: scelto == m ? const Color(0xFF21132A) : kTesto, fontSize: 13),
-                    selectedColor: kOro,
-                    backgroundColor: const Color(0xFF1B1738),
-                    side: const BorderSide(color: Color(0xFF4E4392)),
-                    showCheckmark: false,
-                  ),
-              ]),
-              const SizedBox(height: 10),
-              TextField(
-                controller: ctl,
-                maxLength: 160,
-                maxLines: 2,
-                minLines: 1,
-                style: const TextStyle(color: kTesto),
-                decoration: InputDecoration(
-                  hintText: 'Spiega meglio (facoltativo)',
-                  hintStyle: const TextStyle(color: kSmorto),
-                  filled: true,
-                  fillColor: const Color(0xCC110E26),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              PulsanteOro('Manda ad Aehtra', onTap: () {
-                final t = [if (scelto != null) scelto!, if (ctl.text.trim().isNotEmpty) ctl.text.trim()].join(': ');
-                if (t.length >= 3) Navigator.pop(c, t);
-              }),
-            ]),
-          ),
-        ),
-      ),
-    );
-    ctl.dispose();
+    final motivo = await _chiediMotivo(context, indizi[indice], indice);
     if (motivo == null || !mounted) return;
     final prima = _stato(e);
     setState(() {
@@ -317,11 +258,279 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 }
 
+// ---------------------------------------------------------------- catalogo (gli enigmi dell'app, non di Aehtra)
+
+class _Catalogo extends StatefulWidget {
+  final Gioco gioco;
+  final Map<String, Map<String, dynamic>>? prova;
+  const _Catalogo({required this.gioco, this.prova});
+  @override
+  State<_Catalogo> createState() => _CatalogoState();
+}
+
+class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin {
+  static const _filtri = [
+    ('tutti', 'Tutti'),
+    ('base', 'Mai controllati'),
+    ('nuovo', 'Da approvare'),
+    ('revisione', 'Da Aehtra'),
+    ('ok', 'Corretti'),
+    ('no', 'Tolti'),
+  ];
+  String _filtro = 'tutti';
+  String _cerca = '';
+  Map<String, Map<String, dynamic>> _server = {};
+  String? _errore;
+  bool _carica = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    setState(() {
+      _carica = true;
+      _errore = null;
+    });
+    if (widget.prova != null) {
+      _server = widget.prova!;
+      setState(() => _carica = false);
+      return;
+    }
+    final (j, e) = await widget.gioco.account.gestione('catalogo');
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      _errore = e;
+      if (j != null) {
+        _server = {
+          for (final x in j['enigmi'] as List? ?? const [])
+            (x as Map)['id'].toString(): Map<String, dynamic>.from(x),
+        };
+      }
+    });
+  }
+
+  /// L'enigma come lo vede l'admin: la scheda del server se esiste, altrimenti quello del telefono.
+  Map<String, dynamic> _scheda(Enigma e) {
+    final g = widget.gioco;
+    final srv = _server[e.id];
+    final info = [g.temaDi(e), Enigma.nomiDifficolta[g.difficoltaDi(e)] ?? g.difficoltaDi(e)].whereType<String>().join(' · ');
+    if (srv != null) return {...srv, 'tema': info, 'stato': (srv['stato'] ?? 'nuovo').toString()};
+    return {'id': e.id, 'parola': e.parola, 'indizi': e.indizi, 'tema': info, 'stato': 'base', 'difficolta': e.difficolta};
+  }
+
+  void _avviso(String? err, String ok) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? ok),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+  }
+
+  Future<void> _segnala(Map<String, dynamic> e, int indice) async {
+    final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
+    final motivo = await _chiediMotivo(context, indizi[indice], indice);
+    if (motivo == null || !mounted) return;
+    setState(() {
+      _server[e['id'].toString()] = {
+        ...e,
+        'stato': 'revisione',
+        'segnalati': [
+          ...[for (final x in e['segnalati'] as List? ?? const []) x].where((x) => x is Map && x['indice'] != indice),
+          {'indice': indice, 'indizio': indizi[indice], 'motivo': motivo},
+        ],
+      };
+    });
+    if (widget.prova != null) return;
+    final (_, err) = await widget.gioco.account.gestione('catalogo-segnala', {
+      'enigma': {'id': e['id'], 'parola': e['parola'], 'indizi': indizi, 'difficolta': e['difficolta'] ?? 'normal'},
+      'indice': indice,
+      'motivo': motivo,
+    });
+    _avviso(err, 'Mandato ad Aehtra: finché non lo approvi non esce nelle partite.');
+    if (err != null) _aggiorna();
+  }
+
+  Future<void> _decidi(Map<String, dynamic> e, String stato) async {
+    final id = e['id'].toString();
+    final esiste = _server.containsKey(id);
+    setState(() => _server[id] = {...e, 'stato': stato});
+    if (widget.prova != null) return;
+    final (_, err) = esiste
+        ? await widget.gioco.account.gestione('enigma', {'id': id, 'stato': stato})
+        // mai toccato prima: per toglierlo lo si registra direttamente come «tolto»
+        : await widget.gioco.account.gestione('catalogo-segnala', {
+            'enigma': {'id': id, 'parola': e['parola'], 'indizi': e['indizi'], 'difficolta': e['difficolta'] ?? 'normal'},
+            'tutto': true,
+            'motivo': 'tolto dall\'admin',
+          });
+    _avviso(err, stato == 'no' ? 'Tolto: non uscirà più nelle partite.' : 'Fatto: nelle partite esce questa versione.');
+    if (err != null) _aggiorna();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final tutte = [for (final e in widget.gioco.catalogo.base) _scheda(e)];
+    final conta = <String, int>{};
+    for (final x in tutte) {
+      conta[x['stato'] as String] = (conta[x['stato'] as String] ?? 0) + 1;
+    }
+    final q = _cerca.trim().toLowerCase();
+    final lista = [
+      for (final x in tutte)
+        if ((_filtro == 'tutti' || x['stato'] == _filtro) && (q.isEmpty || x['parola'].toString().contains(q))) x
+    ];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+        child: TextField(
+          onChanged: (t) => setState(() => _cerca = t),
+          style: const TextStyle(color: kTesto),
+          decoration: InputDecoration(
+            isDense: true,
+            prefixIcon: const Icon(Icons.search, color: kSmorto),
+            hintText: 'Cerca una parola (${tutte.length} enigmi del gioco)',
+            hintStyle: const TextStyle(color: kSmorto),
+            filled: true,
+            fillColor: const Color(0xCC110E26),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ),
+      SizedBox(
+        height: 54,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 10, 14, 4), children: [
+          for (final f in _filtri)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                selected: _filtro == f.$1,
+                onSelected: (_) => setState(() => _filtro = f.$1),
+                label: Text(f.$1 == 'tutti' ? f.$2 : '${f.$2} · ${conta[f.$1] ?? 0}'),
+                labelStyle: TextStyle(color: _filtro == f.$1 ? const Color(0xFF21132A) : kTesto, fontWeight: FontWeight.w600),
+                selectedColor: kOro,
+                backgroundColor: const Color(0xFF1B1738),
+                side: const BorderSide(color: Color(0xFF4E4392)),
+                showCheckmark: false,
+              ),
+            ),
+        ]),
+      ),
+      Expanded(
+        child: _carica
+            ? const Center(child: CircularProgressIndicator(color: kOro))
+            : _errore != null
+                ? _Messaggio(icona: Icons.wifi_off, testo: _errore!, onRiprova: _aggiorna)
+                : lista.isEmpty
+                    ? _Messaggio(icona: Icons.task_alt, testo: 'Nessun enigma qui.', onRiprova: _aggiorna)
+                    : RefreshIndicator(
+                        color: kOro,
+                        onRefresh: _aggiorna,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                          itemCount: lista.length,
+                          itemBuilder: (_, i) {
+                            final e = lista[i];
+                            return _CartaEnigma(
+                              e: e,
+                              catalogo: true,
+                              onTieni: () => _decidi(e, 'ok'),
+                              onScarta: () => _decidi(e, 'no'),
+                              onSegnala: (k) => _segnala(e, k),
+                            );
+                          },
+                        ),
+                      ),
+      ),
+    ]);
+  }
+}
+
+const _motiviRapidi = [
+  'Rivela la parola',
+  'Troppo vago',
+  'Troppo facile',
+  'Falso o impreciso',
+  'Fuori posto nella scala',
+  'Italiano non corretto',
+  ];
+
+/// Chiede perché un indizio è sbagliato (motivi rapidi + testo libero). Null se si annulla.
+Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) async {
+    final ctl = TextEditingController();
+    String? scelto;
+    final motivo = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (c) => StatefulBuilder(
+        builder: (c, aggiorna) => Padding(
+          padding: EdgeInsets.fromLTRB(10, 10, 10, 10 + MediaQuery.of(c).viewInsets.bottom),
+          child: Pannello(
+            raggio: 22,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Indizio ${indice + 1} sbagliato', style: serif(21)),
+              const SizedBox(height: 6),
+              Text('«$indizio»', style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
+              const SizedBox(height: 12),
+              const Text('Perché? Aehtra lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final m in _motiviRapidi)
+                  ChoiceChip(
+                    selected: scelto == m,
+                    onSelected: (_) => aggiorna(() => scelto = scelto == m ? null : m),
+                    label: Text(m),
+                    labelStyle: TextStyle(color: scelto == m ? const Color(0xFF21132A) : kTesto, fontSize: 13),
+                    selectedColor: kOro,
+                    backgroundColor: const Color(0xFF1B1738),
+                    side: const BorderSide(color: Color(0xFF4E4392)),
+                    showCheckmark: false,
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ctl,
+                maxLength: 160,
+                maxLines: 2,
+                minLines: 1,
+                style: const TextStyle(color: kTesto),
+                decoration: InputDecoration(
+                  hintText: 'Spiega meglio (facoltativo)',
+                  hintStyle: const TextStyle(color: kSmorto),
+                  filled: true,
+                  fillColor: const Color(0xCC110E26),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              PulsanteOro('Manda ad Aehtra', onTap: () {
+                final t = [if (scelto != null) scelto!, if (ctl.text.trim().isNotEmpty) ctl.text.trim()].join(': ');
+                if (t.length >= 3) Navigator.pop(c, t);
+              }),
+            ]),
+          ),
+        ),
+      ),
+    );
+    ctl.dispose();
+    return motivo;
+}
+
 class _CartaEnigma extends StatelessWidget {
   final Map<String, dynamic> e;
   final VoidCallback onTieni, onScarta;
   final void Function(int indice) onSegnala;
-  const _CartaEnigma({required this.e, required this.onTieni, required this.onScarta, required this.onSegnala});
+
+  /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aehtra.
+  final bool catalogo;
+  const _CartaEnigma({required this.e, required this.onTieni, required this.onScarta, required this.onSegnala, this.catalogo = false});
 
   @override
   Widget build(BuildContext context) {
@@ -342,8 +551,9 @@ class _CartaEnigma extends StatelessWidget {
       if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Aehtra',
     ];
     final (etichetta, colore) = switch (stato) {
-      'ok' => ('APPROVATO', const Color(0xFF7BE0A0)),
-      'no' => ('SCARTATO', const Color(0xFFFF9B9B)),
+      'ok' => (catalogo ? 'CORRETTO' : 'APPROVATO', const Color(0xFF7BE0A0)),
+      'no' => (catalogo ? 'TOLTO DAL GIOCO' : 'SCARTATO', const Color(0xFFFF9B9B)),
+      'nuovo' when catalogo => ('DA APPROVARE', kOroChiaro),
       'revisione' => ('DA AEHTRA', const Color(0xFFFFC46B)),
       _ => ('', kSmorto),
     };
@@ -400,18 +610,30 @@ class _CartaEnigma extends StatelessWidget {
           Row(children: [
             Expanded(
               child: _Bottone(
-                  testo: 'Scarta', icona: Icons.close_rounded, colore: const Color(0xFFFF7A7A), attivo: stato != 'no', onTap: onScarta),
+                  testo: catalogo ? 'Togli' : 'Scarta',
+                  icona: Icons.close_rounded,
+                  colore: const Color(0xFFFF7A7A),
+                  attivo: stato != 'no',
+                  onTap: onScarta),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _Bottone(
-                  testo: 'Approva', icona: Icons.check_rounded, colore: const Color(0xFF66E9AE), attivo: stato != 'ok', onTap: onTieni),
+                  testo: catalogo && stato == 'no' ? 'Rimetti' : 'Approva',
+                  icona: Icons.check_rounded,
+                  colore: const Color(0xFF66E9AE),
+                  attivo: stato != 'ok' && stato != 'base',
+                  onTap: onTieni),
             ),
           ]),
         if (stato != 'revisione')
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('🚩 su un indizio = rimandalo ad Aehtra senza scartare l\'enigma', style: TextStyle(color: kSmorto, fontSize: 11.5)),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+                catalogo
+                    ? '🚩 su un indizio = Aehtra lo riscrive (intanto l\'enigma non esce) · Togli = mai più nelle partite'
+                    : '🚩 su un indizio = rimandalo ad Aehtra senza scartare l\'enigma',
+                style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           ),
       ]),
     );

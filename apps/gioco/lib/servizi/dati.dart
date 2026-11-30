@@ -57,6 +57,15 @@ class Progressi {
   static const maxScudi = 3;
   final SharedPreferences _p;
   Set<String> risolti = {};
+
+  /// Gli ultimi enigmi giocati (risolti o no): per un po' non tornano, così le partite cambiano sempre.
+  List<String> recenti = [];
+  void segnaGiocato(String id) {
+    recenti
+      ..remove(id)
+      ..add(id);
+    if (recenti.length > 60) recenti = recenti.sublist(recenti.length - 60);
+  }
   int punti = 0, partite = 0, vittorie = 0, tentativiTotali = 0, indiziTotali = 0, perfetti = 0;
   int serieDaily = 0, recordSerie = 0;
   int monete = 120;
@@ -116,6 +125,7 @@ class Progressi {
   /// Carica i progressi da un JSON (dal telefono o dall'account).
   void applica(Map<String, dynamic> j) {
     risolti = {for (final x in j['risolti'] as List? ?? const []) x.toString()};
+    recenti = [for (final x in j['recenti'] as List? ?? const []) x.toString()];
     punti = (j['punti'] ?? 0) as int;
     partite = (j['partite'] ?? 0) as int;
     vittorie = (j['vittorie'] ?? risolti.length) as int;
@@ -335,6 +345,7 @@ class Progressi {
 
   Map<String, dynamic> toJson() => {
         'risolti': risolti.toList(),
+        'recenti': recenti,
         'punti': punti,
         'partite': partite,
         'vittorie': vittorie,
@@ -489,6 +500,67 @@ class Gioco {
     }
   }
 
+  /// Enigmi del catalogo dell'app fermati dall'admin (in revisione) o tolti: non escono nelle partite.
+  Set<String> catalogoFermi = {};
+
+  /// Scarica dal server cosa l'admin ha deciso sugli enigmi del catalogo: fermi, tolti o corretti.
+  Future<void> scaricaModificheCatalogo() async {
+    try {
+      final r = await server.get('/api/catalogo-modifiche', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) return;
+      final testo = utf8.decode(r.bodyBytes);
+      _applicaModifiche(jsonDecode(testo) as Map<String, dynamic>);
+      await prefs.setString('affinity-catalogo-modifiche', testo);
+    } catch (_) {}
+  }
+
+  void _applicaModifiche(Map<String, dynamic> j) {
+    catalogoFermi = {
+      for (final x in [...j['sospesi'] as List? ?? const [], ...j['tolti'] as List? ?? const []]) x.toString(),
+    };
+    for (final c in j['corretti'] as List? ?? const []) {
+      final m = Map<String, dynamic>.from(c as Map);
+      final i = catalogo.base.indexWhere((e) => e.id == m['id']);
+      final indizi = [for (final x in m['indizi'] as List? ?? const []) x.toString()];
+      if (i < 0 || indizi.length < 3) continue;
+      final e = catalogo.base[i];
+      catalogo.base[i] = Enigma(
+          id: e.id, parola: e.parola, indizi: indizi, difficolta: e.difficolta, forme: e.forme, daily: e.daily, autore: e.autore, tema: e.tema);
+    }
+  }
+
+  /// L'enigma della prossima partita normale: casuale, ma pesato sull'abilità del giocatore.
+  /// Si preferiscono quelli vicini al suo livello onesto (un po' sopra, per crescere),
+  /// mai quelli già risolti, fermati dall'admin o giocati di recente.
+  Enigma enigmaPerTe({math.Random? rnd}) {
+    final caso = rnd ?? math.Random();
+    final recenti = progressi.recenti.toSet();
+    bool libero(Enigma e) => !progressi.risolti.contains(e.id) && !catalogoFermi.contains(e.id);
+    var pool = catalogo.tutti.where((e) => libero(e) && !recenti.contains(e.id)).toList();
+    if (pool.isEmpty) pool = catalogo.tutti.where(libero).toList();
+    if (pool.isEmpty) pool = catalogo.tutti.where((e) => !catalogoFermi.contains(e.id)).toList();
+    if (pool.isEmpty) pool = catalogo.base;
+    // obiettivo: poco sopra il livello; chi ha giocato poco resta vicino al suo livello
+    final obiettivo = progressi.elo + (progressi.partiteElo < 10 ? 20 : 70);
+    final debole = temaDebole;
+    final pesi = <double>[];
+    var totale = 0.0;
+    for (final e in pool) {
+      final d = Progressi.valoreDifficolta(difficoltaDi(e)) - obiettivo;
+      var w = math.exp(-(d * d) / (2 * 170 * 170)) + .04; // anche i lontani hanno una piccola possibilità
+      if (debole != null && temaDi(e) == debole) w *= 1.3; // un po' più spesso il tema in cui si va peggio
+      if (e.autore == 'aehtra') w *= 1.15; // gli enigmi nuovi e approvati escono un po' di più
+      pesi.add(w);
+      totale += w;
+    }
+    var x = caso.nextDouble() * totale;
+    for (var i = 0; i < pool.length; i++) {
+      x -= pesi[i];
+      if (x <= 0) return pool[i];
+    }
+    return pool.last;
+  }
+
   /// Idea 18: i 3 enigmi della prova di grado, un po' sopra il livello onesto, mai risolti.
   List<Enigma> enigmiProva() {
     final obiettivo = progressi.elo + 120;
@@ -575,6 +647,10 @@ class Gioco {
     g.temi.addAll(temi);
     g._caricaAehtraLocali();
     try {
+      final m = prefs.getString('affinity-catalogo-modifiche');
+      if (m != null) g._applicaModifiche(jsonDecode(m) as Map<String, dynamic>);
+    } catch (_) {}
+    try {
       g.difficoltaVere = {
         for (final e in (jsonDecode(prefs.getString('affinity-difficolta') ?? '{}') as Map).entries)
           e.key.toString(): Map<String, dynamic>.from(e.value as Map)
@@ -645,6 +721,7 @@ class Gioco {
 
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aehtra).
   Future<Ricompensa> fine(Partita p) async {
+    progressi.segnaGiocato(p.enigma.id);
     Obiettivi.partita(progressi, p);
     Stagioni.partita(progressi, p);
     if (account.registrato) {

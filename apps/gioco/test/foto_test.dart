@@ -206,6 +206,18 @@ void main() {
             'creato': '2026-11-29T21:11:00Z'
           },
         ],
+        catalogoProva: {
+          g.catalogo.base[1].id: {
+            'id': g.catalogo.base[1].id,
+            'parola': g.catalogo.base[1].parola,
+            'stato': 'nuovo',
+            'indizi': [g.catalogo.base[1].indizi[0], 'Un indizio riscritto da Aehtra, più preciso.', ...g.catalogo.base[1].indizi.skip(2)],
+            'storia': [
+              {'indice': 1, 'prima': g.catalogo.base[1].indizi[1], 'dopo': 'Un indizio riscritto da Aehtra, più preciso.', 'motivo': 'Troppo vago'}
+            ],
+          },
+          g.catalogo.base[2].id: {'id': g.catalogo.base[2].id, 'parola': g.catalogo.base[2].parola, 'stato': 'no', 'indizi': g.catalogo.base[2].indizi},
+        },
         utentiProva: [
           {'nick': 'andrei', 'admin': true, 'regali': 0, 'app': {'livello': 7, 'punti': 2650, 'monete': 340, 'parole': 12}},
           {'nick': 'giulia.b', 'regali': 1, 'app': {'livello': 3, 'punti': 980, 'monete': 210, 'parole': 5}},
@@ -256,6 +268,10 @@ void main() {
     ));
     await aspetta();
     await foto('7_admin_enigmi');
+    await tester.tap(find.text('Catalogo'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('7a_admin_catalogo');
     await tester.tap(find.text('Segnalati'));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
