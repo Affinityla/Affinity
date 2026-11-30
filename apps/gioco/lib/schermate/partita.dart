@@ -29,13 +29,15 @@ class SchermataPartita extends StatefulWidget {
 
 class _SchermataPartitaState extends State<SchermataPartita> {
   late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo);
-  final _rnd = math.Random();
   final _scroll = ScrollController();
   final Map<int, bool> _voti = {};
   String _scritto = '';
   String? _avviso;
   Commento? _commento;
-  bool _destra = false;
+
+  /// Dopo qualche secondo la battuta resta nel nastro ma più tenue, finché non arriva la prossima.
+  bool _spento = false;
+  static const _benvenuto = Commento(Personaggio.nova, 'Leggi l\'indizio e prova una parola: ti dico quanto sei vicino.');
   int _chiaveCommento = 0;
 
   Regista get _regista => widget.gioco.regista;
@@ -90,12 +92,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (c == null) return;
     setState(() {
       _commento = c;
-      _destra = _rnd.nextBool();
+      _spento = false;
       _chiaveCommento++;
     });
     final chiave = _chiaveCommento;
-    Future<void>.delayed(const Duration(milliseconds: 3200), () {
-      if (mounted && chiave == _chiaveCommento) setState(() => _commento = null);
+    Future<void>.delayed(const Duration(milliseconds: 6000), () {
+      if (mounted && chiave == _chiaveCommento) setState(() => _spento = true);
     });
   }
 
@@ -339,32 +341,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     ]),
                     // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
                     // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
-                    LayoutBuilder(builder: (c, box) {
-                      const orbe = 170.0;
-                      final lato = ((box.maxWidth - orbe) / 2).clamp(90.0, 200.0);
-                      return Stack(alignment: Alignment.center, children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: Center(child: OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112)),
-                        ),
-                        Positioned(
-                          top: 0,
-                          bottom: 0,
-                          left: _destra ? null : 0,
-                          right: _destra ? 0 : null,
-                          width: lato,
-                          child: IgnorePointer(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 160),
-                              child: _commento == null
-                                  ? const SizedBox.shrink()
-                                  : _Battuta(key: ValueKey(_chiaveCommento), commento: _commento!, destra: _destra),
-                            ),
-                          ),
-                        ),
-                      ]);
-                    }),
+                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
+                    const SizedBox(height: 6),
+                    // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
+                    _Nastro(commento: _commento ?? _benvenuto, chiave: _chiaveCommento, spento: _spento),
                     const SizedBox(height: 6),
                     // indizi e tentativi sempre a vista
                     Expanded(
@@ -646,35 +627,49 @@ class _RigaTentativo extends StatelessWidget {
   }
 }
 
-/// Battuta di un personaggio nell'angolo: ritratto grande, nome e frase, senza riquadro.
-class _Battuta extends StatelessWidget {
+/// Il nastro dorato sotto l'orbe: ritratto del personaggio, nome e battuta in grande.
+class _Nastro extends StatelessWidget {
   final Commento commento;
-  final bool destra;
-  const _Battuta({super.key, required this.commento, required this.destra});
+  final int chiave;
+  final bool spento;
+  const _Nastro({required this.commento, required this.chiave, required this.spento});
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: destra ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          Image.asset(kImgPersonaggio(commento.chi.id, 'parla'), height: 52, fit: BoxFit.contain),
-          Text(commento.chi.nome, style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kOro, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(
-            commento.frase,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            textAlign: destra ? TextAlign.right : TextAlign.left,
-            style: const TextStyle(
-              fontSize: 13.5,
-              height: 1.25,
-              color: kTesto,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w600,
-              shadows: [Shadow(color: Colors.black, blurRadius: 10), Shadow(color: Colors.black, blurRadius: 4)],
-            ),
+  Widget build(BuildContext context) => Container(
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0x00E9C88D), Color(0x33E9C88D), Color(0x33E9C88D), Color(0x00E9C88D)], stops: [0, .2, .8, 1]),
+          border: Border(top: BorderSide(color: Color(0x88E9C88D)), bottom: BorderSide(color: Color(0x88E9C88D))),
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: AnimatedOpacity(
+            key: ValueKey(chiave),
+            opacity: spento ? .55 : 1,
+            duration: const Duration(milliseconds: 600),
+            child: Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kOro, width: 2), color: const Color(0xFF221C45)),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(kImgPersonaggio(commento.chi.id, 'parla'), fit: BoxFit.cover, alignment: Alignment.topCenter),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                    '«${commento.frase}»',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+                  ),
+                ]),
+              ),
+            ]),
           ),
-        ],
-      ));
+        ),
+      );
 }
