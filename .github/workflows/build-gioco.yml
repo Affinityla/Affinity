@@ -7,6 +7,10 @@ on:
       mac:
         description: 'Macchina per iOS (se macos-latest è piena: macos-15-intel, macos-14)'
         default: macos-latest
+      android:
+        description: 'Costruisci anche l\'apk per Android'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -41,8 +45,8 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test test/vfx_test.dart
   android:
-    # Andrei: per ora solo il file per iPhone, così la compilazione è più veloce (rimettere true per l'apk)
-    if: false
+    # Andrei: di solito solo il file per iPhone; l'apk si costruisce lanciando a mano con «android» acceso
+    if: ${{ inputs.android == true }}
     needs: verifica
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/gioco } }
@@ -78,7 +82,10 @@ jobs:
           printf '\nandroid {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }\n}\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application#' android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
-          tail -5 android/app/src/main/AndroidManifest.xml
+          # dettatura vocale (speech_to_text) e link esterni (url_launcher, privacy e termini)
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <queries>\n        <intent><action android:name="android.speech.RecognitionService"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n    </queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          tail -8 android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - name: Icona e schermata di avvio
         run: |
