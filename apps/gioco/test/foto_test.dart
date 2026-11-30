@@ -92,6 +92,17 @@ void main() {
           await precacheImage(AssetImage(kImgArte(a)), ctx);
         }
         await precacheImage(const AssetImage('assets/grafica/icona.png'), ctx);
+        await precacheImage(const AssetImage('assets/studio/logo.webp'), ctx);
+        for (final b in ['classica', 'party', 'impostore', 'telepatia', 'bomba', 'caos', 'finale', 'afterdark', 'infinity']) {
+          await precacheImage(AssetImage('assets/studio/banner/$b.webp'), ctx);
+        }
+        for (var i = 1; i <= 30; i++) {
+          final n = i.toString().padLeft(2, '0');
+          for (final c in ['badge', 'medaglie', 'trofei', 'cornici', 'avatar']) {
+            await precacheImage(AssetImage('assets/studio/$c/$n.webp'), ctx);
+          }
+          if (i <= 12) await precacheImage(AssetImage('assets/studio/profilo/sp$n.webp'), ctx);
+        }
         for (final p in ['nova', 'atlas', 'loki', 'nyx', 'echo', 'aehtra']) {
           for (final x in ['base', 'parla', 'posa2']) {
             await precacheImage(AssetImage(kImgPersonaggio(p, x)), ctx);
@@ -165,6 +176,10 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
     await aspetta();
     await foto('5b_cornici');
+    await tester.scrollUntilVisible(find.text('Cornici Studio'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+    await aspetta();
+    await foto('5c_cornici_studio');
     await tester.tap(find.text('Indietro'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -179,6 +194,22 @@ void main() {
     });
     await aspetta();
     await foto('6_profilo');
+    await tester.scrollUntilVisible(find.text('Personalizza profilo'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await aspetta();
+    await foto('6b_personalizza');
+    await tester.tap(find.text('badge, medaglie e trofei'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('6c_bacheca');
+    await tester.tap(find.text('Trofei'));
+    await tester.pump(const Duration(seconds: 1));
+    await aspetta();
+    await foto('6d_bacheca_trofei');
+    await tester.tap(find.byIcon(Icons.arrow_back).last);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Indietro'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

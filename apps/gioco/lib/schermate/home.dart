@@ -30,6 +30,8 @@ import 'minigiochi.dart';
 import 'avventura.dart';
 import 'stanze.dart';
 import 'tutorial.dart';
+import 'bacheca.dart';
+import '../servizi/premi.dart' show premiBacheca;
 import '../servizi/stagioni.dart';
 import '../servizi/beta.dart';
 
@@ -504,7 +506,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                   _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
                   // LE MODALITÀ, divise per gruppi
                   _Sezione(titolo: 'Da solo', tessere: [
-                    _Tessera(icona: Icons.style_outlined, titolo: 'Classica', testo: '${g.catalogo.totale} enigmi', onTap: () => _gioca(Modo.classic)),
+                    _Tessera(icona: Icons.style_outlined, titolo: 'Classica', banner: 'classica', testo: '${g.catalogo.totale} enigmi', onTap: () => _gioca(Modo.classic)),
                     if (nuovo != null)
                       _Tessera(
                           icona: Icons.fiber_new_outlined,
@@ -540,15 +542,15 @@ class _SchermataHomeState extends State<SchermataHome> {
                           }
                           await _apri(SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA DELLA SETTIMANA · DI @${e.autore}'));
                         }),
-                    _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', testo: 'scegli il tema', onTap: () => _apri(SchermataInfinito(gioco: g))),
-                    _Tessera(icona: Icons.search, titolo: 'Detective', testo: 'un caso', onTap: () => _apri(SchermataDetective(gioco: g))),
-                    _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', testo: 'indovina Aehtra', onTap: () => _apri(SchermataContrario(gioco: g))),
+                    _Tessera(icona: Icons.all_inclusive, titolo: 'Infinito', banner: 'infinity', testo: 'scegli il tema', onTap: () => _apri(SchermataInfinito(gioco: g))),
+                    _Tessera(icona: Icons.search, titolo: 'Detective', banner: 'impostore', testo: 'un caso', onTap: () => _apri(SchermataDetective(gioco: g))),
+                    _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', banner: 'telepatia', testo: 'indovina Aehtra', onTap: () => _apri(SchermataContrario(gioco: g))),
                     _Tessera(icona: Icons.public, titolo: 'Mappa', testo: 'di tutti', onTap: () => _apri(SchermataMappa(gioco: g))),
                   ]),
                   _Sezione(titolo: 'Con gli amici', tessere: [
-                    _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', testo: 'stesso telefono', onTap: () => _apri(SchermataParty(gioco: g))),
-                    _Tessera(icona: Icons.meeting_room_outlined, titolo: 'Stanze', testo: '2v2 e battaglia', onTap: () => _apri(SchermataStanze(gioco: g))),
-                    _Tessera(icona: Icons.sports_kabaddi_outlined, titolo: 'Duello', testo: 'dal vivo', onTap: () => _apri(SchermataDuello(gioco: g))),
+                    _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', banner: 'party', testo: 'stesso telefono', onTap: () => _apri(SchermataParty(gioco: g))),
+                    _Tessera(icona: Icons.meeting_room_outlined, titolo: 'Stanze', banner: 'caos', testo: '2v2 e battaglia', onTap: () => _apri(SchermataStanze(gioco: g))),
+                    _Tessera(icona: Icons.sports_kabaddi_outlined, titolo: 'Duello', banner: 'finale', testo: 'dal vivo', onTap: () => _apri(SchermataDuello(gioco: g))),
                     _Tessera(
                         icona: Icons.people_alt_outlined,
                         titolo: 'Amici',
@@ -580,6 +582,11 @@ class _SchermataHomeState extends State<SchermataHome> {
                     _Tessera(icona: Icons.grid_view_rounded, titolo: 'Svela', testo: 'l\'immagine', onTap: () => _apri(SchermataSvela(gioco: g))),
                   ]),
                   _Sezione(titolo: 'La tua collezione', tessere: [
+                    _Tessera(
+                        icona: Icons.workspace_premium_outlined,
+                        titolo: 'Bacheca',
+                        testo: '${premiBacheca.where((x) => x.vinto(g.progressi)).length}/${premiBacheca.length} premi',
+                        onTap: () => _apri(SchermataBacheca(gioco: g))),
                     _Tessera(icona: Icons.collections_bookmark_outlined, titolo: 'Parole', testo: 'trovate', onTap: () => _apri(SchermataParole(gioco: g))),
                     _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
                     _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aehtra', onTap: () => _apri(SchermataDiario(gioco: g))),
@@ -919,7 +926,9 @@ class _Tessera extends StatelessWidget {
   final String titolo, testo;
   final bool evidenza;
   final VoidCallback onTap;
-  const _Tessera({required this.icona, required this.titolo, required this.testo, required this.onTap, this.evidenza = false});
+  /// Banner del pacchetto Studio dietro alla tessera (classica, party, infinity, …).
+  final String? banner;
+  const _Tessera({required this.icona, required this.titolo, required this.testo, required this.onTap, this.evidenza = false, this.banner});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
@@ -928,6 +937,9 @@ class _Tessera extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2152), Color(0xFF16122E)]),
+            image: banner == null
+                ? null
+                : DecorationImage(image: AssetImage('assets/studio/banner/$banner.webp'), fit: BoxFit.cover, alignment: const Alignment(.7, 0)),
             border: Border.all(color: evidenza ? kCiano : const Color(0xFF4E4392)),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

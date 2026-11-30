@@ -1,7 +1,7 @@
 name: affinity
 description: AFFINITY — il gioco delle associazioni di parole.
 publish_to: none
-version: 1.10.0+35
+version: 1.11.0+36
 environment:
   sdk: ">=3.0.0 <4.0.0"
 dependencies:
@@ -48,6 +48,14 @@ flutter:
     - assets/grafica/avatar/
     - assets/grafica/sfondi/
     - assets/suoni/
+    - assets/studio/
+    - assets/studio/badge/
+    - assets/studio/medaglie/
+    - assets/studio/trofei/
+    - assets/studio/cornici/
+    - assets/studio/avatar/
+    - assets/studio/banner/
+    - assets/studio/profilo/
 flutter_launcher_icons:
   android: true
   ios: true

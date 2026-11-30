@@ -27,7 +27,15 @@ class _IntroAnimataState extends State<IntroAnimata> with SingleTickerProviderSt
           final testo = Curves.easeOut.transform(((t - .55) / .3).clamp(0, 1).toDouble());
           final cento = Curves.easeOut.transform(((t - .78) / .22).clamp(0, 1).toDouble());
           return Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(width: 170, height: 170, child: CustomPaint(painter: _NodiA(t))),
+            // i punti formano la «A», poi la «A» del logo nuovo la sostituisce in dissolvenza
+            SizedBox(
+              width: 170,
+              height: 170,
+              child: Stack(fit: StackFit.expand, children: [
+                Opacity(opacity: 1 - testo, child: CustomPaint(painter: _NodiA(t))),
+                Opacity(opacity: testo, child: Transform.scale(scale: 1.25, child: Image.asset('assets/studio/logo.webp'))),
+              ]),
+            ),
             const SizedBox(height: 18),
             Opacity(
               opacity: testo,

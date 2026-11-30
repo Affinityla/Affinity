@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/premi.dart';
 import '../tema.dart';
 
 /// Decorazione disegnata sopra l'anello della cornice.
@@ -13,8 +14,16 @@ class Cornice {
   final Decoro decoro;
   final bool animata;
   final String rarita;
+  /// Cornice disegnata (pacchetto Studio): un anello in immagine sopra il ritratto.
+  final String? immagine;
   const Cornice(this.id, this.nome, this.colori, this.prezzo,
-      {this.decoro = Decoro.nessuno, this.animata = false, this.rarita = 'Comune'});
+      {this.decoro = Decoro.nessuno, this.animata = false, this.rarita = 'Comune', this.immagine});
+
+  /// Le 30 cornici Studio (si sbloccano col livello o in negozio).
+  static final studio = [
+    for (final x in premiCornici)
+      Cornice(x.id, x.nome, [x.colore, x.colore], prezzoStudio(x.rarita) ?? 0, rarita: x.rarita, immagine: x.immagine)
+  ];
 
   static const tutte = [
     Cornice('nessuna', 'Classica', [Color(0xFFFFF0C7), Color(0xFFC69755), Color(0xFFFFF0C7)], 0),
@@ -35,13 +44,14 @@ class Cornice {
     Cornice('corona', 'Corona reale', [Color(0xFFFFF4C2), Color(0xFFE1B04A), Color(0xFF9C6B22), Color(0xFFFFE08A)], 1200, decoro: Decoro.corona, animata: true, rarita: 'Leggendaria'),
   ];
 
-  static Cornice per(String id) => tutte.firstWhere((c) => c.id == id, orElse: () => tutte.first);
+  static Cornice per(String id) =>
+      tutte.firstWhere((c) => c.id == id, orElse: () => studio.firstWhere((c) => c.id == id, orElse: () => tutte.first));
 
   Color get coloreRarita => switch (rarita) {
         'Rara' => const Color(0xFF71E1F4),
         'Epica' => const Color(0xFFB98BFF),
         'Leggendaria' => const Color(0xFFFFC857),
-        _ => const Color(0xFFC0BBDA),
+        _ => coloreDiRarita(rarita),
       };
 }
 
@@ -94,7 +104,10 @@ class Ritratto {
     Ritratto('avatar_sirena', 'Sirena delle stelle', 'assets/grafica/avatar/avatar_sirena.webp', 400),
     Ritratto('avatar_drago', 'Draghetto', 'assets/grafica/avatar/avatar_drago.webp', 450),
   ];
-  static Ritratto per(String id) => tutti.firstWhere((r) => r.id == id, orElse: () => tutti.first);
+  /// I 30 ritratti Studio dei personaggi (si sbloccano col livello o in negozio).
+  static final studio = [for (final x in premiRitratti) Ritratto(x.id, x.nome, x.immagine, prezzoStudio(x.rarita) ?? 0)];
+  static Ritratto per(String id) =>
+      tutti.firstWhere((r) => r.id == id, orElse: () => studio.firstWhere((r) => r.id == id, orElse: () => tutti.first));
 }
 
 /// Avatar rotondo con la cornice scelta: anello con bagliore e riflesso,
@@ -112,7 +125,7 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 8));
 
   Cornice get _c => Cornice.per(widget.cornice);
-  bool get _muove => _c.animata || _c.decoro == Decoro.scintille || _c.decoro == Decoro.orbita;
+  bool get _muove => _c.immagine == null && _c.animata || _c.decoro == Decoro.scintille || _c.decoro == Decoro.orbita;
 
   @override
   void initState() {
@@ -136,6 +149,27 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final d = widget.dimensione, c = _c;
+    if (c.immagine != null) {
+      // l'anello disegnato occupa l'87% dell'immagine: lo allarghiamo un po' perché combaci col bordo
+      return SizedBox(
+        width: d,
+        height: d,
+        child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+          ClipOval(
+            child: SizedBox(
+              width: d * .8,
+              height: d * .8,
+              child: Image.asset(Ritratto.per(widget.ritratto).immagine, fit: BoxFit.cover),
+            ),
+          ),
+          OverflowBox(
+            maxWidth: d * 1.14,
+            maxHeight: d * 1.14,
+            child: Image.asset(c.immagine!, width: d * 1.14, height: d * 1.14, fit: BoxFit.contain),
+          ),
+        ]),
+      );
+    }
     final spessore = switch (c.rarita) { 'Leggendaria' => .085, 'Epica' => .075, 'Rara' => .065, _ => .055 };
     final dentro = d * (1 - 2 * spessore) - d * .025;
     return SizedBox(

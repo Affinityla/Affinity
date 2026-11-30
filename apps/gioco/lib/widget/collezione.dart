@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
+import '../servizi/premi.dart';
 import '../servizi/stagioni.dart';
 import '../tema.dart';
 import 'premio_laterale.dart';
@@ -65,7 +66,8 @@ Future<void> annunciaTrofei(BuildContext context, Progressi p) async {
     return;
   }
   final nuovi = [for (final t in vinti) if (!p.trofeiVisti!.contains(t.id)) t];
-  if (nuovi.isEmpty) return;
+  final studio = await _premiStudioNuovi(p);
+  if (nuovi.isEmpty && studio.isEmpty) return;
   p.trofeiVisti!.addAll(nuovi.map((t) => t.id));
   await p.salva();
   for (final t in nuovi) {
@@ -73,6 +75,38 @@ Future<void> annunciaTrofei(BuildContext context, Progressi p) async {
     PremioLaterale.mostra(context, titolo: t.coppa ? 'Nuova coppa!' : 'Nuova medaglia!', testo: t.nome, immagine: t.immagine);
     await Future<void>.delayed(const Duration(milliseconds: 3900));
   }
+  // al massimo 3 banner per volta: gli altri si vedono nella bacheca
+  for (final x in studio.take(3)) {
+    if (!context.mounted) return;
+    PremioLaterale.mostra(context, titolo: _titoloStudio(x), testo: '${x.nome} · ${x.rarita}', immagine: x.immagine);
+    await Future<void>.delayed(const Duration(milliseconds: 3900));
+  }
+}
+
+String _titoloStudio(PremioStudio x) => switch (x.categoria) {
+      'badge' => 'Nuovo badge!',
+      'medaglie' => 'Nuova medaglia!',
+      'trofei' => 'Nuovo trofeo!',
+      'cornici' => 'Nuova cornice!',
+      _ => 'Nuovo ritratto!',
+    };
+
+/// Segna con la data i premi Studio appena vinti. La prima volta li segna tutti senza annunciarli.
+Future<List<PremioStudio>> _premiStudioNuovi(Progressi p) async {
+  final ora = DateTime.now().millisecondsSinceEpoch;
+  final vinti = [for (final x in premiTutti) if (x.vinto(p)) x];
+  if (p.premiStudio == null) {
+    p.premiStudio = {for (final x in vinti) x.id: ora};
+    await p.salva();
+    return const [];
+  }
+  final nuovi = [for (final x in vinti) if (!p.premiStudio!.containsKey(x.id)) x];
+  for (final x in nuovi) {
+    p.premiStudio![x.id] = ora;
+  }
+  // i più rari per primi
+  nuovi.sort((a, b) => rarita.indexOf(b.rarita).compareTo(rarita.indexOf(a.rarita)));
+  return nuovi;
 }
 
 /// Coppe e medaglie della bacheca: si vincono giocando.

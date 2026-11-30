@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
+import '../servizi/premi.dart' show EffettoVittoria;
+import '../widget/effetto_vittoria.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart' show annunciaTrofei;
@@ -34,7 +36,8 @@ class _Fine extends StatelessWidget {
     final e = p.enigma;
     return Padding(
       padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.of(context).padding.bottom),
-      child: Pannello(
+      child: Stack(children: [
+        Pannello(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         raggio: 22,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -157,6 +160,8 @@ class _Fine extends StatelessWidget {
           ]),
         ]),
       ),
+        if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato(colore: EffettoVittoria.per(g.progressi.effetto).colore)),
+      ]),
     );
   }
 }

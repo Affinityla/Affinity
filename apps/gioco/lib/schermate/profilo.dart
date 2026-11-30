@@ -5,7 +5,9 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart';
 import '../widget/qr_amico.dart';
+import '../servizi/premi.dart';
 import 'admin.dart';
+import 'bacheca.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
 import 'prova.dart';
@@ -286,6 +288,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     );
   }
 
+  SfondoProfilo get _sfondoProfilo => sfondiProfilo.firstWhere((x) => x.id == pr.sfondoProfilo, orElse: () => sfondiProfilo.first);
+
   Widget _sezione(String t) => Padding(padding: const EdgeInsets.fromLTRB(2, 18, 2, 8), child: Text(t, style: serif(20, spacing: .03)));
 
   @override
@@ -307,8 +311,14 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
             Intestazione(gioco: g, titolo: 'Profilo'),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
-                Pannello(
+                Container(
                   padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: kBordoOro),
+                    color: kPannello,
+                    image: DecorationImage(image: AssetImage(_sfondoProfilo.immagine), fit: BoxFit.cover),
+                  ),
                   child: Column(children: [
                     Row(children: [
                       AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84),
@@ -471,6 +481,19 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       ),
                   ],
                 ),
+                _sezione('Collezione AFFINITY'),
+                _CartaCollezione(
+                  p: pr,
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataBacheca(gioco: g)));
+                    if (mounted) setState(() {});
+                  },
+                ),
+                _sezione('Personalizza profilo'),
+                _Personalizza(p: pr, onCambia: () async {
+                  await pr.salva();
+                  if (mounted) setState(() {});
+                }),
                 _sezione('Bacheca · coppe e traguardi'),
                 GridView.count(
                   crossAxisCount: 3,
@@ -629,5 +652,144 @@ class _CartaPersonaggio extends StatelessWidget {
           Text(sbloccato ? (p.campo.isEmpty ? p.carattere.split(',').first : p.campo) : 'a ${p.sblocco} parole',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSmorto, fontSize: 10.5)),
         ]),
+      );
+}
+
+
+/// Riquadro che apre la bacheca: quanti premi hai e gli ultimi vinti.
+class _CartaCollezione extends StatelessWidget {
+  final Progressi p;
+  final VoidCallback onTap;
+  const _CartaCollezione({required this.p, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final vinti = [for (final x in premiBacheca) if (x.vinto(p)) x];
+    final ultimi = [...vinti]..sort((a, b) => (p.premiStudio?[b.id] ?? 0).compareTo(p.premiStudio?[a.id] ?? 0));
+    final mostra = ultimi.isEmpty ? premiBacheca.take(4).toList() : ultimi.take(4).toList();
+    return GestureDetector(
+      onTap: onTap,
+      child: Pannello(
+        child: Row(children: [
+          for (final x in mostra)
+            Padding(padding: const EdgeInsets.only(right: 4), child: ImmaginePremio(x: x, vinto: x.vinto(p), dimensione: 48)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${vinti.length}/${premiBacheca.length}', style: serif(22)),
+              const Text('badge, medaglie e trofei', style: TextStyle(color: kSmorto, fontSize: 12)),
+            ]),
+          ),
+          const Icon(Icons.chevron_right, color: kOro),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Titoli, sfondi del profilo ed effetti di vittoria: si sbloccano salendo di livello.
+class _Personalizza extends StatelessWidget {
+  final Progressi p;
+  final VoidCallback onCambia;
+  const _Personalizza({required this.p, required this.onCambia});
+
+  Widget _riga(List<Widget> figli, double altezza) => SizedBox(
+        height: altezza,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: figli.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => figli[i],
+        ),
+      );
+
+  void _bloccato(BuildContext context, int livello) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text('Si sblocca al livello $livello (ora sei al ${p.livello})')));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Sfondo del profilo', style: TextStyle(color: kSmorto, fontSize: 13)),
+        const SizedBox(height: 6),
+        _riga([
+          for (final s in sfondiProfilo)
+            GestureDetector(
+              onTap: () {
+                if (p.livello < s.livello) return _bloccato(context, s.livello);
+                p.sfondoProfilo = s.id;
+                onCambia();
+              },
+              child: Container(
+                width: 62,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: p.sfondoProfilo == s.id ? kCiano : s.colore.withValues(alpha: .5), width: p.sfondoProfilo == s.id ? 2 : 1),
+                  image: DecorationImage(image: AssetImage(s.immagine), fit: BoxFit.cover),
+                ),
+                alignment: Alignment.bottomCenter,
+                padding: const EdgeInsets.only(bottom: 4),
+                child: p.livello < s.livello
+                    ? Text('Liv. ${s.livello}', style: const TextStyle(color: kSmorto, fontSize: 10.5))
+                    : Text(s.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 10.5)),
+              ),
+            ),
+        ], 100),
+        const SizedBox(height: 12),
+        const Text('Effetto di vittoria', style: TextStyle(color: kSmorto, fontSize: 13)),
+        const SizedBox(height: 6),
+        _riga([
+          for (final e in effettiVittoria)
+            _Pillola(
+              testo: p.livello < e.livello ? 'Liv. ${e.livello}' : e.nome,
+              colore: e.colore,
+              scelto: p.effetto == e.id,
+              bloccato: p.livello < e.livello,
+              onTap: () {
+                if (p.livello < e.livello) return _bloccato(context, e.livello);
+                p.effetto = e.id;
+                onCambia();
+              },
+            ),
+        ], 36),
+        const SizedBox(height: 12),
+        const Text('Titoli del cammino', style: TextStyle(color: kSmorto, fontSize: 13)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final t in titoliStudio)
+            _Pillola(
+              testo: p.livello < t.livello ? '${t.testo} · liv. ${t.livello}' : t.testo,
+              colore: kOro,
+              scelto: p.titolo == t.testo,
+              bloccato: p.livello < t.livello,
+              onTap: () {
+                if (p.livello < t.livello) return _bloccato(context, t.livello);
+                p.titolo = p.titolo == t.testo ? '' : t.testo;
+                onCambia();
+              },
+            ),
+        ]),
+      ]);
+}
+
+class _Pillola extends StatelessWidget {
+  final String testo;
+  final Color colore;
+  final bool scelto, bloccato;
+  final VoidCallback onTap;
+  const _Pillola({required this.testo, required this.colore, required this.scelto, required this.bloccato, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            color: scelto ? colore.withValues(alpha: .25) : const Color(0xFF1B1738),
+            border: Border.all(color: scelto ? colore : (bloccato ? const Color(0xFF3A3268) : colore.withValues(alpha: .5))),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (bloccato) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.lock_outline, size: 13, color: kSmorto)),
+            Text(testo, style: TextStyle(color: bloccato ? kSmorto : kTesto, fontSize: 12.5)),
+          ]),
+        ),
       );
 }

@@ -87,6 +87,12 @@ class Progressi {
   Map<String, int> avventura = {};
   /// Trofei già annunciati (null = mai controllato: alla prima volta si segnano tutti senza banner).
   Set<String>? trofeiVisti;
+  /// Premi della collezione Studio già sbloccati: id → giorno dello sblocco (ms).
+  Map<String, int>? premiStudio;
+  /// Effetto di vittoria scelto (pacchetto Studio 4).
+  String effetto = 'e1';
+  /// Sfondo del riquadro del profilo (pacchetto Studio 4).
+  String sfondoProfilo = 'sp01';
   int serieDaily = 0, recordSerie = 0;
   int monete = 120;
   String? ultimaDaily;
@@ -162,6 +168,9 @@ class Progressi {
     avventura = {for (final e in ((j['avventura'] as Map?) ?? {}).entries) e.key.toString(): (e.value as num).toInt()};
     recordMini = {for (final e in ((j['recordMini'] as Map?) ?? {}).entries) e.key.toString(): (e.value as num).toInt()};
     trofeiVisti = j['trofeiVisti'] == null ? null : {...(j['trofeiVisti'] as List).cast<String>()};
+    premiStudio = j['premiStudio'] == null ? null : {for (final e in (j['premiStudio'] as Map).entries) e.key.toString(): (e.value as num).toInt()};
+    effetto = (j['effetto'] as String?) ?? 'e1';
+    sfondoProfilo = (j['sfondoProfilo'] as String?) ?? 'sp01';
     sfondo = (j['sfondo'] as String?) ?? 'classico';
     serieDaily = (j['serie'] ?? 0) as int;
     recordSerie = (j['record'] ?? 0) as int;
@@ -395,6 +404,9 @@ class Progressi {
         'recordMini': recordMini,
         'avventura': avventura,
         if (trofeiVisti != null) 'trofeiVisti': [...trofeiVisti!],
+        if (premiStudio != null) 'premiStudio': premiStudio,
+        'effetto': effetto,
+        'sfondoProfilo': sfondoProfilo,
         'sfondo': sfondo,
         'serie': serieDaily,
         'record': recordSerie,

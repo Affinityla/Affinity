@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../servizi/effetti.dart';
 import '../servizi/acquisti.dart';
 import '../servizi/dati.dart';
+import '../servizi/premi.dart';
 import '../tema.dart';
 import '../widget/collezione.dart';
 import '../widget/avatar.dart';
@@ -85,6 +86,41 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
       _avviso('Ti servono ${c.prezzo - pr.monete} monete in più');
     }
     setState(() {});
+  }
+
+  /// Cornici e ritratti Studio: tuoi col livello; i meno rari si possono anche comprare prima.
+  Future<void> _studio(PremioStudio x, {required bool cornice}) async {
+    void usa() {
+      if (cornice) {
+        pr.cornice = x.id;
+      } else {
+        pr.ritratto = x.id;
+      }
+    }
+
+    if (premioPosseduto(pr, x)) {
+      usa();
+      await pr.salva();
+    } else if (prezzoStudio(x.rarita) case final prezzo?) {
+      if (await pr.spendi(prezzo)) {
+        pr.posseduti.add(x.id);
+        usa();
+        await pr.salva();
+        _avviso('«${x.nome}» sbloccato');
+      } else {
+        _avviso('Ti servono ${prezzo - pr.monete} monete in più, o arriva al livello ${x.soglia}');
+      }
+    } else {
+      _avviso('${x.rarita}: si sblocca solo al livello ${x.soglia}');
+    }
+    setState(() {});
+  }
+
+  String _statoStudio(PremioStudio x, bool inUso) {
+    if (inUso) return 'In uso';
+    if (premioPosseduto(pr, x)) return 'Usa';
+    final prezzo = prezzoStudio(x.rarita);
+    return prezzo == null ? 'Liv. ${x.soglia}' : '$prezzo';
   }
 
   Future<void> _titolo(Titolo t) async {
@@ -432,6 +468,46 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                         onTap: () => _cornice(c),
                       ),
                   ],
+                ),
+                _sezione('Cornici Studio'),
+                SizedBox(
+                  height: 170,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final x in premiCornici)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: _Oggetto(
+                          anteprima: AvatarCornice(cornice: x.id, ritratto: pr.ritratto, dimensione: 64),
+                          nome: x.nome,
+                          rarita: x.rarita,
+                          coloreRarita: x.colore,
+                          stato: _statoStudio(x, pr.cornice == x.id),
+                          prezzo: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) != null,
+                          attivo: pr.cornice == x.id,
+                          onTap: () => _studio(x, cornice: true),
+                        ),
+                      ),
+                  ]),
+                ),
+                _sezione('Ritratti dei personaggi'),
+                SizedBox(
+                  height: 170,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final x in premiRitratti)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: _Oggetto(
+                          anteprima: AvatarCornice(cornice: pr.cornice, ritratto: x.id, dimensione: 64),
+                          nome: x.nome,
+                          rarita: x.rarita,
+                          coloreRarita: x.colore,
+                          stato: _statoStudio(x, pr.ritratto == x.id),
+                          prezzo: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) != null,
+                          attivo: pr.ritratto == x.id,
+                          onTap: () => _studio(x, cornice: false),
+                        ),
+                      ),
+                  ]),
                 ),
                 _sezione('Ritratti'),
                 SizedBox(

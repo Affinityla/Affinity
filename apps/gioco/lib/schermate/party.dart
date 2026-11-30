@@ -80,10 +80,17 @@ class _SchermataPartyState extends State<SchermataParty> {
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1C1838),
         title: Text('After Dark · 18+', style: serif(21)),
-        content: const Text(
-            'Domande personali, confessioni e sfide un po\' audaci. Riservato a maggiorenni: confermate che tutti i giocatori hanno almeno 18 anni. '
-            'Ognuno può sempre dire «passo» senza penalità.',
-            style: TextStyle(color: kSmorto, height: 1.4)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset('assets/studio/banner/afterdark.webp', height: 70, width: double.infinity, fit: BoxFit.cover),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+              'Domande personali, confessioni e sfide un po\' audaci. Riservato a maggiorenni: confermate che tutti i giocatori hanno almeno 18 anni. '
+              'Ognuno può sempre dire «passo» senza penalità.',
+              style: TextStyle(color: kSmorto, height: 1.4)),
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: kSmorto))),
           SizedBox(width: 150, child: PulsanteOro('Siamo tutti 18+', altezza: 42, dimensione: 14, onTap: () => Navigator.pop(c, true))),
@@ -312,6 +319,7 @@ class _SerataState extends State<_Serata> {
         titolo: p.$1,
         testo: p.$2,
         pulsante: 'Via!',
+        banner: _tipo == 'classic' ? 'classica' : _tipo,
         onTap: () => setState(() => _presentazione = false),
       );
     } else if (_classifica) {
@@ -354,7 +362,10 @@ class _Annuncio extends StatelessWidget {
   final String sopra, titolo, testo, pulsante;
   final VoidCallback onTap;
   final Widget? extra;
-  const _Annuncio({required this.sopra, required this.titolo, required this.testo, required this.pulsante, required this.onTap, this.extra});
+  /// Banner del round (pacchetto Studio): sta in cima al riquadro, sotto la conduttrice.
+  final String? banner;
+  const _Annuncio(
+      {required this.sopra, required this.titolo, required this.testo, required this.pulsante, required this.onTap, this.extra, this.banner});
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
@@ -363,7 +374,17 @@ class _Annuncio extends StatelessWidget {
             raggio: 24,
             padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset(kImgPersonaggio('aehtra', 'base'), height: 120),
+              Stack(alignment: Alignment.bottomCenter, children: [
+                if (banner != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 34),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset('assets/studio/banner/$banner.webp', height: 86, width: double.infinity, fit: BoxFit.cover),
+                    ),
+                  ),
+                Image.asset(kImgPersonaggio('aehtra', 'base'), height: 120),
+              ]),
               const SizedBox(height: 8),
               Text(sopra, style: const TextStyle(color: kSmorto, letterSpacing: 2, fontSize: 11)),
               const SizedBox(height: 4),
