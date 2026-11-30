@@ -157,10 +157,16 @@ def chat(req: RichiestaChat):
         # del modello), non come stringa semplice.
         msgs = [{"role": m["role"], "content": [{"type": "text", "text": m["content"]}]} for m in msgs]
     try:
-        enc = tok.apply_chat_template(msgs, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
+        enc = tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
     except TypeError:
         # enable_thinking potrebbe non essere supportato dal template di questo modello
-        enc = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+        enc = tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+    if not hasattr(enc, "items"):
+        # Rete di sicurezza: se il processore ignora comunque tokenize=True e
+        # restituisce una stringa (visto in produzione il 30/11 con Qwen3.5-9B:
+        # AttributeError 'str' object has no attribute 'items'), tokenizziamo
+        # a mano invece di far fallire la richiesta con un 500.
+        enc = tok(enc, return_tensors="pt")
     enc = {k: v.to(model.device) for k, v in enc.items()}
     with torch.no_grad():
         out = model.generate(
