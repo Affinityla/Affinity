@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import '../widget/regali.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -34,6 +37,48 @@ class SchermataHome extends StatefulWidget {
 
 class _SchermataHomeState extends State<SchermataHome> {
   Gioco get g => widget.gioco;
+
+  /// Link affinity://amico/AFF-… (QR del profilo) e affinity://enigma/<id> (enigmi condivisi).
+  StreamSubscription<Uri>? _link;
+  String? _ultimoLink;
+
+  Future<void> _apriLink(Uri u) async {
+    final testo = u.toString();
+    if (testo == _ultimoLink || !mounted) return;
+    _ultimoLink = testo;
+    final valore = Uri.decodeComponent(u.pathSegments.isNotEmpty ? u.pathSegments.first : '');
+    if (u.host == 'amico' && valore.isNotEmpty) {
+      if (!g.account.registrato) {
+        _avvisa('Crea un account dal profilo per aggiungere amici.');
+        return;
+      }
+      if (valore == g.account.codice) return;
+      final (_, e) = await g.account.acc('amico-aggiungi', {'codice': valore});
+      _avvisa(e ?? 'Amicizia fatta! Lo trovi in Amici.');
+      _contaSfide();
+    } else if (u.host == 'enigma' && valore.isNotEmpty) {
+      final e = g.catalogo.perId(valore);
+      if (e == null) {
+        _avvisa('Non trovo questo enigma: aggiorna il gioco.');
+        return;
+      }
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ENIGMA CONDIVISO'),
+      ));
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _avvisa(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: const Color(0xFF241C3A)));
+  }
+
+  @override
+  void dispose() {
+    _link?.cancel();
+    super.dispose();
+  }
   int _nuoviArrivati = 0;
   int _daApprovare = 0, _inRevisione = 0;
 
@@ -161,6 +206,11 @@ class _SchermataHomeState extends State<SchermataHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _premioAccesso());
     g.scaricaDifficolta();
     g.scaricaModificheCatalogo();
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      try {
+        _link = AppLinks().uriLinkStream.listen(_apriLink, onError: (_) {});
+      } catch (_) {}
+    }
     g.scaricaEvento().then((_) {
       if (mounted) setState(() {});
     });

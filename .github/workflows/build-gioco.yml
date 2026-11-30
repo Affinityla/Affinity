@@ -75,6 +75,13 @@ jobs:
         run: |
           P=ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AFFINITY" $P
+          # link affinity://… (QR del profilo e enigmi condivisi) aprono il gioco
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.affinityla.affinity" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string affinity" $P
+          /usr/libexec/PlistBuddy -c "Add :FlutterDeepLinkingEnabled bool false" $P || /usr/libexec/PlistBuddy -c "Set :FlutterDeepLinkingEnabled false" $P
           /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" $P
           /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" $P
           /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" $P

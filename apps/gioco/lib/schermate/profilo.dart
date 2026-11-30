@@ -4,6 +4,7 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart';
+import '../widget/qr_amico.dart';
 import 'admin.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
@@ -170,6 +171,20 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
         _rigaAccount(Icons.alternate_email, 'Nickname', '@${a.nick}'),
         _rigaAccount(Icons.mail_outline, 'Email', a.email),
         _rigaAccount(Icons.qr_code_2, 'Codice giocatore', a.codice),
+        if (a.codice.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: () => mostraQrAmico(context, codice: a.codice, nick: a.nick),
+              icon: const Icon(Icons.qr_code_2, color: kOroChiaro),
+              label: const Text('Il mio QR per gli amici', style: TextStyle(color: kOroChiaro, fontSize: 15)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF8A7049)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
         _rigaAccount(Icons.cloud_done_outlined, 'Ultimo salvataggio', _quando(a.ultimoSalvataggio)),
         if (a.admin) ...[
           const SizedBox(height: 12),

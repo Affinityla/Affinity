@@ -989,6 +989,9 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
 
   /// Idea 11: quando mandare il regalo o il messaggio (null = subito).
   DateTime? _programma;
+
+  /// Ricerca di un giocatore per codice personale (AFF-…), nickname o email.
+  String _cerca = '';
   List<Map<String, dynamic>> _programmati = [];
   final _gettoni = TextEditingController(text: '0');
   final _scudi = TextEditingController(text: '0');
@@ -1175,6 +1178,20 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
       _programma = null;
       _aggiorna();
     }
+  }
+
+  List<Map<String, dynamic>> get _trovati {
+    if (_cerca.isEmpty) return _utenti;
+    final q = _cerca.replaceAll('@', '');
+    final esatti = [for (final u in _utenti) if ((u['codice'] ?? '').toString().toLowerCase() == q) u];
+    if (esatti.isNotEmpty) return esatti;
+    return [
+      for (final u in _utenti)
+        if ((u['codice'] ?? '').toString().toLowerCase().contains(q) ||
+            (u['nick'] ?? '').toString().toLowerCase().contains(q) ||
+            (u['email'] ?? '').toString().toLowerCase().contains(q))
+          u
+    ];
   }
 
   Future<void> _scegliQuando() async {
@@ -1386,7 +1403,15 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
         const SizedBox(height: 16),
         Text('Giocatori registrati · ${_utenti.length}', style: serif(19)),
         const SizedBox(height: 8),
-        for (final u in _utenti)
+        TextField(
+          onChanged: (t) => setState(() => _cerca = t.trim().toLowerCase()),
+          style: const TextStyle(color: kTesto),
+          decoration: _stile('🔎 Cerca per codice AFF-…, @nick o email'),
+        ),
+        const SizedBox(height: 8),
+        if (_cerca.isNotEmpty && _trovati.isEmpty)
+          const Padding(padding: EdgeInsets.all(12), child: Text('Nessun giocatore con questo codice.', style: TextStyle(color: kSmorto))),
+        for (final u in _trovati)
           _RigaGiocatore(u: u, onTap: () => setState(() => _chi = u['nick'].toString()), onAzioni: () => _azioni(u)),
       ]),
     );
@@ -1422,6 +1447,8 @@ class _RigaGiocatore extends StatelessWidget {
                 if (u['bloccato'] == true)
                   const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.block, color: Color(0xFFFF8A8A), size: 15)),
               ]),
+              if ((u['codice'] ?? '').toString().isNotEmpty)
+                Text(u['codice'].toString(), style: const TextStyle(color: kOroChiaro, fontSize: 12, letterSpacing: 1.2)),
               Text(
                   app == null
                       ? 'Non ha ancora giocato dall\'app'

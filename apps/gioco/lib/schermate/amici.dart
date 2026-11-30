@@ -5,6 +5,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/condividi.dart';
+import '../widget/qr_amico.dart';
 import 'filo.dart';
 import 'partita.dart';
 
@@ -207,6 +208,10 @@ class _SchermataAmiciState extends State<SchermataAmici> {
               const Text('Il tuo codice amico', style: TextStyle(color: kSmorto, fontSize: 12.5)),
               Text(codice ?? '…', style: serif(22, spacing: .08)),
             ]),
+          ),
+          IconButton(
+            icon: const Icon(Icons.qr_code_2, color: kOroChiaro),
+            onPressed: codice == null ? null : () => mostraQrAmico(context, codice: codice, nick: g.account.nick),
           ),
           IconButton(
             icon: const Icon(Icons.copy, color: kOroChiaro),
