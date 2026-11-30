@@ -210,7 +210,18 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
               color: const Color(0xFF1B1738),
               border: Border.all(color: kOro.withValues(alpha: .7)),
             ),
-            child: Text(_c.testo.replaceAll('___', '▢▢▢'), style: const TextStyle(color: kTesto, fontSize: 16, height: 1.45)),
+            // lo spazio della parola nascosta: una riga dorata (i quadratini ▢ sembravano un carattere rotto)
+            child: Text.rich(
+              TextSpan(style: const TextStyle(color: kTesto, fontSize: 16, height: 1.45), children: [
+                for (final (i, pezzo) in _c.testo.split('___').indexed) ...[
+                  if (i > 0)
+                    const TextSpan(
+                        text: '\u2007\u2007\u2007\u2007\u2007\u2007',
+                        style: TextStyle(decoration: TextDecoration.underline, decorationColor: kOro, decorationThickness: 2.5)),
+                  TextSpan(text: pezzo),
+                ],
+              ]),
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 6, children: [
@@ -223,13 +234,15 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
               ),
           ]),
           if (_avviso != null) Text(_avviso!, style: const TextStyle(color: kOroChiaro, fontSize: 13)),
-          Row(children: [
-            TextButton.icon(
+          // l'indizio va a capo invece di uscire dallo schermo
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
               onPressed: _indizio ? null : () => setState(() => _indizio = true),
               icon: const Icon(Icons.lightbulb_outline, color: kCiano, size: 18),
-              label: Text(_indizio ? _c.indizio : 'Indizio', style: const TextStyle(color: kCiano)),
+              label: Text(_indizio ? _c.indizio : 'Indizio', softWrap: true, style: const TextStyle(color: kCiano)),
             ),
-          ]),
+          ),
           Row(children: [
             TextButton(
               onPressed: _iniziale ? null : () => setState(() => _iniziale = true),

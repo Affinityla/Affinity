@@ -33,7 +33,18 @@ class Creazioni {
     }
   }
 
-  static bool _ok(String testo) => testo.trim().isNotEmpty && AehtraGioco.pulito(testo);
+  /// Caratteri di altre scritture (cinese, giapponese, coreano, cirillico, arabo…): il modello a volte
+  /// ne infila qualcuno in mezzo all'italiano (es. «oggetto首选»).
+  static final _altreScritture = RegExp(r'[\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF]');
+
+  static bool _ok(String testo) => testo.trim().isNotEmpty && AehtraGioco.pulito(testo) && !_altreScritture.hasMatch(testo);
+
+  /// Toglie i trattini bassi messi come corsivo (_parola_) lasciando solo lo spazio vuoto ___ del caso.
+  static String _pulisciCapitolo(String t) {
+    t = t.replaceAll(RegExp(r'_{3,}'), '\u0000');
+    t = t.replaceAllMapped(RegExp(r'_+([^_\s][^_]*?)_+'), (m) => ' ${m[1]} ').replaceAll('_', ' ');
+    return t.replaceAll('\u0000', '___').replaceAll(RegExp(r' {2,}'), ' ').trim();
+  }
 
   /// Idea 14: un enigma nuovo sul tema scelto dal giocatore.
   static Future<Enigma?> enigmaSu(Gioco g, String tema, Set<String> evita) async {
@@ -77,12 +88,14 @@ class Creazioni {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
         'Sei Aethra e scrivi un breve caso giallo per il gioco AFFINITY, adatto a tutti, ambientato nel tema «$tema». '
-        'Dai un titolo, un\'introduzione di due frasi e 5 capitoli in ordine. Ogni capitolo ha 2 o 3 frasi in cui UNA parola chiave '
-        '(un sostantivo comune, diverso negli altri capitoli) è sostituita da ___ ; poi la parola chiave e un indizio breve su quella parola '
-        'che non la contiene. Rispondi SOLO con JSON {"titolo": "...", "intro": "...", "capitoli": [{"testo": "...", "parola": "...", "indizio": "..."}]}.',
+        'Scrivi SOLO in italiano semplice: niente parole inglesi, niente caratteri cinesi o di altre lingue, niente corsivi o simboli. '
+        'Dai un titolo, un\'introduzione di due frasi e 5 capitoli in ordine, che raccontano una storia sola con un colpevole alla fine. '
+        'Ogni capitolo ha 2 o 3 frasi in cui UNA parola chiave (un sostantivo comune, diverso negli altri capitoli) è sostituita '
+        'da tre trattini bassi ___ , una volta sola; poi la parola chiave e un indizio breve su quella parola che non la contiene. '
+        'Rispondi SOLO con JSON {"titolo": "...", "intro": "...", "capitoli": [{"testo": "...", "parola": "...", "indizio": "..."}]}.',
         massimo: 1100,
         attesa: const Duration(seconds: 60),
-        temperatura: .85,
+        temperatura: .7,
         forza: true,
       );
       final j = _json(t);
@@ -95,9 +108,9 @@ class Creazioni {
       final viste = <String>{};
       for (final c in j['capitoli'] as List? ?? const []) {
         if (c is! Map) continue;
-        final testo = (c['testo'] ?? '').toString().trim(), parola = (c['parola'] ?? '').toString().trim().toLowerCase();
+        final testo = _pulisciCapitolo((c['testo'] ?? '').toString()), parola = (c['parola'] ?? '').toString().trim().toLowerCase();
         final indizio = (c['indizio'] ?? '').toString().trim();
-        if (!testo.contains('___') || !_parola.hasMatch(parola) || viste.contains(parola) || !g.sasd.conosce(parola)) continue;
+        if ('___'.allMatches(testo).length != 1 || !_parola.hasMatch(parola) || viste.contains(parola) || !g.sasd.conosce(parola)) continue;
         if (!_ok(testo) || !_ok(indizio) || !AehtraGioco.nonSvela(testo.replaceAll('___', ''), parola, [parola])) continue;
         if (!AehtraGioco.nonSvela(indizio, parola, [parola])) continue;
         viste.add(parola);
