@@ -16,9 +16,16 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento.
-      - uses: webfactory/ssh-agent@v0.9.0
-        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - name: Prove del motore di gioco (SASD, partita, daily)
@@ -42,9 +49,16 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento.
-      - uses: webfactory/ssh-agent@v0.9.0
-        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
@@ -84,9 +98,16 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento.
-      - uses: webfactory/ssh-agent@v0.9.0
-        with: { ssh-private-key: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
