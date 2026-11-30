@@ -666,6 +666,9 @@ export class Raccolta extends DurableObject {
       for (const [, v] of await st.list({ prefix: "utente:" })) account.push({ nome: v.nome, tipo: "password", creato: v.creato || null });
       for (const [, v] of await st.list({ prefix: "googleacc:" })) account.push({ nome: v.nome, email: v.email || "", tipo: "google", creato: v.creato || null });
       account.sort((a, b) => (b.creato || 0) - (a.creato || 0));
+      const chiavi = [];
+      for (const [k, v] of await st.list({ prefix: "chiave:" })) chiavi.push({ id: k.slice(7), ...v });
+      chiavi.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       return Response.json({
         account,
         addestramento: {
@@ -675,11 +678,55 @@ export class Raccolta extends DurableObject {
           giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
           riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
         },
+        sicurezza: {
+          nomeRedattoTotale: (await st.get("nomeRedattoN")) || 0,
+          nomeRedattoData: (await st.get("nomeRedattoData")) || null,
+        },
+        chiavi,
         pod: {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
           ultimoUsoChat: (await st.get("ultimoUsoChat")) || null, ultimoAvvioRichiesto: (await st.get("ultimoAvvioRichiesto")) || null,
         },
       });
+    }
+    // Contatore di sicurezza: quante volte la rete che nasconde il nome del
+    // creatore è scattata davvero (vedi nascondiNomeCreatore, usata solo nella
+    // chat diretta), per tenerne traccia nel pannello admin.
+    if (pth === "/api/aehtra/nome-redatto" && req.method === "POST") {
+      const st = this.ctx.storage;
+      await st.put("nomeRedattoN", ((await st.get("nomeRedattoN")) || 0) + 1);
+      await st.put("nomeRedattoData", new Date().toISOString());
+      return Response.json({ ok: true });
+    }
+    // Registro delle chiavi/API del progetto (RunPod, Cloudflare, Anthropic,
+    // Gemini, Firebase...): tiene traccia di quando sono state create/ruotate
+    // dal pannello admin. Non le genera davvero (RunPod non lo permette via
+    // API, solo dalla sua console): serve solo da promemoria/registro.
+    if (pth === "/api/aehtra/chiavi-azione" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const azione = j.azione;
+      if (azione === "togli") {
+        const id = String(j.id || "");
+        if (id) await st.delete("chiave:" + id);
+        return Response.json({ ok: true });
+      }
+      const id = String(j.id || j.nome || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+      if (!id) return new Response("nome", { status: 400 });
+      const esistente = (await st.get("chiave:" + id)) || null;
+      if (azione === "ruotata") {
+        if (!esistente) return new Response("non trovata", { status: 404 });
+        await st.put("chiave:" + id, { ...esistente, creata: Date.now() });
+        return Response.json({ ok: true });
+      }
+      const voce = {
+        nome: String(j.nome || esistente?.nome || id).slice(0, 60),
+        creata: j.creata ? +j.creata : (esistente?.creata || Date.now()),
+        scadenza: j.scadenza ? +j.scadenza : (esistente?.scadenza ?? null),
+        note: String(j.note ?? esistente?.note ?? "").slice(0, 200),
+      };
+      await st.put("chiave:" + id, voce);
+      return Response.json({ ok: true, id });
     }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
@@ -1304,6 +1351,13 @@ export default {
       }
       return J({ ...dati, macchina });
     }
+    // Aggiungere/modificare/rimuovere una voce del registro chiavi API (sola
+    // lettura già inclusa in /api/aehtra/admin qui sopra): stessa chiave admin.
+    if (u.pathname === "/api/aehtra/chiavi" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/chiavi-azione", { method: "POST", body: await req.text() }));
+    }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -1435,7 +1489,11 @@ export default {
             const jj = JSON.parse(t);
             const msg = jj?.choices?.[0]?.message;
             if (msg && typeof msg.content === "string") {
+              const prima = msg.content;
               msg.content = nascondiNomeCreatore(msg.content);
+              if (msg.content !== prima) {
+                ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/nome-redatto", { method: "POST" })).catch(() => {}));
+              }
               t = JSON.stringify(jj);
             }
           } catch (e) {}
