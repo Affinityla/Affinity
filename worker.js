@@ -1887,6 +1887,26 @@ export class Utenti extends DurableObject {
       return J({ ok: true });
     }
     if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
+    // ---- cancellazione dell'account (richiesta da Apple): tutto ciò che riguarda il giocatore sparisce dal server
+    if (p === "elimina-account") {
+      if (b.conferma !== "ELIMINA") return J({ errore: "Conferma mancante." }, 400);
+      const id = s.id, v = s.u;
+      for (const a of (await st.get("am:" + id)) || []) await st.put("am:" + a, ((await st.get("am:" + a)) || []).filter((x) => x !== id));
+      const club = await st.get("ucl:" + id);
+      if (club) {
+        const k = "cl:" + club.toLowerCase(), c = await st.get(k);
+        if (c) { c.membri = c.membri.filter((x) => x !== id); if (!c.membri.length) await st.delete(k); else { if (c.capo === id) c.capo = c.membri[0]; await st.put(k, c); } }
+      }
+      for (const [k, lg] of await st.list({ prefix: "lg:" + settimana() + ":" })) if (lg && lg.membri && lg.membri[id]) { delete lg.membri[id]; await st.put(k, lg); }
+      const via = ["u:" + id, "d:" + id, "r:" + id, "am:" + id, "ucl:" + id, "el:" + id, "de:" + id, "gi:" + id, "fl:" + id, "fe:" + id, "rc:" + (v.email || "")];
+      if (v.email) via.push("e:" + v.email.toLowerCase());
+      if (v.nick) via.push("n:" + v.nick);
+      if (v.codice) via.push("c:" + v.codice);
+      for (const pre of ["pw:", "pm:"]) for (const [k] of await st.list({ prefix: pre })) if (k.endsWith(":" + id)) via.push(k);
+      for (const [k, x] of await st.list({ prefix: "s:" })) if (x && x.id === id) via.push(k);
+      for (const k of via) await st.delete(k);
+      return J({ ok: true, cancellate: via.length });
+    }
     // ---- idea 94: amici (con il codice AFF-…) e sfide dirette
     if (p === "amici") return J({ codice: (await this.conCodice(s.u)).codice, amici: await this.listaAmici(s.id) });
     if (p === "amico-aggiungi") {
@@ -2954,18 +2974,6 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return stub.fetch(new Request("https://x/api/stato"));
     }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
-      // Diagnostica temporanea (30/11/2026, da togliere quando risolto il
-      // caso dell'app che resta bloccata su "sta pensando" anche con pod e
-      // worker sani): logga ogni richiesta ricevuta per capire se arriva
-      // davvero dal telefono o se si perde prima.
-      console.log("CHAT_IN", JSON.stringify({
-        quando: new Date().toISOString(),
-        ua: req.headers.get("user-agent") || "",
-        cl: req.headers.get("content-length") || "",
-        ct: req.headers.get("content-type") || "",
-        ha_sessione: !!req.headers.get("x-aehtra-sessione"),
-        cf: req.cf ? { paese: req.cf.country, colo: req.cf.colo, rete: req.cf.asOrganization } : null,
-      }));
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       // Manutenzione programmata (vedi /api/aehtra/manutenzione, pannello
       // admin): se è impostato un messaggio, rispondiamo con quello e basta,
