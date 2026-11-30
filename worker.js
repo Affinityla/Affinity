@@ -52,6 +52,44 @@ async function assicuraImpostazioniPod(pod) {
 // Trova da solo il pod giusto (quello acceso, o il più recente se sono tutti spenti):
 // così quando Andrei ne crea uno nuovo (il vecchio finisce le GPU libere) non serve
 // aggiornare a mano nessun id, e lo sistema subito con le impostazioni giuste.
+// Estrae l'id del pod dall'indirizzo che il pod stesso registra all'avvio
+// (es. "https://ebf897nwdb32a1-8000.proxy.runpod.net" → "ebf897nwdb32a1").
+// Usarlo invece di trovaPod() quando possibile evita di rischiare di toccare
+// un pod diverso, nel caso sull'account ce ne fosse più di uno.
+function idPodDaUrl(url) {
+  const m = /^https:\/\/([a-z0-9]+)-\d+\.proxy\.runpod\.net$/.exec(String(url || ""));
+  return m ? m[1] : null;
+}
+
+// Se arriva una domanda in chat e il pod non risponde, lo riaccendiamo da
+// soli invece di lasciare che chi gioca debba andare su RunPod a mano. Non lo
+// rifà troppo spesso (vedi /api/aehtra/ultimo-avvio): l'avvio richiede un
+// paio di minuti, non serve rilanciarlo a ogni nuovo tentativo di chat nel
+// frattempo.
+async function avviaPodSeSpento(stub, podurlConosciuto) {
+  const SOGLIA_RICHIESTA = 2 * 60 * 1000;
+  const stato = await (await stub.fetch(new Request("https://x/api/aehtra/ultimo-avvio"))).json();
+  if (Date.now() - (stato.quando || 0) < SOGLIA_RICHIESTA) return;
+  await stub.fetch(new Request("https://x/api/aehtra/ultimo-avvio", { method: "POST" }));
+  let pod;
+  const id = idPodDaUrl(podurlConosciuto);
+  if (id) {
+    const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
+      headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (r.ok) pod = await assicuraImpostazioniPod(await r.json());
+  }
+  if (!pod) pod = await trovaPod(); // non sappiamo ancora qual è: ripieghiamo sull'euristica
+  if (pod.status === "RUNNING" || pod.status === "RESTARTING") return; // già acceso o in avvio
+  await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "start" }),
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
 async function trovaPod() {
   const r = await fetch("https://api.runpod.io/v2/pods", {
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
@@ -262,6 +300,23 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ url: (await this.ctx.storage.get("podurl")) || "", aggiornato: (await this.ctx.storage.get("podaggiornato")) || null });
     }
+    // Ogni vera domanda in chat resetta il conto alla rovescia dello spegnimento
+    // automatico per inattività (vedi alarm() più sotto). Mette anche in moto
+    // il controllo periodico la prima volta, se non era già partito.
+    if (pth === "/api/aehtra/usato" && req.method === "POST") {
+      await this.ctx.storage.put("ultimoUsoChat", Date.now());
+      if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);
+      return Response.json({ ok: true });
+    }
+    // Per non richiedere l'accensione del pod a ogni singolo tentativo di chat
+    // mentre è ancora in fase di avvio (ci mette un paio di minuti).
+    if (pth === "/api/aehtra/ultimo-avvio") {
+      if (req.method === "POST") {
+        await this.ctx.storage.put("ultimoAvvioRichiesto", Date.now());
+        return Response.json({ ok: true });
+      }
+      return Response.json({ quando: (await this.ctx.storage.get("ultimoAvvioRichiesto")) || 0 });
+    }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
       const st = this.ctx.storage;
@@ -329,6 +384,40 @@ export class Raccolta extends DurableObject {
     }
     const m = await this.ctx.storage.list({ prefix: "r:" });
     return Response.json(Object.fromEntries(m));
+  }
+
+  // Controllo periodico (ogni 15 minuti) per lo spegnimento automatico del pod
+  // quando non arriva nessuna domanda in chat da un'ora: Cloudflare richiama
+  // questo metodo da solo all'orario impostato con setAlarm, anche senza che
+  // nessuno stia visitando il sito in quel momento.
+  async alarm() {
+    prendiSegreti(this.env);
+    try {
+      const ultimo = (await this.ctx.storage.get("ultimoUsoChat")) || 0;
+      const UNORA = 60 * 60 * 1000;
+      if (ultimo && Date.now() - ultimo > UNORA) await this._spegniSeAcceso();
+    } catch (e) {
+      // silenzioso: ci riproviamo al prossimo controllo
+    }
+    await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);
+  }
+
+  async _spegniSeAcceso() {
+    const id = idPodDaUrl(await this.ctx.storage.get("podurl"));
+    if (!id) return; // non sappiamo ancora qual è il pod di Aehtra
+    const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
+      headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!r.ok) return;
+    const pod = await r.json();
+    if (pod.status !== "RUNNING") return; // già spento (o in un altro stato): niente da fare
+    await fetch(`https://api.runpod.io/v2/pods/${id}/action`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+      signal: AbortSignal.timeout(15000),
+    });
   }
 }
 
@@ -512,7 +601,7 @@ function estraiJson(t) {
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     prendiSegreti(env);
     const u = new URL(req.url);
     if (u.pathname === "/api/enigmi") {
@@ -675,8 +764,16 @@ export default {
     }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      // Una vera domanda: resetta il conto alla rovescia dello spegnimento
+      // automatico per inattività (il pod si spegne da solo se non arriva
+      // nessuna domanda per un'ora). waitUntil: continua anche dopo la
+      // risposta, senza far aspettare chi ha scritto in chat.
+      ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
-      if (!info.url) return J({ errore: "Nessun modello collegato al momento (pod spento)." }, 503);
+      if (!info.url) {
+        ctx.waitUntil(avviaPodSeSpento(stub).catch(() => {}));
+        return J({ errore: "Aehtra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
+      }
       const len = +(req.headers.get("content-length") || 0);
       if (len > 20000) return new Response("grande", { status: 413 });
       try {
@@ -698,7 +795,8 @@ export default {
         const t = await r.text();
         return new Response(t, { status: r.status, headers: { "content-type": "application/json" } });
       } catch (e) {
-        return J({ errore: "Aehtra non risponde in questo momento (spenta o si sta aggiornando): riprova tra qualche minuto." }, 503);
+        ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
+        return J({ errore: "Aehtra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." }, 503);
       }
     }
     if (u.pathname === "/api/aehtra/insegna-blocco") {
