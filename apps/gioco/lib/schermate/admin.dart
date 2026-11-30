@@ -87,6 +87,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   static const _filtri = [
     ('nuovi', 'Da approvare', 'nuovo'),
     ('revisione', 'Da Aehtra', 'revisione'),
+    ('rimandati', 'Rimandati in revisione', 'rimandati'),
     ('tenuti', 'Approvati', 'ok'),
     ('scartati', 'Scartati', 'no'),
     ('tutti', 'Tutti', ''),
@@ -135,7 +136,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     final prima = _stato(e);
     setState(() {
       e['stato'] = stato;
-      if (_filtro != 'tutti') _enigmi.remove(e);
+      if (_filtro != 'tutti' && _filtro != 'rimandati') _enigmi.remove(e);
       _conta[prima] = ((_conta[prima] as num?) ?? 1) - 1;
       _conta[stato] = ((_conta[stato] as num?) ?? 0) + 1;
     });
@@ -281,6 +282,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                         testo: switch (_filtro) {
                           'nuovi' => 'Nessun enigma da approvare.\nAehtra ne crea altri quando accendi il pod.',
                           'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato ad Aehtra.',
+                          'rimandati' => 'Non hai ancora rimandato nessun enigma ad Aehtra.\nQui restano tutti, anche dopo la correzione.',
                           _ => 'Nessun enigma qui.',
                         },
                         onRiprova: _aggiorna)
