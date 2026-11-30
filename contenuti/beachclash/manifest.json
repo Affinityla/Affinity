@@ -1,5 +1,5 @@
 {
- "versione": 4,
+ "versione": 5,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
@@ -28,6 +28,198 @@
   },
   {
    "nome": "unit_animatore.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_atk9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_back7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_front7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_animatore_side9.png",
    "v": 1
   },
   {
@@ -76,66 +268,258 @@
   },
   {
    "nome": "unit_bagnina_atk0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_atk1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_atk2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_atk3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_atk9.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_back0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_back1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_back10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_back2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_back3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_back4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_back9.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_front0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_front1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_front10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_front2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_front3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_front4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_front9.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_side0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_side1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_side10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnina_side2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnina_side3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnina_side4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnina_side9.png",
    "v": 1
   },
   {
@@ -160,34 +544,130 @@
   },
   {
    "nome": "unit_bagnino_atk0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_atk2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_atk3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_atk9.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_back0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_back10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_back2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_back3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_back4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_back9.png",
    "v": 1
   },
   {
@@ -196,34 +676,130 @@
   },
   {
    "nome": "unit_bagnino_front0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_front10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_front2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_front3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_front4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_front9.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_side0.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side1.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_side10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side15.png",
    "v": 1
   },
   {
    "nome": "unit_bagnino_side2.png",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_bagnino_side3.png",
+   "v": 2
+  },
+  {
+   "nome": "unit_bagnino_side4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_bagnino_side9.png",
    "v": 1
   },
   {
@@ -491,6 +1067,262 @@
    "v": 1
   },
   {
+   "nome": "unit_nonna_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_atk9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_back9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_front9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_nonna_side9.png",
+   "v": 1
+  },
+  {
    "nome": "unit_nonna_w0.png",
    "v": 1
   },
@@ -671,6 +1503,102 @@
    "v": 1
   },
   {
+   "nome": "unit_sirena_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_atk9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_sirena_side3.png",
+   "v": 1
+  },
+  {
    "nome": "unit_sirena_w0.png",
    "v": 1
   },
@@ -712,6 +1640,262 @@
   },
   {
    "nome": "unit_surfista.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_atk9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_back9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_front9.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side0.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side1.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side10.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side11.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side12.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side13.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side14.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side15.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side2.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side3.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side4.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side5.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side6.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side7.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side8.png",
+   "v": 1
+  },
+  {
+   "nome": "unit_surfista_side9.png",
    "v": 1
   },
   {
