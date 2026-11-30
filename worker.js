@@ -617,6 +617,22 @@ export class Raccolta extends DurableObject {
       await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
       return Response.json({ ok: true });
     }
+    // enigmi proposti dai giocatori: entrano nella bacheca dell'admin come «nuovi», con l'autore
+    if (pth === "/api/enigmi-proposta" && req.method === "POST") {
+      const st = this.ctx.storage; let x; try { x = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const parola = String(x.parola || "").toLowerCase().trim().slice(0, 40), indizi = (Array.isArray(x.indizi) ? x.indizi : []).map((t) => String(t).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 160)).filter((t) => t.length >= 6).slice(0, 5);
+      if (!/^[a-zàèéìòù' ]{2,40}$/.test(parola) || indizi.length < 5) return Response.json({ errore: "Servono la parola e 5 indizi (almeno 6 caratteri ciascuno)." }, { status: 400 });
+      if (indizi.some((t) => t.toLowerCase().includes(parola.slice(0, Math.max(4, parola.length - 2))))) return Response.json({ errore: "Un indizio contiene la parola: riscrivilo." }, { status: 400 });
+      const dk = "qd:" + parola;
+      if (await st.get(dk)) return Response.json({ errore: "Esiste già un enigma con questa parola: provane un'altra." }, { status: 409 });
+      const oggi = oggiRoma(), ck = "qp:" + x.autoreId + ":" + oggi, n0 = (await st.get(ck)) || 0;
+      if (n0 >= 5) return Response.json({ errore: "Puoi proporre al massimo 5 enigmi al giorno." }, { status: 429 });
+      let n = (await st.get("qN")) || 0;
+      await st.put(dk, 1); await st.put(ck, n0 + 1);
+      await st.put("q:" + String(++n).padStart(9, "0"), { parola, indizi, difficolta: "normal", id: "aehtra-" + n, creato: new Date().toISOString(), origine: "giocatore", autore: String(x.autore || "").slice(0, 20), autoreId: String(x.autoreId || "").slice(0, 40) });
+      await st.put("qN", n);
+      return Response.json({ ok: true, id: "aehtra-" + n });
+    }
     if (pth === "/api/catalogo-segnala" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       const e = b.enigma || {}, id = String(e.id || "").replace(/[^\w.-]/g, "").slice(0, 80);
@@ -705,6 +721,13 @@ export class Raccolta extends DurableObject {
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
       v.stato = stato; v.revisionato = new Date().toISOString(); v.tornato = false;
+      if (stato === "ok" && v.origine === "giocatore" && v.autoreId && !v.premiato) {
+        v.premiato = true;
+        try {
+          await this.env.UTENTI.get(this.env.UTENTI.idFromName("utenti")).fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": TOKEN },
+            body: JSON.stringify({ nick: v.autore, monete: 50, messaggio: `Il tuo enigma «${v.parola}» è stato approvato ed entra nel gioco: +50 monete!` }) }));
+        } catch (e) {}
+      }
       // approvata una revisione di Aehtra: le correzioni diventano esempi per il riaddestramento
       if (stato === "ok") for (const s of v.storia || []) if (!s.insegnato) {
         await this.evento({ tipo: "indizio_corretto", enigma: v.id, parola: v.parola, indice: s.indice, prima: s.prima, dopo: s.dopo, motivo: s.motivo, indizi: v.indizi });
@@ -1344,13 +1367,15 @@ export class Utenti extends DurableObject {
       const oggetto = String(b.oggetto || "").replace(/[^a-z_]/g, "").slice(0, 30);
       const gettoni = Math.max(0, Math.min(100, Math.floor(+b.gettoni || 0)));
       const scudi = Math.max(0, Math.min(3, Math.floor(+b.scudi || 0)));
-      const messaggio = String(b.messaggio || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 140);
-      if (!monete && !oggetto && !gettoni && !scudi) return J({ errore: "Scegli monete, gettoni, scudi o un oggetto." }, 400);
+      const messaggio = String(b.messaggio || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 300);
+      const punti = Math.max(0, Math.min(100000, Math.floor(+b.punti || 0)));
+      // anche solo un messaggio (es. «messaggio a tutti» dal pannello admin)
+      if (!monete && !oggetto && !gettoni && !scudi && !punti && !messaggio) return J({ errore: "Scegli monete, punti, gettoni, scudi, un oggetto o scrivi un messaggio." }, 400);
       let ids = [];
       if (b.tutti) { const m = await st.list({ prefix: "u:" }); for (const [, v] of m) ids.push(v.id); }
       else { const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()); if (id) ids.push(id); }
       if (!ids.length) return J({ errore: "Giocatore non trovato." }, 404);
-      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, gettoni, scudi, oggetto, messaggio, quando: new Date().toISOString() };
+      const reg = { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete, punti, gettoni, scudi, oggetto, messaggio, quando: new Date().toISOString() };
       for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
       return J({ ok: true, a: ids.length });
     }
@@ -1482,6 +1507,43 @@ export class Utenti extends DurableObject {
       for (const [a, c] of [[s.id, id], [id, s.id]]) if (a) await st.put("am:" + a, ((await st.get("am:" + a)) || []).filter((x) => x !== c));
       return J({ ok: true, amici: await this.listaAmici(s.id) });
     }
+    // ---- Duello dal vivo: due giocatori, stesso enigma, nello stesso momento (codice di 4 cifre, vale 1 ora)
+    if (p === "duello-crea") {
+      const enigma = String(b.enigma || "").slice(0, 80);
+      if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
+      let codice = "";
+      for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || Date.now() - v.t > 3600000) codice = c; }
+      const d = { codice, enigma, t: Date.now(), a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "" };
+      await st.put("dl:" + codice, d);
+      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+    }
+    if (p === "duello-entra") {
+      const d = await st.get("dl:" + String(b.codice || "").replace(/\D/g, "").slice(0, 4));
+      if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
+      if (d.a.id === s.id) return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+      if (d.b && d.b.id !== s.id) return J({ errore: "Questo duello è già pieno." }, 409);
+      if (!d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }; d.via = Date.now(); await st.put("dl:" + d.codice, d); }
+      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+    }
+    if (p === "duello-stato" || p === "duello-mossa") {
+      const d = await st.get("dl:" + String(b.codice || u.searchParams.get("codice") || "").replace(/\D/g, "").slice(0, 4));
+      if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
+      const io = d.a.id === s.id ? d.a : d.b && d.b.id === s.id ? d.b : null;
+      if (!io) return J({ errore: "Non sei in questo duello." }, 403);
+      if (p === "duello-mossa" && !d.vincitore) {
+        io.best = Math.max(io.best, Math.min(100, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
+        if (b.arreso) io.arreso = true;
+        if (b.risolta && !io.risolta) {
+          io.risolta = true; d.vincitore = io.nick;
+          await this.regalo(io.id, { monete: 25, messaggio: "Hai vinto il duello dal vivo: complimenti!" });
+        }
+        const altro = io === d.a ? d.b : d.a;
+        if (!d.vincitore && io.arreso && altro && altro.arreso) d.vincitore = "-";
+        if (!d.vincitore && io.arreso && altro && !altro.arreso) d.vincitore = altro.nick;
+        await st.put("dl:" + d.codice, d);
+      }
+      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+    }
     if (p === "sfida-crea") {
       const id = await st.get("n:" + String(b.nick || "").toLowerCase());
       if (!id || !((await st.get("am:" + s.id)) || []).includes(id)) return J({ errore: "Puoi sfidare solo i tuoi amici." }, 400);
@@ -1545,6 +1607,11 @@ export class Utenti extends DurableObject {
       return J({ settimana: sett, fine: giornoFine, lega: lg.n, membri: out, posizione: out.findIndex((x) => x.io) + 1, premi: PREMI_LEGA });
     }
     return J({ errore: "non trovato" }, 404);
+  }
+  vistaDuello(d, mio) {
+    const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
+    return { codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
+      avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
     const l = (await this.ctx.storage.get("r:" + id)) || [];
@@ -2048,6 +2115,15 @@ export default {
     }
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
+    }
+    if (u.pathname === "/api/enigma-proponi" && req.method === "POST") {
+      const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
+      const io = await ut.fetch(new Request("https://x/api/acc/io", { headers: { authorization: req.headers.get("authorization") || "" } }));
+      const chi = io.ok ? await io.json() : null;
+      if (!chi || !chi.profilo) return J({ errore: "Serve un account per proporre enigmi." }, 401);
+      let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/enigmi-proposta", { method: "POST",
+        body: JSON.stringify({ parola: b.parola, indizi: b.indizi, autore: chi.profilo.nick, autoreId: chi.profilo.id || chi.profilo.nick }) }));
     }
     if (u.pathname.startsWith("/api/gestione/")) {
       // pannello admin dentro l'app: serve un account con il ruolo admin (dato dalla pagina /api/admin)
