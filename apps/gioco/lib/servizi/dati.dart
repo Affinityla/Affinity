@@ -88,6 +88,9 @@ class Progressi {
   int gradoIndice = -1;
   String? provaRitento;
 
+  /// Momento dell'ultimo salvataggio (ms): decide se vale la copia del telefono o quella dell'account.
+  int aggiornato = 0;
+
   /// Stagione in corso: numero, punti del pass, livelli già ritirati; e l'archivio delle passate.
   int stagioneN = 0, stagionePS = 0;
   Set<int> stagioneRitirati = {};
@@ -151,6 +154,7 @@ class Progressi {
     // chi aveva già un grado dalla versione prima lo tiene: niente retrocessioni
     gradoIndice = (j['gradoIndice'] ?? _gradoDalLivello) as int;
     provaRitento = j['provaRitento'] as String?;
+    aggiornato = (j['aggiornato'] as num? ?? 0).toInt();
     stagioneN = (j['stagioneN'] ?? 0) as int;
     stagionePS = (j['stagionePS'] ?? 0) as int;
     stagioneRitirati = {for (final x in j['stagioneRitirati'] as List? ?? const []) (x as num).toInt()};
@@ -365,6 +369,7 @@ class Progressi {
         'partiteElo': partiteElo,
         'gradoIndice': gradoIndice,
         'provaRitento': provaRitento,
+        'aggiornato': aggiornato,
         'stagioneN': stagioneN,
         'stagionePS': stagionePS,
         'stagioneRitirati': stagioneRitirati.toList(),
@@ -372,6 +377,7 @@ class Progressi {
       };
 
   Future<void> salva() async {
+    aggiornato = DateTime.now().millisecondsSinceEpoch;
     await _p.setString(_k, jsonEncode(toJson()));
     dopoSalvataggio?.call();
   }

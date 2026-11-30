@@ -146,10 +146,23 @@ class Account {
     if (d is! Map) return;
     _altri = Map<String, dynamic>.from(d)..remove('nativa');
     final n = d['nativa'];
-    if (n is Map<String, dynamic> && ((n['punti'] ?? 0) as int) >= progressi.punti) {
-      final mio = nick;
-      progressi.applica(n);
-      progressi.nome = mio;
+    if (n is Map<String, dynamic>) {
+      // vale la copia più recente: così un salvataggio vecchio sull'account non riporta indietro
+      // il telefono (per esempio il premio dei 7 giorni appena ritirato)
+      final suo = (n['aggiornato'] as num? ?? 0).toInt();
+      final piuRecente = suo > 0 ? suo > progressi.aggiornato : ((n['punti'] ?? 0) as int) > progressi.punti;
+      if (piuRecente) {
+        final mio = nick;
+        final accesso = progressi.accessoUltimo, serie = progressi.accessoSerie, daily = progressi.ultimaDaily;
+        progressi.applica(n);
+        progressi.nome = mio;
+        // i giorni già ritirati/giocati non si perdono mai
+        if (accesso != null && (progressi.accessoUltimo == null || accesso.compareTo(progressi.accessoUltimo!) > 0)) {
+          progressi.accessoUltimo = accesso;
+          progressi.accessoSerie = serie;
+        }
+        if (daily != null && (progressi.ultimaDaily == null || daily.compareTo(progressi.ultimaDaily!) > 0)) progressi.ultimaDaily = daily;
+      }
     }
     ultimoSalvataggio = salvataggio['quando']?.toString();
   }
