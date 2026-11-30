@@ -3033,7 +3033,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
 
     if (u.pathname === "/api/aehtra/salute") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/macchina")).catch(() => {}));
+      const macchinaP = stub.fetch(new Request("https://x/api/aehtra/macchina")).then((r) => r.json()).catch(() => null);
+      ctx.waitUntil(macchinaP);
+      if (u.searchParams.get("macchina") === "1") return J({ macchina: await macchinaP });
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
       if (!info.url) return J({ pronto: false, acceso: false, errore: "Pod spento." });
       try {
