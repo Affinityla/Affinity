@@ -100,7 +100,7 @@ def _avvia_vllm():
 
     if os.environ.get("AEHTRA_MOTORE", "auto") == "transformers" or not os.path.exists(VLLM_PY):
         return False
-    quota = os.environ.get("AEHTRA_VLLM_MEMORIA", "0.55")  # il resto della GPU resta alla voce
+    quota = os.environ.get("AEHTRA_VLLM_MEMORIA", "0.7")  # il resto della GPU resta alla voce (il modello da solo occupa ~9,4 GB)
     cmd = [
         VLLM_PY, "-m", "vllm.entrypoints.openai.api_server",
         "--model", VLLM_MODELLO, "--served-model-name", "aehtra",
