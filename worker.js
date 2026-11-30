@@ -1862,6 +1862,7 @@ export class Utenti extends DurableObject {
       await st.put("pw:" + sett + ":" + s.id, ((await st.get("pw:" + sett + ":" + s.id)) || 0) + guadagno);
       await st.put("pm:" + mese + ":" + s.id, ((await st.get("pm:" + mese + ":" + s.id)) || 0) + guadagno);
       await st.put("el:" + s.id, Math.max(400, Math.min(2600, Math.round(+b.elo || 1000))));
+      if (b.grado === "INFINITY") await st.put("gi:" + s.id, true);
       return J({ ok: true, contata: true, punti: m.p });
     }
     // ---- classifica globale (idea 13) e tra amici (idea 5)
@@ -1887,6 +1888,7 @@ export class Utenti extends DurableObject {
     // ---- torneo del weekend (idea 2): 5 enigmi uguali per tutti, sabato e domenica
     if (p === "torneo" || p === "torneo-esito") {
       await this.chiudiTorneo();
+      await this.chiudiMeseInfinity();
       const w = weekendTorneo(), tk = "tn:" + w.chiave, tn = (await st.get(tk)) || { membri: {} };
       if (p === "torneo-esito") {
         if (!w.attivo || b.weekend !== w.chiave) return J({ errore: "Il torneo si gioca sabato e domenica." }, 400);
@@ -1927,7 +1929,7 @@ export class Utenti extends DurableObject {
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
     if (p === "lega") {
-      await this.chiudiLeghe();
+      await this.chiudiLeghe(); await this.chiudiMeseInfinity();
       const sett = settimana(), lk = await st.get("lgp:" + sett + ":" + s.id);
       const fine = new Date(); fine.setUTCDate(fine.getUTCDate() + ((7 - (fine.getUTCDay() || 7)) % 7)); const giornoFine = fine.toISOString().slice(0, 10);
       if (!lk) return J({ settimana: sett, fine: giornoFine, membri: [], premi: PREMI_LEGA });
@@ -2009,6 +2011,19 @@ export class Utenti extends DurableObject {
     const ord = Object.entries(tn.membri).filter(([, m]) => m.p > 0).sort((a, b) => b[1].p - a[1].p);
     for (let i = 0; i < Math.min(3, ord.length); i++)
       await this.regalo(ord[i][0], { monete: PREMI_TORNEO[i], oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
+  }
+  async chiudiMeseInfinity() {
+    // grado INFINITY: a mese finito i primi 10 del mese tra i giocatori INFINITY prendono 500 monete, dall'11° al 20° 250 (una volta sola)
+    const st = this.ctx.storage, d = new Date(oggiRoma() + "T12:00:00Z");
+    d.setUTCDate(1); d.setUTCDate(0);
+    const prima = d.toISOString().slice(0, 7);
+    if (await st.get("miChiuso:" + prima)) return;
+    await st.put("miChiuso:" + prima, true);
+    const pre = "pm:" + prima + ":", valori = [];
+    for (const [k, v] of await st.list({ prefix: pre })) { const id = k.slice(pre.length); if (await st.get("gi:" + id)) valori.push([id, v]); }
+    valori.sort((a, b) => b[1] - a[1]);
+    for (let i = 0; i < Math.min(20, valori.length); i++)
+      await this.regalo(valori[i][0], { monete: i < 10 ? 500 : 250, messaggio: "Grado INFINITY: " + (i + 1) + "° posto nella classifica del mese. Premio mensile!" });
   }
   async chiudiLeghe() {
     // a settimana finita i primi 3 di ogni lega ricevono il premio (una volta sola)
