@@ -26,8 +26,9 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
   # Prima scelta: faster-qwen3-tts (grafi CUDA, ~5 volte più rapido, 1/12/2026).
   V=/workspace/aehtra/venv-voce-veloce
   [ -x "$V/bin/python" ] || python3 -m venv "$V"
-  if "$V/bin/python" -c "import faster_qwen3_tts, fastapi, uvicorn, hf_transfer" 2>/dev/null \
-    || "$V/bin/pip" install -q faster-qwen3-tts fastapi uvicorn hf_transfer; then
+  # transformers 5.15.1: con le versioni nuove il tokenizer va in errore ("upsample ... no setter").
+  if "$V/bin/python" -c "import faster_qwen3_tts, fastapi, uvicorn, hf_transfer, transformers; assert transformers.__version__ == '5.15.1'" 2>/dev/null \
+    || "$V/bin/pip" install -q faster-qwen3-tts "transformers==5.15.1" fastapi uvicorn hf_transfer; then
     exec "$V/bin/python" aehtra_voce.py
   fi
   # Ripiego: la voce normale (qwen-tts).
