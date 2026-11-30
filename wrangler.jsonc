@@ -6,5 +6,6 @@
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["0 */2 * * *"] },
   "durable_objects": { "bindings": [{ "name": "RACCOLTA", "class_name": "Raccolta" }, { "name": "UTENTI", "class_name": "Utenti" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raccolta"] }, { "tag": "v2", "new_sqlite_classes": ["Utenti"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raccolta"] }, { "tag": "v2", "new_sqlite_classes": ["Utenti"] }],
+  "observability": { "logs": { "enabled": true } }
 }

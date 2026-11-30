@@ -2499,6 +2499,18 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return stub.fetch(new Request("https://x/api/stato"));
     }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
+      // Diagnostica temporanea (30/11/2026, da togliere quando risolto il
+      // caso dell'app che resta bloccata su "sta pensando" anche con pod e
+      // worker sani): logga ogni richiesta ricevuta per capire se arriva
+      // davvero dal telefono o se si perde prima.
+      console.log("CHAT_IN", JSON.stringify({
+        quando: new Date().toISOString(),
+        ua: req.headers.get("user-agent") || "",
+        cl: req.headers.get("content-length") || "",
+        ct: req.headers.get("content-type") || "",
+        ha_sessione: !!req.headers.get("x-aehtra-sessione"),
+        cf: req.cf ? { paese: req.cf.country, colo: req.cf.colo, rete: req.cf.asOrganization } : null,
+      }));
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       // Manutenzione programmata (vedi /api/aehtra/manutenzione, pannello
       // admin): se è impostato un messaggio, rispondiamo con quello e basta,
