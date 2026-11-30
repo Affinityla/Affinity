@@ -6,6 +6,7 @@ import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../tema.dart';
+import '../widget/ritratto_vivo.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/tastiera.dart';
@@ -464,7 +465,20 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
-                    _Nastro(commento: _commento ?? _benvenuto, chiave: _chiaveCommento, spento: _spento),
+                    _Nastro(
+                      commento: _commento ?? _benvenuto,
+                      chiave: _chiaveCommento,
+                      spento: _spento,
+                      umore: _p.risolta
+                          ? StatoVivo.felice
+                          : ultimo == null
+                              ? StatoVivo.riposo
+                              : ultimo.percentuale < 20
+                                  ? StatoVivo.errore
+                                  : ultimo.percentuale >= 70
+                                      ? StatoVivo.felice
+                                      : StatoVivo.pensa,
+                    ),
                     const SizedBox(height: 6),
                     // indizi e tentativi sempre a vista
                     Expanded(
@@ -790,7 +804,8 @@ class _Nastro extends StatelessWidget {
   final Commento commento;
   final int chiave;
   final bool spento;
-  const _Nastro({required this.commento, required this.chiave, required this.spento});
+  final StatoVivo umore;
+  const _Nastro({required this.commento, required this.chiave, required this.spento, this.umore = StatoVivo.riposo});
 
   /// Solo la scritta, senza riquadro né ritratto: compare quando un personaggio parla
   /// e dopo qualche secondo svanisce del tutto (lo spazio resta, così niente salta).
@@ -804,16 +819,25 @@ class _Nastro extends StatelessWidget {
             opacity: spento ? 0 : 1,
             duration: const Duration(milliseconds: 900),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
-                Text(
-                  '«${commento.frase}»',
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(children: [
+                // pacchetto Studio 5: il personaggio che parla, vivo (bocca, occhi, umore della partita)
+                Container(
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
+                  child: RitrattoVivo(id: commento.chi.id, cerchio: 60, stato: umore, battuta: chiave + 1),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(
+                      '«${commento.frase}»',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+                    ),
+                  ]),
                 ),
               ]),
             ),

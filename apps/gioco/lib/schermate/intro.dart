@@ -3,6 +3,7 @@ import '../servizi/effetti.dart';
 import 'package:flutter/services.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/ritratto_vivo.dart';
 
 /// Idea 77: primo avvio. Tre pagine con Aehtra che spiega il gioco,
 /// l'ultima è un enigma di prova. Si vede una volta sola (prefs `affinity-intro`).
@@ -59,7 +60,8 @@ class _SchermataIntroState extends State<SchermataIntro> {
   }
 
   Widget _aehtra(String testo, {String posa = 'parla'}) => Column(children: [
-        SizedBox(height: 230, child: Image.asset(kImgPersonaggio('aehtra', posa), fit: BoxFit.contain)),
+        // pacchetto Studio 5: Aehtra viva che parla (con il movimento ridotto resta ferma)
+        SizedBox(height: 230, child: RitrattoVivo(id: 'aehtra', stato: posa == 'parla' ? StatoVivo.parla : StatoVivo.felice, battuta: testo.length)),
         const SizedBox(height: 12),
         Pannello(
           raggio: 18,

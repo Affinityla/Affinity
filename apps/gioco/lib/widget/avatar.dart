@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../servizi/premi.dart';
 import '../tema.dart';
+import 'ritratto_vivo.dart';
 
 /// Decorazione disegnata sopra l'anello della cornice.
 enum Decoro { nessuno, scintille, gemme, petali, orbita, corona }
@@ -116,7 +117,9 @@ class AvatarCornice extends StatefulWidget {
   final String cornice;
   final String ritratto;
   final double dimensione;
-  const AvatarCornice({super.key, required this.cornice, this.ritratto = 'avatar', this.dimensione = 64});
+  /// Pacchetto Studio 5: i ritratti «Origine» dei personaggi respirano e sbattono le palpebre.
+  final bool vivo;
+  const AvatarCornice({super.key, required this.cornice, this.ritratto = 'avatar', this.dimensione = 64, this.vivo = false});
   @override
   State<AvatarCornice> createState() => _AvatarCorniceState();
 }
@@ -125,6 +128,19 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 8));
 
   Cornice get _c => Cornice.per(widget.cornice);
+
+  /// Il personaggio vivo di questo ritratto (solo i 6 «Origine»), se richiesto.
+  String? get _vivo {
+    if (!widget.vivo || !widget.ritratto.startsWith('ritratto_studio_')) return null;
+    final n = int.tryParse(widget.ritratto.substring('ritratto_studio_'.length)) ?? 0;
+    return n >= 1 && n <= personaggiVivi.length ? personaggiVivi[n - 1] : null;
+  }
+
+  Widget _ritratto(double lato) {
+    final v = _vivo;
+    if (v != null) return RitrattoVivo(id: v, cerchio: lato);
+    return Image.asset(Ritratto.per(widget.ritratto).immagine, fit: BoxFit.cover);
+  }
   bool get _muove => _c.immagine == null && _c.animata || _c.decoro == Decoro.scintille || _c.decoro == Decoro.orbita;
 
   @override
@@ -159,7 +175,7 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
             child: SizedBox(
               width: d * .8,
               height: d * .8,
-              child: Image.asset(Ritratto.per(widget.ritratto).immagine, fit: BoxFit.cover),
+              child: _ritratto(d * .8),
             ),
           ),
           OverflowBox(
@@ -186,7 +202,7 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
             child: SizedBox(
               width: dentro,
               height: dentro,
-              child: Image.asset(Ritratto.per(widget.ritratto).immagine, fit: BoxFit.cover),
+              child: _ritratto(dentro),
             ),
           ),
         ),

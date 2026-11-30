@@ -76,7 +76,7 @@ void main() {
       'affinity-progressi-v1':
           '{"risolti":["a","b","c","d","e","f","g","h","i","j","k","l"],"punti":2650,"partite":16,"vittorie":12,"tentativi":61,"indizi":27,'
               '"perfetti":2,"serie":3,"record":5,"monete":340,"nome":"Andrei","cornice":"corona","titolo":"Mente brillante",'
-              '"ritratto":"ritratto_nova","gettoni":4,"scudi":1,"accessoUltimo":"${Progressi.giorno(DateTime.now().subtract(const Duration(days: 1)))}","accessoSerie":3,"posseduti":["aurora","brillante","corona","ritratto_nova"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
+              '"ritratto":"ritratto_studio_01","gettoni":4,"scudi":1,"accessoUltimo":"${Progressi.giorno(DateTime.now().subtract(const Duration(days: 1)))}","accessoSerie":3,"posseduti":["aurora","brillante","corona","ritratto_nova"],"ultime":["faro","bicchiere","ombrello","chiave","orologio","ponte","candela"]}',
     });
 
     Future<void> aspetta([int ms = 600]) async {

@@ -31,6 +31,7 @@ import 'avventura.dart';
 import 'stanze.dart';
 import 'tutorial.dart';
 import 'bacheca.dart';
+import '../widget/ritratto_vivo.dart';
 import '../servizi/premi.dart' show premiBacheca;
 import '../servizi/stagioni.dart';
 import '../servizi/beta.dart';
@@ -631,9 +632,30 @@ class _Quadrato extends StatelessWidget {
 }
 
 /// Il riquadro grande con castello, rete neurale e il pulsante GIOCA.
-class _Hero extends StatelessWidget {
+class _Hero extends StatefulWidget {
   final VoidCallback onGioca;
   const _Hero({required this.onGioca});
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+/// Pacchetto Studio 5: Aehtra viva accanto all'orbe. Saluta all'apertura e, se la tocchi, dice un'altra frase.
+class _HeroState extends State<_Hero> {
+  static const _frasi = [
+    'Ogni parola apre una nuova connessione.',
+    'Ciao! Oggi quale parola nascondiamo?',
+    'Più indizi leggi, più la strada si accorcia.',
+    'Le parole vicine si somigliano: ascoltale.',
+    'Tocca l\'orbe e giochiamo insieme.',
+    'Ogni enigma che risolvi mi insegna qualcosa.',
+  ];
+  int _battuta = 1, _frase = 0;
+
+  void _parla() => setState(() {
+        _battuta++;
+        _frase = 1 + (_frase % (_frasi.length - 1));
+      });
+
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -654,15 +676,36 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
-            _Lato(arte: 'castello', sinistra: true),
-            _Lato(arte: 'neurale', sinistra: false),
+            const _Lato(arte: 'castello', sinistra: true),
+            Positioned(
+              right: -6,
+              bottom: 0,
+              height: 180,
+              child: GestureDetector(
+                onTap: _parla,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0, .7, 1],
+                  ).createShader(r),
+                  child: RitrattoVivo(id: 'aehtra', battuta: _battuta, parlaPer: 2.6),
+                ),
+              ),
+            ),
             Positioned.fill(
               child: Column(children: [
                 const SizedBox(height: 14),
-                Text('Ogni parola apre una nuova connessione.',
-                    style: TextStyle(color: const Color(0xFFC9C0E0).withValues(alpha: .9), fontSize: 14)),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Text(_frasi[_frase],
+                      key: ValueKey(_frase),
+                      style: TextStyle(color: const Color(0xFFC9C0E0).withValues(alpha: .9), fontSize: 14)),
+                ),
                 const Spacer(),
-                OrbGioca(dimensione: 158, onTap: onGioca),
+                OrbGioca(dimensione: 158, onTap: widget.onGioca),
                 const Spacer(),
               ]),
             ),

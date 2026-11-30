@@ -321,7 +321,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   ),
                   child: Column(children: [
                     Row(children: [
-                      AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84),
+                      AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84, vivo: true),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
