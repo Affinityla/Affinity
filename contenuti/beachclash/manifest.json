@@ -1,26 +1,26 @@
 {
- "versione": 10,
+ "versione": 11,
  "nota": "Beach Clash: immagini e animazioni scaricate dal gioco all'avvio. Per aggiornare un file aumenta il suo 'v' e la 'versione'.",
  "file": [
   {
    "nome": "arena_bg.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "bar_0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "bar_1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "torre_0.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "torre_1.webp",
-   "v": 1
+   "v": 2
   },
   {
    "nome": "unit_acquagym.webp",
@@ -19716,6 +19716,106 @@
   },
   {
    "nome": "unit_zanzare_side9.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_1.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_2.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_3.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_4.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_5.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_6.webp",
+   "v": 1
+  },
+  {
+   "nome": "arena_bg_7.webp",
+   "v": 1
+  },
+  {
+   "nome": "chest_0.webp",
+   "v": 1
+  },
+  {
+   "nome": "chest_1.webp",
+   "v": 1
+  },
+  {
+   "nome": "chest_2.webp",
+   "v": 1
+  },
+  {
+   "nome": "chest_3.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_btn_blue.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_btn_purple.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_btn_yellow.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_level_frame.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_battle.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_deck.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_news.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_quests.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_rules.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_nav_shop.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_navbar.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_shell.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_sign.webp",
+   "v": 1
+  },
+  {
+   "nome": "ui_trophy.webp",
    "v": 1
   }
  ],
