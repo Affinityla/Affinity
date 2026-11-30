@@ -74,6 +74,7 @@
       </div>
       <button id="bottone" disabled>Controllo lo stato…</button>
       <div id="esito"></div>
+      <div id="autoInfo" style="margin-top:10px;font-size:12px;color:#7d79a8;"></div>
     </div>
   </details>
 </div>
@@ -84,6 +85,7 @@
   const statoTesto = document.getElementById('statoTesto');
   const bottone = document.getElementById('bottone');
   const esito = document.getElementById('esito');
+  const autoInfo = document.getElementById('autoInfo');
 
   kCampo.value = localStorage.getItem('aehtra-admin-k') || '';
 
@@ -138,7 +140,30 @@
     }
   }
 
-  tendina.addEventListener('toggle', () => { if (tendina.open) leggiStato(); });
+  function formattaOra(ms) {
+    if (!ms) return null;
+    return new Date(ms).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+  }
+
+  async function leggiAutoStato() {
+    if (!kCampo.value) return;
+    try {
+      const r = await fetch('/api/aehtra/auto-stato?k=' + encodeURIComponent(kCampo.value));
+      if (!r.ok) return;
+      const j = await r.json();
+      const righe = [];
+      if (j.ultimoUsoChat) {
+        righe.push('Ultima domanda in chat: ' + formattaOra(j.ultimoUsoChat));
+        righe.push('Spegnimento automatico previsto verso le: ' + formattaOra(j.ultimoUsoChat + 60 * 60 * 1000));
+      }
+      if (j.ultimoAvvioRichiesto) righe.push('Ultima accensione automatica richiesta: ' + formattaOra(j.ultimoAvvioRichiesto));
+      autoInfo.textContent = righe.join(' · ');
+    } catch (e) {
+      // silenzioso: è solo un'informazione in più
+    }
+  }
+
+  tendina.addEventListener('toggle', () => { if (tendina.open) { leggiStato(); leggiAutoStato(); } });
 
   bottone.addEventListener('click', async () => {
     if (!kCampo.value) { esito.textContent = '❌ Metti prima la chiave admin.'; return; }

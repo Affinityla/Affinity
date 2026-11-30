@@ -7,7 +7,17 @@ const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
   TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
   RUNPOD_API_KEY = String((env && env.RUNPOD_API_KEY) || "");
+  try {
+    FIREBASE_SA = JSON.parse((env && env.FIREBASE_SERVICE_ACCOUNT) || "{}");
+  } catch (e) {
+    FIREBASE_SA = {};
+  }
 }
+// Account di servizio Firebase (incolla il JSON scaricato da Firebase come
+// segreto FIREBASE_SERVICE_ACCOUNT): serve per mandare le notifiche push di
+// accensione/spegnimento del pod. Se manca, le notifiche sono semplicemente
+// disattivate: il resto continua a funzionare.
+let FIREBASE_SA = {};
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
@@ -88,6 +98,7 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
     body: JSON.stringify({ action: "start" }),
     signal: AbortSignal.timeout(15000),
   });
+  await inviaNotifichePush(stub, "Aehtra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
 }
 
 async function trovaPod() {
@@ -106,6 +117,86 @@ async function trovaPod() {
     scelto = pod[0];
   }
   return assicuraImpostazioniPod(scelto);
+}
+// --- Notifiche push (Firebase Cloud Messaging) per accensione/spegnimento del pod ---
+function base64url(dati) {
+  const bytes = typeof dati === "string" ? enc(dati) : new Uint8Array(dati);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function chiavePrivataFirebase(pem) {
+  const corpo = String(pem || "")
+    .replace(/-----BEGIN PRIVATE KEY-----/, "")
+    .replace(/-----END PRIVATE KEY-----/, "")
+    .replace(/\s+/g, "");
+  const bin = atob(corpo);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return crypto.subtle.importKey("pkcs8", bytes.buffer, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+}
+// Scambia la chiave dell'account di servizio Firebase per un token di accesso
+// Google valido un'ora (OAuth2 "JWT bearer"), come richiede l'API v1 di FCM.
+async function tokenAccessoFirebase() {
+  const ora = Math.floor(Date.now() / 1000);
+  const daFirmare =
+    base64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) +
+    "." +
+    base64url(
+      JSON.stringify({
+        iss: FIREBASE_SA.client_email,
+        scope: "https://www.googleapis.com/auth/firebase.messaging",
+        aud: "https://oauth2.googleapis.com/token",
+        iat: ora,
+        exp: ora + 3600,
+      })
+    );
+  const chiave = await chiavePrivataFirebase(FIREBASE_SA.private_key);
+  const firma = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", chiave, enc(daFirmare));
+  const jwt = daFirmare + "." + base64url(firma);
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=" + encodeURIComponent(jwt),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error("Google non dà un token di accesso: " + r.status + " " + (await r.text()).slice(0, 300));
+  return (await r.json()).access_token;
+}
+// Manda una notifica push a tutti i telefoni registrati (solo quello di Andrei,
+// in pratica: l'app non è su nessuno store). Non fa mai fallire chi la chiama:
+// se Firebase non è configurato o qualcosa va storto, non succede nulla.
+async function inviaNotifichePush(stub, titolo, corpo) {
+  try {
+    if (!FIREBASE_SA.client_email || !FIREBASE_SA.private_key || !FIREBASE_SA.project_id) return;
+    const lista = (await (await stub.fetch(new Request("https://x/api/aehtra/token-fcm"))).json()).token || [];
+    if (!lista.length) return;
+    const accesso = await tokenAccessoFirebase();
+    const daRimuovere = [];
+    for (const token of lista) {
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${FIREBASE_SA.project_id}/messages:send`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accesso}`, "content-type": "application/json" },
+        body: JSON.stringify({ message: { token, notification: { title: titolo, body: corpo } } }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        if (r.status === 404 || /UNREGISTERED|NOT_FOUND|INVALID_ARGUMENT/.test(t)) daRimuovere.push(token);
+      }
+    }
+    if (daRimuovere.length) {
+      await stub.fetch(
+        new Request("https://x/api/aehtra/token-fcm", {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token: daRimuovere }),
+        })
+      );
+    }
+  } catch (e) {
+    // silenzioso: la notifica è un extra, non deve bloccare l'accensione/spegnimento del pod
+  }
 }
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 const enc = (s) => new TextEncoder().encode(s);
@@ -350,6 +441,40 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ quando: (await this.ctx.storage.get("ultimoAvvioRichiesto")) || 0 });
     }
+    // Per far vedere nel pannello quando è prevista la prossima accensione/spegnimento automatico.
+    if (pth === "/api/aehtra/auto-stato") {
+      return Response.json({
+        ultimoUsoChat: (await this.ctx.storage.get("ultimoUsoChat")) || null,
+        ultimoAvvioRichiesto: (await this.ctx.storage.get("ultimoAvvioRichiesto")) || null,
+      });
+    }
+    // Registra il token FCM del telefono per le notifiche push (accensione/spegnimento
+    // del pod). L'unica app che li manda è quella di Andrei (le build non sono
+    // pubblicate su nessuno store), quindi non serve altra autenticazione: chi ha
+    // installato l'app è di fatto l'admin. Teniamo un piccolo insieme di token (non
+    // uno solo) così un vecchio telefono non perde il posto a uno nuovo, e li
+    // ripuliamo da soli se FCM dice che non sono più validi (vedi inviaNotifichePush).
+    if (pth === "/api/aehtra/notifiche-token" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const token = String(j.token || "").trim();
+      if (!token) return new Response("token", { status: 400 });
+      const tokenFcm = new Set((await this.ctx.storage.get("tokenFcm")) || []);
+      tokenFcm.add(token);
+      await this.ctx.storage.put("tokenFcm", Array.from(tokenFcm));
+      return Response.json({ ok: true });
+    }
+    // Uso interno (chiamato da inviaNotifichePush): legge i token registrati, o
+    // toglie quelli che Firebase segnala come non più validi (telefono disinstallato).
+    if (pth === "/api/aehtra/token-fcm") {
+      if (req.method === "DELETE") {
+        let j; try { j = await req.json(); } catch (e) { j = {}; }
+        const daTogliere = new Set(Array.isArray(j.token) ? j.token : []);
+        const rimasti = ((await this.ctx.storage.get("tokenFcm")) || []).filter((t) => !daTogliere.has(t));
+        await this.ctx.storage.put("tokenFcm", rimasti);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ token: (await this.ctx.storage.get("tokenFcm")) || [] });
+    }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
       const st = this.ctx.storage;
@@ -451,6 +576,8 @@ export class Raccolta extends DurableObject {
       body: JSON.stringify({ action: "stop" }),
       signal: AbortSignal.timeout(15000),
     });
+    const stub = this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
+    await inviaNotifichePush(stub, "Aehtra si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
   }
 }
 
@@ -692,6 +819,11 @@ export default {
         return stub.fetch(new Request("https://x/api/riaddestramento", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/riaddestramento"));
+    }
+    if (u.pathname === "/api/aehtra/auto-stato") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/auto-stato"));
     }
     if (u.pathname === "/api/aehtra/pod-stato-macchina") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
