@@ -126,6 +126,23 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
   await inviaNotifichePush(stub, "Aehtra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
 }
 
+// Controlla se una richiesta porta una sessione valida di un account Aehtra
+// Lab (password o Google, vedi /api/aehtra/account e /account-google): solo
+// chi ha fatto accesso può far accendere il pod da una chat (decisione di
+// Andrei, 30/11/2026) — da anonimi si continua a poter chattare quando è già
+// acceso, solo l'accensione richiede l'account.
+async function sessioneAehtraValida(stub, req) {
+  const token = req.headers.get("x-aehtra-sessione") || "";
+  if (!token) return false;
+  try {
+    const r = await stub.fetch(new Request("https://x/api/aehtra/sessione-valida", { method: "POST", body: JSON.stringify({ token }) }));
+    const j = await r.json();
+    return !!j.valida;
+  } catch (e) {
+    return false;
+  }
+}
+
 async function trovaPod() {
   const r = await fetch("https://api.runpod.io/v2/pods", {
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
@@ -146,6 +163,14 @@ async function trovaPod() {
 async function sha256Hex(testo) {
   const buf = await crypto.subtle.digest("SHA-256", enc(testo));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Crea una sessione per un account Aehtra Lab (password o Google) e la
+// salva, così /api/aehtra/sessione-valida può confermarla più avanti senza
+// dover ripetere la password a ogni richiesta di chat.
+async function creaSessioneAehtra(storage, nome) {
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  await storage.put("sessioneAehtra:" + token, { nome, creato: Date.now() });
+  return token;
 }
 // --- Notifiche push (Firebase Cloud Messaging) per accensione/spegnimento del pod ---
 function base64url(dati) {
@@ -880,12 +905,22 @@ export class Raccolta extends DurableObject {
         const salt = crypto.randomUUID();
         const hash = await sha256Hex(password + salt);
         await this.ctx.storage.put(chiave, { nome, salt, hash, creato: Date.now() });
-        return J({ ok: true, nome });
+        return J({ ok: true, nome, sessione: await creaSessioneAehtra(this.ctx.storage, nome) });
       }
       if (!esistente) return J({ errore: "Questo nome non risulta registrato." }, 404);
       const hash = await sha256Hex(password + esistente.salt);
       if (hash !== esistente.hash) return J({ errore: "Password sbagliata." }, 403);
-      return J({ ok: true, nome: esistente.nome });
+      return J({ ok: true, nome: esistente.nome, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome) });
+    }
+    // Verifica una sessione creata da /api/aehtra/account o /account-google
+    // (uso interno: la chiama solo /api/aehtra/chat nel Worker, prima di
+    // decidere se accendere il pod per conto di chi scrive).
+    if (pth === "/api/aehtra/sessione-valida" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { j = {}; }
+      const token = String(j.token || "");
+      if (!token) return J({ valida: false });
+      const v = await this.ctx.storage.get("sessioneAehtra:" + token);
+      return J({ valida: !!v });
     }
     // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
     // solo per l'app Aehtra Lab, separato dagli account del gioco (vedi Utenti più sotto
@@ -914,7 +949,7 @@ export class Raccolta extends DurableObject {
       // revoca remota della chiave (vedi /api/aehtra/revocata): è così che si
       // riattiva il pannello dopo aver bloccato un telefono perso/rubato.
       if (admin) await this.ctx.storage.delete("chiaveRevocata");
-      return J({ ok: true, nome: acc.nome, ...(admin ? { chiaveAdmin: TOKEN } : {}) });
+      return J({ ok: true, nome: acc.nome, sessione: await creaSessioneAehtra(this.ctx.storage, acc.nome), ...(admin ? { chiaveAdmin: TOKEN } : {}) });
     }
     // Uso interno per il pannello admin dell'app Aehtra Lab (vedi route pubblica
     // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
@@ -2386,8 +2421,16 @@ export default {
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
       if (!info.url) {
-        ctx.waitUntil(avviaPodSeSpento(stub).catch(() => {}));
-        return J({ errore: "Aehtra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
+        // Decisione di Andrei (30/11/2026): solo chi ha fatto accesso
+        // nell'app (account password o Google) può far accendere il pod
+        // scrivendo in chat. Da anonimi si resta comunque liberi di
+        // chattare quando è già acceso: solo l'accensione è riservata.
+        const valida = await sessioneAehtraValida(stub, req);
+        if (valida) {
+          ctx.waitUntil(avviaPodSeSpento(stub).catch(() => {}));
+          return J({ errore: "Aehtra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
+        }
+        return J({ errore: "Aehtra è spenta: accedi con un account dal pannello \"Chi sei\" per poterla accendere." }, 503);
       }
       const len = +(req.headers.get("content-length") || 0);
       if (len > 20000) return new Response("grande", { status: 413 });
@@ -2429,8 +2472,15 @@ export default {
         }
         return new Response(t, { status: r.status, headers: { "content-type": "application/json" } });
       } catch (e) {
-        ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
-        return J({ errore: "Aehtra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." }, 503);
+        // Stesso criterio di sopra: il pod risultava acceso ma non risponde
+        // (per esempio si è appena spento da solo); lo riaccendiamo solo se
+        // chi scrive ha un account.
+        const valida = await sessioneAehtraValida(stub, req);
+        if (valida) ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
+        return J(
+          { errore: valida ? "Aehtra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aehtra non risponde in questo momento." },
+          503
+        );
       }
     }
     if (u.pathname === "/api/aehtra/insegna-blocco") {
