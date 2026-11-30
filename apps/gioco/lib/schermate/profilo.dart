@@ -115,6 +115,53 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     if (mounted) _alBenvenuto();
   }
 
+  /// Cancellazione dell'account (Apple la richiede): doppia conferma, poi tutto sparisce dal server.
+  Future<void> _elimina() async {
+    final scritto = TextEditingController();
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, aggiorna) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFFF8A8A))),
+          title: Text('Eliminare l\'account?', style: serif(20)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+                'Account, progressi, monete, amici, club e classifiche vengono cancellati dal server per sempre. Non si può annullare. '
+                'I backup notturni si cancellano da soli entro 7 giorni.',
+                style: TextStyle(color: kSmorto, height: 1.35)),
+            const SizedBox(height: 10),
+            const Text('Per confermare scrivi ELIMINA:', style: TextStyle(color: kTesto)),
+            TextField(
+              controller: scritto,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.characters,
+              style: const TextStyle(color: kTesto),
+              onChanged: (_) => aggiorna(() {}),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
+            TextButton(
+              onPressed: scritto.text.trim().toUpperCase() == 'ELIMINA' ? () => Navigator.pop(c, true) : null,
+              child: const Text('Elimina per sempre', style: TextStyle(color: Color(0xFFFF8A8A))),
+            ),
+          ],
+        ),
+      ),
+    );
+    scritto.dispose();
+    if (si != true) return;
+    final e = await g.account.eliminaAccount();
+    if (!mounted) return;
+    if (e != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e)));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account eliminato.')));
+    _alBenvenuto();
+  }
+
   Future<void> _salvaOra() async {
     final ok = await g.account.salvaSulServer();
     if (!mounted) return;
@@ -228,6 +275,13 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
             ),
           ),
         ]),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: _elimina,
+            child: const Text('Elimina account', style: TextStyle(color: Color(0xFFFF8A8A), fontSize: 13.5)),
+          ),
+        ),
       ]),
     );
   }

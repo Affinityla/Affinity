@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import 'home.dart';
@@ -280,6 +281,22 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       _occupato
           ? const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 2.4, color: kOro)))
           : PulsanteOro(crea ? 'Crea account' : 'Entra', onTap: _invia),
+      if (crea)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(alignment: WrapAlignment.center, children: [
+            const Text('Creando l\'account accetti i ', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+            GestureDetector(
+              onTap: () => launchUrl(Uri.parse('https://affinity.sascau1607.workers.dev/legale/termini.html'), mode: LaunchMode.inAppBrowserView),
+              child: const Text('termini d\'uso', style: TextStyle(color: kCiano, fontSize: 12.5, decoration: TextDecoration.underline)),
+            ),
+            const Text(' e leggi l\'', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+            GestureDetector(
+              onTap: () => launchUrl(Uri.parse('https://affinity.sascau1607.workers.dev/legale/privacy.html'), mode: LaunchMode.inAppBrowserView),
+              child: const Text('informativa privacy', style: TextStyle(color: kCiano, fontSize: 12.5, decoration: TextDecoration.underline)),
+            ),
+          ]),
+        ),
       const SizedBox(height: 10),
       TextButton(
         onPressed: _occupato ? null : () => _vai(crea ? _Fase.entra : _Fase.crea),

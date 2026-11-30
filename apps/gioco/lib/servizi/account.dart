@@ -283,6 +283,18 @@ class Account {
     await progressi.salva();
   }
 
+  /// Cancella l'account dal server (e i progressi del telefono): non si può annullare.
+  Future<String?> eliminaAccount() async {
+    final (_, e) = await _chiama('elimina-account', {'conferma': 'ELIMINA'});
+    if (e != null) return e;
+    await _dimentica();
+    await _p.remove(_kCoda);
+    progressi.applica({});
+    progressi.nome = 'Ospite';
+    await progressi.salva();
+    return null;
+  }
+
   Future<void> _dimentica() async {
     token = null;
     nick = codice = email = '';

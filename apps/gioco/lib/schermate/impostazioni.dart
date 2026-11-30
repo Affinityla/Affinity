@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../servizi/notifiche.dart';
@@ -167,6 +168,36 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                   title: const Text('Rivedi il tutorial con NOVA', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: widget.gioco))),
                 ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: const Color(0xFF1B1738),
+                borderRadius: BorderRadius.circular(16),
+                child: Column(children: [
+                  ListTile(
+                    leading: const Icon(Icons.campaign_outlined, color: kOro),
+                    title: const Text('Preferenze sulla pubblicità', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Il consenso per i video con premio', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                    onTap: () async {
+                      final p = widget.gioco.pubblicita;
+                      if (await p.puoiCambiareConsenso()) {
+                        await p.cambiaConsenso();
+                      } else if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nel tuo paese non ci sono scelte da fare sulla pubblicità.')));
+                      }
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined, color: kOro),
+                    title: const Text('Informativa privacy', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                    onTap: () => launchUrl(Uri.parse('https://affinity.sascau1607.workers.dev/legale/privacy.html'), mode: LaunchMode.inAppBrowserView),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.gavel_outlined, color: kOro),
+                    title: const Text('Termini d\'uso', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                    onTap: () => launchUrl(Uri.parse('https://affinity.sascau1607.workers.dev/legale/termini.html'), mode: LaunchMode.inAppBrowserView),
+                  ),
+                ]),
               ),
             ]),
           ),

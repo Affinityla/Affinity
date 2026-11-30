@@ -20,9 +20,52 @@ class Pubblicita {
     if (!reale || _avviata) return;
     _avviata = true;
     try {
+      // Consenso GDPR (Google UMP): al primo avvio, se serve, Google mostra il suo modulo;
+      // gli annunci partono solo quando si possono chiedere.
+      await _consenso();
+      if (!await ConsentInformation.instance.canRequestAds()) return;
       await MobileAds.instance.initialize();
       _carica();
     } catch (_) {}
+  }
+
+  Future<void> _consenso() {
+    final fatto = Completer<void>();
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () => ConsentForm.loadAndShowConsentFormIfRequired((_) {
+        if (!fatto.isCompleted) fatto.complete();
+      }),
+      (_) {
+        if (!fatto.isCompleted) fatto.complete();
+      },
+    );
+    return fatto.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+  }
+
+  /// Le scelte sulla pubblicità si possono cambiare da Impostazioni (quando il modulo è previsto nel paese).
+  Future<bool> puoiCambiareConsenso() async {
+    if (!reale) return false;
+    try {
+      return await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() == PrivacyOptionsRequirementStatus.required;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> cambiaConsenso() async {
+    if (!reale) return;
+    final fatto = Completer<void>();
+    ConsentForm.showPrivacyOptionsForm((_) {
+      if (!fatto.isCompleted) fatto.complete();
+    });
+    await fatto.future;
+    if (await ConsentInformation.instance.canRequestAds() && _pronto == null) {
+      try {
+        await MobileAds.instance.initialize();
+        _carica();
+      } catch (_) {}
+    }
   }
 
   void _carica() {
