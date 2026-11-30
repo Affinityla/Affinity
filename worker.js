@@ -166,7 +166,11 @@ async function accendiPrimoDisponibile(stub) {
     })).catch(() => {});
   };
   const acceso = pod.find((p) => p.status === "RUNNING");
-  if (acceso) { await salva(acceso); return { gia: true, pod: acceso, tentativi: [] }; }
+  if (acceso) {
+    const sistemato = await assicuraImpostazioniPod(acceso); // se manca la configurazione, la mette e lo riavvia
+    await salva(sistemato);
+    return { gia: true, pod: sistemato, tentativi: [] };
+  }
   const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
   const ultimo = idPodDaUrl(info.url);
   const quando = (p) => Date.parse(p.startedAt || p.lastStartedAt || p.createdAt || "") || 0;
@@ -1762,6 +1766,21 @@ export class Raccolta extends DurableObject {
       p = await r.json();
     } catch (e) {
       return (this._macchinaCache = { errore: "Non riesco a contattare RunPod: " + e, id });
+    }
+    // Pod acceso ma senza la configurazione di Aehtra (30/11/2026: pod creati a
+    // mano da RunPod con un modello standard): senza comando di avvio e chiave
+    // non parte nulla e la porta 8000 non risponde mai. Lo si sistema da soli
+    // (porta, chiave, comando) e lo si riavvia, una volta ogni 10 minuti al massimo.
+    if (p.status === "RUNNING") {
+      const configurato = (p.ports || []).includes("8000/http") && ((p.env || {}).AFFINITY_TOKEN || "") === TOKEN && p.args === COMANDO_AVVIO_POD;
+      if (!configurato && Date.now() - ((await st.get("podSistematoQuando:" + id)) || 0) > 10 * 60 * 1000) {
+        await st.put("podSistematoQuando:" + id, Date.now());
+        try {
+          await assicuraImpostazioniPod(p);
+          console.log("POD_SISTEMATO", id);
+          await st.put("podCambiatoQuando", Date.now()); // niente spegnimento automatico mentre riparte
+        } catch (e) { console.log("POD_NON_SISTEMATO", id, String(e)); }
+      }
     }
     const tariffa = Number(p.cost ?? p.costPerHr ?? p.adjustedCostPerHr) || 0; // RunPod: "cost" = $/ora del pod
     const gpu = (p.gpu && (p.gpu.displayName || p.gpu.id)) || (p.machine && (p.machine.gpuDisplayName || p.machine.gpuTypeId)) || p.gpuTypeId || null;
