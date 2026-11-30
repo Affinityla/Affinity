@@ -491,11 +491,17 @@ export class Raccolta extends DurableObject {
       const out = [];
       for (const [, v] of m) {
         const s = v.stato || "nuovo";
-        if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no") || (f === "revisione" && s === "revisione")) out.push({ ...v, stato: s });
+        // «rimandati»: tutti quelli mai mandati ad Aehtra per un indizio sbagliato (in revisione, riscritti o già decisi)
+        const rimandato = s === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0;
+        if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no") || (f === "revisione" && s === "revisione") || (f === "rimandati" && rimandato)) out.push({ ...v, stato: s });
         if (out.length >= 300) break;
       }
       let conta = { nuovo: 0, ok: 0, no: 0, revisione: 0 };
-      for (const [, v] of m) conta[v.stato || "nuovo"] = (conta[v.stato || "nuovo"] || 0) + 1;
+      conta.rimandati = 0;
+      for (const [, v] of m) {
+        conta[v.stato || "nuovo"] = (conta[v.stato || "nuovo"] || 0) + 1;
+        if (v.stato === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0) conta.rimandati++;
+      }
       return Response.json({ enigmi: out, conta });
     }
     if (pth === "/api/enigmi-stato" && req.method === "POST") {
