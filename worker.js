@@ -19,6 +19,10 @@ function prendiSegreti(env) {
 // disattivate: il resto continua a funzionare.
 let FIREBASE_SA = {};
 const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
+// Client ID web di Google dedicato all'app Aehtra Lab (progetto Firebase "AFFINITY" /
+// affinity-b564f), indipendente dal GOOGLE_CLIENT_ID del gioco qui sopra: vedi
+// /api/aehtra/account-google più sotto.
+const GOOGLE_WEB_CLIENT_ID_AEHTRA = "35793393749-gqsv32q9mogrqhm95k3dq4bevmd6tei2.apps.googleusercontent.com";
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
 // Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
@@ -617,6 +621,30 @@ export class Raccolta extends DurableObject {
       if (hash !== esistente.hash) return J({ errore: "Password sbagliata." }, 403);
       return J({ ok: true, nome: esistente.nome });
     }
+    // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
+    // solo per l'app Aehtra Lab, separato dagli account del gioco (vedi Utenti più sotto
+    // nel file). Verifichiamo il token come fa già il gioco (tokeninfo di Google), ma con
+    // il Client ID web dedicato ad Aehtra: chi si registra così non deve mai scegliere
+    // una password, il nome arriva dal profilo Google la prima volta.
+    if (pth === "/api/aehtra/account-google" && req.method === "POST") {
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const idToken = String(j.idToken || "");
+      if (!idToken) return J({ errore: "Token Google mancante." }, 400);
+      let g;
+      try {
+        const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
+        g = r.ok ? await r.json() : null;
+      } catch (e) { g = null; }
+      if (!g || g.aud !== GOOGLE_WEB_CLIENT_ID_AEHTRA || !g.sub) return J({ errore: "Accesso Google non valido." }, 401);
+      const chiave = "googleacc:" + g.sub;
+      let acc = await this.ctx.storage.get(chiave);
+      if (!acc) {
+        const nome = String(g.given_name || g.name || "Utente").trim().slice(0, 24) || "Utente";
+        acc = { nome, email: g.email || "", creato: Date.now() };
+        await this.ctx.storage.put(chiave, acc);
+      }
+      return J({ ok: true, nome: acc.nome });
+    }
     if (pth === "/api/bc/partita") {
       // Archivio delle partite di Beach Clash: Aehtra le usa per imparare dal gioco
       const st = this.ctx.storage;
@@ -1201,6 +1229,10 @@ export default {
     if (u.pathname === "/api/aehtra/account" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account", { method: "POST", body: await req.text() }));
+    }
+    if (u.pathname === "/api/aehtra/account-google" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/account-google", { method: "POST", body: await req.text() }));
     }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
