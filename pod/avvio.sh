@@ -42,7 +42,9 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
 # dopo che Aehtra è pronta, insieme al modello compresso per lui. Dal riavvio
 # successivo aehtra_server.py lo usa da solo (e torna al motore di prima se
 # qualcosa non va).
-(
+# 01/12/2026: spento di default (Aehtra usa il modello originale con l'adattatore);
+# si riattiva con AEHTRA_MOTORE=vllm.
+[ "${AEHTRA_MOTORE:-transformers}" = "vllm" ] && (
   for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
   W=/workspace/aehtra/venv-vllm
   if [ ! -x "$W/bin/python" ] || ! "$W/bin/python" -c "import vllm" 2>/dev/null; then

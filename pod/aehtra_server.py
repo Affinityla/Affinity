@@ -98,7 +98,10 @@ def _avvia_vllm():
     """Prova ad avviare vLLM; True se risponde entro il tempo limite."""
     import subprocess
 
-    if os.environ.get("AEHTRA_MOTORE", "auto") == "transformers" or not os.path.exists(VLLM_PY):
+    # 01/12/2026, scelta di Andrei: si torna al modello originale Qwen/Qwen3.5-9B
+    # con l'adattatore addestrato (motore transformers). vLLM resta installato ma
+    # parte solo con AEHTRA_MOTORE=vllm: oggi non carica l'adattatore.
+    if os.environ.get("AEHTRA_MOTORE", "transformers") != "vllm" or not os.path.exists(VLLM_PY):
         return False
     quota = os.environ.get("AEHTRA_VLLM_MEMORIA", "0.7")  # il resto della GPU resta alla voce (il modello da solo occupa ~9,4 GB)
     cmd = [
