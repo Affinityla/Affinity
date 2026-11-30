@@ -1012,6 +1012,16 @@ export class Raccolta extends DurableObject {
         for (const [, v] of await st.list({ prefix: "azioneAdmin:", start: "azioneAdmin:" + String(da).padStart(6, "0") })) azioniAdmin.push(v);
         azioniAdmin.reverse();
       }
+      // Sondaggio attivo (idea "sondaggio rapido agli utenti"), con i voti
+      // arrivati finora.
+      const sondaggioAttivo = await st.get("sondaggio");
+      let sondaggioConteggi = null;
+      if (sondaggioAttivo) {
+        sondaggioConteggi = new Array(sondaggioAttivo.opzioni.length).fill(0);
+        for (const [, v] of await st.list({ prefix: "sondaggioVoto:" + sondaggioAttivo.id + ":" })) {
+          if (Number.isInteger(v) && v >= 0 && v < sondaggioConteggi.length) sondaggioConteggi[v]++;
+        }
+      }
       return Response.json({
         account,
         addestramento: {
@@ -1041,6 +1051,7 @@ export class Raccolta extends DurableObject {
         storico,
         accessiAdmin,
         azioniAdmin,
+        sondaggio: sondaggioAttivo ? { ...sondaggioAttivo, conteggi: sondaggioConteggi } : null,
         manutenzione: (await st.get("manutenzione")) || "",
         pod: {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
@@ -1096,6 +1107,49 @@ export class Raccolta extends DurableObject {
         return Response.json({ ok: true });
       }
       return Response.json({ messaggio: (await st.get("manutenzione")) || "" });
+    }
+    // Sondaggio rapido agli utenti (idea "sondaggio rapido agli utenti"):
+    // una sola domanda attiva alla volta. "sondaggioId" cambia a ogni nuovo
+    // sondaggio, così i voti vecchi (sondaggioVoto:<id>:<dispositivo>)
+    // restano semplicemente ignorati nel conteggio, senza doverli cancellare.
+    if (pth === "/api/aehtra/sondaggio" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      if (j.azione === "chiudi") {
+        await st.delete("sondaggio");
+        return Response.json({ ok: true });
+      }
+      const domanda = String(j.domanda || "").trim().slice(0, 200);
+      const opzioni = (Array.isArray(j.opzioni) ? j.opzioni : []).map((o) => String(o || "").trim().slice(0, 60)).filter(Boolean).slice(0, 5);
+      if (!domanda || opzioni.length < 2) return J({ errore: "Serve una domanda e almeno 2 opzioni." }, 400);
+      const id = ((await st.get("sondaggioId")) || 0) + 1;
+      await st.put("sondaggioId", id);
+      await st.put("sondaggio", { id, domanda, opzioni, creato: Date.now() });
+      return Response.json({ ok: true, id });
+    }
+    if (pth === "/api/aehtra/sondaggio") {
+      const st = this.ctx.storage;
+      const sondaggio = await st.get("sondaggio");
+      if (!sondaggio) return Response.json({ sondaggio: null });
+      const conteggi = new Array(sondaggio.opzioni.length).fill(0);
+      for (const [, v] of await st.list({ prefix: "sondaggioVoto:" + sondaggio.id + ":" })) {
+        if (Number.isInteger(v) && v >= 0 && v < conteggi.length) conteggi[v]++;
+      }
+      return Response.json({ sondaggio, conteggi });
+    }
+    // Voto di un dispositivo a un sondaggio (pubblico, nessuna chiave: lo
+    // chiama l'app, non il pannello admin). Un voto per dispositivo: votare
+    // di nuovo sostituisce il precedente invece di contare doppio.
+    if (pth === "/api/aehtra/sondaggio-vota" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const sondaggio = await st.get("sondaggio");
+      if (!sondaggio) return J({ errore: "Nessun sondaggio attivo." }, 404);
+      const opzione = Number(j.opzione);
+      const dispositivo = String(j.dispositivo || "").slice(0, 40);
+      if (!dispositivo || !Number.isInteger(opzione) || opzione < 0 || opzione >= sondaggio.opzioni.length) return J({ errore: "Voto non valido." }, 400);
+      await st.put("sondaggioVoto:" + sondaggio.id + ":" + dispositivo, opzione);
+      return Response.json({ ok: true });
     }
     // "Avvia riaddestramento ora" dal pannello admin: un interruttore che il
     // pod legge e consuma da solo (una volta letto, sparisce) nel suo ciclo
@@ -2043,6 +2097,40 @@ export default {
     // sapere se deve riaddestrarsi subito invece di aspettare la soglia.
     if (u.pathname === "/api/aehtra/forza-riaddestramento" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
+    }
+    // Messaggio broadcast agli utenti (idea "messaggio broadcast agli
+    // utenti"): riusa la stessa notifica push già usata per "Aehtra si sta
+    // accendendo"/"si è spenta", mandata a tutti i telefoni registrati.
+    if (u.pathname === "/api/aehtra/broadcast" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      let j; try { j = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+      const titolo = String(j.titolo || "Aehtra").trim().slice(0, 60);
+      const messaggio = String(j.messaggio || "").trim().slice(0, 180);
+      if (!messaggio) return J({ errore: "Manca il messaggio." }, 400);
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "messaggio broadcast");
+      ctx.waitUntil(inviaNotifichePush(stub, titolo, messaggio));
+      return J({ ok: true });
+    }
+    // Sondaggio rapido agli utenti (idea "sondaggio rapido agli utenti"):
+    // crea/chiude il sondaggio (chiave admin) e dà i risultati, che sono già
+    // inclusi anche in /api/aehtra/admin-dati; questa rotta separata serve a
+    // crearlo/chiuderlo senza ricaricare tutto il pannello.
+    if (u.pathname === "/api/aehtra/sondaggio" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "sondaggio");
+      return stub.fetch(new Request("https://x/api/aehtra/sondaggio", { method: "POST", body: await req.text() }));
+    }
+    // Letture pubbliche del sondaggio attivo e del voto (nessuna chiave: le
+    // usa l'app, non il pannello admin).
+    if (u.pathname === "/api/aehtra/sondaggio-attivo") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/sondaggio"));
+    }
+    if (u.pathname === "/api/aehtra/sondaggio-vota" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/sondaggio-vota", { method: "POST", body: await req.text() }));
     }
     // ---------------- Beach Clash: Aehtra nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
