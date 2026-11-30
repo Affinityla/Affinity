@@ -34,7 +34,8 @@ jobs:
             sleep 40
             adb shell pidof com.affinityla.affinity || echo "APP NON IN ESECUZIONE"
             adb logcat -d -v brief > log.txt || true
-            grep -E "AndroidRuntime|FATAL|flutter|Exception|Error|affinity" log.txt | head -300 || true
+            echo "===== RIGHE UTILI ====="
+            grep -iE "affinity|Fatal signal|DEBUG  |libc  |backtrace|#[0-9][0-9] pc|ActivityManager|ActivityTaskManager|flutter|AndroidRuntime|Impeller|vulkan|AbortMessage" log.txt | grep -v "Service not registered" | tail -250 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: log-android, path: log.txt }
