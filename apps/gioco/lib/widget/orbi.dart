@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../tema.dart';
+import '../servizi/qualita_vfx.dart';
+import 'vfx_cosmici.dart';
 
 /// Ellisse d'orbita dorata inclinata, con qualche puntino luminoso (come nel web).
 class _Orbita extends CustomPainter {
@@ -44,10 +46,30 @@ class OrbGioca extends StatefulWidget {
 }
 
 class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat(reverse: true);
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+  bool _riduci = false;
+  @override
+  void initState() {
+    super.initState();
+    GraficaVfx.qualita.addListener(_aggiorna);
+  }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _riduci = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _aggiorna();
+  }
+  void _aggiorna() {
+    if (_riduci || GraficaVfx.qualita.value == QualitaVfx.eco) {
+      _a.stop();
+    } else if (!_a.isAnimating) {
+      _a.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
+    GraficaVfx.qualita.removeListener(_aggiorna);
     _a.dispose();
     super.dispose();
   }
@@ -96,6 +118,7 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
                 ]),
               ),
             ),
+            SizedBox(width: d * 1.2, height: d * 1.12, child: const NucleoCosmico(colore: Color(0xFFE9C88D))),
             IgnorePointer(
               child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
             ),
@@ -111,14 +134,16 @@ class OrbAffinita extends StatelessWidget {
   final double percentuale;
   final String? parola;
   final double dimensione;
-  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150});
+  final EventoVfx? evento;
+  final int sequenza;
+  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150, this.evento, this.sequenza = 0});
 
   @override
   Widget build(BuildContext context) {
     final d = dimensione;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: percentuale),
-      duration: const Duration(milliseconds: 900),
+      duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || GraficaVfx.qualita.value == QualitaVfx.eco ? Duration.zero : const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
       builder: (c, v, _) {
         final col = coloreAffinita(percentuale);
@@ -171,6 +196,8 @@ class OrbAffinita extends StatelessWidget {
                 ),
               ),
             ),
+            Positioned.fill(child: NucleoCosmico(colore: col, potenza: percentuale / 100)),
+            if (evento != null) Positioned.fill(child: ImpulsoCosmico(key: ValueKey(sequenza), evento: evento!)),
           ]),
         );
       },

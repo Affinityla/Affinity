@@ -351,7 +351,13 @@ class _SerataState extends State<_Serata> {
         );
         if (esci == true && context.mounted) Navigator.of(context).pop();
       },
-      child: Scaffold(body: Cosmo(child: SafeArea(child: corpo))),
+      child: Scaffold(body: Cosmo(
+        accento: switch (_tipo) {
+          'telepatia' => const Color(0xFF9562FF), 'bomba' => const Color(0xFFFF7438),
+          'impostore' => const Color(0xFFDC385E), 'caos' => const Color(0xFFB660EA),
+          'finale' => kOro, _ => kCiano,
+        },
+        child: SafeArea(child: corpo))),
     );
   }
 }

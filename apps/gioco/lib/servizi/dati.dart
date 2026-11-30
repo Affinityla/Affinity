@@ -13,6 +13,7 @@ import 'aehtra_gioco.dart';
 import 'missioni.dart';
 import 'pubblicita.dart';
 import 'effetti.dart';
+import 'qualita_vfx.dart';
 import 'stagioni.dart';
 import '../tema.dart';
 import '../widget/collezione.dart';
@@ -794,6 +795,7 @@ class Gioco {
       temi = {for (final e in (jsonDecode(await testo('temi.json')) as Map).entries) e.key.toString(): e.value.toString()};
     } catch (_) {}
     Effetti.carica(prefs);
+    GraficaVfx.carica(prefs);
     await Stagioni.carica();
     final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, relazioni: rel, plurali: plu, sinonimi: sin));
     final catalogo = Catalogo.daJson(cat);

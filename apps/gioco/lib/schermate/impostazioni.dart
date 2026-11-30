@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
+import '../servizi/qualita_vfx.dart';
 import '../servizi/notifiche.dart';
 import '../tema.dart';
 import 'tutorial.dart';
+import 'studio_vfx.dart';
 import '../servizi/beta.dart';
 
 /// Idea 96, 76, 79: suoni, vibrazioni, musica ambient e la notifica giornaliera.
@@ -82,6 +84,22 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                 Expanded(child: Text('Impostazioni', style: serif(24))),
               ]),
               const SizedBox(height: 6),
+              Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Qualità grafica', style: serif(18)),
+                const SizedBox(height: 6),
+                const Text('Eco disattiva i nuovi effetti; gli altri livelli aumentano le particelle. Rispetta Riduci movimento del dispositivo.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                const SizedBox(height: 8),
+                ValueListenableBuilder<QualitaVfx>(
+                  valueListenable: GraficaVfx.qualita,
+                  builder: (context, q, _) => Wrap(spacing: 8, runSpacing: 4, children: [
+                    for (final (valore, titolo) in const [(QualitaVfx.eco, 'Eco'), (QualitaVfx.standard, 'Standard'), (QualitaVfx.ultra, 'Ultra'), (QualitaVfx.cinematic, 'Cinematic')])
+                      ChoiceChip(label: Text(titolo), selected: q == valore, onSelected: (_) => GraficaVfx.imposta(valore)),
+                  ]),
+                ),
+              ])),
+              const SizedBox(height: 10),
+              ListTile(leading: const Icon(Icons.auto_awesome, color: kOro), title: const Text('Studio VFX'), subtitle: const Text('Prova orbe, premi e personaggi'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StudioVfx()))),
+              const SizedBox(height: 10),
               _interruttore('Suoni', 'Tentativi, parola trovata, monete', Icons.volume_up_outlined, Effetti.suoni, (v) async {
                 await Effetti.imposta(suoni: v);
                 if (v) Effetti.suono('trovata');

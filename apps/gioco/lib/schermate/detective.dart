@@ -120,6 +120,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Cosmo(
+          accento: const Color(0xFFDC385E),
           child: SafeArea(
             child: Column(children: [
               Row(children: [

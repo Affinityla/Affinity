@@ -9,6 +9,7 @@ import '../tema.dart';
 import '../widget/ritratto_vivo.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
+import '../widget/vfx_cosmici.dart';
 import '../widget/tastiera.dart';
 import '../widget/voto_enigma.dart';
 import 'fine.dart';
@@ -53,6 +54,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final _scroll = ScrollController();
   final Map<int, bool> _voti = {};
   String _scritto = '';
+  EventoVfx? _eventoVfx;
+  int _sequenzaVfx = 0;
+  void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
   String? _avviso;
   /// Idea 16: indizi personali chiesti ad Aehtra (30 monete l'uno).
   final List<String> _sussurri = [];
@@ -166,6 +170,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       } else {
         pr.monete -= 30;
         _sussurri.add(t);
+        _impulso(EventoVfx.indizio);
       }
     });
     if (t != null) await pr.salva();
@@ -201,6 +206,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _ => null,
       };
       _scritto = '';
+      if (e.tipo == TipoEsito.risolto) {
+        _impulso(_p.tentativi.length == 1 && _p.indiziUsati == 1 ? EventoVfx.perfetto : EventoVfx.soluzione);
+      } else if (e.tipo == TipoEsito.valido) {
+        _impulso(e.tentativo!.percentuale >= 60 ? EventoVfx.vicino : EventoVfx.freddo);
+      }
     });
     if (e.tipo == TipoEsito.risolto) {
       Effetti.vibra(3);
@@ -236,7 +246,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   void _indizio() {
     if (!_p.altriIndizi || _p.finita) return;
-    setState(_p.mostraIndizio);
+    setState(() { _p.mostraIndizio(); _impulso(EventoVfx.indizio); });
     _mostra(_regista.indizio(_p.indiziVisibili));
     _inCima();
     _ponteDalTentativo();
@@ -460,7 +470,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     if (widget.sopra != null) widget.sopra!,
                     // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
                     // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
-                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112),
+                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112, evento: _eventoVfx, sequenza: _sequenzaVfx),
                     if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.isEmpty ? null : _p.classifica.first),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),

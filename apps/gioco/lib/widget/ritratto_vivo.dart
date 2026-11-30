@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import '../servizi/qualita_vfx.dart';
 
 /// Cosa sta facendo il personaggio (pacchetto Studio 5 Motion).
 enum StatoVivo { riposo, parla, felice, pensa, errore }
@@ -66,7 +67,9 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
   final _rnd = math.Random();
   ui.FragmentShader? _shader;
   ui.Image? _img;
-  bool _fallito = false;
+  bool _fallito = false, _riduci = false;
+  int _richiesta = 0;
+  double _ultimoElapsed = 0;
   double _t = 0, _prossimoBattito = 2.5, _battito = -1;
   double _inizio = 0;
   double _talk = 0, _emozione = 0, _luce = .35, _lx = 0, _ly = 0;
@@ -76,28 +79,57 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
   static Future<ui.Image> _carica(String id) async {
     final dati = await rootBundle.load(immagineViva(id));
     final codec = await ui.instantiateImageCodec(dati.buffer.asUint8List());
-    return (await codec.getNextFrame()).image;
+    try { return (await codec.getNextFrame()).image; } finally { codec.dispose(); }
   }
 
   @override
   void initState() {
     super.initState();
+    GraficaVfx.qualita.addListener(_cambiaQualita);
     _prepara();
   }
 
+  bool get _fermo => _riduci || GraficaVfx.qualita.value == QualitaVfx.eco;
+
+  void _cambiaQualita() {
+    if (!mounted) return;
+    _sincronizzaTicker();
+    setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _riduci = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _sincronizzaTicker();
+  }
+
+  void _sincronizzaTicker() {
+    if (_fermo || _shader == null || _img == null) {
+      if (_ticker.isActive) _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ultimoElapsed = 0;
+      _ticker.start();
+    }
+  }
+
   Future<void> _prepara() async {
+    final richiesta = ++_richiesta;
+    final id = widget.id;
     try {
       _programma ??= ui.FragmentProgram.fromAsset('shaders/ritratto_vivo.frag');
       final prog = await _programma!;
-      final img = await (_immagini[widget.id] ??= _carica(widget.id));
-      if (!mounted) return;
+      final img = await (_immagini[id] ??= _carica(id));
+      if (!mounted || richiesta != _richiesta) return;
       setState(() {
+        _shader?.dispose();
         _shader = prog.fragmentShader();
+        _fallito = false;
         _img = img;
       });
-      _ticker.start();
+      _sincronizzaTicker();
     } catch (_) {
-      if (mounted) setState(() => _fallito = true);
+      if (mounted && richiesta == _richiesta) setState(() => _fallito = true);
     }
   }
 
@@ -108,14 +140,20 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
     if (old.id != widget.id) {
       _ticker.stop();
       _img = null;
+      _t = 0;
+      _inizio = 0;
+      _battito = -1;
+      _prossimoBattito = 2.5;
+      _talk = 0;
       _prepara();
     }
   }
 
   void _passo(Duration d) {
     final ora = d.inMicroseconds / 1e6;
-    final dt = (ora - _t).clamp(0, .1).toDouble();
-    _t = ora;
+    final dt = (ora - _ultimoElapsed).clamp(0, .1).toDouble();
+    _ultimoElapsed = ora;
+    _t += dt;
     // palpebre: un battito ogni 2-5 secondi, dura 0,16 s
     if (_battito < 0 && _t >= _prossimoBattito) _battito = 0;
     if (_battito >= 0) {
@@ -144,16 +182,17 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    GraficaVfx.qualita.removeListener(_cambiaQualita);
     _ticker.dispose();
     _shader?.dispose();
     super.dispose();
   }
 
   Widget _quadro() {
-    final fermo = _fallito || _shader == null || _img == null || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final fermo = _fallito || _shader == null || _img == null || _fermo;
     final Widget dentro = fermo
         ? Image.asset(immagineViva(widget.id), fit: BoxFit.fill, gaplessPlayback: true)
-        : CustomPaint(
+        : RepaintBoundary(child: CustomPaint(
             painter: _Pittore(
               shader: _shader!,
               img: _img!,
@@ -166,7 +205,7 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
               lx: _lx,
               ly: _ly,
             ),
-          );
+          ));
     return AspectRatio(aspectRatio: _p.w / _p.h, child: dentro);
   }
 

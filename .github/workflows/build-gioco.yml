@@ -39,6 +39,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
+          flutter test test/vfx_test.dart
   android:
     # Andrei: per ora solo il file per iPhone, così la compilazione è più veloce (rimettere true per l'apk)
     if: false

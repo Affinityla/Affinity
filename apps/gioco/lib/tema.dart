@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'widget/vfx_cosmici.dart';
 
 /// Stile del gioco web AFFINITY «Costellazione», ripreso tale e quale.
 const kInchiostro = Color(0xFF09091A);
@@ -93,7 +94,8 @@ String formattaPct(double p) => '${p.toStringAsFixed(2).replaceAll('.', ',')}%';
 class Cosmo extends StatelessWidget {
   final Widget child;
   final double opacita;
-  const Cosmo({super.key, required this.child, this.opacita = .65});
+  final Color? accento;
+  const Cosmo({super.key, required this.child, this.opacita = .65, this.accento});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
@@ -139,6 +141,7 @@ class Cosmo extends StatelessWidget {
             ),
           ),
         ),
+        NebulosaViva(accento: accento),
         child,
       ]);
 }

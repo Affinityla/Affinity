@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../servizi/premi.dart';
 import '../tema.dart';
 import 'effetto_vittoria.dart';
+import 'portale_premio.dart';
+import '../servizi/qualita_vfx.dart';
 
 /// Pacchetto Studio 6: lo sblocco di un premio Epico o più raro si vede a schermo intero,
 /// con raggi che girano, scintille del colore della rarità e il premio che entra in scena.
 /// Si chiude toccando o da solo dopo qualche secondo.
 Future<void> mostraSbloccoRaro(BuildContext context, PremioStudio x) async {
-  final fermo = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  final fermo = (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || GraficaVfx.qualita.value == QualitaVfx.eco;
   var aperto = true;
   final chiusura = Future<void>.delayed(const Duration(milliseconds: 4200), () {
     if (aperto && context.mounted) Navigator.of(context, rootNavigator: true).maybePop();
@@ -71,6 +73,7 @@ class _SbloccoState extends State<_Sblocco> with SingleTickerProviderStateMixin 
             builder: (_, __) => CustomPaint(size: Size.infinite, painter: _Raggi(col, _a.value)),
           ),
           if (!widget.fermo) Positioned.fill(child: EffettoVittoriaAnimato(colore: col)),
+          if (!widget.fermo) Positioned.fill(child: PortalePremio(rarita: x.rarita, colore: col)),
           Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_intestazione(x.rarita), style: TextStyle(color: col, letterSpacing: 4, fontSize: 14, fontWeight: FontWeight.w800)),
             const SizedBox(height: 18),

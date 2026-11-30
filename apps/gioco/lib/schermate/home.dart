@@ -12,6 +12,7 @@ import '../widget/orbi.dart';
 import 'admin.dart';
 import 'filo.dart';
 import 'mappa.dart';
+import 'costellazione_personale.dart';
 import 'negozio.dart';
 import 'partita.dart';
 import 'profilo.dart';
@@ -547,6 +548,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                     _Tessera(icona: Icons.search, titolo: 'Detective', banner: 'impostore', testo: 'un caso', onTap: () => _apri(SchermataDetective(gioco: g))),
                     _Tessera(icona: Icons.swap_horiz_rounded, titolo: 'Al contrario', banner: 'telepatia', testo: 'indovina Aehtra', onTap: () => _apri(SchermataContrario(gioco: g))),
                     _Tessera(icona: Icons.public, titolo: 'Mappa', testo: 'di tutti', onTap: () => _apri(SchermataMappa(gioco: g))),
+                    _Tessera(icona: Icons.auto_awesome, titolo: 'Costellazione', testo: 'il tuo universo', onTap: () => _apri(CostellazionePersonale(gioco: g))),
                   ]),
                   _Sezione(titolo: 'Con gli amici', tessere: [
                     _Tessera(icona: Icons.celebration_outlined, titolo: 'Party', banner: 'party', testo: 'stesso telefono', onTap: () => _apri(SchermataParty(gioco: g))),
