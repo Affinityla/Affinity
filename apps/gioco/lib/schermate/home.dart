@@ -677,12 +677,11 @@ class _Lato extends StatelessWidget {
 /// Scheda illustrata (modecard del web) con titolo in Georgia.
 class _SchedaArte extends StatelessWidget {
   final String arte, titolo, testo;
-  final int? conteggio;
   final Color? bordo;
   final double altezza;
   final VoidCallback? onTap;
   const _SchedaArte(
-      {required this.arte, required this.titolo, required this.testo, this.conteggio, this.bordo, this.altezza = 128, this.onTap});
+      {required this.arte, required this.titolo, required this.testo, this.bordo, this.altezza = 128, this.onTap});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
@@ -715,7 +714,6 @@ class _SchedaArte extends StatelessWidget {
                         style: serif(21, color: const Color(0xFFFFF1CD), spacing: .04)
                             .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 5, offset: Offset(0, 2))])),
                   ),
-                  if (conteggio != null) Text('  · $conteggio', style: serif(15, color: kOroTitolo, spacing: 0)),
                 ]),
                 const SizedBox(height: 3),
                 Text(testo, style: const TextStyle(fontSize: 13.5, color: Color(0xFFDDD4EF), fontWeight: FontWeight.w500)),
