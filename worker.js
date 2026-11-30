@@ -1709,7 +1709,16 @@ export class Raccolta extends DurableObject {
     } else if (ultima && ultima.tipo === "accensione") {
       await aggiungi({ tipo: "spegnimento", motivo: "rilevato (pod spento fuori dall'app)", quando: Date.now() });
     }
-    return (this._macchinaCache = { stato: p.status || "sconosciuto", nome: p.name || null, id, gpu, tariffaOraria: tariffa || null });
+    const campiCosto = {};
+    const cerca = (o, pre, prof) => {
+      if (!o || typeof o !== "object" || prof > 2) return;
+      for (const [k, v] of Object.entries(o)) {
+        if (/cost|price|hr|rate/i.test(k) && (typeof v === "number" || typeof v === "string")) campiCosto[pre + k] = v;
+        else if (v && typeof v === "object") cerca(v, pre + k + ".", prof + 1);
+      }
+    };
+    cerca(p, "", 0);
+    return (this._macchinaCache = { stato: p.status || "sconosciuto", nome: p.name || null, id, gpu, tariffaOraria: tariffa || null, campiCosto, chiavi: Object.keys(p) });
   }
 
   async _spegniSeAcceso() {
