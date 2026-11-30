@@ -18,7 +18,9 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
 # transformers==4.57.3, che romperebbe il modello di Aethra (Qwen3.5). Gira in
 # sottofondo e non rallenta l'avvio della chat; l'ambiente resta in /workspace,
 # quindi l'installazione lunga si fa solo la prima volta su ogni pod.
-(
+# 01/12/2026, scelta di Andrei: voce tolta per ora (libera ~6,6 GB di memoria
+# video). Si riattiva impostando AEHTRA_VOCE=1 nel pod.
+[ "${AEHTRA_VOCE:-0}" = "1" ] && (
   # Prima si aspetta che Aethra sia pronta (porta 8000): così l'installazione
   # della voce non le ruba banda e CPU mentre scarica e carica il modello.
   for i in $(seq 1 360); do curl -fs -m 5 http://127.0.0.1:8000/salute | grep -q '"pronto":true' && break; sleep 10; done
