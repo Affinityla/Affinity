@@ -24,13 +24,15 @@ ENVS=$(tr '\0' '\n' < /proc/$PID/environ | grep -E '^(MODELLO|ADATTATORE|AFFINIT
 A=$B/adattatore
 export $(echo $ENVS | tr ' ' '\n' | grep -E '^(MODELLO|MODELLO_HF|HF_)' | xargs) 
 export MODELLO=${MODELLO:-Qwen/Qwen3.5-9B} ADATTATORE=$A DATI=$D/dati.jsonl EPOCHE=${EPOCHE:-2}
-PROVA=8 python3 aehtra_addestra.py >> $D/log.txt 2>&1 || { dico "ERRORE nella prova a 8 passi: $(tail -3 $D/log.txt | tr '\n' ' ' | cut -c1-300)"; cat $D/coda.jsonl >> $Q 2>/dev/null; rm -f $D/coda.jsonl; kill $SVEGLIA; exit 1; }
-dico "prova a 8 passi riuscita, parto"
-python3 aehtra_addestra.py >> $D/log.txt 2>&1
-if [ $? -ne 0 ] || [ ! -f $A/adapter_config.json ]; then dico "ERRORE in addestramento: $(tail -3 $D/log.txt | tr '\n' ' ' | cut -c1-300)"; cat $D/coda.jsonl >> $Q 2>/dev/null; rm -f $D/coda.jsonl; kill $SVEGLIA; exit 1; fi
-dico "addestramento finito: $(grep passo $D/log.txt | tail -1)"
+# 16 GB liberi non bastano (visto l'1/12): durante l'addestramento Aehtra resta spenta
 riavvia() { pkill -f 'uvicorn aehtra_server:app'; sleep 8; nohup env $ENVS ADATTATORE=$A python3 -m uvicorn aehtra_server:app --host 0.0.0.0 --port 8000 >> $B/server.log 2>&1 &
   for i in $(seq 1 90); do sleep 10; curl -s -m 5 127.0.0.1:8000/salute | grep -q '"pronto":true' && return 0; done; return 1; }
+pkill -f 'uvicorn aehtra_server:app'; sleep 8; dico "Aehtra spenta per addestrare"
+PROVA=8 python3 aehtra_addestra.py >> $D/log.txt 2>&1 || { dico "ERRORE nella prova a 8 passi: $(tail -3 $D/log.txt | tr '\n' ' ' | cut -c1-300)"; cat $D/coda.jsonl >> $Q 2>/dev/null; rm -f $D/coda.jsonl; riavvia; dico "Aehtra riaccesa senza modifiche"; kill $SVEGLIA; exit 1; }
+dico "prova a 8 passi riuscita, parto"
+python3 aehtra_addestra.py >> $D/log.txt 2>&1
+if [ $? -ne 0 ] || [ ! -f $A/adapter_config.json ]; then dico "ERRORE in addestramento: $(tail -3 $D/log.txt | tr '\n' ' ' | cut -c1-300)"; cat $D/coda.jsonl >> $Q 2>/dev/null; rm -f $D/coda.jsonl; riavvia; dico "Aehtra riaccesa senza modifiche"; kill $SVEGLIA; exit 1; fi
+dico "addestramento finito: $(grep passo $D/log.txt | tail -1)"
 if riavvia; then
   python3 aehtra_valuta.py $D/prova.jsonl $D/esito_dopo.json >> $D/log.txt 2>&1; dico "dopo: $(tail -1 $D/log.txt)"
   P=$(python3 -c "import json;print(json.load(open('$D/esito_prima.json'))['somma'])"); N2=$(python3 -c "import json;print(json.load(open('$D/esito_dopo.json'))['somma'])")
