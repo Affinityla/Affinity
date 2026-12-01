@@ -1,4 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
+import * as EcoR from "./eco/raccolta.js";
+import * as EcoU from "./eco/utenti.js";
+import * as EcoL from "./eco/ledger.js";
+import * as EcoC from "./eco/config.js";
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
 // Se mancano, nessuno entra.
@@ -458,9 +462,9 @@ export class Raccolta extends DurableObject {
   async riempiCodaDaily(usati) {
     const st = this.ctx.storage, coda = ((await st.get("dyCoda")) || []).filter((x) => !usati.has(x));
     if (coda.length >= 3) return coda;
-    const m = await st.list({ prefix: "q:" }), nuovi = [], vecchi = [];
+    const m = await st.list({ prefix: "q:" }), nuovi = [], vecchi = [], ris = await EcoR.idsRiservati(st);
     for (const [, v] of m) {
-      if (v.stato !== "ok" || usati.has(v.id) || coda.includes(v.id)) continue;
+      if (v.stato !== "ok" || usati.has(v.id) || coda.includes(v.id) || ris.has(v.id)) continue;
       const pd = await st.get("pd:" + String(v.parola).toLowerCase());
       (pd && pd.g > 0 ? vecchi : nuovi).push(v.id);
     }
@@ -545,6 +549,7 @@ export class Raccolta extends DurableObject {
   async fetch(req) {
     prendiSegreti(this.env);
     const pth = new URL(req.url).pathname;
+    { const r = await EcoR.rotte(this, pth, req, TOKEN, Date.now()); if (r) return r; }
     if (pth === "/api/lezioni") {
       const da = +(new URL(req.url).searchParams.get("da") || 0);
       const m = await this.ctx.storage.list({ prefix: "l:", start: "l:" + String(da + 1).padStart(7, "0"), limit: 200 });
@@ -575,7 +580,7 @@ export class Raccolta extends DurableObject {
       if (qs.get("approvati") === "1") {
         const m = await st.list({ prefix: "q:" }); const out = [];
         // gli enigmi tenuti da parte per i prossimi Daily (e quello di oggi) non si danno prima: così nessuno li ha già visti
-        const riservati = new Set([...((await st.get("dyCoda")) || []), (await st.get("dy:" + oggiRoma())) || ""]);
+        const riservati = new Set([...((await st.get("dyCoda")) || []), (await st.get("dy:" + oggiRoma())) || "", ...(await EcoR.idsRiservati(st))]);
         for (const [, v] of m) if (v.stato === "ok" && !riservati.has(v.id)) { const { segnalati, storia, ...pulito } = v; out.push(pulito); }
         return Response.json({ enigmi: out, versione: (await st.get("qVersione")) || 0 });
       }
@@ -583,10 +588,12 @@ export class Raccolta extends DurableObject {
       const da = +(qs.get("da") || 0);
       const m = await st.list({ prefix: "q:", start: "q:" + String(da + 1).padStart(9, "0"), limit: 500 });
       const out = []; let ult = da;
-      for (const [k, v] of m) { if (tutti || v.stato === "ok") out.push(v); ult = +k.slice(2); }
+      // gli enigmi riservati alle espansioni non si distribuiscono gratis (il pod, con tutti=1, li vede come sempre)
+      const ris = tutti ? new Set() : await EcoR.idsRiservati(st);
+      for (const [k, v] of m) { if (tutti || (v.stato === "ok" && !ris.has(v.id))) out.push(v); ult = +k.slice(2); }
       // per le versioni vecchie dell'app: tutto ciò che non è approvato va tolto dal telefono
       const nonOk = [];
-      if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
+      if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok" || ris.has(v.id)) nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
     }
     // ---- categorie e sottocategorie degli enigmi (1/12/2026): le sceglie Aehtra, le sottocategorie nuove le approva l'admin
@@ -787,6 +794,10 @@ export class Raccolta extends DurableObject {
     // «Scarta» = tutto l'enigma torna ad Aethra da rifare; quando torna l'admin lo trova in «Tornati da Aethra»
     if (pth === "/api/enigmi-rifai" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (EcoR.ePropostaId(b.id)) {
+        const r = await EcoR.decidi(this, b.id, { azione: "invia_aethra", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
+        return Response.json(r.errore ? { errore: r.errore } : { ok: true }, { status: r.errore ? r.status : 200 });
+      }
       const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
       const e = b.enigma || {};
       if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi) && e.indizi.length >= 3)
@@ -799,12 +810,18 @@ export class Raccolta extends DurableObject {
     // «Elimina» = via per sempre; Aethra riceve il perché e la storia, per non ripetere quella struttura
     if (pth === "/api/enigmi-elimina" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (EcoR.ePropostaId(b.id)) {
+        // rifiuto di una proposta: resta nella sua coda con il motivo, non arriva ad Aethra
+        const r = await EcoR.decidi(this, b.id, { azione: "rifiuta", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
+        return Response.json(r.errore ? { errore: r.errore } : { ok: true }, { status: r.errore ? r.status : 200 });
+      }
       const k = chiaveEnigma(b.id); let v = k && (await st.get(k));
       const e = b.enigma || {};
       if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi))
         v = { id: String(b.id).slice(0, 80), parola: e.parola.toLowerCase().trim().slice(0, 60), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo" };
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
       const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200);
+      if (v.propostaId) await EcoR.seguiEnigma(st, v, "no", motivo);
       const giri = (v.rivisto || 0) + (v.rifatto || 0);
       const perche = (motivo ? motivo + ". " : "") + (giri >= 2 ? `Riscritto ${giri} volte senza diventare buono: quella struttura di indizi non funziona.` : "La struttura o la formula di questi indizi non va bene.");
       const el = (await st.get("qEliminati")) || [];
@@ -911,20 +928,10 @@ export class Raccolta extends DurableObject {
       return Response.json({ enigma: scelto });
     }
     if (pth === "/api/enigmi-proposta" && req.method === "POST") {
-      const st = this.ctx.storage; let x; try { x = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
-      const parola = String(x.parola || "").toLowerCase().trim().slice(0, 40), indizi = (Array.isArray(x.indizi) ? x.indizi : []).map((t) => String(t).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 160)).filter((t) => t.length >= 1).slice(0, 5);
-      // Andrei 30/11: niente più blocchi su lunghezza degli indizi e lettere della parola (restano: 5 indizi, parola non svelata, niente doppioni)
-      if (!/^[a-zà-ÿ' -]{2,40}$/.test(parola) || indizi.length < 5) return Response.json({ errore: "Servono la parola e 5 indizi." }, { status: 400 });
-      if (indizi.some((t) => t.toLowerCase().includes(parola.slice(0, Math.max(4, parola.length - 2))))) return Response.json({ errore: "Un indizio contiene la parola: riscrivilo." }, { status: 400 });
-      const dk = "qd:" + parola;
-      if (await st.get(dk)) return Response.json({ errore: "Esiste già un enigma con questa parola: provane un'altra." }, { status: 409 });
-      const oggi = oggiRoma(), ck = "qp:" + x.autoreId + ":" + oggi, n0 = (await st.get(ck)) || 0;
-      if (n0 >= 5) return Response.json({ errore: "Puoi proporre al massimo 5 enigmi al giorno." }, { status: 429 });
-      let n = (await st.get("qN")) || 0;
-      await st.put(dk, 1); await st.put(ck, n0 + 1);
-      await st.put("q:" + String(++n).padStart(9, "0"), { parola, indizi, difficolta: "normal", id: "aehtra-" + n, creato: new Date().toISOString(), origine: "giocatore", autore: String(x.autore || "").slice(0, 20), autoreId: String(x.autoreId || "").slice(0, 40) });
-      await st.put("qN", n);
-      return Response.json({ ok: true, id: "aehtra-" + n });
+      // dicembre 2026: le proposte dei giocatori vanno in una coda separata (pr:) e restano lì finché l'admin non decide
+      let x; try { x = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const r = await EcoR.proponi(this.ctx.storage, x, Date.now());
+      return Response.json(r.errore ? { errore: r.errore } : r, { status: r.errore ? r.status : 200 });
     }
     if (pth === "/api/catalogo-segnala" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -1011,14 +1018,30 @@ export class Raccolta extends DurableObject {
         if (v.stato === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0) conta.rimandati++;
       }
       if (f === "bocciati") out.sort((a, b) => b.voti.giu - a.voti.giu);
+      // proposte dei giocatori in attesa (coda separata): visibili nella stessa schermata, decise con le rotte di sempre
+      const prop = (await EcoR.elencoProposte(st, "in_attesa_admin")).proposte;
+      conta.nuovo += prop.length; conta.proposte = prop.length;
+      if (f === "nuovi" || f === "tutti" || f === "proposte") out.unshift(...prop.map(EcoR.comeEnigma));
       return Response.json({ enigmi: out, conta });
     }
     if (pth === "/api/enigmi-stato" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (EcoR.ePropostaId(b.id)) {
+        if (b.stato !== "ok" && b.stato !== "no") return Response.json({ errore: "Stato non valido per una proposta." }, { status: 400 });
+        const r = await EcoR.decidi(this, b.id, { azione: b.stato === "ok" ? "approva" : "rifiuta", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
+        if (r.ok && r.primaVolta && b.stato === "ok") await EcoR.premioAutore(this, TOKEN, r.enigma);
+        return Response.json(r.errore ? { errore: r.errore } : { ok: true }, { status: r.errore ? r.status : 200 });
+      }
       const k = chiaveEnigma(b.id), stato = ["ok", "no", "nuovo"].includes(b.stato) ? b.stato : null;
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      if (b.destinazione === "espansioni") {
+        // approvato per le espansioni: mai distribuito gratis. Solo per enigmi non ancora pubblicati.
+        if (v.stato === "ok" || stato !== "ok") return Response.json({ errore: "Si riservano alle espansioni solo enigmi nuovi, al momento dell'approvazione." }, { status: 409 });
+        await st.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30) });
+      }
+      if (v.propostaId) await EcoR.seguiEnigma(st, v, stato, b.motivo);
       v.stato = stato; v.revisionato = new Date().toISOString(); v.tornato = false;
       if (stato === "ok" && v.origine === "giocatore" && v.autoreId && !v.premiato) {
         v.premiato = true;
@@ -2089,6 +2112,7 @@ export class Raccolta extends DurableObject {
     } catch (e) {
       // silenzioso: ci riproviamo al prossimo controllo
     }
+    try { await EcoR.autoGenera(this.ctx.storage, Date.now()); } catch (e) {} // bozze automatiche di espansioni (mai pubblicate da sole)
     await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);
   }
 
@@ -2238,6 +2262,23 @@ const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n) && !PAROLE_VIETATE.test(n.rep
 const okMail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 
 export class Utenti extends DurableObject {
+  adesso() { return Date.now(); }
+  ecoCx(s) {
+    const env = this.env;
+    return { st: this.ctx.storage, ora: this.adesso(), token: TOKEN, uid: s ? s.id : "", nick: s ? s.u.nick : "admin",
+      rac: async (percorso, corpo) => {
+        const r = await env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/" + percorso,
+          corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
+        return r.json().catch(() => ({}));
+      } };
+  }
+  async alarm() { prendiSegreti(this.env); try { await EcoU.sveglia(this.ecoCx(null)); } catch (e) {} }
+  // Accredito di un regalo nel saldo del server (solo con le scritture attive e se il giocatore ha già il saldo sul server)
+  async accreditaRegalo(id, reg, chiave) {
+    if (!reg.monete || !(await EcoU.scrittureAttive(this.ctx.storage)) || !(await this.ctx.storage.get("eco:" + id))) return reg;
+    const r = await EcoL.muovi(this.ctx.storage, id, { chiave: chiave || "regalo:" + id + ":" + reg.id, tipo: "regalo", monete: reg.monete, nota: reg.messaggio }, this.adesso());
+    return r.ok ? { ...reg, accreditato: true } : reg;
+  }
   async sessione(req) {
     const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!/^[a-f0-9]{64}$/.test(t)) return null;
@@ -2312,6 +2353,13 @@ export class Utenti extends DurableObject {
       await st.delete("n:" + v.nick); await st.put("n:" + nuovo, id); v.nick = nuovo; v.nome = nuovo; await st.put("u:" + id, v);
       return J({ ok: true, nick: nuovo });
     }
+    if (p === "admin-economia" || p === "admin-torneo-annulla") {
+      if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
+      const cx = this.ecoCx(null); cx.nick = String(b.chi || "admin").slice(0, 30);
+      if (p === "admin-economia") return EcoU.adminEconomia(cx, b);
+      const r = await EcoU.annullaTorneo(cx, String(b.id || ""), cx.nick, String(b.motivo || "annullato dall'admin").slice(0, 200), true);
+      return J(r, r.errore ? r.status : 200);
+    }
     if (p === "admin-ruolo") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase()), v = id && (await st.get("u:" + id));
@@ -2342,7 +2390,13 @@ export class Utenti extends DurableObject {
         await st.put("rprog", l.slice(-100));
         return J({ ok: true, programmato: new Date(quando).toISOString() });
       }
-      for (const id of ids) { const l = (await st.get("r:" + id)) || []; l.push(reg); await st.put("r:" + id, l.slice(-50)); }
+      for (const id of ids) {
+        // chiave stabile (es. premio di una proposta): un secondo invio non accredita di nuovo
+        if (b.chiave && (await st.get("lk:" + String(b.chiave).slice(0, 80) + ":" + id + ":visto"))) continue;
+        const mio = await this.accreditaRegalo(id, reg, b.chiave ? String(b.chiave).slice(0, 80) + ":" + id : null);
+        const l = (await st.get("r:" + id)) || []; l.push(mio); await st.put("r:" + id, l.slice(-50));
+        if (b.chiave) await st.put("lk:" + String(b.chiave).slice(0, 80) + ":" + id + ":visto", 1);
+      }
       return J({ ok: true, a: ids.length });
     }
     if (p === "registra") {
@@ -2423,7 +2477,19 @@ export class Utenti extends DurableObject {
     }
     const s = await this.sessione(req);
     if (!s) return J({ errore: "Sessione scaduta: accedi di nuovo." }, 401);
-    if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null });
+    if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null, economia: EcoL.vista(await EcoL.leggi(st, s.id)) });
+    {
+      const ECO = { "economia": () => EcoU.economia(cx), "partita-esito": () => EcoU.partitaEsito(cx, b), "espansioni": () => EcoU.espansioni(cx),
+        "espansione-acquista": () => EcoU.espansioneAcquista(cx, b), "tornei": () => EcoU.tornei(cx), "torneo-preventivo": () => EcoU.torneoPreventivo(cx, b),
+        "torneo-crea": () => EcoU.torneoCrea(cx, b), "torneo-preventivo-iscrizione": () => EcoU.torneoPreventivoIscrizione(cx, b), "torneo-unisciti": () => EcoU.torneoUnisciti(cx, b),
+        "torneo-stato": () => EcoU.torneoStato(cx, { ...b, id: b.id || u.searchParams.get("id"), codice: b.codice || u.searchParams.get("codice") }),
+        "torneo-mossa": () => EcoU.torneoMossa(cx, b), "torneo-risultato": () => EcoU.torneoRisultato(cx, { ...b, id: b.id || u.searchParams.get("id") }),
+        "torneo-esci": () => EcoU.torneoEsci(cx, b), "torneo-annulla": () => EcoU.torneoAnnulla(cx, b),
+        "proposte": async () => J(await cx.rac("proposte-mie?autore=" + encodeURIComponent(s.u.id || s.u.nick))),
+        "proposta-ritira": async () => { const r = await cx.rac("proposta-ritira", { id: b.id, autoreId: s.u.id || s.u.nick }); return J(r, r.errore ? r.status || 409 : 200); } };
+      const cx = ECO[p] ? this.ecoCx(s) : null;
+      if (ECO[p]) return await ECO[p]();
+    }
     if (p === "profilo") {
       const nick = String(b.nick || s.u.nick).trim().toLowerCase(), nome = pulisciNome(b.nome || s.u.nome);
       if (!okNick(nick)) return J({ errore: "Nickname: 3-16 caratteri, solo lettere, numeri, _ e ." }, 400);
@@ -2438,6 +2504,12 @@ export class Utenti extends DurableObject {
     if (p === "salva") {
       const d = b.dati;
       if (!d || typeof d !== "object" || JSON.stringify(d).length > 1500000) return J({ errore: "Dati non validi o troppo grandi." }, 413);
+      // App con economia sul server (intestazione x-economia: 2): monete e XP sul telefono sono solo una copia; vale il server.
+      // L'app 1.16.0 non manda l'intestazione e il suo salvataggio resta esattamente come prima.
+      if (req.headers.get("x-economia") === "2" && d.nativa && typeof d.nativa === "object") {
+        const eco = await EcoL.leggi(st, s.id);
+        if (eco) { d.nativa.monete = eco.monete; d.nativa.punti = Math.max(+d.nativa.punti || 0, eco.xp); }
+      }
       await st.put("d:" + s.id, { quando: new Date().toISOString(), dati: d });
       // idea 95: dopo 5 partite dell'invitato, 100 monete a lui e a chi l'ha invitato (max 20 premi a testa)
       if (s.u.invitatoDa && !s.u.invitoPremiato && d.nativa && +d.nativa.partite >= 5) {
@@ -2487,6 +2559,9 @@ export class Utenti extends DurableObject {
       const via = ["u:" + id, "d:" + id, "r:" + id, "am:" + id, "ucl:" + id, "el:" + id, "de:" + id, "gi:" + id, "fl:" + id, "fe:" + id, "rc:" + (v.email || "")];
       if (v.email) via.push("e:" + v.email.toLowerCase());
       if (v.nick) via.push("n:" + v.nick);
+      // economia sul server: saldo, movimenti e proprietà delle espansioni (le chiavi di idempotenza lk: restano, senza dati personali)
+      via.push("eco:" + id);
+      for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
       if (v.codice) via.push("c:" + v.codice);
       for (const pre of ["pw:", "pm:"]) for (const [k] of await st.list({ prefix: pre })) if (k.endsWith(":" + id)) via.push(k);
       for (const [k, x] of await st.list({ prefix: "s:" })) if (x && x.id === id) via.push(k);
@@ -2940,7 +3015,8 @@ export class Utenti extends DurableObject {
   async regalo(id, r) {
     if (String(id).startsWith("bot:")) return;
     const l = (await this.ctx.storage.get("r:" + id)) || [];
-    l.push({ id: hex(crypto.getRandomValues(new Uint8Array(6))), monete: 0, gettoni: 0, scudi: 0, oggetto: "", messaggio: "", ...r, quando: new Date().toISOString() });
+    const reg = await this.accreditaRegalo(id, { id: hex(crypto.getRandomValues(new Uint8Array(6))), monete: 0, gettoni: 0, scudi: 0, oggetto: "", messaggio: "", ...r, quando: new Date().toISOString() }, r.chiave);
+    l.push(reg);
     await this.ctx.storage.put("r:" + id, l.slice(-50));
   }
   async listaAmici(id) {
@@ -3105,9 +3181,24 @@ export class Utenti extends DurableObject {
     if (d.amichevole) return; // duelli interni del club: amichevoli
     const st = this.ctx.storage, perdenteId = d.a.id === vincitoreId ? d.b.id : d.a.id;
     const rv = (await st.get("de:" + vincitoreId)) || 1000, rp = (await st.get("de:" + perdenteId)) || 1000;
-    const atteso = 1 / (1 + Math.pow(10, (rp - rv) / 400)), delta = Math.round(32 * (1 - atteso));
-    await st.put("de:" + vincitoreId, rv + delta); await st.put("de:" + perdenteId, Math.max(100, rp - delta));
-    d.eloDelta = delta;
+    if (!(await EcoU.scrittureAttive(st))) {
+      // come prima (K = 32) finché l'economia sul server non è attiva
+      const atteso = 1 / (1 + Math.pow(10, (rp - rv) / 400)), delta = Math.round(32 * (1 - atteso));
+      await st.put("de:" + vincitoreId, rv + delta); await st.put("de:" + perdenteId, Math.max(100, rp - delta));
+      d.eloDelta = delta;
+      return;
+    }
+    // rating classificata nel registro: K = 32 nei primi 20 duelli classificati, poi 20; una sola volta per duello (chiave unica)
+    const ora = this.adesso(), rif = "duello:" + d.codice + ":" + d.t;
+    await st.transaction(async (txn) => {
+      const ev = await EcoL.assicuraTxn(txn, vincitoreId, ora), ep = await EcoL.assicuraTxn(txn, perdenteId, ora);
+      const r = EcoC.nuovoRating(ev.rating, ep.rating, ev.duelliClass || 0, ep.duelliClass || 0);
+      const m1 = await EcoL.muoviTxn(txn, vincitoreId, { chiave: "rt:" + vincitoreId + ":" + rif, tipo: "duello-classificato", ratingA: r.vincitore, rif }, ora);
+      if (m1.duplicato) return; // duello già registrato
+      await EcoL.muoviTxn(txn, perdenteId, { chiave: "rt:" + perdenteId + ":" + rif, tipo: "duello-classificato", ratingA: r.perdente, rif }, ora);
+      await txn.put("de:" + vincitoreId, r.vincitore); await txn.put("de:" + perdenteId, r.perdente); // la classifica «duelli» resta allineata
+      d.eloDelta = r.deltaVincitore;
+    });
   }
   // ================= CLUB (dicembre 2026): obiettivi, capo, livello, leghe, guerre, missioni, negozio e altro =================
   clubNorm(c) {
@@ -4975,6 +5066,24 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (!chi || !chi.profilo || !chi.profilo.admin) return J({ errore: "Solo per gli admin." }, 403);
       const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const cosa = u.pathname.slice("/api/gestione/".length);
+      // ---- dicembre 2026: espansioni, proposte, economia e tornei (ogni azione registra chi l'ha fatta)
+      const chiAdmin = chi.profilo.nick;
+      const eco = async (percorso, metodo) => {
+        const corpo = metodo === "POST" ? { ...(JSON.parse((await req.text()) || "{}")), chi: chiAdmin } : null;
+        return rac.fetch(new Request("https://x/api/eco-int/" + percorso, corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
+      };
+      if (cosa === "espansioni") return eco("espansioni-admin");
+      if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
+      if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
+      if ((cosa === "economia" || cosa === "torneo-annulla") && (req.method === "POST" || cosa === "economia")) {
+        const corpo = req.method === "POST" ? { ...(JSON.parse((await req.text()) || "{}")), chi: chiAdmin } : { chi: chiAdmin };
+        return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } }));
+      }
+      // le decisioni sugli enigmi portano il nome dell'admin (cronologia delle proposte)
+      if ((cosa === "enigma" || cosa === "rifai" || cosa === "elimina") && req.method === "POST") {
+        let corpo = {}; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
+        return rac.fetch(new Request("https://x/api/" + (cosa === "enigma" ? "enigmi-stato" : "enigmi-" + cosa), { method: "POST", body: JSON.stringify({ ...corpo, chi: chiAdmin }) }));
+      }
       if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));
       if (cosa === "segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-segnala", { method: "POST", body: await req.text() }));
