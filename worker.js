@@ -2724,6 +2724,7 @@ export class Utenti extends DurableObject {
   async fetch(req) {
     prendiSegreti(this.env);
     const u = new URL(req.url), p = u.pathname.replace("/api/acc/", ""), st = this.ctx.storage;
+    if (!this.ecoAttivazioneFatta) { this.ecoAttivazioneFatta = true; if (!this.env.ECO_TEST) await EcoU.attivazioneUnaTantum(st); }
     if (p === "nick" && req.method === "GET") {
       const n = (u.searchParams.get("n") || "").toLowerCase();
       if (!okNick(n)) return J({ libero: false, motivo: /^[a-z0-9_.]{3,16}$/.test(n) ? "Questo nickname non è permesso." : "3-16 caratteri: lettere, numeri, _ e ." });

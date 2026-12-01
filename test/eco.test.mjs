@@ -829,3 +829,14 @@ test("Classica online (rating invariato) e diretta dei tornei senza parole né i
   const testo = JSON.stringify(d);
   assert.ok(tr.enigmi.every((e) => !testo.includes(e.parola) && e.indizi.every((i) => !testo.includes(i) || i.length < 6)), "niente parole né indizi");
 });
+
+test("accensione una tantum: le scritture si accendono una volta, e se l'admin le spegne restano spente", async () => {
+  const a = crea({ ECO_TEST: "" });
+  const admin = await a.giocatore("admin1", { admin: true });
+  let e = (await a.chiama("/api/gestione/economia", { token: admin.token })).j;
+  assert.equal(e.scritture, true); assert.ok(e.audit.some((x) => /una tantum/.test(x.nota)));
+  await a.chiama("/api/gestione/economia", { token: admin.token, corpo: { scritture: false, nota: "prova" } });
+  a.U.ecoAttivazioneFatta = false; // come un riavvio del server
+  e = (await a.chiama("/api/gestione/economia", { token: admin.token })).j;
+  assert.equal(e.scritture, false);
+});

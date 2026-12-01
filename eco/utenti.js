@@ -9,6 +9,16 @@ const iso = (t) => new Date(t).toISOString();
 
 // ---------- interruttore delle scritture (feature flag): spento finché la verifica completa non passa
 export async function config(st) { return (await st.get("cfg:eco")) || { scritture: false, audit: [] }; }
+// Accensione una tantum chiesta da Andrei il 1/12/2026 alle 20:19 («attiva le operazioni con monete»).
+// Vale una sola volta: se poi l'admin le spegne dal pannello, restano spente.
+export async function attivazioneUnaTantum(st) {
+  if (await st.get("cfg:eco:attivazione-20261201")) return;
+  const c = await config(st);
+  c.scritture = true;
+  c.audit = [...(c.audit || []), { t: new Date().toISOString(), chi: "andrei (richiesta in chat)", scritture: true, nota: "accensione una tantum dal codice del server" }].slice(-50);
+  await st.put("cfg:eco", c);
+  await st.put("cfg:eco:attivazione-20261201", new Date().toISOString());
+}
 export async function scrittureAttive(st) { return !!(await config(st)).scritture; }
 const SPENTE = "Le operazioni con monete non sono ancora attive: le stiamo verificando.";
 
