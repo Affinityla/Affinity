@@ -1,0 +1,1693 @@
+{
+ "versione": 1,
+ "aggiornato": "2026-12-01",
+ "tassonomia": {
+  "Geografia": [
+   "Paesi del mondo",
+   "Città del mondo",
+   "Città italiane",
+   "Isole e penisole",
+   "Fiumi",
+   "Mari, laghi e oceani",
+   "Montagne e vulcani",
+   "Deserti, foreste e paesaggi",
+   "Carte e orientamento"
+  ],
+  "Storia": [
+   "Antico Egitto",
+   "Antica Roma",
+   "Grecia antica",
+   "Medioevo",
+   "Storia moderna"
+  ],
+  "Arte e cultura": [
+   "Libri e scrittura",
+   "Arte e spettacolo",
+   "Musica e strumenti"
+  ],
+  "Scienza": [
+   "Spazio e astronomia",
+   "Fisica",
+   "Chimica ed elementi",
+   "Corpo umano",
+   "Biologia",
+   "Scienze della Terra",
+   "Strumenti scientifici"
+  ],
+  "Natura": [
+   "Animali di casa e della fattoria",
+   "Animali selvatici",
+   "Uccelli",
+   "Animali del mare",
+   "Insetti e piccoli animali",
+   "Piante e fiori",
+   "Cielo e meteo"
+  ],
+  "Cibo e cucina": [
+   "Frutta",
+   "Verdura",
+   "Piatti italiani",
+   "Dolci e colazione",
+   "Ingredienti",
+   "In cucina"
+  ],
+  "Casa e oggetti": [
+   "Mobili e stanze",
+   "Oggetti di tutti i giorni",
+   "Bagno e pulizia",
+   "Elettrodomestici",
+   "Attrezzi",
+   "Vestiti e accessori"
+  ],
+  "Tecnologia": [
+   "Computer e internet",
+   "Telefoni, audio e video"
+  ],
+  "Trasporti e viaggi": [
+   "Su strada",
+   "Treni e funivie",
+   "In aria",
+   "In acqua"
+  ],
+  "Sport e giochi": [
+   "Sport di squadra",
+   "Sport individuali",
+   "Giochi"
+  ],
+  "Persone e mestieri": [
+   "Mestieri",
+   "Luoghi di lavoro"
+  ],
+  "Mente ed emozioni": [
+   "Emozioni",
+   "Qualità e valori",
+   "Idee e pensiero"
+  ]
+ },
+ "regole": [
+  "Ogni parola va in UNA sola categoria e UNA sola sottocategoria, scelte dall'elenco.",
+  "Decide il senso che hanno gli indizi, non il primo significato della parola: «mosca» con indizi sulla Piazza Rossa è Geografia > Città del mondo, non un insetto; «ancora» con indizi sulla nave è Trasporti > In acqua.",
+  "Si guarda cosa È la cosa, non dove la si trova: «ascensore» è un pezzo della casa (Mobili e stanze), non un trasporto; «telescopio» sta con lo Spazio perché serve solo a guardare il cielo.",
+  "Un luogo con un nome proprio va in Geografia anche se è famoso per la storia (Egitto, Grecia sono Paesi del mondo). Va in Storia solo se esiste soprattutto come luogo storico (Pompei, Colosseo).",
+  "Le isole che sono anche uno Stato (Madagascar, Islanda) vanno tra i Paesi; le isole che non sono Stati (Sardegna, Groenlandia, Hawaii) tra Isole e penisole.",
+  "Se una parola sta bene in due posti, vince quello più preciso: «ghiacciaio» va con le montagne, «vesuvio» con i vulcani e non con le Città italiane.",
+  "Un mestiere va in Persone e mestieri anche se legato a un altro tema (astronauta, cuoco, arbitro escluso: l'arbitro va con lo sport di squadra perché senza partita non esiste).",
+  "Le parole astratte: le emozioni (si provano) in Emozioni; i pregi e i valori (si hanno o si difendono) in Qualità e valori; i concetti da studio o da ragionamento in Idee e pensiero.",
+  "Fenomeni: quelli del cielo e del tempo atmosferico in Cielo e meteo; quelli che si spiegano con una legge (attrito, eco, ombra) in Fisica; quelli della Terra solida in Scienze della Terra.",
+  "Se nessuna sottocategoria va bene, NON forzare: proponi una sottocategoria nuova dentro la categoria giusta, con un nome breve (2-4 parole). L'admin la approva prima che compaia nel gioco.",
+  "Mai creare categorie nuove senza approvazione; le sottocategorie vuote (Antico Egitto, Grecia antica, Medioevo, Storia moderna) servono proprio a essere riempite con enigmi nuovi."
+ ],
+ "casi_difficili": {
+  "mosca": "Città del mondo: gli indizi parlano della capitale russa, non dell'insetto.",
+  "ancora": "In acqua: è l'attrezzo della nave, non l'avverbio.",
+  "egitto": "Paesi del mondo: è uno Stato di oggi; i suoi enigmi sull'antichità vanno invece in Storia > Antico Egitto.",
+  "pompei": "Antica Roma: esiste soprattutto come città romana sepolta dal Vesuvio.",
+  "colosseo": "Antica Roma: monumento romano, anche se sta a Roma.",
+  "madagascar": "Paesi del mondo: è un'isola ma anche uno Stato.",
+  "islanda": "Paesi del mondo: isola e Stato.",
+  "acqua": "Chimica ed elementi: gli indizi parlano della molecola e del solvente, non del bagno.",
+  "eco": "Fisica: suono riflesso.",
+  "ombra": "Fisica: zona senza luce dietro un corpo.",
+  "memoria": "Idee e pensiero: funzione della mente, non organo del corpo.",
+  "sonno": "Corpo umano: è uno stato fisico del corpo.",
+  "ponte": "Su strada: serve ad attraversare, sta con le strade.",
+  "ascensore": "Mobili e stanze: è una parte dell'edificio, non un mezzo di trasporto.",
+  "telescopio": "Spazio e astronomia: serve solo a guardare il cielo (il microscopio invece è uno Strumento scientifico).",
+  "razzo": "Spazio e astronomia: porta nello spazio.",
+  "astronauta": "Mestieri: è una persona e un lavoro.",
+  "arbitro": "Sport di squadra: esiste solo dentro la partita.",
+  "ghiacciaio": "Montagne e vulcani: sta sulle montagne; il ghiaccio invece è in Cielo e meteo.",
+  "terremoto": "Scienze della Terra: fenomeno della Terra solida, non del cielo.",
+  "bussola": "Carte e orientamento: strumento per orientarsi, insieme a mappa e bandiera.",
+  "bandiera": "Carte e orientamento: simbolo di un Paese.",
+  "nido": "Uccelli: gli indizi dicono dove gli uccelli depongono le uova.",
+  "dissonanza": "Musica e strumenti: termine musicale.",
+  "drone": "Telefoni, audio e video: oggetto elettronico con telecamera.",
+  "faro": "In acqua: guida le navi.",
+  "marea": "Mari, laghi e oceani: movimento del mare.",
+  "ospedale": "Luoghi di lavoro: dove lavorano medici e infermieri.",
+  "lavagna": "Oggetti di tutti i giorni: oggetto di scuola."
+ },
+ "parole": {
+  "acqua": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "aereo": [
+   "Trasporti e viaggi",
+   "In aria"
+  ],
+  "aeroporto": [
+   "Trasporti e viaggi",
+   "In aria"
+  ],
+  "aglio": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "alba": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "algoritmo": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "alpi": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "altalena": [
+   "Sport e giochi",
+   "Giochi"
+  ],
+  "altoparlante": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "amazzonia": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "ambivalenza": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "ancora": [
+   "Trasporti e viaggi",
+   "In acqua"
+  ],
+  "anguria": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "antartide": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "ape": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "appennini": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "aquilone": [
+   "Sport e giochi",
+   "Giochi"
+  ],
+  "aragosta": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "arbitro": [
+   "Sport e giochi",
+   "Sport di squadra"
+  ],
+  "architetto": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "archivista": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "arcipelago": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "arcobaleno": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "argentina": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "arrampicata": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "ascensore": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "asciugamano": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "aspirapolvere": [
+   "Casa e oggetti",
+   "Elettrodomestici"
+  ],
+  "astronauta": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "atene": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "atlantico": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "atletica": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "atomo": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "attrito": [
+   "Scienza",
+   "Fisica"
+  ],
+  "australia": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "autobus": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "automobile": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "bambù": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "bandiera": [
+   "Geografia",
+   "Carte e orientamento"
+  ],
+  "barometro": [
+   "Scienza",
+   "Strumenti scientifici"
+  ],
+  "batteria": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "berlino": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "biblioteca": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "bibliotecario": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "bicchiere": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "bicicletta": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "bilancia": [
+   "Scienza",
+   "Strumenti scientifici"
+  ],
+  "biscotto": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "borsa": [
+   "Casa e oggetti",
+   "Vestiti e accessori"
+  ],
+  "bottiglia": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "bottone": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "brasile": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "broccolo": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "buco nero": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "burro": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "bussola": [
+   "Geografia",
+   "Carte e orientamento"
+  ],
+  "cacciavite": [
+   "Casa e oggetti",
+   "Attrezzi"
+  ],
+  "cactus": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "caffè": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "calamaro": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "calcio": [
+   "Sport e giochi",
+   "Sport di squadra"
+  ],
+  "calzolaio": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "camaleonte": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "camion": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "campanello": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "canada": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "candela": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "cane": [
+   "Natura",
+   "Animali di casa e della fattoria"
+  ],
+  "canguro": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "canoa": [
+   "Trasporti e viaggi",
+   "In acqua"
+  ],
+  "cappello": [
+   "Casa e oggetti",
+   "Vestiti e accessori"
+  ],
+  "carbonio": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "caricabatterie": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "carota": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "cascata": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "castagna": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "castoro": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "catarsi": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "cavallo": [
+   "Natura",
+   "Animali di casa e della fattoria"
+  ],
+  "cavolfiore": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "cerniera": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "chiave": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "chitarra": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "ciclismo": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "ciliegia": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "cina": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "cioccolato": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "cipolla": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "coccinella": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "colosseo": [
+   "Storia",
+   "Antica Roma"
+  ],
+  "coltello": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "cometa": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "coniglio": [
+   "Natura",
+   "Animali di casa e della fattoria"
+  ],
+  "coraggio": [
+   "Mente ed emozioni",
+   "Qualità e valori"
+  ],
+  "cuba": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "cuffie": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "cuoco": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "cuore": [
+   "Scienza",
+   "Corpo umano"
+  ],
+  "curiosità": [
+   "Mente ed emozioni",
+   "Qualità e valori"
+  ],
+  "cuscino": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "danubio": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "delfino": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "densità": [
+   "Scienza",
+   "Fisica"
+  ],
+  "deserto": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "dissonanza": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "divano": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "dizionario": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "dolomiti": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "drone": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "duna": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "eclissi": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "eco": [
+   "Scienza",
+   "Fisica"
+  ],
+  "egitto": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "elefante": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "elicottero": [
+   "Trasporti e viaggi",
+   "In aria"
+  ],
+  "empatia": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "entropia": [
+   "Scienza",
+   "Fisica"
+  ],
+  "epistemologia": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "equilibrio": [
+   "Scienza",
+   "Fisica"
+  ],
+  "estuario": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "etna": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "euristica": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "evaporazione": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "everest": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "farfalla": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "farina": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "faro": [
+   "Trasporti e viaggi",
+   "In acqua"
+  ],
+  "ferro": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "fiducia": [
+   "Mente ed emozioni",
+   "Qualità e valori"
+  ],
+  "finestra": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "firenze": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "fisioterapista": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "fiume": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "forbici": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "forchetta": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "foresta": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "formaggio": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "formica": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "fotocamera": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "fotografia": [
+   "Arte e cultura",
+   "Arte e spettacolo"
+  ],
+  "fotosintesi": [
+   "Scienza",
+   "Biologia"
+  ],
+  "fragola": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "francia": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "francobollo": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "frigorifero": [
+   "Casa e oggetti",
+   "Elettrodomestici"
+  ],
+  "frittata": [
+   "Cibo e cucina",
+   "Piatti italiani"
+  ],
+  "frullatore": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "fulmine": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "fungo": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "funivia": [
+   "Trasporti e viaggi",
+   "Treni e funivie"
+  ],
+  "gatto": [
+   "Natura",
+   "Animali di casa e della fattoria"
+  ],
+  "gelato": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "gelosia": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "germania": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "ghepardo": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "ghiacciaio": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "ghiaccio": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "giappone": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "ginnastica": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "giove": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "giraffa": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "girasole": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "gomma": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "gorilla": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "granchio": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "gravità": [
+   "Scienza",
+   "Fisica"
+  ],
+  "grecia": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "groenlandia": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "grotta": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "guanto": [
+   "Casa e oggetti",
+   "Vestiti e accessori"
+  ],
+  "hawaii": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "himalaya": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "idrogeno": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "imbuto": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "india": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "inerzia": [
+   "Scienza",
+   "Fisica"
+  ],
+  "insegnante": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "invidia": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "islanda": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "isola": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "istanbul": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "italia": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "kenya": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "lago": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "lampada": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "lampone": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "larice": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "lasagna": [
+   "Cibo e cucina",
+   "Piatti italiani"
+  ],
+  "latte": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "lattuga": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "lavagna": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "lavatrice": [
+   "Casa e oggetti",
+   "Elettrodomestici"
+  ],
+  "leopardo": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "lettera": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "letto": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "libellula": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "libertà": [
+   "Mente ed emozioni",
+   "Qualità e valori"
+  ],
+  "libro": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "lievito": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "limone": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "lisbona": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "londra": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "lucchetto": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "lumaca": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "luna": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "madagascar": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "madrid": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "magnete": [
+   "Scienza",
+   "Fisica"
+  ],
+  "mappa": [
+   "Geografia",
+   "Carte e orientamento"
+  ],
+  "marea": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "marte": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "martello": [
+   "Casa e oggetti",
+   "Attrezzi"
+  ],
+  "mediterraneo": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "medusa": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "melanzana": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "melone": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "memoria": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "messico": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "metamorfosi": [
+   "Scienza",
+   "Biologia"
+  ],
+  "metropolitana": [
+   "Trasporti e viaggi",
+   "Treni e funivie"
+  ],
+  "microfono": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "microscopio": [
+   "Scienza",
+   "Strumenti scientifici"
+  ],
+  "miele": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "milano": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "modem": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "montagna": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "mosca": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "mouse": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "museo": [
+   "Arte e cultura",
+   "Arte e spettacolo"
+  ],
+  "musica": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "napoli": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "nave": [
+   "Trasporti e viaggi",
+   "In acqua"
+  ],
+  "nebbia": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "neve": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "nido": [
+   "Natura",
+   "Uccelli"
+  ],
+  "nilo": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "nostalgia": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "notaio": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "nuoto": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "nuvola": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "occhiali": [
+   "Casa e oggetti",
+   "Vestiti e accessori"
+  ],
+  "oceano": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "oliva": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "ombra": [
+   "Scienza",
+   "Fisica"
+  ],
+  "ombrello": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "omeostasi": [
+   "Scienza",
+   "Biologia"
+  ],
+  "orchestra": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "orchidea": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "oro": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "orologio": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "orso": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "osmosi": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "ospedale": [
+   "Persone e mestieri",
+   "Luoghi di lavoro"
+  ],
+  "ossigeno": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "pacifico": [
+   "Geografia",
+   "Mari, laghi e oceani"
+  ],
+  "padella": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "pallavolo": [
+   "Sport e giochi",
+   "Sport di squadra"
+  ],
+  "pane": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "pappagallo": [
+   "Natura",
+   "Uccelli"
+  ],
+  "paracadute": [
+   "Trasporti e viaggi",
+   "In aria"
+  ],
+  "paradosso": [
+   "Mente ed emozioni",
+   "Idee e pensiero"
+  ],
+  "parigi": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "password": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "patata": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "pattinaggio": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "paura": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "pazienza": [
+   "Mente ed emozioni",
+   "Qualità e valori"
+  ],
+  "pechino": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "pelle": [
+   "Scienza",
+   "Corpo umano"
+  ],
+  "penisola": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "penna": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "pentola": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "peperone": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "pettine": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "pianoforte": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "pinguino": [
+   "Natura",
+   "Uccelli"
+  ],
+  "pinza": [
+   "Casa e oggetti",
+   "Attrezzi"
+  ],
+  "pioggia": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "pipistrello": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "pittura": [
+   "Arte e cultura",
+   "Arte e spettacolo"
+  ],
+  "po": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "poesia": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "polmone": [
+   "Scienza",
+   "Corpo umano"
+  ],
+  "polpo": [
+   "Natura",
+   "Animali del mare"
+  ],
+  "pomodoro": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "pompei": [
+   "Storia",
+   "Antica Roma"
+  ],
+  "pompelmo": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "pompiere": [
+   "Persone e mestieri",
+   "Mestieri"
+  ],
+  "ponte": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "portafoglio": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "prisma": [
+   "Scienza",
+   "Fisica"
+  ],
+  "proiettore": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "puzzle": [
+   "Sport e giochi",
+   "Giochi"
+  ],
+  "quercia": [
+   "Natura",
+   "Piante e fiori"
+  ],
+  "rabbia": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "ragnatela": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "ragno": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "rame": [
+   "Scienza",
+   "Chimica ed elementi"
+  ],
+  "rana": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "razzo": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "reno": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "riccio": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "rinoceronte": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "riso": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "risotto": [
+   "Cibo e cucina",
+   "Piatti italiani"
+  ],
+  "roma": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "romanzo": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "router": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "rubinetto": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "rugby": [
+   "Sport e giochi",
+   "Sport di squadra"
+  ],
+  "russia": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "sahara": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "sapone": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "sardegna": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "sassofono": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "satellite": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "saturno": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "scacchi": [
+   "Sport e giochi",
+   "Giochi"
+  ],
+  "scala": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "scheletro": [
+   "Scienza",
+   "Corpo umano"
+  ],
+  "scherma": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "schermo": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "sci": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "sciarpa": [
+   "Casa e oggetti",
+   "Vestiti e accessori"
+  ],
+  "scimpanzé": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "scoiattolo": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "scultura": [
+   "Arte e cultura",
+   "Arte e spettacolo"
+  ],
+  "sedano": [
+   "Cibo e cucina",
+   "Verdura"
+  ],
+  "sedia": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "semaforo": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "senna": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "serpente": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "sicilia": [
+   "Geografia",
+   "Isole e penisole"
+  ],
+  "simbiosi": [
+   "Scienza",
+   "Biologia"
+  ],
+  "solitudine": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "sonno": [
+   "Scienza",
+   "Corpo umano"
+  ],
+  "sorpresa": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "sottomarino": [
+   "Trasporti e viaggi",
+   "In acqua"
+  ],
+  "spaghetti": [
+   "Cibo e cucina",
+   "Piatti italiani"
+  ],
+  "spagna": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "spazzolino": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "specchio": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "speranza": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "spugna": [
+   "Casa e oggetti",
+   "Bagno e pulizia"
+  ],
+  "stalattite": [
+   "Geografia",
+   "Deserti, foreste e paesaggi"
+  ],
+  "stampante": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "stazione": [
+   "Trasporti e viaggi",
+   "Treni e funivie"
+  ],
+  "sveglia": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "svizzera": [
+   "Geografia",
+   "Paesi del mondo"
+  ],
+  "sydney": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "tamburo": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "tamigi": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "tappeto": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "tartaruga": [
+   "Natura",
+   "Animali selvatici"
+  ],
+  "tastiera": [
+   "Tecnologia",
+   "Computer e internet"
+  ],
+  "tavolo": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "tazza": [
+   "Cibo e cucina",
+   "In cucina"
+  ],
+  "teatro": [
+   "Arte e cultura",
+   "Arte e spettacolo"
+  ],
+  "telecomando": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "telefono": [
+   "Tecnologia",
+   "Telefoni, audio e video"
+  ],
+  "telescopio": [
+   "Scienza",
+   "Spazio e astronomia"
+  ],
+  "tenda": [
+   "Casa e oggetti",
+   "Mobili e stanze"
+  ],
+  "tennis": [
+   "Sport e giochi",
+   "Sport individuali"
+  ],
+  "termometro": [
+   "Scienza",
+   "Strumenti scientifici"
+  ],
+  "terremoto": [
+   "Scienza",
+   "Scienze della Terra"
+  ],
+  "tevere": [
+   "Geografia",
+   "Fiumi"
+  ],
+  "tokyo": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "torino": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "tornado": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "torta": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "traduzione": [
+   "Arte e cultura",
+   "Libri e scrittura"
+  ],
+  "tram": [
+   "Trasporti e viaggi",
+   "Treni e funivie"
+  ],
+  "trattore": [
+   "Trasporti e viaggi",
+   "Su strada"
+  ],
+  "treno": [
+   "Trasporti e viaggi",
+   "Treni e funivie"
+  ],
+  "tromba": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "uovo": [
+   "Cibo e cucina",
+   "Ingredienti"
+  ],
+  "uva": [
+   "Cibo e cucina",
+   "Frutta"
+  ],
+  "valigia": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "venezia": [
+   "Geografia",
+   "Città italiane"
+  ],
+  "vento": [
+   "Natura",
+   "Cielo e meteo"
+  ],
+  "vergogna": [
+   "Mente ed emozioni",
+   "Emozioni"
+  ],
+  "vesuvio": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "vienna": [
+   "Geografia",
+   "Città del mondo"
+  ],
+  "violino": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "violoncello": [
+   "Arte e cultura",
+   "Musica e strumenti"
+  ],
+  "vulcano": [
+   "Geografia",
+   "Montagne e vulcani"
+  ],
+  "yogurt": [
+   "Cibo e cucina",
+   "Dolci e colazione"
+  ],
+  "zaino": [
+   "Casa e oggetti",
+   "Oggetti di tutti i giorni"
+  ],
+  "zanzara": [
+   "Natura",
+   "Insetti e piccoli animali"
+  ],
+  "zebra": [
+   "Natura",
+   "Animali selvatici"
+  ]
+ }
+}

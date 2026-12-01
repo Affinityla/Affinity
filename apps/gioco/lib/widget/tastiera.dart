@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../servizi/effetti.dart';
@@ -11,11 +12,13 @@ class Tastiera extends StatelessWidget {
   final VoidCallback onInvio;
   final bool attiva;
   final bool ampia;
+  /// Altezza massima di un tasto, decisa dalla partita in base allo spazio libero (null = solo in base alla larghezza).
+  final double? altezzaTasto;
 
   /// Parola dettata con il microfono: la riceve e la invia; restituisce false per smettere di ascoltare.
   /// Se manca, la parola entra lettera per lettera con [onLettera] e parte [onInvio].
   final bool Function(String parola)? onDettata;
-  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.ampia = false, this.onDettata});
+  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.ampia = false, this.onDettata, this.altezzaTasto});
 
   static const _righe = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
   static const _accenti = ['à', 'è', 'é', 'ì', 'ò', 'ù', "'"];
@@ -31,7 +34,8 @@ class Tastiera extends StatelessWidget {
       ),
       child: LayoutBuilder(builder: (c, box) {
         final u = box.maxWidth / 10;
-        final h = (u * 1.02 + (ampia ? 2 : 0)).clamp(34.0, ampia ? 48.0 : 46.0);
+        final largo = (u * 1.02 + (ampia ? 2 : 0)).clamp(34.0, ampia ? 48.0 : 46.0);
+        final h = altezzaTasto == null ? largo : math.min(largo, altezzaTasto!.clamp(30.0, 48.0));
         Widget tasto(String t, VoidCallback f, {double flex = 1, IconData? icona, Gradient? sfondo}) => SizedBox(
               width: u * flex,
               height: h,

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'account.dart';
 import 'acquisti.dart';
 import 'aehtra_gioco.dart';
+import 'categorie.dart';
 import 'missioni.dart';
 import 'pubblicita.dart';
 import 'effetti.dart';
@@ -472,6 +473,22 @@ class Gioco {
 
   /// Tema di ogni parola del catalogo (per il Filo e i punti deboli).
   final Map<String, String> temi = {};
+
+  /// Categorie e sottocategorie (1/12/2026): scelte a mano per il catalogo, da Aehtra per i suoi enigmi.
+  Categorie categorie = Categorie();
+
+  Future<void> aggiornaCategorie() => categorie.aggiorna((p) => server.get(p, attesa: const Duration(seconds: 15)), prefs);
+
+  /// Quanti enigmi giocabili ci sono in una categoria (o sottocategoria) e quanti non sono ancora risolti.
+  (int, int) quantiIn(String categoria, [String? sottocategoria]) {
+    var tot = 0, liberi = 0;
+    for (final e in catalogo.tutti) {
+      if (catalogoFermi.contains(e.id) || !categorie.corrisponde(e, categoria, sottocategoria)) continue;
+      tot++;
+      if (!progressi.risolti.contains(e.id)) liberi++;
+    }
+    return (tot, liberi);
+  }
   String? temaDi(Enigma e) => (e.tema != null && e.tema!.isNotEmpty) ? e.tema : temi[e.parola];
 
   static const premioLoki = 60;
@@ -680,15 +697,27 @@ class Gioco {
       if (i < 0 || indizi.length < 3) continue;
       final e = catalogo.base[i];
       catalogo.base[i] = Enigma(
-          id: e.id, parola: e.parola, indizi: indizi, difficolta: e.difficolta, forme: e.forme, daily: e.daily, autore: e.autore, tema: e.tema);
+          id: e.id, parola: e.parola, indizi: indizi, difficolta: e.difficolta, forme: e.forme, daily: e.daily, autore: e.autore, tema: e.tema, categoria: e.categoria, sottocategoria: e.sottocategoria);
     }
   }
 
   /// L'enigma della prossima partita normale: casuale, ma pesato sull'abilità del giocatore.
   /// Si preferiscono quelli vicini al suo livello onesto (un po' sopra, per crescere),
   /// mai quelli già risolti, fermati dall'admin o giocati di recente.
-  Enigma enigmaPerTe({math.Random? rnd, String? tema, double spostamento = 0}) {
+  Enigma enigmaPerTe({math.Random? rnd, String? tema, double spostamento = 0, String? categoria, String? sottocategoria}) {
     final caso = rnd ?? math.Random();
+    if (categoria != null) {
+      // scelta del giocatore: solo quella categoria; finiti i nuovi, si rigiocano quelli già risolti
+      final tutti = catalogo.tutti.where((e) => !catalogoFermi.contains(e.id) && categorie.corrisponde(e, categoria, sottocategoria)).toList();
+      if (tutti.isNotEmpty) {
+        final recenti = progressi.recenti.toSet();
+        var scelta = tutti.where((e) => !progressi.risolti.contains(e.id) && !recenti.contains(e.id)).toList();
+        if (scelta.isEmpty) scelta = tutti.where((e) => !progressi.risolti.contains(e.id)).toList();
+        if (scelta.isEmpty) scelta = tutti.where((e) => !recenti.contains(e.id)).toList();
+        if (scelta.isEmpty) scelta = tutti;
+        return _sceltaPesata(scelta, caso, spostamento);
+      }
+    }
     final recenti = progressi.recenti.toSet();
     bool libero(Enigma e) => !progressi.risolti.contains(e.id) && !catalogoFermi.contains(e.id);
     var pool = catalogo.tutti.where((e) => libero(e) && !recenti.contains(e.id)).toList();
@@ -701,6 +730,11 @@ class Gioco {
       final sulTema = pool.where((e) => temaDi(e) == tema).toList();
       if (sulTema.length >= 3) pool = sulTema;
     }
+    return _sceltaPesata(pool, caso, spostamento);
+  }
+
+  /// Un enigma vicino al livello del giocatore (un po' sopra), con qualche sorpresa.
+  Enigma _sceltaPesata(List<Enigma> pool, math.Random caso, double spostamento) {
     final obiettivo = progressi.elo + (progressi.partiteElo < 10 ? 20 : 70) + spostamento;
     final debole = temaDebole;
     final pesi = <double>[];
@@ -806,6 +840,7 @@ class Gioco {
     final server = Server();
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
     g.temi.addAll(temi);
+    g.categorie = await Categorie.carica(prefs);
     g._caricaAehtraLocali();
     applicaAspetto(g.progressi);
     Notte.carica(prefs);

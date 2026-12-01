@@ -37,7 +37,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 7,
+        length: 8,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -61,13 +61,14 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
                     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
                     _Catalogo(gioco: widget.gioco, prova: widget.catalogoProva),
                     _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
+                    _ProposteCategorie(gioco: widget.gioco),
                     _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
                     _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
                     _Beta(gioco: widget.gioco),
@@ -2212,4 +2213,97 @@ String _quando(String iso) {
   if (d == null) return iso.split('T').first;
   String due(int n) => n.toString().padLeft(2, '0');
   return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
+}
+
+// ---------------------------------------------------------------- sottocategorie proposte da Aehtra (1/12/2026)
+class _ProposteCategorie extends StatefulWidget {
+  final Gioco gioco;
+  const _ProposteCategorie({required this.gioco});
+  @override
+  State<_ProposteCategorie> createState() => _ProposteCategorieState();
+}
+
+class _ProposteCategorieState extends State<_ProposteCategorie> with AutomaticKeepAliveClientMixin {
+  List<Map<String, dynamic>> _lista = [];
+  String? _errore;
+  bool _carica = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    setState(() {
+      _carica = true;
+      _errore = null;
+    });
+    final (j, e) = await widget.gioco.account.gestione('categorie-proposte');
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      _errore = e;
+      if (j != null) _lista = [for (final x in j['proposte'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    });
+  }
+
+  Future<void> _esito(Map<String, dynamic> p, bool ok) async {
+    setState(() => _lista.remove(p));
+    final (_, e) = await widget.gioco.account.gestione('categorie-esito', {'categoria': p['categoria'], 'sottocategoria': p['sottocategoria'], 'ok': ok});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(e ?? (ok ? 'Sottocategoria «${p['sottocategoria']}» aggiunta: Aehtra ora può usarla.' : 'Proposta rifiutata.')),
+      backgroundColor: e == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
+    if (e != null) {
+      _aggiorna();
+    } else if (ok) {
+      widget.gioco.aggiornaCategorie();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_carica) return const Center(child: CircularProgressIndicator(color: kOro));
+    return RefreshIndicator(
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('Sottocategorie nuove proposte da Aehtra quando un enigma non sta in nessuna di quelle che ci sono. '
+            'Se le approvi, compaiono nel gioco e lei può usarle.',
+            style: TextStyle(color: kSmorto, fontSize: 13)),
+        const SizedBox(height: 12),
+        if (_errore != null) Text(_errore!, style: const TextStyle(color: Color(0xFFFF8A8A))),
+        if (_lista.isEmpty && _errore == null)
+          const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: Text('Nessuna proposta da vedere.', style: TextStyle(color: kSmorto)))),
+        for (final p in _lista)
+          Pannello(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p['categoria']} › ${p['sottocategoria']}', style: serif(17)),
+              if ((p['parole'] as List? ?? const []).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('Per: ${(p['parole'] as List).join(', ')}', style: const TextStyle(color: kCiano, fontSize: 13)),
+                ),
+              if ((p['perche'] ?? '').toString().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('«${p['perche']}»', style: const TextStyle(color: kTesto, fontSize: 13.5, fontStyle: FontStyle.italic)),
+                ),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: OutlinedButton(onPressed: () => _esito(p, false), child: const Text('Rifiuta', style: TextStyle(color: kSmorto)))),
+                const SizedBox(width: 10),
+                Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: kOro), onPressed: () => _esito(p, true), child: const Text('Approva', style: TextStyle(color: Color(0xFF1B1433))))),
+              ]),
+            ]),
+          ),
+      ]),
+    );
+  }
 }

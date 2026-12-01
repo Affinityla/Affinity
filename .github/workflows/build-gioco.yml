@@ -47,7 +47,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
-          flutter test test/vfx_test.dart
+          flutter test test/vfx_test.dart test/schermo_test.dart
   android:
     # Andrei: di solito solo il file per iPhone; l'apk si costruisce lanciando a mano con «android» acceso
     if: ${{ inputs.android == true }}

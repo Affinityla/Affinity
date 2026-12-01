@@ -35,6 +35,7 @@ import 'stanze.dart';
 import 'tutorial.dart';
 import 'bacheca.dart';
 import 'club.dart';
+import 'categorie.dart';
 import 'posta.dart';
 import 'impostazioni.dart';
 import '../servizi/posta.dart';
@@ -260,6 +261,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
     });
     g.scaricaDifficolta();
+    g.aggiornaCategorie();
     g.scaricaModificheCatalogo();
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       _inviti = Timer.periodic(const Duration(seconds: 15), (_) => _controllaInviti());
@@ -543,6 +545,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                   // LE MODALITÀ, divise per gruppi
                   _Sezione(titolo: 'Da solo', tessere: [
                     _Tessera(icona: Icons.style_outlined, titolo: 'Classica', banner: 'classica', testo: '${g.catalogo.totale} enigmi', onTap: () => _gioca(Modo.classic)),
+                    _Tessera(icona: Icons.category_outlined, titolo: 'Categorie', testo: '${g.categorie.tassonomia.length} argomenti', onTap: () => _apri(SchermataCategorie(gioco: g))),
                     if (nuovo != null)
                       _Tessera(
                           icona: Icons.fiber_new_outlined,

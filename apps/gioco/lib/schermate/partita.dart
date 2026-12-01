@@ -19,6 +19,23 @@ import 'fine.dart';
 /// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
 /// e tutti i tentativi restano sempre a vista sopra la tastiera.
 class SchermataPartita extends StatefulWidget {
+  /// Partita a tutto schermo (1/12/2026): misura l'altezza libera e rimpicciolisce, in quest'ordine,
+  /// orbe, nastro dei personaggi e tasti, finché indizi e tentativi hanno sempre almeno 2 righe.
+  /// Restituisce (diametro dell'orbe, altezza del nastro o 0 se nascosto, altezza massima di un tasto).
+  static (double, double, double) misurePartita(double h, bool conTentativi) {
+    double fisso(double d, double n, double k) =>
+        24 + d * 1.05 + 8 + (conTentativi ? 22 : 0) + 17 + 6 + n + 6 + 6 + 50 + 8 + 5 * k + 16 + 8 + 50;
+    const minimoLista = 96.0;
+    final passi = <(double, double, double)>[
+      (112, 70, 48), (112, 70, 44), (90, 70, 44), (90, 57, 44), (72, 57, 42), (72, 57, 40),
+      (72, 0, 40), (58, 0, 38), (58, 0, 36), (50, 0, 34), (44, 0, 32), (40, 0, 30),
+    ];
+    for (final p in passi) {
+      if (fisso(p.$1, p.$2, p.$3) + minimoLista <= h) return p;
+    }
+    return passi.last;
+  }
+
   final Gioco gioco;
   final Enigma enigma;
   final Modo modo;
@@ -420,6 +437,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         Modo.classic => 'CLASSICA · ${_risolti + 1}',
       };
 
+  (double, double, double) _misure(double h, bool conTentativi) => SchermataPartita.misurePartita(h, conTentativi);
+
   @override
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
@@ -427,7 +446,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final pr = widget.gioco.progressi;
     final schermo = MediaQuery.sizeOf(context);
     final compatta = schermo.height < 700;
-    final diametroOrbe = compatta || schermo.width < 365 ? 82.0 : 112.0;
     return PopScope(
       canPop: !_daVotare,
       onPopInvokedWithResult: (fatto, _) {
@@ -441,7 +459,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       Cosmo(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+            padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
             child: Column(children: [
               // intestazione come nel web
               Container(
@@ -458,11 +476,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                   ]),
                 ]),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Expanded(
                 child: Pannello(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(children: [
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  child: LayoutBuilder(builder: (context, box) {
+                  final (misura, nastro, tasto) = _misure(box.maxHeight, ultimo != null);
+                  final diametroOrbe = box.maxWidth < 345 ? math.min(misura, 82.0) : misura;
+                  return Column(children: [
                     Row(children: [
                       Text(_titolo, style: serif(17, color: kOro)),
                       const Spacer(),
@@ -492,11 +513,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
+                    if (nastro > 0)
                     _Nastro(
                       commento: _commento ?? _benvenuto,
                       chiave: _chiaveCommento,
                       spento: _spento,
-                      compatto: compatta,
+                      compatto: nastro < 70,
                       umore: _p.risolta
                           ? StatoVivo.felice
                           : ultimo == null
@@ -575,6 +597,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     const SizedBox(height: 8),
                     Tastiera(
                       ampia: !compatta,
+                      altezzaTasto: tasto,
                       attiva: !_p.finita,
                       onLettera: (l) => setState(() {
                         _avviso = null;
@@ -615,16 +638,18 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         const SizedBox(width: 8),
                         Expanded(child: PulsanteScuro(icona: Icons.skip_next_outlined, testo: 'Salta', onTap: _p.finita ? null : _salta)),
                       ],
+                      // «Chiedi ad Aethra» sta nella stessa riga: prima era una riga in più che tagliava i comandi
+                      if (!_p.finita && _p.tentativi.length >= 3) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                            child: PulsanteScuro(
+                                icona: Icons.auto_awesome,
+                                testo: _chiedendo ? '…' : 'Aethra · 30',
+                                onTap: _chiedendo ? null : _sussurro)),
+                      ],
                     ]),
-                    if (!_p.finita && _p.tentativi.length >= 3)
-                      TextButton.icon(
-                        onPressed: _chiedendo ? null : _sussurro,
-                        icon: _chiedendo
-                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kCiano))
-                            : const Icon(Icons.auto_awesome, color: kCiano, size: 18),
-                        label: Text(_chiedendo ? 'Aethra ci pensa…' : 'Chiedi un indizio ad Aethra · 30 🪙', style: const TextStyle(color: kCiano)),
-                      ),
-                  ]),
+                  ]);
+                  }),
                 ),
               ),
             ]),
