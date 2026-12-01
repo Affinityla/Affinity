@@ -39,10 +39,6 @@ class _SchermataModalitaState extends State<SchermataModalita> {
   Future<void> _daily() async {
     final e = await g.dailyDiOggi();
     if (!mounted) return;
-    if (e == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Daily non disponibile in questo momento. Riprova tra poco.')));
-      return;
-    }
     if (g.progressi.dailyFatta(g.oggiDaily)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La Daily di oggi è già completata.')));
       return;
@@ -160,7 +156,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Costellazioni', descrizione: 'Temi e connessioni', icona: Icons.auto_awesome_rounded, accento: const Color(0xFFC9AEFF), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCostellazioni(gioco: g)))),
             CartaPortale(titolo: 'Diario di Aethra', descrizione: 'Ricordi di gioco', icona: Icons.menu_book_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g)))),
           ]),
         ])),
       ]),

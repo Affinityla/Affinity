@@ -20,10 +20,6 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
   Future<void> _daily() async {
     final enigma = await g.dailyDiOggi();
     if (!mounted) return;
-    if (enigma == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Daily non disponibile in questo momento. Riprova tra poco.')));
-      return;
-    }
     if (g.progressi.dailyFatta(g.oggiDaily)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La Daily di oggi è già completata.')));
       return;

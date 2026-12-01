@@ -102,7 +102,7 @@ final temaAffinity = ThemeData(
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kCiano, width: 1.5)),
   ),
-  choiceChipTheme: const ChoiceChipThemeData(
+  chipTheme: const ChipThemeData(
     backgroundColor: Color(0xFF201A3D),
     selectedColor: Color(0xFF58427E),
     labelStyle: TextStyle(color: kTesto, fontWeight: FontWeight.w700),

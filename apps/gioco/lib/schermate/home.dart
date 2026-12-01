@@ -1,3 +1,4 @@
+// ignore_for_file: unused_import, unused_element, unused_field, unused_element_parameter
 import 'dart:async';
 import 'dart:io';
 import 'package:app_links/app_links.dart';
