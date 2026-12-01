@@ -110,7 +110,8 @@ jobs:
   ios:
     if: ${{ inputs.solo_android != true }}
     needs: verifica
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    # La beta usa un runner Intel quando la coda macos-latest è piena.
+    runs-on: ${{ inputs.mac || (github.ref == 'refs/heads/app-nativa' && 'macos-latest' || 'macos-15-intel') }}
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
