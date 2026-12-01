@@ -94,6 +94,8 @@ class Progressi {
   String effetto = 'e1';
   /// Sfondo del riquadro del profilo (pacchetto Studio 4).
   String sfondoProfilo = 'sp01';
+  /// Personalizzazioni Studio 6 scelte: categoria (aure, vittorie, ingressi, scie, sfere, temi) → id.
+  Map<String, String> cosmetiche = {};
   int serieDaily = 0, recordSerie = 0;
   int monete = 120;
   String? ultimaDaily;
@@ -172,6 +174,7 @@ class Progressi {
     premiStudio = j['premiStudio'] == null ? null : {for (final e in (j['premiStudio'] as Map).entries) e.key.toString(): (e.value as num).toInt()};
     effetto = (j['effetto'] as String?) ?? 'e1';
     sfondoProfilo = (j['sfondoProfilo'] as String?) ?? 'sp01';
+    cosmetiche = {for (final e in ((j['cosmetiche'] as Map?) ?? {}).entries) e.key.toString(): e.value.toString()};
     sfondo = (j['sfondo'] as String?) ?? 'classico';
     serieDaily = (j['serie'] ?? 0) as int;
     recordSerie = (j['record'] ?? 0) as int;
@@ -408,6 +411,7 @@ class Progressi {
         if (premiStudio != null) 'premiStudio': premiStudio,
         'effetto': effetto,
         'sfondoProfilo': sfondoProfilo,
+        'cosmetiche': cosmetiche,
         'sfondo': sfondo,
         'serie': serieDaily,
         'record': recordSerie,

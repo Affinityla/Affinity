@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cosmetici.dart' show sceltaCosmetica;
 import '../servizi/dati.dart';
 import '../servizi/premi.dart';
 import '../servizi/stagioni.dart';
@@ -49,6 +50,8 @@ class SfondoGioco {
 void applicaAspetto(Progressi pr) {
   Aspetto.orbe = SkinOrbe.per(pr.skin).trama;
   Aspetto.sfondo = SfondoGioco.per(pr.sfondo).immagine;
+  Aspetto.tema = sceltaCosmetica(pr, 'temi')?.colore;
+  Aspetto.sfera = sceltaCosmetica(pr, 'sfere')?.colore;
 }
 
 /// L'emblema del grado (dal più basso al più alto, come [Progressi.gradi]).

@@ -91,11 +91,11 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
               height: d,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFEFD29A), width: 2),
+                border: Border.all(color: Aspetto.sfera ?? const Color(0xFFEFD29A), width: 2),
                 image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
                 boxShadow: [
-                  const BoxShadow(color: Color(0x30DCA454), spreadRadius: 5),
-                  BoxShadow(color: const Color(0x669B64E9), blurRadius: 26 + 10 * _a.value),
+                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
+                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .4), blurRadius: 26 + 10 * _a.value),
                 ],
               ),
               child: Container(
@@ -120,7 +120,7 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
                 ]),
               ),
             ),
-            SizedBox(width: d * 1.2, height: d * 1.12, child: const NucleoCosmico(colore: Color(0xFFE9C88D))),
+            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: Aspetto.sfera ?? const Color(0xFFE9C88D))),
             IgnorePointer(
               child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
             ),

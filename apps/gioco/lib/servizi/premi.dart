@@ -132,24 +132,6 @@ bool premioPosseduto(Progressi p, PremioStudio x) => p.posseduti.contains(x.id) 
 
 // ── Pacchetto Studio 4: titoli, sfondi del profilo, effetti di vittoria (col livello) ──
 
-class TitoloStudio {
-  final String id, testo;
-  final int livello;
-  const TitoloStudio(this.id, this.testo, this.livello);
-}
-
-const titoliStudio = [
-  TitoloStudio('ts01', 'Esploratore', 1), TitoloStudio('ts02', 'Cartografo astrale', 5),
-  TitoloStudio('ts03', 'Custode delle parole', 9), TitoloStudio('ts04', 'Mente acuta', 13),
-  TitoloStudio('ts05', 'Tessitore di nessi', 18), TitoloStudio('ts06', 'Viandante cosmico', 22),
-  TitoloStudio('ts07', 'Visionario', 27), TitoloStudio('ts08', 'Voce dell\'oracolo', 31),
-  TitoloStudio('ts09', 'Maestro delle affinità', 36), TitoloStudio('ts10', 'Sentinella delle stelle', 40),
-  TitoloStudio('ts11', 'Architetto mentale', 45), TitoloStudio('ts12', 'Custode del vuoto', 50),
-  TitoloStudio('ts13', 'Anima di cristallo', 54), TitoloStudio('ts14', 'Leggenda astrale', 59),
-  TitoloStudio('ts15', 'Erede delle nebulose', 63), TitoloStudio('ts16', 'Sovrano dei nodi', 68),
-  TitoloStudio('ts17', 'Cosmo vivente', 72), TitoloStudio('ts18', 'Infinity', 77),
-];
-
 class SfondoProfilo {
   final String id, nome;
   final int livello;
@@ -186,20 +168,280 @@ const sfondiProfilo = [
   SfondoProfilo('sp30', 'Costellazione', 99, Color(0xFFFF9E72)),
 ];
 
-class EffettoVittoria {
+/// Un'opzione di personalizzazione: si sblocca col livello; colore, motivo (0-4) e velocità
+/// decidono come si anima.
+class Cosmetico {
   final String id, nome;
   final int livello;
   final Color colore;
-  const EffettoVittoria(this.id, this.nome, this.livello, this.colore);
-  static EffettoVittoria per(String id) => effettiVittoria.firstWhere((e) => e.id == id, orElse: () => effettiVittoria.first);
+  final int motivo;
+  final double velocita;
+  const Cosmetico(this.id, this.nome, this.livello, this.colore, this.motivo, this.velocita);
 }
 
-const effettiVittoria = [
-  EffettoVittoria('e1', 'Aurora', 1, Color(0xFF8B5CF6)), EffettoVittoria('e2', 'Eclissi', 9, Color(0xFFD45B93)),
-  EffettoVittoria('e3', 'Supernova', 18, Color(0xFFFFAC54)), EffettoVittoria('e4', 'Abisso', 27, Color(0xFF3763D4)),
-  EffettoVittoria('e5', 'Zenit', 36, Color(0xFFE8C77B)), EffettoVittoria('e6', 'Nebulosa', 45, Color(0xFFD78AFF)),
-  EffettoVittoria('e7', 'Quasar', 54, Color(0xFF7EE9FF)), EffettoVittoria('e8', 'Orione', 63, Color(0xFFEF8CBD)),
-];
+/// L'opzione scelta di una categoria (o la prima, sempre libera).
+Cosmetico cosmetico(String categoria, String? id) {
+  final l = cosmetici[categoria]!;
+  return l.firstWhere((x) => x.id == id, orElse: () => l.first);
+}
+
+/// Il colore del titolo, se è uno dei titoli del cammino.
+Color? coloreTitolo(String testo) {
+  for (final x in cosmetici['titoli']!) {
+    if (x.nome == testo) return x.colore;
+  }
+  return null;
+}
+
+/// Personalizzazioni del pacchetto Studio 6 (titoli, effetti, aure, vittorie, ingressi, scie, sfere, temi).
+const cosmetici = <String, List<Cosmetico>>{
+  'titoli': [
+    Cosmetico('t1', 'Esploratore', 1, Color(0xFF80CFFF), 0, 0.7),
+    Cosmetico('t2', 'Cartografo astrale', 4, Color(0xFFC194FF), 1, 0.88),
+    Cosmetico('t3', 'Custode delle parole', 6, Color(0xFFFFBF68), 2, 1.06),
+    Cosmetico('t4', 'Mente acuta', 9, Color(0xFFF47FA5), 3, 1.24),
+    Cosmetico('t5', 'Tessitore di nessi', 11, Color(0xFF69F4E3), 4, 1.42),
+    Cosmetico('t6', 'Viandante cosmico', 14, Color(0xFF8C9AFF), 0, 1.6),
+    Cosmetico('t7', 'Visionario', 16, Color(0xFFE9D9A3), 1, 0.7),
+    Cosmetico('t8', 'Voce dell\'oracolo', 19, Color(0xFFEAEDFF), 2, 0.88),
+    Cosmetico('t9', 'Maestro delle affinità', 21, Color(0xFFB580FF), 3, 1.06),
+    Cosmetico('t10', 'Sentinella delle stelle', 24, Color(0xFFFF835C), 4, 1.24),
+    Cosmetico('t11', 'Architetto mentale', 27, Color(0xFF80CFFF), 0, 1.42),
+    Cosmetico('t12', 'Custode del vuoto', 29, Color(0xFFC194FF), 1, 1.6),
+    Cosmetico('t13', 'Anima di cristallo', 32, Color(0xFFFFBF68), 2, 0.7),
+    Cosmetico('t14', 'Leggenda astrale', 34, Color(0xFFF47FA5), 3, 0.88),
+    Cosmetico('t15', 'Erede delle nebulose', 37, Color(0xFF69F4E3), 4, 1.06),
+    Cosmetico('t16', 'Sovrano dei nodi', 39, Color(0xFF8C9AFF), 0, 1.24),
+    Cosmetico('t17', 'Cosmo vivente', 42, Color(0xFFE9D9A3), 1, 1.42),
+    Cosmetico('t18', 'Infinity', 44, Color(0xFFEAEDFF), 2, 1.6),
+    Cosmetico('t19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('t20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('t21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('t22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('t23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('t24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('t25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+    Cosmetico('t26', 'Astra', 65, Color(0xFF8C9AFF), 0, 1.06),
+    Cosmetico('t27', 'Nadir', 67, Color(0xFFE9D9A3), 1, 1.24),
+    Cosmetico('t28', 'Cosmo', 70, Color(0xFFEAEDFF), 2, 1.42),
+    Cosmetico('t29', 'Miraggio', 72, Color(0xFFB580FF), 3, 1.6),
+    Cosmetico('t30', 'Oltre', 75, Color(0xFFFF835C), 4, 0.7),
+  ],
+  'effetti': [
+    Cosmetico('e1', 'Aurora', 1, Color(0xFF8B5CF6), 0, 0.7),
+    Cosmetico('e2', 'Eclissi', 6, Color(0xFFD45B93), 1, 0.88),
+    Cosmetico('e3', 'Supernova', 11, Color(0xFFFFAC54), 2, 1.06),
+    Cosmetico('e4', 'Abisso', 16, Color(0xFF3763D4), 3, 1.24),
+    Cosmetico('e5', 'Zenit', 21, Color(0xFFE8C77B), 4, 1.42),
+    Cosmetico('e6', 'Nebulosa', 27, Color(0xFFD78AFF), 0, 1.6),
+    Cosmetico('e7', 'Quasar', 32, Color(0xFF7EE9FF), 1, 0.7),
+    Cosmetico('e8', 'Orione', 37, Color(0xFFEF8CBD), 2, 0.88),
+    Cosmetico('e9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('e10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('e11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('e12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('e13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('e14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('e15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('e16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('e17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('e18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('e19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('e20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('e21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('e22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('e23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('e24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('e25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+    Cosmetico('e26', 'Astra', 65, Color(0xFF8C9AFF), 0, 1.06),
+    Cosmetico('e27', 'Nadir', 67, Color(0xFFE9D9A3), 1, 1.24),
+    Cosmetico('e28', 'Cosmo', 70, Color(0xFFEAEDFF), 2, 1.42),
+    Cosmetico('e29', 'Miraggio', 72, Color(0xFFB580FF), 3, 1.6),
+    Cosmetico('e30', 'Oltre', 75, Color(0xFFFF835C), 4, 0.7),
+  ],
+  'aure': [
+    Cosmetico('aura1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('aura2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('aura3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('aura4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('aura5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('aura6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('aura7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('aura8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('aura9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('aura10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('aura11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('aura12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('aura13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('aura14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('aura15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('aura16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('aura17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('aura18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('aura19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('aura20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('aura21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('aura22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('aura23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('aura24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('aura25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+    Cosmetico('aura26', 'Astra', 65, Color(0xFF8C9AFF), 0, 1.06),
+    Cosmetico('aura27', 'Nadir', 67, Color(0xFFE9D9A3), 1, 1.24),
+    Cosmetico('aura28', 'Cosmo', 70, Color(0xFFEAEDFF), 2, 1.42),
+    Cosmetico('aura29', 'Miraggio', 72, Color(0xFFB580FF), 3, 1.6),
+    Cosmetico('aura30', 'Oltre', 75, Color(0xFFFF835C), 4, 0.7),
+  ],
+  'vittorie': [
+    Cosmetico('win1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('win2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('win3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('win4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('win5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('win6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('win7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('win8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('win9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('win10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('win11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('win12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('win13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('win14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('win15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('win16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('win17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('win18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('win19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('win20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('win21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('win22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('win23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('win24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('win25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+    Cosmetico('win26', 'Astra', 65, Color(0xFF8C9AFF), 0, 1.06),
+    Cosmetico('win27', 'Nadir', 67, Color(0xFFE9D9A3), 1, 1.24),
+    Cosmetico('win28', 'Cosmo', 70, Color(0xFFEAEDFF), 2, 1.42),
+    Cosmetico('win29', 'Miraggio', 72, Color(0xFFB580FF), 3, 1.6),
+    Cosmetico('win30', 'Oltre', 75, Color(0xFFFF835C), 4, 0.7),
+  ],
+  'ingressi': [
+    Cosmetico('entry1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('entry2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('entry3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('entry4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('entry5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('entry6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('entry7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('entry8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('entry9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('entry10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('entry11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('entry12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('entry13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('entry14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('entry15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('entry16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('entry17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('entry18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('entry19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('entry20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('entry21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('entry22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('entry23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('entry24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('entry25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+  ],
+  'scie': [
+    Cosmetico('trail1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('trail2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('trail3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('trail4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('trail5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('trail6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('trail7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('trail8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('trail9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('trail10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('trail11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('trail12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('trail13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('trail14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('trail15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('trail16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('trail17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('trail18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('trail19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('trail20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('trail21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('trail22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('trail23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('trail24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('trail25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+  ],
+  'sfere': [
+    Cosmetico('orb1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('orb2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('orb3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('orb4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('orb5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('orb6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('orb7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('orb8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('orb9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('orb10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('orb11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('orb12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('orb13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('orb14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('orb15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('orb16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('orb17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('orb18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('orb19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('orb20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+    Cosmetico('orb21', 'Vega', 52, Color(0xFF80CFFF), 0, 1.24),
+    Cosmetico('orb22', 'Lyra', 55, Color(0xFFC194FF), 1, 1.42),
+    Cosmetico('orb23', 'Pegaso', 57, Color(0xFFFFBF68), 2, 1.6),
+    Cosmetico('orb24', 'Drago', 60, Color(0xFFF47FA5), 3, 0.7),
+    Cosmetico('orb25', 'Fenice', 62, Color(0xFF69F4E3), 4, 0.88),
+    Cosmetico('orb26', 'Astra', 65, Color(0xFF8C9AFF), 0, 1.06),
+    Cosmetico('orb27', 'Nadir', 67, Color(0xFFE9D9A3), 1, 1.24),
+    Cosmetico('orb28', 'Cosmo', 70, Color(0xFFEAEDFF), 2, 1.42),
+    Cosmetico('orb29', 'Miraggio', 72, Color(0xFFB580FF), 3, 1.6),
+    Cosmetico('orb30', 'Oltre', 75, Color(0xFFFF835C), 4, 0.7),
+    Cosmetico('orb31', 'Nexus', 77, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('orb32', 'Ombra', 80, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('orb33', 'Luce', 83, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('orb34', 'Iride', 85, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('orb35', 'Corona', 88, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('orb36', 'Cristallo', 90, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('orb37', 'Marea', 93, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('orb38', 'Tempesta', 95, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('orb39', 'Nova', 98, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('orb40', 'Horizonte', 99, Color(0xFFFF835C), 4, 1.42),
+  ],
+  'temi': [
+    Cosmetico('theme1', 'Aurora', 1, Color(0xFF80CFFF), 0, 0.88),
+    Cosmetico('theme2', 'Eclissi', 4, Color(0xFFC194FF), 1, 1.06),
+    Cosmetico('theme3', 'Supernova', 6, Color(0xFFFFBF68), 2, 1.24),
+    Cosmetico('theme4', 'Abisso', 9, Color(0xFFF47FA5), 3, 1.42),
+    Cosmetico('theme5', 'Zenit', 11, Color(0xFF69F4E3), 4, 1.6),
+    Cosmetico('theme6', 'Nebulosa', 14, Color(0xFF8C9AFF), 0, 0.7),
+    Cosmetico('theme7', 'Quasar', 16, Color(0xFFE9D9A3), 1, 0.88),
+    Cosmetico('theme8', 'Orione', 19, Color(0xFFEAEDFF), 2, 1.06),
+    Cosmetico('theme9', 'Alba', 21, Color(0xFFB580FF), 3, 1.24),
+    Cosmetico('theme10', 'Singolarità', 24, Color(0xFFFF835C), 4, 1.42),
+    Cosmetico('theme11', 'Prisma', 27, Color(0xFF80CFFF), 0, 1.6),
+    Cosmetico('theme12', 'Infinity', 29, Color(0xFFC194FF), 1, 0.7),
+    Cosmetico('theme13', 'Pulsar', 32, Color(0xFFFFBF68), 2, 0.88),
+    Cosmetico('theme14', 'Vortice', 34, Color(0xFFF47FA5), 3, 1.06),
+    Cosmetico('theme15', 'Cometa', 37, Color(0xFF69F4E3), 4, 1.24),
+    Cosmetico('theme16', 'Solstizio', 39, Color(0xFF8C9AFF), 0, 1.42),
+    Cosmetico('theme17', 'Equinozio', 42, Color(0xFFE9D9A3), 1, 1.6),
+    Cosmetico('theme18', 'Andromeda', 44, Color(0xFFEAEDFF), 2, 0.7),
+    Cosmetico('theme19', 'Antares', 47, Color(0xFFB580FF), 3, 0.88),
+    Cosmetico('theme20', 'Sirius', 49, Color(0xFFFF835C), 4, 1.06),
+  ],
+};
 const _nomi6B = <(String, String)>[('Stella · Eclissi', 'Rara'), ('Connessione · Supernova', 'Rara'), ('Occhio · Zenit', 'Rara'), ('Fulmine · Nebulosa', 'Rara'), ('Corona · Quasar', 'Rara'), ('Clessidra · Alba', 'Rara'), ('Cristallo · Singolarità', 'Rara'), ('Cometa · Prisma', 'Rara'), ('Luna · Pulsar', 'Rara'), ('Infinito · Vortice', 'Rara'), ('Libro · Cometa', 'Rara'), ('Bersaglio · Equinozio', 'Rara'), ('Fiamma · Andromeda', 'Rara'), ('Scudo · Antares', 'Epica'), ('Chiave · Vega', 'Epica'), ('Pianeta · Lyra', 'Epica'), ('Cuore · Pegaso', 'Epica'), ('Ali · Fenice', 'Epica'), ('Portale · Astra', 'Epica'), ('Oracolo · Nadir', 'Epica'), ('Sole · Miraggio', 'Epica'), ('Onda · Oltre', 'Epica'), ('Montagna · Nexus', 'Epica'), ('Clava · Luce', 'Epica'), ('Labirinto · Iride', 'Epica'), ('Maschera · Corona', 'Epica'), ('Spirale · Marea', 'Epica'), ('Diamante · Tempesta', 'Epica'), ('Faro · Nova', 'Leggendaria'), ('Fenice · Aurora', 'Leggendaria'), ('Stella · Eclissi', 'Leggendaria'), ('Connessione · Supernova', 'Leggendaria'), ('Occhio · Zenit', 'Leggendaria'), ('Fulmine · Nebulosa', 'Leggendaria'), ('Corona · Quasar', 'Leggendaria'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Mitica'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Mitica'), ('Clava · Luce', 'Mitica'), ('Labirinto · Iride', 'Mitica'), ('Maschera · Corona', 'Mitica'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity'), ('Stella · Eclissi', 'Infinity'), ('Connessione · Supernova', 'Infinity'), ('Occhio · Zenit', 'Infinity'), ('Fulmine · Nebulosa', 'Infinity'), ('Corona · Quasar', 'Infinity'), ('Clessidra · Alba', 'Infinity'), ('Cristallo · Singolarità', 'Infinity'), ('Cometa · Prisma', 'Infinity'), ('Luna · Pulsar', 'Infinity'), ('Infinito · Vortice', 'Infinity')];
 const _nomi6M = <(String, String)>[('Stella · Eclissi', 'Rara'), ('Connessione · Supernova', 'Rara'), ('Occhio · Zenit', 'Rara'), ('Fulmine · Nebulosa', 'Rara'), ('Corona · Quasar', 'Rara'), ('Clessidra · Alba', 'Rara'), ('Cristallo · Singolarità', 'Rara'), ('Cometa · Prisma', 'Rara'), ('Luna · Pulsar', 'Rara'), ('Infinito · Vortice', 'Rara'), ('Libro · Cometa', 'Rara'), ('Bersaglio · Equinozio', 'Rara'), ('Fiamma · Andromeda', 'Rara'), ('Scudo · Antares', 'Epica'), ('Chiave · Vega', 'Epica'), ('Pianeta · Lyra', 'Epica'), ('Cuore · Pegaso', 'Epica'), ('Ali · Fenice', 'Epica'), ('Portale · Astra', 'Epica'), ('Oracolo · Nadir', 'Epica'), ('Sole · Miraggio', 'Epica'), ('Onda · Oltre', 'Epica'), ('Montagna · Nexus', 'Epica'), ('Clava · Luce', 'Epica'), ('Labirinto · Iride', 'Epica'), ('Maschera · Corona', 'Epica'), ('Spirale · Marea', 'Epica'), ('Diamante · Tempesta', 'Epica'), ('Faro · Nova', 'Leggendaria'), ('Fenice · Aurora', 'Leggendaria'), ('Stella · Eclissi', 'Leggendaria'), ('Connessione · Supernova', 'Leggendaria'), ('Occhio · Zenit', 'Leggendaria'), ('Fulmine · Nebulosa', 'Leggendaria'), ('Corona · Quasar', 'Leggendaria'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Mitica'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Mitica'), ('Clava · Luce', 'Mitica'), ('Labirinto · Iride', 'Mitica'), ('Maschera · Corona', 'Mitica'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity'), ('Stella · Eclissi', 'Infinity'), ('Connessione · Supernova', 'Infinity'), ('Occhio · Zenit', 'Infinity'), ('Fulmine · Nebulosa', 'Infinity'), ('Corona · Quasar', 'Infinity'), ('Clessidra · Alba', 'Infinity'), ('Cristallo · Singolarità', 'Infinity'), ('Cometa · Prisma', 'Infinity'), ('Luna · Pulsar', 'Infinity'), ('Infinito · Vortice', 'Infinity')];
 const _nomi6T = <(String, String)>[('Stella · Eclissi', 'Epica'), ('Connessione · Supernova', 'Epica'), ('Occhio · Zenit', 'Epica'), ('Fulmine · Nebulosa', 'Epica'), ('Corona · Quasar', 'Epica'), ('Clessidra · Alba', 'Leggendaria'), ('Cristallo · Singolarità', 'Leggendaria'), ('Cometa · Prisma', 'Leggendaria'), ('Luna · Pulsar', 'Leggendaria'), ('Infinito · Vortice', 'Leggendaria'), ('Libro · Cometa', 'Leggendaria'), ('Bersaglio · Equinozio', 'Leggendaria'), ('Fiamma · Andromeda', 'Leggendaria'), ('Scudo · Antares', 'Mitica'), ('Chiave · Vega', 'Mitica'), ('Pianeta · Lyra', 'Mitica'), ('Cuore · Pegaso', 'Mitica'), ('Ali · Fenice', 'Mitica'), ('Portale · Astra', 'Mitica'), ('Oracolo · Nadir', 'Mitica'), ('Sole · Miraggio', 'Mitica'), ('Onda · Oltre', 'Mitica'), ('Montagna · Nexus', 'Infinity'), ('Clava · Luce', 'Infinity'), ('Labirinto · Iride', 'Infinity'), ('Maschera · Corona', 'Infinity'), ('Spirale · Marea', 'Infinity'), ('Diamante · Tempesta', 'Infinity'), ('Faro · Nova', 'Infinity'), ('Fenice · Aurora', 'Infinity')];

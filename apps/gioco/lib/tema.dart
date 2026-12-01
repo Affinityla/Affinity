@@ -57,6 +57,9 @@ class Notte {
 class Aspetto {
   static String orbe = kImgSfondo;
   static String? sfondo;
+
+  /// Tema (Studio 6): una luce del colore scelto sopra il cosmo. Sfera: il colore dell'orbe Gioca.
+  static Color? tema, sfera;
 }
 String kImgArte(String nome) => 'assets/grafica/arte/$nome.webp';
 String kImgPersonaggio(String id, String posa) => 'assets/grafica/personaggi/${id}_$posa.png';
@@ -118,6 +121,13 @@ class Cosmo extends StatelessWidget {
             gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x6644206B), Color(0x0044206B)]),
           ),
         ),
+        if (Aspetto.tema != null)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                  center: const Alignment(0, -1.1), radius: 1.25, colors: [Aspetto.tema!.withValues(alpha: .30), Aspetto.tema!.withValues(alpha: 0)]),
+            ),
+          ),
         if (Aspetto.sfondo != null)
           Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter)),
         const CustomPaint(painter: _Stelle()),

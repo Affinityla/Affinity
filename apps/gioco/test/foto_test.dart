@@ -154,11 +154,21 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await immagini();
     await aspetta();
-    await foto('1a_premio_accesso');
+    await foto('1_home');
+    await tester.tap(find.byKey(const ValueKey('menu-home')));
+    await tester.pump(const Duration(seconds: 1));
+    await foto('1a_menu');
+    await tester.tap(find.text('Posta').last);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await foto('1a_posta');
     await tester.tap(find.text('Ritira').first);
     await tester.pump(const Duration(seconds: 1));
+    await foto('1a_posta_ritirato');
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await aspetta();
-    await foto('1_home');
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
     await aspetta();
     await foto('1b_missioni');
@@ -185,7 +195,9 @@ void main() {
     await tester.tap(find.text('Indietro'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Profilo'));
+    await tester.tap(find.byKey(const ValueKey('menu-home')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Profilo').last);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {

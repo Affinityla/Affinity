@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
-import '../servizi/premi.dart' show EffettoVittoria;
+import '../servizi/premi.dart' show cosmetico;
 import '../widget/effetto_vittoria.dart';
+import '../widget/cosmetici.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart' show annunciaTrofei;
@@ -44,8 +45,11 @@ class _Fine extends StatelessWidget {
           Text(p.risolta ? 'CONNESSIONE TROVATA' : 'LA PAROLA ERA',
               style: const TextStyle(letterSpacing: 3, fontSize: 11, color: Color(0xFFD9C5ED))),
           const SizedBox(height: 6),
-          Text(e.parola.toUpperCase(),
-              style: serif(34).copyWith(shadows: const [Shadow(color: Color(0xFFBB7DFF), blurRadius: 18)])),
+          if (p.risolta)
+            TitoloVittoria(testo: e.parola.toUpperCase(), stile: serif(34), vittoria: sceltaCosmetica(g.progressi, 'vittorie'))
+          else
+            Text(e.parola.toUpperCase(),
+                style: serif(34).copyWith(shadows: const [Shadow(color: Color(0xFFBB7DFF), blurRadius: 18)])),
           if (p.risolta) ...[
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -160,7 +164,7 @@ class _Fine extends StatelessWidget {
           ]),
         ]),
       ),
-        if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato(colore: EffettoVittoria.per(g.progressi.effetto).colore)),
+        if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato.di(cosmetico('effetti', g.progressi.effetto))),
       ]),
     );
   }

@@ -680,7 +680,7 @@ class _BarraDuelloState extends State<_BarraDuello> {
         content: Text(
           hoVinto
               ? (motivo == 'abbandono' ? 'L\'avversario è uscito dalla partita: hai vinto!' : 'L\'avversario si è arreso: hai vinto!') +
-                  '\n\n+25 monete (le trovi nei regali) e punti per la classifica dei duelli.'
+                  '\n\n+25 monete (le trovi nella Posta) e punti per la classifica dei duelli.'
               : '@$vincitore ha trovato la parola prima di te.',
           style: const TextStyle(color: kTesto, height: 1.4),
         ),

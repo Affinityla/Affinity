@@ -5,6 +5,8 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart';
 import '../widget/qr_amico.dart';
+import '../widget/cosmetici.dart';
+import '../widget/effetto_vittoria.dart';
 import '../servizi/premi.dart';
 import 'admin.dart';
 import 'bacheca.dart';
@@ -321,7 +323,11 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   ),
                   child: Column(children: [
                     Row(children: [
-                      AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84, vivo: true),
+                      AuraCosmetica(
+                        aura: sceltaCosmetica(pr, 'aure'),
+                        dimensione: 84,
+                        child: AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84, vivo: true),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -335,7 +341,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                               Icon(g.account.registrato ? Icons.edit_outlined : Icons.person_add_alt, size: 16, color: kSmorto),
                             ]),
                           ),
-                          if (pr.titolo.isNotEmpty) Text(pr.titolo, style: const TextStyle(color: kCiano, fontSize: 13.5)),
+                          if (pr.titolo.isNotEmpty) Text(pr.titolo, style: TextStyle(color: coloreTitolo(pr.titolo) ?? kCiano, fontSize: 13.5)),
                           const SizedBox(height: 2),
                           Row(children: [
                             Image.asset(kImgEmblema(pr.gradoIndice), width: 26, height: 26),
@@ -491,6 +497,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                 ),
                 _sezione('Personalizza profilo'),
                 _Personalizza(p: pr, onCambia: () async {
+                  applicaAspetto(pr);
                   await pr.salva();
                   if (mounted) setState(() {});
                 }),
@@ -737,37 +744,114 @@ class _Personalizza extends StatelessWidget {
         const Text('Effetto di vittoria', style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 6),
         _riga([
-          for (final e in effettiVittoria)
+          for (final e in cosmetici['effetti']!)
             _Pillola(
               testo: p.livello < e.livello ? 'Liv. ${e.livello}' : e.nome,
               colore: e.colore,
-              scelto: p.effetto == e.id,
+              scelto: cosmetico('effetti', p.effetto).id == e.id,
               bloccato: p.livello < e.livello,
               onTap: () {
                 if (p.livello < e.livello) return _bloccato(context, e.livello);
                 p.effetto = e.id;
                 onCambia();
+                _anteprima(context, e, 'effetti');
               },
             ),
         ], 36),
+        for (final (cat, nome) in _categorie) ...[
+          const SizedBox(height: 12),
+          Text(nome, style: const TextStyle(color: kSmorto, fontSize: 13)),
+          const SizedBox(height: 6),
+          _riga([
+            _Pillola(
+              testo: 'Nessuna',
+              colore: kSmorto,
+              scelto: p.cosmetiche[cat] == null,
+              bloccato: false,
+              onTap: () {
+                p.cosmetiche = {...p.cosmetiche}..remove(cat);
+                onCambia();
+              },
+            ),
+            for (final c in cosmetici[cat]!)
+              _Pillola(
+                testo: p.livello < c.livello ? 'Liv. ${c.livello}' : c.nome,
+                colore: c.colore,
+                scelto: p.cosmetiche[cat] == c.id,
+                bloccato: p.livello < c.livello,
+                onTap: () {
+                  if (p.livello < c.livello) return _bloccato(context, c.livello);
+                  p.cosmetiche = {...p.cosmetiche, cat: c.id};
+                  onCambia();
+                  _anteprima(context, c, cat);
+                },
+              ),
+          ], 36),
+        ],
         const SizedBox(height: 12),
         const Text('Titoli del cammino', style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final t in titoliStudio)
+          for (final t in cosmetici['titoli']!)
             _Pillola(
-              testo: p.livello < t.livello ? '${t.testo} · liv. ${t.livello}' : t.testo,
-              colore: kOro,
-              scelto: p.titolo == t.testo,
+              testo: p.livello < t.livello ? '${t.nome} · liv. ${t.livello}' : t.nome,
+              colore: t.colore,
+              scelto: p.titolo == t.nome,
               bloccato: p.livello < t.livello,
               onTap: () {
                 if (p.livello < t.livello) return _bloccato(context, t.livello);
-                p.titolo = p.titolo == t.testo ? '' : t.testo;
+                p.titolo = p.titolo == t.nome ? '' : t.nome;
                 onCambia();
               },
             ),
         ]),
       ]);
+
+  static const _categorie = [
+    ('aure', 'Aura attorno all\'avatar'),
+    ('vittorie', 'Scritta di vittoria'),
+    ('ingressi', 'Ingresso in partita'),
+    ('scie', 'Scia del dito in partita'),
+    ('sfere', 'Colore dell\'orbe Gioca'),
+    ('temi', 'Tema del cosmo'),
+  ];
+
+  /// Un'anteprima veloce di quello che si è appena scelto.
+  void _anteprima(BuildContext context, Cosmetico c, String cat) {
+    if (cat == 'temi' || cat == 'sfere') return; // si vedono subito nella Home
+    showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x99000000),
+      builder: (d) => GestureDetector(
+        onTap: () => Navigator.pop(d),
+        child: Material(
+          color: Colors.transparent,
+          child: Stack(fit: StackFit.expand, children: [
+            Center(
+              child: switch (cat) {
+                'aure' => AuraCosmetica(aura: c, dimensione: 120, child: AvatarCornice(cornice: p.cornice, ritratto: p.ritratto, dimensione: 120, vivo: true)),
+                'vittorie' => TitoloVittoria(testo: 'VITTORIA', stile: serif(40), vittoria: c),
+                'scie' => ScieDito(
+                    scia: c,
+                    child: Container(
+                      width: 300,
+                      height: 300,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: c.colore.withValues(alpha: .6))),
+                      child: const Text('Trascina il dito qui', style: TextStyle(color: kTesto)),
+                    )),
+                _ => Text(c.nome, style: serif(30, color: c.colore)),
+              },
+            ),
+            if (cat == 'effetti') Positioned.fill(child: EffettoVittoriaAnimato.di(c, centroY: .42)),
+            if (cat == 'ingressi') IngressoCosmetico(ingresso: c),
+            const Positioned(
+                left: 0, right: 0, bottom: 60, child: Text('Tocca per chiudere', textAlign: TextAlign.center, style: TextStyle(color: kSmorto))),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _Pillola extends StatelessWidget {

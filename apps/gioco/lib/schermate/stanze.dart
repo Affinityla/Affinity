@@ -238,7 +238,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
       if (s['finito'] == true && s['motivo'] == 'ritiro')
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
-          child: Text('Gli avversari hanno lasciato la partita: la vittoria va a chi è rimasto. Il premio è nei regali.',
+          child: Text('Gli avversari hanno lasciato la partita: la vittoria va a chi è rimasto. Il premio è nella Posta.',
               textAlign: TextAlign.center, style: TextStyle(color: kOroChiaro)),
         ),
       if (due && round >= 0) Text('Squadra A ${squadra('A')}  ·  Squadra B ${squadra('B')}  (enigmi vinti)', textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro)),
@@ -332,8 +332,8 @@ class _BarraStanzaState extends State<_BarraStanza> {
           title: Text(vinto ? 'Hai vinto!' : 'Partita finita', style: serif(22)),
           content: Text(
             st['motivo'] == 'ritiro'
-                ? (vinto ? 'Gli avversari hanno lasciato la partita: hai vinto! Il premio è nei regali.' : 'La partita è finita perché gli altri sono usciti.')
-                : (vinto ? 'Hai vinto la partita! Il premio è nei regali.' : 'La partita è finita.'),
+                ? (vinto ? 'Gli avversari hanno lasciato la partita: hai vinto! Il premio è nella Posta.' : 'La partita è finita perché gli altri sono usciti.')
+                : (vinto ? 'Hai vinto la partita! Il premio è nella Posta.' : 'La partita è finita.'),
             style: const TextStyle(color: kTesto, height: 1.4),
           ),
           actions: [SizedBox(width: 120, child: PulsanteOro('Continua', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c)))],

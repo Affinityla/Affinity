@@ -32,6 +32,9 @@ import 'avventura.dart';
 import 'stanze.dart';
 import 'tutorial.dart';
 import 'bacheca.dart';
+import 'posta.dart';
+import 'impostazioni.dart';
+import '../servizi/posta.dart';
 import '../widget/ritratto_vivo.dart';
 import '../servizi/premi.dart' show premiBacheca;
 import '../servizi/stagioni.dart';
@@ -171,79 +174,26 @@ class _SchermataHomeState extends State<SchermataHome> {
     final veloce = vinte.isEmpty ? null : (vinte..sort((a, b) => (a['s'] as num).compareTo(b['s'] as num))).first;
     final indizi = vinte.isEmpty ? 0.0 : vinte.map((x) => (x['i'] as num).toDouble()).reduce((a, b) => a + b) / vinte.length;
     final giorni = {for (final x in sett) '${x['q']}'.substring(0, 10)}.length;
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1838),
-        title: Text('La tua settimana', style: serif(23)),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('🎮 ${sett.length} partite in $giorni giorni', style: const TextStyle(color: kTesto, height: 1.7)),
-          Text('🏆 ${vinte.length} parole trovate (${(100 * vinte.length / sett.length).round()}%)', style: const TextStyle(color: kTesto, height: 1.7)),
-          if (vinte.isNotEmpty) Text('💡 ${indizi.toStringAsFixed(1).replaceAll('.', ',')} indizi in media', style: const TextStyle(color: kTesto, height: 1.7)),
-          if (veloce != null) Text('⚡ La più veloce: «${veloce['p']}» in ${veloce['s']} s', style: const TextStyle(color: kTesto, height: 1.7)),
-          const SizedBox(height: 8),
-          Text(
-              vinte.length >= sett.length * .7
-                  ? 'Aethra: «Settimana da campione. Questa la metto nel diario.»'
-                  : vinte.length >= sett.length * .4
-                      ? 'Aethra: «Buon ritmo. Questa settimana proviamo a salire.»'
-                      : 'Aethra: «Le parole difficili ti stanno allenando. Si vede.»',
-              style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Avanti!', style: TextStyle(color: kOroChiaro)))],
-      ),
-    );
-  }
-
-  Future<void> _premioAccesso() async {
-    final giorno = Obiettivi.accessoDiOggi(g.progressi);
-    if (giorno == null || !mounted) return;
-    final (monete, oggetto) = await Obiettivi.ritiraAccesso(g.progressi, giorno);
-    if (!mounted) return;
-    setState(() {});
-    await showDialog<void>(
-      context: context,
-      builder: (c) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Pannello(
-          raggio: 22,
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(giorno == 7 ? 'Il forziere!' : 'Bentornato!', style: serif(24)),
-            const SizedBox(height: 4),
-            Text('Giorno $giorno di 7 · torna domani per il premio dopo', style: const TextStyle(color: kSmorto, fontSize: 13)),
-            const SizedBox(height: 14),
-            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-              for (var i = 1; i <= 7; i++)
-                Container(
-                  width: 52,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: i == giorno ? const Color(0x33E9C88D) : (i < giorno ? const Color(0x2266E9AE) : const Color(0xFF1B1738)),
-                    border: Border.all(color: i == giorno ? kOro : (i < giorno ? const Color(0x997BE0A0) : const Color(0xFF3F3578))),
-                  ),
-                  child: Column(children: [
-                    Text(i == 7 ? '🎁' : '$i', style: serif(16, spacing: 0)),
-                    const SizedBox(height: 2),
-                    Text('${Obiettivi.premiAccesso[i - 1]}', style: const TextStyle(color: kOroChiaro, fontSize: 11)),
-                    if (i < giorno) const Icon(Icons.check, color: Color(0xFF7BE0A0), size: 13),
-                  ]),
-                ),
-            ]),
-            const SizedBox(height: 14),
-            Monete(monete, dimensione: 24),
-            if (oggetto != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text('+ $oggetto', style: const TextStyle(color: kCiano, fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
-            const SizedBox(height: 16),
-            PulsanteOro('Ritira', altezza: 46, dimensione: 16, onTap: () => Navigator.pop(c)),
-          ]),
-        ),
-      ),
-    );
+    final frase = vinte.length >= sett.length * .7
+        ? 'Settimana da campione. Questa la metto nel diario.'
+        : vinte.length >= sett.length * .4
+            ? 'Buon ritmo. Questa settimana proviamo a salire.'
+            : 'Le parole difficili ti stanno allenando. Si vede.';
+    await Posta.aggiungi(
+        g.prefs,
+        Lettera(
+          id: 'settimana-$chiave',
+          tipo: 'settimana',
+          titolo: 'La tua settimana',
+          testo: [
+            '🎮 ${sett.length} partite in $giorni giorni',
+            '🏆 ${vinte.length} parole trovate (${(100 * vinte.length / sett.length).round()}%)',
+            if (vinte.isNotEmpty) '💡 ${indizi.toStringAsFixed(1).replaceAll('.', ',')} indizi in media',
+            if (veloce != null) '⚡ La più veloce: «${veloce['p']}» in ${veloce['s']} s',
+            'Aethra: «$frase»',
+          ].join('\n'),
+        ));
+    if (mounted) setState(() {});
   }
 
   Future<void> _ritiraMissione(String id) async {
@@ -302,7 +252,6 @@ class _SchermataHomeState extends State<SchermataHome> {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: g)));
         if (mounted) setState(() {});
       }
-      await _premioAccesso();
       if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
     });
     g.scaricaDifficolta();
@@ -322,11 +271,8 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.dailyDiOggi().then((_) {
       if (mounted) setState(() {});
     });
-    g.account.aggiorna().then((_) => g.account.ritiraRegali()).then((l) {
-      if (!mounted) return;
-      setState(() {});
-      _contaRevisione();
-      if (l.isNotEmpty) mostraRegali(context, l);
+    g.account.aggiorna().then((_) => _prendiRegali()).then((_) {
+      if (mounted) _contaRevisione();
     });
   }
 
@@ -420,9 +366,30 @@ class _SchermataHomeState extends State<SchermataHome> {
     if (!mounted) return;
     setState(() {});
     _contaSfide();
+    if (pagina is! SchermataPosta) _prendiRegali();
+  }
+
+  /// Regali e premi arrivati dal server: accreditati in silenzio e messi nella Posta (niente finestre).
+  Future<void> _prendiRegali() async {
+    if (!g.account.registrato) return;
+    final l = await g.account.ritiraRegali();
+    for (final r in l) {
+      await Posta.aggiungi(g.prefs, letteraDaRegalo(r));
+    }
+    if (mounted) setState(() {});
   }
 
   void _profilo() => _apri(SchermataProfilo(gioco: g));
+
+  void _voceMenu(String v) => switch (v) {
+        'posta' => _apri(SchermataPosta(gioco: g)),
+        'profilo' => _profilo(),
+        'classifica' => _apri(SchermataClassifica(gioco: g)),
+        'amici' => _apri(SchermataAmici(gioco: g)),
+        'impostazioni' => _apri(SchermataImpostazioni(gioco: g)),
+        'admin' => _apriAdmin(),
+        _ => null,
+      };
   void _negozio() => _apri(SchermataNegozio(gioco: g));
 
   @override
@@ -458,7 +425,11 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ]),
                   ),
                   const SizedBox(width: 10),
-                  _Quadrato(icona: Icons.menu, onTap: _profilo),
+                  _Menu(
+                    posta: Posta.nonLette(g.prefs) + (Obiettivi.accessoDiOggi(pr) != null ? 1 : 0),
+                    admin: g.account.admin,
+                    onScelta: _voceMenu,
+                  ),
                 ]),
               ),
             ),
@@ -641,7 +612,6 @@ class _SchermataHomeState extends State<SchermataHome> {
             _Dock(
               onHome: () {},
               onShop: _negozio,
-              onProfilo: _profilo,
             ),
           ]),
         ),
@@ -650,27 +620,66 @@ class _SchermataHomeState extends State<SchermataHome> {
   }
 }
 
-class _Quadrato extends StatelessWidget {
-  final IconData icona;
-  final VoidCallback onTap;
-  const _Quadrato({required this.icona, required this.onTap});
+/// Il menu a tendina in alto: Posta (col pallino delle novità), Profilo, Classifica, Amici, Impostazioni.
+class _Menu extends StatelessWidget {
+  final int posta;
+  final bool admin;
+  final void Function(String) onScelta;
+  const _Menu({required this.posta, required this.admin, required this.onScelta});
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Ink(
-            width: 52,
-            height: 48,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: const Color(0xFF3A2E6E),
-              border: Border.all(color: const Color(0xFF6E5DB0)),
-            ),
-            child: Icon(icona, color: kOro),
+  Widget build(BuildContext context) {
+    PopupMenuItem<String> voce(String v, IconData i, String t, {int badge = 0}) => PopupMenuItem(
+          value: v,
+          child: Row(children: [
+            Icon(i, color: kOro, size: 22),
+            const SizedBox(width: 12),
+            Expanded(child: Text(t, style: const TextStyle(color: kTesto, fontSize: 15.5))),
+            if (badge > 0) _Pallino(badge),
+          ]),
+        );
+    return PopupMenuButton<String>(
+      key: const ValueKey('menu-home'),
+      tooltip: 'Menu',
+      color: const Color(0xFF1C1838),
+      offset: const Offset(0, 54),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF6E5DB0))),
+      onSelected: onScelta,
+      itemBuilder: (_) => [
+        voce('posta', Icons.mail_outline, 'Posta', badge: posta),
+        voce('profilo', Icons.person_outline, 'Profilo'),
+        voce('classifica', Icons.leaderboard_outlined, 'Classifica'),
+        voce('amici', Icons.group_outlined, 'Amici'),
+        voce('impostazioni', Icons.settings_outlined, 'Impostazioni'),
+        if (admin) voce('admin', Icons.admin_panel_settings_outlined, 'Admin'),
+      ],
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+          width: 52,
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: const Color(0xFF3A2E6E),
+            border: Border.all(color: const Color(0xFF6E5DB0)),
           ),
+          child: const Icon(Icons.menu, color: kOro),
         ),
+        if (posta > 0) Positioned(top: -5, right: -5, child: _Pallino(posta)),
+      ]),
+    );
+  }
+}
+
+class _Pallino extends StatelessWidget {
+  final int n;
+  const _Pallino(this.n);
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 20),
+        height: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: const Color(0xFFE0245E), borderRadius: BorderRadius.circular(10)),
+        child: Text(n > 9 ? '9+' : '$n', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
       );
 }
 
@@ -856,8 +865,8 @@ class _SchedaArte extends StatelessWidget {
 
 /// La barra in basso del web: Home · Gioca · Shop · Profilo.
 class _Dock extends StatelessWidget {
-  final VoidCallback onHome, onShop, onProfilo;
-  const _Dock({required this.onHome, required this.onShop, required this.onProfilo});
+  final VoidCallback onHome, onShop;
+  const _Dock({required this.onHome, required this.onShop});
   @override
   Widget build(BuildContext context) {
     Widget voce(IconData i, String t, VoidCallback f, {bool attiva = false}) => Expanded(
@@ -901,7 +910,6 @@ class _Dock extends StatelessWidget {
       child: Row(children: [
         voce(Icons.home_outlined, 'Home', onHome, attiva: true),
         voce(Icons.shopping_bag_outlined, 'Shop', onShop),
-        voce(Icons.person_outline, 'Profilo', onProfilo),
       ]),
     );
   }

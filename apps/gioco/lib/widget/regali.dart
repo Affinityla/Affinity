@@ -3,6 +3,7 @@ import '../servizi/account.dart';
 import '../tema.dart';
 import 'avatar.dart';
 import 'collezione.dart';
+import '../servizi/posta.dart';
 
 String _nomeOggetto(String id) {
   for (final c in Cornice.tutte) {
@@ -77,5 +78,26 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
         ]),
       ),
     ),
+  );
+}
+
+/// Un regalo diventa una lettera della Posta (già accreditato: si legge quando si vuole).
+Lettera letteraDaRegalo(Regalo r) {
+  final cose = [
+    if (r.punti > 0) '+${r.punti} punti',
+    if (r.gettoni > 0) '${r.gettoni} gettoni indizio',
+    if (r.scudi > 0) '${r.scudi} ${r.scudi == 1 ? 'scudo' : 'scudi'} serie',
+    if (r.oggetto.isNotEmpty) _nomeOggetto(r.oggetto),
+  ];
+  final solo = r.monete == 0 && cose.isEmpty;
+  return Lettera(
+    id: 'regalo-${r.id}',
+    tipo: solo ? 'avviso' : 'regalo',
+    titolo: solo ? 'Un messaggio da AFFINITY' : 'Un regalo da AFFINITY',
+    testo: [
+      if (r.messaggio.isNotEmpty) '«${r.messaggio}»',
+      if (cose.isNotEmpty) 'Ricevuto: ${cose.join(' · ')}.' else if (!solo) 'Già aggiunto al tuo saldo.',
+    ].join('\n'),
+    monete: r.monete,
   );
 }

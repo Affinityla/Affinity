@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../widget/cosmetici.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
@@ -429,7 +430,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       },
       child: Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(
+      body: ScieDito(
+        scia: sceltaCosmetica(pr, 'scie'),
+        child: Stack(fit: StackFit.expand, children: [
+      Cosmo(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
@@ -611,6 +615,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
             ]),
           ),
         ),
+      ),
+      if (_p.tentativi.isEmpty) IgnorePointer(child: Stack(fit: StackFit.expand, children: [IngressoCosmetico(ingresso: sceltaCosmetica(pr, 'ingressi'))])),
+        ]),
       ),
     ),
     );
