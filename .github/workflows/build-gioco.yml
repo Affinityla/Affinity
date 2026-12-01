@@ -132,7 +132,11 @@ jobs:
       - name: Nome app e pubblicità (ID AdMob di PROVA)
         run: |
           P=ios/Runner/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AFFINITY" $P
+          nome=AFFINITY
+          if [[ "$GITHUB_REF" != "refs/heads/app-nativa" ]]; then
+            nome="AFFINITY Beta"
+          fi
+          /usr/bin/plutil -replace CFBundleDisplayName -string "$nome" "$P"
           # link affinity://… (QR del profilo e enigmi condivisi) aprono il gioco
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P
@@ -156,20 +160,27 @@ jobs:
         run: |
           argomenti=()
           if [[ "$GITHUB_REF" != "refs/heads/app-nativa" ]]; then
-            argomenti+=(--build-number="$GITHUB_RUN_NUMBER")
+            argomenti+=(--build-number="$GITHUB_RUN_NUMBER" --dart-define="AFFINITY_ANTEPRIMA=$GITHUB_RUN_NUMBER")
           fi
           flutter build ios --release --no-codesign "${argomenti[@]}"
       - name: Crea l'.ipa
         run: |
           mkdir Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr AFFINITY.ipa Payload
+          file=AFFINITY.ipa
+          if [[ "$GITHUB_REF" != "refs/heads/app-nativa" ]]; then
+            plist=Payload/Runner.app/Info.plist
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "AFFINITY Beta"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$GITHUB_RUN_NUMBER"
+            file="AFFINITY-Beta-$GITHUB_RUN_NUMBER.ipa"
+          fi
+          zip -qr "$file" Payload
       - name: Conserva l'IPA di prova
         if: github.ref != 'refs/heads/app-nativa'
         uses: actions/upload-artifact@v4
         with:
-          name: AFFINITY-iOS-${{ github.run_number }}
-          path: apps/gioco/AFFINITY.ipa
+          name: AFFINITY-Beta-${{ github.run_number }}
+          path: apps/gioco/AFFINITY-Beta-${{ github.run_number }}.ipa
           if-no-files-found: error
           compression-level: 0
       - name: Pubblica nelle Release

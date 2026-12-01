@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../versione.dart';
 import 'home.dart';
 
 enum _Fase { scelta, crea, entra }
@@ -178,6 +179,10 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/grafica/icona.png', width: 96, height: 96)),
         const SizedBox(height: 16),
         Text('AFFINITY', style: serif(40, spacing: .22)),
+        if (numeroAnteprima.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 13, fontWeight: FontWeight.w800)),
+        ],
         const SizedBox(height: 6),
         const Text('Ogni parola ha una connessione', style: TextStyle(color: kSmorto, fontSize: 15)),
       ]);

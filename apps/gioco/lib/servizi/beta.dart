@@ -41,15 +41,20 @@ class Beta {
     if (_prova) return;
     final chiave = messaggio.length > 120 ? messaggio.substring(0, 120) : messaggio;
     if (_errori.length >= 20 || !_errori.add(chiave)) return;
-    unawaited(_s
-        .post('/api/errore', {
-          'messaggio': messaggio,
-          'stack': (stack?.toString() ?? '').split('\n').take(15).join('\n'),
-          'versione': '$kVersione+$kBuild',
-          'dove': _dove,
-          'dispositivo': _sistema,
-        }, attesa: const Duration(seconds: 10))
-        .then((_) {}, onError: (_) {}));
+    unawaited(_inviaErrore(messaggio, stack, _dove));
+  }
+
+  static Future<void> _inviaErrore(String messaggio, StackTrace? stack, String dove) async {
+    final versione = await VersioneApp.installata;
+    try {
+      await _s.post('/api/errore', {
+        'messaggio': messaggio,
+        'stack': (stack?.toString() ?? '').split('\n').take(15).join('\n'),
+        'versione': versione?.completa ?? 'sconosciuta',
+        'dove': dove,
+        'dispositivo': _sistema,
+      }, attesa: const Duration(seconds: 10));
+    } catch (_) {}
   }
 
   /// Una modalità o schermata aperta (si manda al server a gruppi, ogni 2 minuti).
@@ -72,10 +77,12 @@ class Beta {
   /// La versione più recente pubblicata dall'admin, se è più nuova di questa.
   static Future<Map<String, dynamic>?> versioneNuova() async {
     if (_prova) return null;
+    final versione = await VersioneApp.installata;
+    if (versione == null) return null;
     try {
       final r = await _s.get('/api/versione', attesa: const Duration(seconds: 8));
       final v = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['versione'];
-      if (v is! Map || ((v['build'] as num?) ?? 0) <= kBuild) return null;
+      if (v is! Map || ((v['build'] as num?) ?? 0) <= versione.build) return null;
       return Map<String, dynamic>.from(v);
     } catch (_) {
       return null;
@@ -89,6 +96,8 @@ Future<void> segnalaProblema(BuildContext context, Gioco g, {String? dove}) asyn
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Crea un account dal profilo per mandare segnalazioni.')));
     return;
   }
+  final versione = await VersioneApp.installata;
+  if (!context.mounted) return;
   final testo = TextEditingController();
   final invia = await showDialog<bool>(
     context: context,
@@ -112,7 +121,7 @@ Future<void> segnalaProblema(BuildContext context, Gioco g, {String? dove}) asyn
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        Text('Versione $kVersione · ${Beta._sistema}', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+        Text('Versione ${versione?.completa ?? 'sconosciuta'} · ${Beta._sistema}', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
@@ -126,7 +135,7 @@ Future<void> segnalaProblema(BuildContext context, Gioco g, {String? dove}) asyn
   final (_, e) = await g.account.acc('segnala-problema', {
     'testo': t,
     'dove': dove ?? Beta._dove,
-    'versione': '$kVersione+$kBuild',
+    'versione': versione?.completa ?? 'sconosciuta',
     'dispositivo': Beta._sistema,
   });
   if (!context.mounted) return;

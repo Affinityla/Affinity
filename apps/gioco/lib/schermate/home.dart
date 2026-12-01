@@ -7,6 +7,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/missioni.dart';
 import '../tema.dart';
+import '../versione.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/vfx_cosmici.dart' show ApparizioneCosmica;
@@ -419,8 +420,18 @@ class _SchermataHomeState extends State<SchermataHome> {
                 child: Row(children: [
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/grafica/icona.png', width: 42, height: 42)),
                   const SizedBox(width: 10),
-                  Text('AFFINITY', style: serif(18, spacing: .18)),
-                  const Spacer(),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('AFFINITY', maxLines: 1, overflow: TextOverflow.ellipsis, style: serif(18, spacing: .14)),
+                        if (numeroAnteprima.isNotEmpty)
+                          const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 10, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: _negozio,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
