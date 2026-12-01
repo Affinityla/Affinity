@@ -301,7 +301,6 @@ class _Ruota extends CustomPainter {
     // Spicchi sfaccettati, ciascuno con nucleo luminoso e bordo inciso.
     for (var i = 0; i < n; i++) {
       final ini = -math.pi / 2 + i * sp;
-      final end = ini + sp;
       final path = Path()..moveTo(c.dx, c.dy)
         ..arcTo(outer.deflate(15), ini, sp, false)..close();
       final base = premiRuota[i].colore;

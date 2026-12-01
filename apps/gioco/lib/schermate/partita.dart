@@ -239,9 +239,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       _aehtraCommenta = false;
     }
     if (!mounted) return;
-    if (frase != null && frase!.isNotEmpty &&
-        AehtraGioco.nonSvela(frase!, widget.enigma.parola, widget.enigma.forme)) {
-      _mostra(Commento(Personaggio.aehtra, frase!));
+    if (frase != null && frase.isNotEmpty &&
+        AehtraGioco.nonSvela(frase, widget.enigma.parola, widget.enigma.forme)) {
+      _mostra(Commento(Personaggio.aehtra, frase));
     } else {
       _mostra(fallback);
     }

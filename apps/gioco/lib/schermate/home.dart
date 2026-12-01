@@ -976,32 +976,6 @@ class _ModalitaHomeChip extends StatelessWidget {
       );
 }
 
-class _Lato extends StatelessWidget {
-  final String arte;
-  final bool sinistra;
-  const _Lato({required this.arte, required this.sinistra});
-  @override
-  Widget build(BuildContext context) => Positioned(
-        top: 30,
-        bottom: 12,
-        left: sinistra ? 0 : null,
-        right: sinistra ? null : 0,
-        width: MediaQuery.of(context).size.width * .36,
-        child: Opacity(
-          opacity: .7,
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => LinearGradient(
-              begin: sinistra ? Alignment.centerLeft : Alignment.centerRight,
-              end: sinistra ? Alignment.centerRight : Alignment.centerLeft,
-              colors: const [Colors.white, Colors.transparent],
-            ).createShader(r),
-            child: Image.asset(kImgArte(arte), fit: BoxFit.cover),
-          ),
-        ),
-      );
-}
-
 /// Scheda illustrata (modecard del web) con titolo in Georgia.
 class _SchedaArte extends StatelessWidget {
   final String arte, titolo, testo;
