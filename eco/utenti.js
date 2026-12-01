@@ -41,14 +41,14 @@ export async function partitaEsito(cx, b) {
     const gia = await txn.get("lk:partita:" + uid + ":" + pid);
     if (gia) { const eco = await txn.get("eco:" + uid); return J({ ok: true, duplicato: true, saldo: L.vista(eco) }); }
     const tk = "tpg:" + giorno + ":" + uid, t = (await txn.get(tk)) || { monete: 0, partite: 0 };
-    let monete = risolta ? C.moneteDiPartita(tent, ind, extra) : 0;
+    // monete e XP una sola volta per enigma (come nell'app): la rivincita non riaccredita
+    const giaRisolto = risolta && !!(await txn.get("lk:xp:" + uid + ":" + enigma));
+    let monete = risolta && !giaRisolto ? C.moneteDiPartita(tent, ind, extra) : 0;
     if (t.partite >= C.TETTO_PARTITE_GIORNO) monete = 0;
     monete = Math.max(0, Math.min(monete, C.TETTO_MONETE_PARTITE_GIORNO - t.monete));
-    // XP una sola volta per enigma: la rivincita non riaccredita
-    let xp = risolta ? C.xpDiPartita(tent, ind) : 0;
-    if (xp && (await txn.get("lk:xp:" + uid + ":" + enigma))) xp = 0;
+    let xp = risolta && !giaRisolto ? C.xpDiPartita(tent, ind) : 0;
     const r = await L.muoviTxn(txn, uid, { chiave: "partita:" + uid + ":" + pid, tipo: "partita", monete, xp, rif: enigma }, ora);
-    if (xp) await txn.put("lk:xp:" + uid + ":" + enigma, r.voce.n);
+    if (risolta && !giaRisolto) await txn.put("lk:xp:" + uid + ":" + enigma, r.voce.n);
     await txn.put(tk, { monete: t.monete + monete, partite: t.partite + 1 });
     return J({ ok: true, duplicato: false, monete, xp, saldo: L.vista(r.eco) });
   });

@@ -66,7 +66,7 @@ test("partite: importi calcolati dal server, idempotenti, XP una volta per enigm
   assert.equal([r1.j.duplicato, r2.j.duplicato].filter(Boolean).length, 1, "stessa partita due volte insieme: un solo accredito");
   assert.equal((await saldo(a, g)).saldo.monete, 32, "il client non sceglie l'importo");
   const riv = await gioca("p-dup-2", "aehtra-1");
-  assert.equal(riv.j.xp, 0, "la rivincita non riaccredita XP"); assert.equal(riv.j.monete, 32);
+  assert.equal(riv.j.xp, 0, "la rivincita non riaccredita XP"); assert.equal(riv.j.monete, 0, "né monete");
   assert.equal((await gioca("p-bad", "aehtra-2", { indizi: 9 })).status, 400);
   for (let i = 0; i < 25; i++) await gioca("p-cap-" + i, "aehtra-c" + i);
   assert.equal((await saldo(a, g)).saldo.monete, C.TETTO_MONETE_PARTITE_GIORNO, "tetto giornaliero delle monete dalle partite");
