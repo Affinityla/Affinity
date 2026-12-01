@@ -95,7 +95,7 @@ v1.63 Nessuna nuova fonte (diagnostica lezioni, chiavi Gemini Vertex)
 v1.64 Nessuna nuova fonte (modelli Cloudflare aggiornati: Qwen3.8, Gemma 4, gpt-oss, Llama 4)
 v1.65 Nessuna nuova fonte (pagina riservata per vedere gli account)
 v1.66 Nessuna nuova fonte (aggiornamento automatico dei contenuti per l'app nativa)
-v1.67 Nessuna nuova fonte (lezioni di base per l'app Aehtra: domande e risposte generate con Qwen2.5-3B-Instruct, licenza Apache 2.0, filtrate)
+v1.67 Lezioni di base per l'app Aehtra generate con Qwen2.5-3B-Instruct. CORREZIONE (1/12/2026): quel modello ha la licenza Qwen Research (solo uso non commerciale), non Apache 2.0; le lezioni sono state sostituite il 1/12/2026 con risposte verificate e non sono più distribuite.
 v1.68 Nessuna nuova fonte (nuovi argomenti per le lezioni del Maestro: programmazione e sicurezza difensiva)
 v1.69 Nessuna nuova fonte (generazione lezioni ogni minuto, 2 blocchi per esecuzione)
 v1.70 Nessuna nuova fonte (nuovi argomenti: parlare meglio, comprensione testo, enigmi semplici e complessi, indizi AFFINITY)
@@ -112,3 +112,7 @@ v1.80 Nessuna nuova fonte (chat di gioco breve per Aehtra; scudi serie nei regal
 v1.81 Nessuna nuova fonte (segnalazioni dei giocatori, cruscotto admin, statistiche per parola, nickname vietati, rinomina/blocca account, filtro contenuti inadatti nel pod)
 v1.82 Nessuna nuova fonte (difficoltà vera delle parole, Daily dagli enigmi nuovi di Aehtra con anti-trucchi e classifica del giorno, pagella di Aehtra, stime di difficoltà nel pod)
 v1.83 Nessuna nuova fonte (amici e sfide dirette, inviti con premio, leghe settimanali con anti-trucchi, Filo condiviso, recupero password via email (Resend, da attivare), diario settimanale di Aehtra)
+
+--- Modelli (aggiornato 1/12/2026) ---
+Aehtra: Qwen3.5-9B (Alibaba Cloud, Apache 2.0), sul pod RedHatAI/Qwen3.5-9B-quantized.w4a16 (Apache 2.0). Voce: Qwen3-TTS-12Hz-1.7B-Base (Apache 2.0).
+Le attribuzioni sono anche nell'app: Impostazioni → Crediti e licenze.
