@@ -43,6 +43,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   double _da = 0, _a = 0;
   bool _gira = false;
   String? _esito;
+  bool _errore = false;
   final _rnd = math.Random();
 
   Progressi get _p => widget.gioco.progressi;
@@ -69,19 +70,39 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
     final account = widget.gioco.account;
     Map<String, dynamic>? server;
     if (gratis) {
-      if (!await widget.gioco.pubblicita.guarda()) return;
+      // il video può non essere pronto: mai restare muti, dillo e lascia riprovare
+      var visto = false;
+      try {
+        visto = await widget.gioco.pubblicita.guarda();
+      } catch (_) {}
+      if (!visto) {
+        if (mounted) setState(() { _errore = true; _esito = 'Video non disponibile ora. Riprova tra poco.'; });
+        return;
+      }
+      if (!mounted) return;
     } else if (_p.monete < 50) {
       return;
     }
+    setState(() {
+      _gira = true;
+      _errore = false;
+      _esito = null;
+    });
     if (account.economiaAttiva) {
       // economia sul server: costo e premio li decide il server (lo stesso giro inviato due volte vale una volta)
-      final (j, e) = await account.acc('ruota-gira', {
-        'gratis': gratis,
-        'chiave': Account.nuovaChiave(),
-        'possiede': [if (_p.posseduti.contains('galassia')) 'galassia'],
-      });
+      Map<String, dynamic>? j;
+      String? e;
+      try {
+        (j, e) = await account.acc('ruota-gira', {
+          'gratis': gratis,
+          'chiave': Account.nuovaChiave(),
+          'possiede': [if (_p.posseduti.contains('galassia')) 'galassia'],
+        });
+      } catch (_) {
+        e = 'Ruota non raggiungibile. Riprova.';
+      }
       if (j == null) {
-        if (mounted) setState(() => _esito = e ?? 'Ruota non disponibile.');
+        if (mounted) setState(() { _gira = false; _errore = true; _esito = e ?? 'Ruota non disponibile.'; });
         return;
       }
       server = j;
@@ -199,7 +220,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
                           color: const Color(0xCC2B2049), border: Border.all(color: kOroChiaro),
                           boxShadow: const [BoxShadow(color: Color(0x77FFC95D), blurRadius: 20)]),
-                        child: Text('HAI VINTO  $_esito', style: serif(19, color: const Color(0xFFFFE7A8))),
+                        child: Text(_errore ? '$_esito' : 'HAI VINTO  $_esito', textAlign: TextAlign.center, style: serif(_errore ? 15 : 19, color: const Color(0xFFFFE7A8))),
                       ),
                 ),
                 const SizedBox(height: 14),
