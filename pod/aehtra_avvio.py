@@ -589,8 +589,11 @@ AUTOCONTROLLO = False
 def autocontrollo(id_modello, lotto):
     """Idea 19: Aethra rilegge i suoi enigmi da giocatrice. Per ogni enigma prova a indovinare la parola
     dai soli indizi: se non ci arriva (o arriva a un'altra parola) l'enigma è ambiguo e si scarta."""
+    # 1/12/2026: con l'autocontrollo spento qui tornava una lista vuota, cioè
+    # TUTTI gli enigmi validi venivano buttati (33 su 60 in un giro, zero caricati).
+    # Spento significa «non controllo», quindi il lotto passa intero.
     if not AUTOCONTROLLO or not lotto:
-        return []
+        return lotto
     prova = [{"n": i, "indizi": e["indizi"]} for i, e in enumerate(lotto)]
     prompt = ("Sei una giocatrice di un gioco di parole. Per ogni gruppo di 5 indizi indovina la parola italiana "
               "(un solo sostantivo). Rispondi SOLO con un array JSON di oggetti {\"n\", \"parola\"}.\n"

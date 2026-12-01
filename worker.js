@@ -1709,6 +1709,7 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.put("rN", r);
         await this.ctx.storage.put("rData", new Date().toISOString());
         await this.ctx.storage.put("rEsempi", esempi);
+        await this.ctx.storage.put("rNota", String((typeof j === "object" && j && j.nota) || "").slice(0, 200));
         return Response.json({ ok: true, rN: r });
       }
       return Response.json({ rN: (await this.ctx.storage.get("rN")) || 0, rData: (await this.ctx.storage.get("rData")) || null, rEsempi: (await this.ctx.storage.get("rEsempi")) || 0 });
@@ -1720,7 +1721,7 @@ export class Raccolta extends DurableObject {
         insegnateDaAndrei: (await st.get("mN")) || 0, insegnateData: (await st.get("mData")) || null,
         chatEventi: (await st.get("eN")) || 0, chatData: (await st.get("eData")) || null,
         giocoEnigmi: (await st.get("qN")) || 0, giocoData: (await st.get("qData")) || null,
-        riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0,
+        riaddestramenti: (await st.get("rN")) || 0, riaddestramentoData: (await st.get("rData")) || null, riaddestramentoEsempi: (await st.get("rEsempi")) || 0, riaddestramentoNota: (await st.get("rNota")) || "",
       });
     }
     if (req.method === "POST") {
@@ -2937,17 +2938,23 @@ const formattaData = (iso) => {
   try { return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }); }
   catch (e) { return iso; }
 };
+// REGISTRO (1/12/2026): stesso formato con cui Aethra è stata addestrata a
+// leggerlo. Senza data di riaddestramento lo dice, invece di inventare.
+function dataEstesa(d) {
+  const t = new Date(d);
+  if (isNaN(t)) return "";
+  const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const r = new Date(t.toLocaleString("en-US", { timeZone: "Europe/Rome" }));
+  return r.getDate() + " " + mesi[r.getMonth()] + " " + r.getFullYear();
+}
 function testoStato(s) {
-  const quandoAddestramento = s.riaddestramentoData
-    ? "L'ultima volta che ti sei davvero riaddestrata (il tuo modello, con un vero aggiornamento dei pesi tramite LoRA) è stata il " + formattaData(s.riaddestramentoData) + ", con " + (s.riaddestramentoEsempi || 0) + " esempi nuovi, per un totale di " + (s.riaddestramenti || 0) + " riaddestramenti da quando questo viene registrato. Il pod che ti ospita controlla da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove e si riaddestra di nuovo automaticamente, senza bisogno che il tuo creatore faccia nulla."
-    : "Non risulta ancora nessun riaddestramento vero e proprio registrato (il tuo modello non ha ancora ricevuto un aggiornamento dei pesi tramite LoRA da quando questo viene tracciato); il pod che ti ospita controlla comunque da solo, a intervalli regolari mentre resta acceso, se ci sono abbastanza correzioni nuove per farlo in automatico.";
-  return "Informazioni interne su te stessa (Aethra), da usare SOLO se ti viene chiesto esplicitamente quando hai imparato l'ultima cosa, quando ti sei riaddestrata o cosa hai imparato finora; altrimenti ignora questo messaggio e rispondi normalmente. " +
-    quandoAddestramento + " " +
-    "A parte il riaddestramento vero e proprio, accumuli anche conoscenza in tre modi diversi: " +
-    "(1) dalle chat testuali con chi gioca con te: " + (s.chatEventi || 0) + " scambi/feedback raccolti" + (s.chatData ? ", l'ultimo il " + formattaData(s.chatData) : "") + "; " +
-    "(2) dal gioco AFFINITY (parole e indizi inventati o risolti insieme ai giocatori): " + (s.giocoEnigmi || 0) + " enigmi" + (s.giocoData ? ", l'ultimo il " + formattaData(s.giocoData) : "") + "; " +
-    "(3) dall'addestramento diretto che il tuo creatore ti dà tramite Claude (lezioni curate a mano su vari argomenti): " + (s.insegnateDaAndrei || 0) + " lezioni insegnate così" + (s.insegnateData ? ", l'ultima il " + formattaData(s.insegnateData) : "") + ". " +
-    "In totale la tua base di conoscenza conta " + (s.lezioniTotali || 0) + " lezioni. Quando rispondi su questo, usa questi numeri con naturalezza, in italiano, senza elencare dati tecnici inutili.";
+  const righe = ["Sei Aethra, la IA centrale di AFFINITY. Rispondi in modo breve e preciso.", "REGISTRO"];
+  const quando = s.riaddestramentoData ? dataEstesa(s.riaddestramentoData) : "";
+  righe.push("Ultimo addestramento: " + (quando || "nessuno ancora registrato"));
+  righe.push("Dalla chat: " + (s.chatEventi || 0) + " scambi e correzioni raccolti dalle conversazioni");
+  righe.push("Dal gioco: " + (s.giocoEnigmi || 0) + " enigmi creati o rivisti insieme ai giocatori");
+  righe.push("Dall'addestramento diretto: " + (s.riaddestramentoNota || ((s.riaddestramentoEsempi || 0) + " esempi verificati")));
+  return righe.join("\n");
 }
 
 // Rete di sicurezza in più sul nome del creatore di Aethra, che deve restare
