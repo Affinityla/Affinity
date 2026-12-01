@@ -212,7 +212,7 @@ async function accendiPrimoDisponibile(stub) {
   };
   pod.sort((a, b) => velocita(b) - velocita(a) || (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
   const tentativi = [];
-  for (const p of pod.slice(0, 8)) {
+  for (const p of pod.slice(0, 12)) {
     try {
       const sistemato = await assicuraImpostazioniPod(p);
       const a = await runpodFetch(`https://api.runpod.io/v2/pods/${p.id}/action`, {
@@ -2534,6 +2534,18 @@ export class Raccolta extends DurableObject {
         headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
         signal: AbortSignal.timeout(8000),
       });
+      if (r.status === 404) {
+        // Il pod che Aethra usava è stato cancellato su RunPod: non è un errore, è
+        // «spento». L'app così offre «Accendi» e il server sceglie tra i pod che ci sono.
+        const n0 = (await st.get("storicoN")) || 0;
+        const u0 = n0 ? await st.get("storico:" + String(n0).padStart(6, "0")) : null;
+        if (u0 && u0.tipo === "accensione") {
+          const m0 = n0 + 1;
+          await st.put("storico:" + String(m0).padStart(6, "0"), { tipo: "spegnimento", motivo: "rilevato (pod non più esistente)", quando: Date.now() });
+          await st.put("storicoN", m0);
+        }
+        return (this._macchinaCache = { stato: "TERMINATED", nome: null, id, gpu: null, tariffaOraria: null, accesoDa: null, assente: true });
+      }
       if (!r.ok) return (this._macchinaCache = { errore: "RunPod ha risposto " + r.status, id });
       p = await r.json();
     } catch (e) {
