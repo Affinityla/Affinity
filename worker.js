@@ -743,7 +743,11 @@ export class Raccolta extends DurableObject {
           const dk = "qd:" + x.parola.toLowerCase().trim().slice(0, 60);
           if (await st.get(dk)) continue;
           await st.put(dk, 1);
-          await st.put("q:" + String(++n).padStart(9, "0"), { ...x, id: "aehtra-" + n, creato: x.creato || ora });
+          // dal 1/12/2026 Aethra sceglie da sola in quale espansione va ogni enigma (o ne crea una nuova)
+          let perEsp = x.perEspansione ? String(x.perEspansione) : null;
+          if (!perEsp && x.espansione) perEsp = await EcoR.espansionePerAethra(st, x.espansione, Date.now());
+          const { espansione: _e, ...resto } = x;
+          await st.put("q:" + String(++n).padStart(9, "0"), { ...resto, ...(perEsp ? { perEspansione: perEsp } : {}), id: "aehtra-" + n, creato: x.creato || ora });
           if (x.perEspansione) await EcoR.ricevutoPerEspansione(st, String(x.perEspansione));
           salvati++;
         }
@@ -1241,11 +1245,19 @@ export class Raccolta extends DurableObject {
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      // enigma destinato da Aethra a un'espansione: «Approva» lo mette lì; «Rendi gratis» (gratis: true) lo porta nel gioco normale
+      if (stato === "ok" && v.stato !== "ok" && v.perEspansione && !b.destinazione) {
+        if (b.gratis) { v.resoGratis = { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), da: v.perEspansione }; delete v.perEspansione; }
+        else b.destinazione = "espansioni";
+      }
       if (b.destinazione === "espansioni" || b.destinazione === "tornei") {
         // approvato per le espansioni o per i tornei: mai distribuito gratis. Solo per enigmi non ancora pubblicati.
         if (v.stato === "ok" || stato !== "ok") return Response.json({ errore: "Si riservano solo enigmi nuovi, al momento dell'approvazione." }, { status: 409 });
-        const espansione = b.destinazione === "espansioni" ? String(b.espansione || v.perEspansione || "") : "";
+        let espansione = b.destinazione === "espansioni" ? String(b.espansione || v.perEspansione || "") : "";
         if (espansione) {
+          // piena: si continua nel seguito («… II») con lo stesso tema
+          const pk = await st.get("pk:" + espansione);
+          if (pk && (pk.stato !== "bozza" || pk.enigmi.length >= EcoR.TAGLIE_ESP[pk.taglia]) && !b.espansione) espansione = (await EcoR.seguito(st, espansione, Date.now())) || espansione;
           // nell'espansione scelta dall'admin (es. «Miti e religioni»): controllo e assegnazione insieme
           const r = await st.transaction(async (txn) => {
             const a = await EcoR.aggiungiTxn(txn, espansione, v.id, String(b.chi || "admin"));

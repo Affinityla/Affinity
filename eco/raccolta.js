@@ -117,10 +117,52 @@ export async function aggiungiTxn(txn, id, enigmaId, chi) {
   if (p.enigmi.includes(enigmaId)) return { ok: true, gia: true, pacchetto: p };
   const altro = await txn.get("pa:" + enigmaId);
   if (altro && altro !== id) return { errore: "Questo enigma è già in un'altra espansione.", status: 409 };
-  if (p.enigmi.length >= TAGLIE[p.taglia]) return { errore: `L'espansione è piena (${TAGLIE[p.taglia]} enigmi): cambiale taglia o creane un'altra.`, status: 409 };
+  if (p.enigmi.length >= TAGLIE[p.taglia]) return { errore: `L'espansione è piena (${TAGLIE[p.taglia]} enigmi): cambiale taglia o creane un'altra.`, status: 409, piena: true };
   p.enigmi.push(enigmaId); p.versione++; audit(p, chi, "aggiunto", enigmaId);
+  // completa: si pubblica da sola nello Shop (se la pubblicazione automatica è accesa, come di default)
+  const cfg = (await txn.get("cfg:espansioni")) || {};
+  if (p.enigmi.length === TAGLIE[p.taglia] && cfg.pubblicaDaSola !== false) {
+    p.stato = "pronto"; p.pubblicato = new Date().toISOString(); audit(p, "sistema", "pubblicata da sola (completa)", "prezzo " + p.prezzoMonete);
+  }
   await txn.put("pa:" + enigmaId, id); await txn.put("pk:" + id, p);
   return { ok: true, pacchetto: p };
+}
+const normTitolo = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+// Aethra sceglie l'espansione di un enigma: una aperta con quel titolo, oppure una nuova che crea lei (nome, tema, taglia)
+export async function espansionePerAethra(st, proposta, ora) {
+  const pr = typeof proposta === "string" ? { titolo: proposta } : proposta || {};
+  const titolo = pulisci(pr.titolo, 60);
+  if (titolo.length < 3) return null;
+  return st.transaction(async (txn) => {
+    for (const [, p] of await txn.list({ prefix: "pk:" })) if (p.stato === "bozza" && normTitolo(p.titolo) === normTitolo(titolo)) return p.id;
+    const taglia = TAGLIE[pr.taglia] ? pr.taglia : { piccola: "piccolo", media: "medio", grande: "grande" }[String(pr.taglia || "").toLowerCase()] || "medio";
+    const num = ((await txn.get("pkN")) || 0) + 1, id = "esp-" + num;
+    const p = { id, taglia, titolo, descrizione: pulisci(pr.descrizione, 300), tema: pulisci(pr.tema || titolo, 200), prezzoMonete: PREZZI_ESPANSIONI[taglia],
+      stato: "bozza", enigmi: [], creato: iso(ora), versione: 1, daAethra: true };
+    audit(p, "Aethra", "creata da Aethra", titolo);
+    await txn.put("pk:" + id, p); await txn.put("pkN", num);
+    return id;
+  });
+}
+// Espansione piena al momento dell'approvazione: si continua in «Titolo II», «III»… con lo stesso tema
+export async function seguito(st, id, ora) {
+  const p = await st.get("pk:" + id);
+  if (!p) return null;
+  const base = p.titolo.replace(/\s+(II|III|IV|V|VI|VII|VIII|IX|X)$/, "");
+  const romani = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  for (const r of romani) {
+    const nuovo = await espansionePerAethra(st, { titolo: base + " " + r, tema: p.tema, descrizione: p.descrizione, taglia: p.taglia }, ora);
+    const q = await st.get("pk:" + nuovo);
+    if (q && q.stato === "bozza" && q.enigmi.length < TAGLIE[q.taglia]) return nuovo;
+  }
+  return null;
+}
+// Elenco per Aethra: espansioni aperte con i posti liberi (le sceglie lei quando crea gli enigmi)
+export async function aperte(st) {
+  const out = [];
+  for (const [, p] of await st.list({ prefix: "pk:" })) if (p.stato === "bozza")
+    out.push({ id: p.id, titolo: p.titolo, tema: p.tema || "", taglia: p.taglia, liberi: TAGLIE[p.taglia] - p.enigmi.length });
+  return out;
 }
 // Chiede ad Aethra enigmi apposta per un'espansione (il pod li crea sul tema e li manda all'admin già destinati)
 export async function chiediAethra(st, id, quanti, chi) {
@@ -423,11 +465,12 @@ export async function rotte(rac, pth, req, token, ora) {
       return R({ riservati: tot, usati, liberi: tot - usati });
     }
     case "espansioni-admin": return R({ disponibili: (await disponibili(st)).pacchetti, enigmiLiberi: (await disponibili(st)).enigmiLiberi, pacchetti: await elencoAdmin(st),
-      auto: !!((await st.get("cfg:espansioni")) || {}).auto, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
+      auto: !!((await st.get("cfg:espansioni")) || {}).auto, pubblicaDaSola: ((await st.get("cfg:espansioni")) || {}).pubblicaDaSola !== false, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));
     case "espansione-crea": return R(await crea(st, b, chi, ora));
     case "espansione-chiedi-aethra": return R(await chiediAethra(st, String(b.id || ""), b.quanti, chi));
-    case "espansioni-richieste": return R({ richieste: await richiestePod(st) });
+    case "espansioni-richieste": return R({ richieste: await richiestePod(st), aperte: await aperte(st) });
+    case "espansioni-pubblica-da-sola": { const c = (await st.get("cfg:espansioni")) || {}; c.pubblicaDaSola = !!b.si; await st.put("cfg:espansioni", c); return R({ ok: true, pubblicaDaSola: c.pubblicaDaSola }); }
     case "espansione-aggiungi": { // enigmi già riservati alle espansioni (pool libero) messi in un'espansione
       const ids = (Array.isArray(b.enigmi) ? b.enigmi : [b.enigma]).map(String).filter(Boolean).slice(0, 20);
       return R(await st.transaction(async (txn) => {
@@ -472,3 +515,4 @@ export async function premioAutore(rac, token, v) {
       body: JSON.stringify({ nick: v.autore, monete: 50, chiave: "premio-proposta:" + v.id, messaggio: `Il tuo enigma «${v.parola}» è stato approvato ed entra nel gioco: +50 monete!` }) }));
   } catch (e) {}
 }
+export { TAGLIE as TAGLIE_ESP };

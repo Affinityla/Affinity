@@ -733,14 +733,38 @@ test("espansioni create dall'admin: enigmi assegnati all'approvazione, richieste
   assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: altri[1], stato: "ok", destinazione: "espansioni", espansione: "esp-999" } })).status, 404, "espansione inesistente");
   assert.notEqual((await a.R.ctx.storage.get("q:" + altri[1].slice(7).padStart(9, "0"))).stato, "ok", "se l'espansione non va, l'enigma non viene approvato");
   for (const x of [odino.id, altri[1], altri[2]]) assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: x, stato: "ok", destinazione: "espansioni", espansione: id } })).status, 200);
-  assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: altri[3], stato: "ok", destinazione: "espansioni", espansione: id } })).status, 409, "piena (piccolo = 5)");
+  assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: altri[3], stato: "ok", destinazione: "espansioni", espansione: id } })).status, 409, "piena e già pubblicata");
   let p = (await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.pacchetti.find((x) => x.id === id);
   assert.equal(p.enigmi.length, 5);
-  assert.equal((await a.chiama("/api/gestione/espansione-modifica", { token: admin.token, corpo: { id, taglia: "medio" } })).status, 200, "cresce a medio");
-  assert.equal((await a.chiama("/api/gestione/espansione-pubblica", { token: admin.token, corpo: { id } })).status, 409, "medio vuole 10 enigmi");
-  await a.chiama("/api/gestione/espansione-modifica", { token: admin.token, corpo: { id, taglia: "piccolo" } });
-  assert.equal((await a.chiama("/api/gestione/espansione-pubblica", { token: admin.token, corpo: { id } })).status, 200);
+  assert.equal(p.stato, "pronto", "completa: pubblicata da sola");
   const shop = (await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti;
   assert.equal(shop[0].titolo, "Dei moderni e dei antichi"); assert.equal(shop[0].numeroEnigmi, 5);
   assert.ok(!(await a.chiama("/api/enigmi?approvati=1")).j.enigmi.some((x) => x.parola === "zeus"), "mai gratis");
+});
+
+test("Aethra sceglie da sola l'espansione (o ne crea una), l'admin approva o rende gratis; piena → seguito", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const lotto = (parole, espansione) => parole.map((parola) => ({ parola, indizi: ["a", "b", "c", "d", "e"], espansione }));
+  await a.chiama("/api/enigmi?k=segreto-di-prova", { corpo: [
+    ...lotto(["zeus", "era", "ade", "atena", "apollo", "ares"], { titolo: "Dei dell'Olimpo", tema: "divinità greche", taglia: "piccola" }),
+    ...lotto(["thor"], "Dei dell'olimpo"), // stesso titolo scritto diverso: stessa espansione
+  ] });
+  let l = (await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.pacchetti;
+  assert.equal(l.length, 1); assert.equal(l[0].daAethra, true); assert.equal(l[0].taglia, "piccolo");
+  const tutti = (await a.chiama("/api/enigmi?da=0&tutti=1&k=segreto-di-prova")).j.enigmi;
+  const id = (p) => tutti.find((x) => x.parola === p).id;
+  assert.ok(tutti.every((x) => x.perEspansione === l[0].id));
+  // «Rendi gratis»: va nel gioco normale
+  assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: id("thor"), stato: "ok", gratis: true } })).status, 200);
+  assert.ok((await a.chiama("/api/enigmi?approvati=1")).j.enigmi.some((x) => x.parola === "thor"));
+  // «Approva»: va nell'espansione scelta da Aethra; alla quinta si pubblica, la sesta va nel seguito
+  for (const p of ["zeus", "era", "ade", "atena", "apollo", "ares"]) assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: id(p), stato: "ok" } })).status, 200);
+  l = (await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.pacchetti;
+  const primo = l.find((x) => x.titolo === "Dei dell'Olimpo"), secondo = l.find((x) => x.titolo === "Dei dell'Olimpo II");
+  assert.equal(primo.stato, "pronto"); assert.equal(primo.enigmi.length, 5);
+  assert.ok(secondo && secondo.enigmi.length === 1 && secondo.stato === "bozza");
+  assert.ok(!(await a.chiama("/api/enigmi?approvati=1")).j.enigmi.some((x) => x.parola === "zeus"), "mai gratis");
+  const g = await a.giocatore("ugo");
+  assert.equal((await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti[0].titolo, "Dei dell'Olimpo");
 });

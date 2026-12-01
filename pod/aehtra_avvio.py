@@ -865,10 +865,19 @@ def crea_enigmi(id_modello):
     tentativi = 0
     # espansioni per cui l'admin ha chiesto enigmi (es. «Dei moderni e dei antichi»): vengono prima dei temi normali
     try:
-        richieste = http("GET", f"{SERVER}/api/espansioni-richieste?k={TOKEN_URL}").get("richieste", [])
+        _r = http("GET", f"{SERVER}/api/espansioni-richieste?k={TOKEN_URL}")
+        richieste, aperte = _r.get("richieste", []), _r.get("aperte", [])
     except Exception as e:
-        log("Non riesco a leggere le richieste delle espansioni:", e)
-        richieste = []
+        log("Non riesco a leggere le espansioni:", e)
+        richieste, aperte = [], []
+    # dal 1/12/2026 ogni enigma nuovo va in un'espansione a pagamento scelta da Aethra (l'admin può renderlo gratis)
+    elenco_esp = "; ".join(f"«{a['titolo']}» (tema: {a.get('tema') or a['titolo']}, posti liberi {a['liberi']})" for a in [x for x in aperte if x.get("liberi", 0) > 0][:15])
+    regola_esp = (
+        "Ogni enigma va in un'espansione a pagamento (un pacchetto tematico dello Shop). "
+        + (f"Espansioni aperte: {elenco_esp}. " if elenco_esp else "Non ci sono espansioni aperte. ")
+        + "Per ogni enigma scegli quella col tema più adatto scrivendone il titolo esatto; se nessuna va bene, creane una nuova "
+          "con un titolo breve ed evocativo (es. «Dei dell'Olimpo», «Tesori del Nilo»), il tema in una frase e la taglia "
+          "(«piccola» 5 enigmi, «media» 10, «grande» 20). Metti enigmi dello stesso tema nella stessa espansione.\n")
     fatti_per = {}
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
         tentativi += 1
@@ -903,11 +912,13 @@ def crea_enigmi(id_modello):
             + stime
             + amati
             + "Per ogni enigma stima anche la difficoltà per i giocatori: «facile», «normale» o «difficile».\n"
+            + ("" if (festa or per_esp) else regola_esp)
             + (("Scegli anche la categoria e la sottocategoria di ogni enigma, con le regole qui sotto"
                 + (f" (dovrebbero essere {obiettivo[0]} > {obiettivo[1]}, ma se la parola finisce altrove dillo)" if obiettivo else "")
                 + ".\n" + spiega
-                + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\", \"categoria\", \"sottocategoria\", \"perche\"} "
-                  "dove «forme» sono singolare e plurale e «perche» spiega in una frase la categoria scelta.")
+                + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\", \"categoria\", \"sottocategoria\", \"perche\""
+                + ("" if (festa or per_esp) else ", \"espansione\": {\"titolo\", \"tema\", \"taglia\"}")
+                + "} dove «forme» sono singolare e plurale e «perche» spiega in una frase la categoria scelta.")
                if spiega else
                "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale.")
         )
@@ -937,7 +948,8 @@ def crea_enigmi(id_modello):
                           "tema": tema, "difficolta": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"),
                           "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra",
                           **({"evento": festa[0], "tema": festa[1]} if festa else {}),
-                          **({"perEspansione": per_esp["id"]} if per_esp else {})})
+                          **({"perEspansione": per_esp["id"]} if per_esp else {}),
+                          **({"espansione": e["espansione"]} if not festa and not per_esp and isinstance(e.get("espansione"), (dict, str)) and e.get("espansione") else {})})
             if per_esp:
                 fatti_per[per_esp["id"]] = fatti_per.get(per_esp["id"], 0) + 1
     if buoni:
