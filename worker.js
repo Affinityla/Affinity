@@ -4548,6 +4548,40 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const m = await (await stub.fetch(new Request("https://x/api/aehtra/macchina?forza=1"))).json().catch((e) => ({ errore: String(e) }));
       return J(m, m.errore ? 502 : 200);
     }
+    // Reset del pod (riavvio senza spegnere): solo con la chiave admin e solo se
+    // il pod è acceso. Se è in corso un addestramento lo rifiuta, a meno che
+    // l'app non confermi con forza=1: un riavvio lo interromperebbe a metà.
+    if (u.pathname === "/api/aehtra/pod-riavvia") {
+      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
+      if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
+      try {
+        const pod = await trovaPod();
+        if (pod.status !== "RUNNING") return J({ errore: "Il pod non è acceso: accendilo, il reset serve solo a un pod acceso." }, 409);
+        if (u.searchParams.get("forza") !== "1") {
+          const lp = await (await stub.fetch(new Request("https://x/api/aehtra/lotto-progresso"))).json().catch(() => ({}));
+          const p = lp && lp.progresso;
+          const recente = p && p.quando && Date.now() - Date.parse(p.quando) < 3 * 60 * 1000;
+          if (p && p.attivo && recente) return J({ errore: "In corso un addestramento (" + (p.fase || "…") + "): il reset lo interromperebbe.", addestramento: true }, 409);
+        }
+        const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+          body: JSON.stringify({ action: "restart" }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!r.ok && r.status !== 204) return J({ errore: "RunPod ha risposto " + r.status + ": " + (await r.text()).slice(0, 300) }, 502);
+        ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/storico-add", {
+          method: "POST",
+          body: JSON.stringify({ tipo: "riavvio", motivo: "manuale (pannello admin)" }),
+        })).catch(() => {}));
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "reset pod");
+        return J({ ok: true, id: pod.id, nome: pod.name || null });
+      } catch (e) {
+        return J({ errore: "Non riesco a contattare RunPod: " + e }, 502);
+      }
+    }
     if (u.pathname === "/api/aehtra/pod-accendi" || u.pathname === "/api/aehtra/pod-spegni") {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
