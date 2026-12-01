@@ -1447,6 +1447,7 @@ export class Raccolta extends DurableObject {
           nomeRedattoData: (await st.get("nomeRedattoData")) || null,
           repoPubblicoDa: (await st.get("repoPubblicoDa")) || null,
         },
+        ricercheWeb: await (async () => { const c = (await st.get("ricercheWeb")) || {}; const oggi = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }); return { oggi: c.g === oggi ? c.n : 0, limite: 30 }; })(),
         utentiAttivi7gg: dispositiviAttivi.size,
         distribuzioneGeografica,
         erroriApp: erroriApp.slice(-20).reverse(),
@@ -1723,6 +1724,33 @@ export class Raccolta extends DurableObject {
         return Response.json({ file: { id: m.id, nome: m.nome, globale: m.globale }, pezzi });
       }
       return Response.json({ file: null });
+    }
+    // ---- Calibrazione dei pesi delle affinità: voti dell'admin e voti di Aehtra.
+    if (pth === "/api/aehtra/calibra") {
+      const st = this.ctx.storage, q = new URL(req.url).searchParams;
+      if (req.method === "POST") {
+        const j = await req.json().catch(() => ({}));
+        const id = Number(j.id);
+        const valido = Number.isInteger(id) && ((id >= 0 && id < COPPIE_CALIBRA.length) || (id >= 1000 && id < 1000 + RIPETUTE_CALIBRA));
+        if (!valido) return J({ errore: "id" }, 400);
+        if (j.componenti && typeof j.componenti === "object") { await st.put("cc:" + id, { ...j.componenti, quando: Date.now() }); return Response.json({ ok: true }); }
+        if (j.salta) { await st.put("cs:" + id, 1); return Response.json({ ok: true }); }
+        const voto = Number(j.voto);
+        if (!Number.isFinite(voto) || voto < 0 || voto > 100) return J({ errore: "voto" }, 400);
+        await st.put("cv:" + id, { voto, quando: Date.now() });
+        return Response.json({ ok: true });
+      }
+      const voti = new Map([...(await st.list({ prefix: "cv:" }))].map(([k, v]) => [+k.slice(3), v]));
+      const saltate = new Set([...(await st.list({ prefix: "cs:" })).keys()].map((k) => +k.slice(3)));
+      const tutte = [...COPPIE_CALIBRA.map((c, i) => ({ id: i, a: c[0], b: c[1], gioco: c[2] })), ...COPPIE_CALIBRA.slice(0, RIPETUTE_CALIBRA).map((c, i) => ({ id: 1000 + i, a: c[0], b: c[1], gioco: c[2] }))];
+      if (q.get("tutti") === "1") {
+        const comp = new Map([...(await st.list({ prefix: "cc:" }))].map(([k, v]) => [+k.slice(3), v]));
+        return Response.json({ coppie: tutte.map((c) => ({ ...c, voto: voti.has(c.id) ? voti.get(c.id).voto : null, componenti: comp.get(c.id) || null })) });
+      }
+      // Le ripetute compaiono solo dopo tutte le altre.
+      const base = tutte.filter((c) => c.id < 1000 && !voti.has(c.id) && !saltate.has(c.id));
+      const daFare = base.length ? base : tutte.filter((c) => c.id >= 1000 && !voti.has(c.id) && !saltate.has(c.id));
+      return Response.json({ totale: tutte.length, votate: voti.size, saltate: saltate.size, prossime: daFare.slice(0, 20).map(({ gioco, ...c }) => c) });
     }
     if (pth === "/api/aehtra/pausa-enigmi") {
       const st = this.ctx.storage;
@@ -3961,6 +3989,12 @@ function testoFile(pezzi) {
     pezzi.map((p, i) => "[" + (i + 1) + "] " + p.nome + "\n" + p.testo).join("\n\n");
 }
 
+// Coppie per calibrare i pesi delle cinque affinità (1/12/2026): 150 coppie
+// scelte su tutta la scala dal punteggio del gioco; le prime 12 tornano alla
+// fine (id 1000+) per misurare la coerenza dei voti. [parola, tentativo, punteggio gioco]
+const COPPIE_CALIBRA = [["notaio","costituzione",59.5],["cuoco","trattoria",65.4],["gelato","pomodoro",21.3],["broccolo","podista",8.7],["cuffie","altoparlante",60.9],["ciclismo","podista",58],["musica","lirica",43.7],["sedano","pomodoro",37.2],["lampada","quercia",16.7],["granchio","pomodoro",21.6],["ospedale","arteria",59.6],["caffè","pomodoro",20],["pinza","cacciavite",39.6],["lampada","lampadario",42.3],["stazione","fermata",96.4],["bilancia","ruota",64],["biscotto","grissino",37.8],["carbonio","pomodoro",12.3],["stampante","pomodoro",5.2],["calcio","calciatore",78.4],["caffè","cioccolato",44.5],["automobile","treno",46.2],["metamorfosi","trasformazione",53],["pane","mangiare",38.3],["portafoglio","pomodoro",9.6],["ossigeno","miscela",59.8],["arrampicata","scalata",96.4],["montagna","barca",96.4],["cuffie","radice",52.2],["cuoco","preparare",49.6],["archivista","archivio",52.4],["sassofono","pomodoro",5.5],["microfono","altoparlante",72.9],["stalattite","quota",15.5],["coraggio","dignità",55.9],["chitarra","fisarmonica",75.4],["violino","violoncello",83.5],["oro","argento",82.2],["pioggia","nuvola",75.4],["camion","furgone",77.8],["tartaruga","pomodoro",10.5],["delfino","farfalla",96.4],["schermo","sipario",20.2],["archivista","pomodoro",7],["formaggio","robiola",75],["gelato","crostata",69.2],["violino","accordo",42.8],["libro","articolo",75.9],["sedia","poltrona",76.2],["gatto","astronauta",20.1],["pioggia","acqua",96.4],["latte","pomodoro",28.1],["matita","penna",76.9],["fulmine","tuono",96.4],["melone","podista",4.6],["candela","luce",41.3],["pane","pomodoro",28.1],["cacciavite","pomodoro",10.8],["pazienza","disciplina",55.5],["cioccolato","bibita",35],["saturno","mercurio",70.8],["pallavolo","pallamano",48.2],["imbuto","arteria",16],["proiettore","faro",96.4],["fotocamera","pomodoro",6.9],["microfono","telefono",36.2],["terremoto","maremoto",75.8],["padella","casseruola",83.3],["latte","vegetali",35.1],["prisma","quaderno",16.8],["sassofono","contrabbasso",54.9],["tornado","uragano",96.4],["sci","doccia",15.4],["estuario","foce",81.1],["penna","tastiera",48.7],["ciliegia","melone",35.5],["schermo","tastiera",41.1],["tartaruga","rana",39.2],["violoncello","violino",83.5],["fotocamera","altoparlante",23.8],["ciliegia","podista",8.5],["paradosso","pomodoro",9.9],["gravità","pomodoro",4],["yogurt","pomodoro",25.3],["farina","uovo",36.8],["cuffie","cappuccio",96.4],["metropolitana","treno",83],["saturno","giove",79.3],["delfino","manta",61],["marte","osservatorio",45.2],["giove","pianeti",86.1],["quercia","abete",55.7],["fiducia","pomodoro",1.9],["chitarra","accordo",69.9],["camion","incrocio",61.9],["bottiglia","pomodoro",16.4],["automobile","arteria",17.6],["cane","cagnolino",83],["medusa","podista",1.2],["gravità","marea",36.1],["lucchetto","chiavistello",55.6],["inerzia","forze",61],["broccolo","pomodoro",30.2],["coniglio","pulcino",35.7],["bottiglia","bibita",39.3],["teatro","scena",96.4],["orso","pulcino",27.3],["speranza","dignità",26.7],["schermo","pomodoro",7.8],["granchio","podista",4.4],["caffè","podista",7.5],["stalattite","stalagmite",82.8],["batteria","set",96.4],["fotocamera","telefono",48.9],["telefono","wifi",67],["bicicletta","podista",21.6],["candela","quercia",22.2],["nuvola","pioggia",75.4],["coniglio","pomodoro",22.8],["penna","stilografica",75.6],["poesia","rima",96.4],["simbiosi","armonia",45],["marte","terreno",18.6],["mouse","pomodoro",8.2],["nostalgia","solitudine",74.1],["farina","ciabatta",68.4],["atletica","podista",57.2],["pappagallo","pulcino",62.7],["sci","pattinaggio",48.4],["ciliegia","pomodoro",26.9],["biblioteca","corona",53.2],["musica","accordo",70.9],["camion","paraurti",53.8],["limone","pompelmo",68.1],["ferro","pomodoro",17.8],["lattuga","insalata",96.4],["fisioterapista","dottore",37.8],["medusa","pomodoro",17.1],["pittura","colore",96.4],["ferro","podista",7.5],["entropia","forma",15.9],["musica","ritornello",75.2],["bicchiere","calice",66.3],["pittura","poetica",35.1],["zaino","astuccio",64.1],["libro","volume",96.4],["cavallo","dirupo",17.2],["prisma","colore",62.1],["stampante","tastiera",40.9],["broccolo","cicoria",41.8]];
+const RIPETUTE_CALIBRA = 12;
+
 function testoStato(s) {
   const righe = ["Sei Aethra, la IA centrale di AFFINITY. Rispondi in modo breve e preciso.", "REGISTRO"];
   const quando = s.riaddestramentoData ? dataEstesa(s.riaddestramentoData) : "";
@@ -4651,6 +4685,20 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const [v] = await vettori(env, [String(u.searchParams.get("q") || "")]);
       const r = await stub.fetch(new Request("https://x/api/aehtra/file-cerca", { method: "POST", body: JSON.stringify({ utente: u.searchParams.get("utente") || "", v, tutti: true }) }));
       return new Response(await r.text(), { headers: { "content-type": "application/json" } });
+    }
+    if (u.pathname === "/api/aehtra/calibra") {
+      const admin = (!!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN) || u.searchParams.get("k") === TOKEN;
+      if (!admin) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/calibra" + (u.searchParams.get("tutti") === "1" ? "?tutti=1" : ""), { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
+    }
+    // Vicinanza dei vettori tra due parole (bge-m3), per la componente neurale della calibrazione.
+    if (u.pathname === "/api/aehtra/vicinanza") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const [va, vb] = await vettori(env, [String(u.searchParams.get("a") || ""), String(u.searchParams.get("b") || "")]);
+      let d = 0, na = 0, nb = 0;
+      for (let i = 0; i < va.length; i++) { d += va[i] * vb[i]; na += va[i] * va[i]; nb += vb[i] * vb[i]; }
+      return J({ vicinanza: Math.round((d / (Math.sqrt(na * nb) || 1)) * 1000) / 1000 });
     }
     if (u.pathname === "/api/aehtra/file-da-studiare") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
