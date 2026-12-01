@@ -5,6 +5,7 @@ import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
 import * as EcoP from "./eco/pagamenti.js";
 import { rispostaPronta } from "./eco/risposte_pronte.js";
+import { runpodFetch } from "./eco/runpod.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -57,16 +58,17 @@ async function assicuraImpostazioniPod(pod) {
   if (portaOk && tokenOk && comandoOk) return pod;
   const porteNuove = Array.from(new Set([...(pod.ports || []), "8000/http"]));
   const envNuovo = { ...(pod.env || {}), AFFINITY_TOKEN: TOKEN };
-  const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}`, {
+  const r = await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}`, {
     method: "PATCH",
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({ ports: porteNuove, env: envNuovo, args: COMANDO_AVVIO_POD }),
     signal: AbortSignal.timeout(15000),
   });
+  if (r.status === 501) return pod; // RunPod raggiunto con la GraphQL: le impostazioni non si possono correggere da qui
   if (!r.ok) throw new Error("Non riesco a sistemare le impostazioni del pod: " + r.status + " " + (await r.text()).slice(0, 300));
   const sistemato = { ...pod, ports: porteNuove, env: envNuovo, args: COMANDO_AVVIO_POD };
   if (pod.status === "RUNNING") {
-    await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+    await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
       method: "POST",
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ action: "restart" }),
@@ -157,7 +159,7 @@ async function sessioneAehtraValida(stub, req) {
 }
 
 async function trovaPod() {
-  const r = await fetch("https://api.runpod.io/v2/pods", {
+  const r = await runpodFetch("https://api.runpod.io/v2/pods", {
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
     signal: AbortSignal.timeout(15000),
   });
@@ -179,7 +181,7 @@ async function trovaPod() {
 // Non crea mai pod nuovi: usa solo quelli che ci sono già sull'account. Se
 // uno è già acceso, non ne accende un altro.
 async function accendiPrimoDisponibile(stub) {
-  const r = await fetch("https://api.runpod.io/v2/pods", {
+  const r = await runpodFetch("https://api.runpod.io/v2/pods", {
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
     signal: AbortSignal.timeout(15000),
   });
@@ -213,7 +215,7 @@ async function accendiPrimoDisponibile(stub) {
   for (const p of pod.slice(0, 8)) {
     try {
       const sistemato = await assicuraImpostazioniPod(p);
-      const a = await fetch(`https://api.runpod.io/v2/pods/${p.id}/action`, {
+      const a = await runpodFetch(`https://api.runpod.io/v2/pods/${p.id}/action`, {
         method: "POST",
         headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
         body: JSON.stringify({ action: "start" }),
@@ -2492,7 +2494,7 @@ export class Raccolta extends DurableObject {
     if (Date.now() - (this._ultimoControlloPod || 0) < 30000) return url;
     this._ultimoControlloPod = Date.now();
     try {
-      const r = await fetch("https://api.runpod.io/v2/pods", {
+      const r = await runpodFetch("https://api.runpod.io/v2/pods", {
         headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
         signal: AbortSignal.timeout(8000),
       });
@@ -2528,7 +2530,7 @@ export class Raccolta extends DurableObject {
     if (!id) return (this._macchinaCache = { errore: "Il pod di Aethra non si è ancora registrato." });
     let p;
     try {
-      const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
+      const r = await runpodFetch(`https://api.runpod.io/v2/pods/${id}`, {
         headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
         signal: AbortSignal.timeout(8000),
       });
@@ -2586,7 +2588,7 @@ export class Raccolta extends DurableObject {
   async _spegniSeAcceso() {
     const id = idPodDaUrl(await this._podUrlAggiornato());
     if (!id) return; // non sappiamo ancora qual è il pod di Aethra
-    const r = await fetch(`https://api.runpod.io/v2/pods/${id}`, {
+    const r = await runpodFetch(`https://api.runpod.io/v2/pods/${id}`, {
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
       signal: AbortSignal.timeout(15000),
     });
@@ -2601,7 +2603,7 @@ export class Raccolta extends DurableObject {
     const acceso = Date.parse(pod.startedAt || pod.lastStartedAt || "") || 0;
     const riconosciuto = (await this.ctx.storage.get("podCambiatoQuando")) || 0;
     if (Date.now() - Math.max(acceso, riconosciuto) < UNORA) return;
-    await fetch(`https://api.runpod.io/v2/pods/${id}/action`, {
+    await runpodFetch(`https://api.runpod.io/v2/pods/${id}/action`, {
       method: "POST",
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ action: "stop" }),
@@ -4421,7 +4423,7 @@ async function eseguiAzioneChat(stub, ctx, a) {
     case "accendi_pod": { const e = await accendiPrimoDisponibile(stub); return e.gia ? "il pod era già acceso" : "pod in accensione (pronto tra qualche minuto)"; }
     case "spegni_pod": {
       const pod = await trovaPod();
-      const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, { method: "POST", headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }), signal: AbortSignal.timeout(15000) });
+      const r = await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, { method: "POST", headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }), signal: AbortSignal.timeout(15000) });
       if (!r.ok && r.status !== 204) throw "RunPod ha risposto " + r.status;
       ctx.waitUntil(post("/api/aehtra/storico-add", { tipo: "spegnimento", motivo: "manuale (chat admin)" }).catch(() => {}));
       return "pod in spegnimento: questa è l'ultima risposta finché non lo riaccendi";
@@ -4834,7 +4836,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           const recente = p && p.quando && Date.now() - Date.parse(p.quando) < 3 * 60 * 1000;
           if (p && p.attivo && recente) return J({ errore: "In corso un addestramento (" + (p.fase || "…") + "): il reset lo interromperebbe.", addestramento: true }, 409);
         }
-        const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+        const r = await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
           method: "POST",
           headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ action: "restart" }),
@@ -4874,7 +4876,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
       try {
         const pod = await trovaPod();
-        const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
+        const r = await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, {
           method: "POST",
           headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ action: azione }),

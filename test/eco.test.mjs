@@ -773,3 +773,27 @@ test("Aethra sceglie da sola l'espansione (o ne crea una), l'admin approva o ren
   const g = await a.giocatore("ugo");
   assert.equal((await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti[0].titolo, "Dei dell'Olimpo");
 });
+
+test("RunPod: se la REST v2 risponde 404 si accende e si spegne con la GraphQL", async () => {
+  const { runpodFetch } = await import("../eco/runpod.js");
+  const chiamate = [];
+  const finto = async (url, opz) => {
+    chiamate.push([url.split("?")[0], opz && opz.body]);
+    if (url.startsWith("https://api.runpod.io/v2/")) return new Response('{"title":"Not Found"}', { status: 404 });
+    const q = JSON.parse(opz.body).query;
+    if (q.includes("myself")) return Response.json({ data: { myself: { pods: [{ id: "abc123", name: "aethra", desiredStatus: "EXITED", machine: { gpuDisplayName: "RTX 4090" } }] } } });
+    if (q.includes("podResume")) return Response.json({ data: { podResume: { id: "abc123", desiredStatus: "RUNNING" } } });
+    if (q.includes("podStop")) return Response.json({ data: { podStop: { id: "abc123", desiredStatus: "EXITED" } } });
+    return Response.json({ errors: [{ message: "?" }] });
+  };
+  const h = { authorization: "Bearer chiave-prova" };
+  const l = await (await runpodFetch("https://api.runpod.io/v2/pods", { headers: h }, finto)).json();
+  assert.equal(l.pods[0].id, "abc123"); assert.equal(l.pods[0].status, "EXITED"); assert.equal(l.pods[0].gpu.displayName, "RTX 4090");
+  const a = await runpodFetch("https://api.runpod.io/v2/pods/abc123/action", { method: "POST", headers: h, body: '{"action":"start"}' }, finto);
+  assert.equal(a.status, 200);
+  assert.ok(chiamate.some(([u, b]) => u.endsWith("/graphql") && b.includes("podResume")));
+  assert.equal((await runpodFetch("https://api.runpod.io/v2/pods/abc123", { method: "PATCH", headers: h, body: "{}" }, finto)).status, 501);
+  // con la v2 che funziona, la GraphQL non si tocca
+  const buono = async () => Response.json({ pods: [] });
+  assert.deepEqual(await (await runpodFetch("https://api.runpod.io/v2/pods", { headers: h }, buono)).json(), { pods: [] });
+});
