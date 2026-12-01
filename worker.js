@@ -3,6 +3,7 @@ import * as EcoR from "./eco/raccolta.js";
 import * as EcoU from "./eco/utenti.js";
 import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
+import * as EcoP from "./eco/pagamenti.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -2603,7 +2604,7 @@ export class Utenti extends DurableObject {
   adesso() { return Date.now(); }
   ecoCx(s) {
     const env = this.env;
-    return { st: this.ctx.storage, ora: this.adesso(), token: TOKEN, uid: s ? s.id : "", nick: s ? s.u.nick : "admin",
+    return { st: this.ctx.storage, ora: this.adesso(), token: TOKEN, uid: s ? s.id : "", nick: s ? s.u.nick : "admin", env, chiamaApple: env.APPLE_FETCH,
       rac: async (percorso, corpo) => {
         const r = await env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/" + percorso,
           corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
@@ -2703,10 +2704,11 @@ export class Utenti extends DurableObject {
       await st.delete("n:" + v.nick); await st.put("n:" + nuovo, id); v.nick = nuovo; v.nome = nuovo; await st.put("u:" + id, v);
       return J({ ok: true, nick: nuovo });
     }
-    if (p === "admin-economia" || p === "admin-torneo-annulla" || p === "admin-aethra-regala") {
+    if (p === "admin-economia" || p === "admin-torneo-annulla" || p === "admin-aethra-regala" || p === "admin-pagamenti") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const cx = this.ecoCx(null); cx.nick = String(b.chi || "admin").slice(0, 30);
       if (p === "admin-aethra-regala") return EcoU.adminAethraRegala(cx, b);
+      if (p === "admin-pagamenti") return EcoP.admin(cx, b);
       if (p === "admin-economia") return EcoU.adminEconomia(cx, b);
       const r = await EcoU.annullaTorneo(cx, String(b.id || ""), cx.nick, String(b.motivo || "annullato dall'admin").slice(0, 200), true);
       return J(r, r.errore ? r.status : 200);
@@ -2837,7 +2839,7 @@ export class Utenti extends DurableObject {
         "torneo-mossa": () => EcoU.torneoMossa(cx, b), "torneo-risultato": () => EcoU.torneoRisultato(cx, { ...b, id: b.id || u.searchParams.get("id") }),
         "torneo-esci": () => EcoU.torneoEsci(cx, b), "torneo-annulla": () => EcoU.torneoAnnulla(cx, b),
         "aethra-stato": () => EcoU.aethraStato(cx), "aethra-acquista": () => EcoU.aethraAcquista(cx, b), "aethra-consuma": () => EcoU.aethraConsuma(cx, b), "aethra-rimborsa": () => EcoU.aethraRimborsa(cx, b),
-        "economia-avvia": () => EcoU.economiaAvvia(cx), "movimento": () => EcoU.movimento(cx, b), "ruota-gira": () => EcoU.ruotaGira(cx, b), "forziere-apri": () => EcoU.forziereApri(cx),
+        "economia-avvia": () => EcoU.economiaAvvia(cx), "acquisto-verifica": () => EcoP.verifica(cx, b), "prodotti": () => EcoP.prodotti(cx), "movimento": () => EcoU.movimento(cx, b), "ruota-gira": () => EcoU.ruotaGira(cx, b), "forziere-apri": () => EcoU.forziereApri(cx),
         "proposte": async () => J(await cx.rac("proposte-mie?autore=" + encodeURIComponent(s.u.id || s.u.nick))),
         "proposta-ritira": async () => { const r = await cx.rac("proposta-ritira", { id: b.id, autoreId: s.u.id || s.u.nick }); return J(r, r.errore ? r.status || 409 : 200); } };
       const cx = ECO[p] ? this.ecoCx(s) : null;
@@ -5632,7 +5634,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
-      if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala") && (req.method === "POST" || cosa === "economia")) {
+      if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala" || cosa === "pagamenti") && (req.method === "POST" || cosa === "economia" || cosa === "pagamenti")) {
         let corpo = { chi: chiAdmin };
         if (req.method === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }
         return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } }));

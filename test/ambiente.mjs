@@ -40,8 +40,8 @@ export function storage() {
   return st;
 }
 
-export function crea() {
-  const env = { AFFINITY_TOKEN: "segreto-di-prova" };
+export function crea(extra = {}) {
+  const env = { AFFINITY_TOKEN: "segreto-di-prova", ...extra };
   const R = new Raccolta({ storage: storage() }, env), U = new Utenti({ storage: storage() }, env);
   const orologio = { ora: Date.parse("2026-12-05T10:00:00Z") };
   U.adesso = () => orologio.ora;

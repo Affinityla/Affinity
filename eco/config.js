@@ -262,12 +262,24 @@ export function stagioneDi(ora) {
   return { n, fine };
 }
 export const AETHRA_OFFERTE = {
-  "pass": { tipo: "pass", monete: 500, crediti: 30, nome: "Pass Aethra di stagione (con 30 messaggi)" },
-  "crediti-20": { tipo: "crediti", monete: 100, crediti: 20, nome: "20 messaggi" },
-  "crediti-60": { tipo: "crediti", monete: 250, crediti: 60, nome: "60 messaggi" },
-  "crediti-150": { tipo: "crediti", monete: 500, crediti: 150, nome: "150 messaggi" },
-  "tempo-1": { tipo: "tempo", monete: 150, giorni: 1, nome: "1 giorno senza limiti" },
-  "tempo-7": { tipo: "tempo", monete: 600, giorni: 7, nome: "7 giorni senza limiti" },
-  "tempo-28": { tipo: "tempo", monete: 1800, giorni: 28, nome: "28 giorni senza limiti" },
+  // prezzi in monete (cambio di riferimento: circa 1.000 monete = 1 €); il prezzo in euro è quello dell'App Store
+  "pass": { tipo: "pass", monete: 3000, crediti: 30, euro: "2,99 €", nome: "Pass Aethra di stagione (con 30 messaggi)" },
+  "crediti-60": { tipo: "crediti", monete: 2000, crediti: 60, euro: "1,99 €", nome: "60 messaggi" },
+  "crediti-150": { tipo: "crediti", monete: 4000, crediti: 150, euro: "3,99 €", nome: "150 messaggi" },
+  "tempo-7": { tipo: "tempo", monete: 3000, giorni: 7, euro: "2,99 €", nome: "7 giorni senza limiti" },
+  "tempo-28": { tipo: "tempo", monete: 7000, giorni: 28, euro: "6,99 €", nome: "28 giorni senza limiti" },
 };
 export const AETHRA_TETTO_GIORNO = 200; // anche «senza limiti» ha un tetto di sicurezza al giorno
+
+// ---- acquisti con soldi veri (App Store): prodotti da creare in App Store Connect con questi ID
+export const PRODOTTI_APPSTORE = {
+  "monete_1000": { monete: 1000, euro: "0,99 €" },
+  "monete_3300": { monete: 3300, euro: "2,99 €" },
+  "monete_6000": { monete: 6000, euro: "4,99 €" },
+  "monete_13000": { monete: 13000, euro: "9,99 €" },
+  "aethra_pass": { aethra: "pass", euro: "2,99 €" },
+  "aethra_60": { aethra: "crediti-60", euro: "1,99 €" },
+  "aethra_150": { aethra: "crediti-150", euro: "3,99 €" },
+  "aethra_7g": { aethra: "tempo-7", euro: "2,99 €" },
+  "aethra_28g": { aethra: "tempo-28", euro: "6,99 €" },
+};

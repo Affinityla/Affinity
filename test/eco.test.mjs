@@ -625,7 +625,7 @@ test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non 
 test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messaggio restituito se non risponde", async () => {
   const a = crea();
   const admin = await a.giocatore("admin1", { admin: true });
-  const g = await a.giocatore("ines", { monete: 2000 });
+  const g = await a.giocatore("ines", { monete: 9000 });
   const stato = async () => (await a.chiama("/api/acc/aethra-stato", { token: g.token })).j;
   const compra = (offerta, chiave) => a.chiama("/api/acc/aethra-acquista", { token: g.token, corpo: { offerta, chiave: chiave || "acq-" + Math.random().toString(36).slice(2) } });
   const usa = (chiave) => a.chiama("/api/acc/aethra-consuma", { token: g.token, corpo: { chiave } });
@@ -633,10 +633,10 @@ test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messagg
   assert.equal((await usa("msg-00001")).status, 402, "senza pass non si parla");
   assert.equal((await compra("pass")).status, 503, "con le monete spente non si compra");
   await attiva(a, admin);
-  assert.equal((await compra("crediti-20")).status, 409, "prima il pass");
+  assert.equal((await compra("crediti-60")).status, 409, "prima il pass");
   const p1 = await compra("pass", "acq-pass-1"); assert.equal(p1.status, 200);
   await compra("pass", "acq-pass-1");
-  assert.equal((await saldo(a, g)).saldo.monete, 1500, "pass pagato una volta");
+  assert.equal((await saldo(a, g)).saldo.monete, 6000, "pass pagato una volta");
   assert.equal((await compra("pass")).status, 409, "un pass per stagione");
   let s = await stato(); assert.equal(s.passAttivo, true); assert.equal(s.crediti, 30);
   await usa("msg-00002"); await usa("msg-00002");
@@ -644,7 +644,7 @@ test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messagg
   await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
   await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
   assert.equal((await stato()).crediti, 30, "restituito una volta");
-  await compra("tempo-1");
+  await compra("tempo-7");
   await usa("msg-00003");
   assert.equal((await stato()).crediti, 30, "con il tempo senza limiti i messaggi non scendono");
   // la chat vera: il pod è spento → il messaggio torna indietro
@@ -660,4 +660,45 @@ test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messagg
   assert.equal(rg.status, 200);
   const sh = (await a.chiama("/api/acc/aethra-stato", { token: h.token })).j;
   assert.equal(sh.puoParlare, true); assert.equal(sh.crediti, 10); assert.ok(sh.senzaLimitiFino);
+});
+
+test("acquisti App Store: verificati con Apple, una volta per transazione, mai per un altro account, spenti finché l'admin non li accende", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const transazioni = {
+    "1000000001": { productId: "monete_3300", bundleId: "com.affinityla.affinity", transactionId: "1000000001", quantity: 1 },
+    "1000000002": { productId: "aethra_pass", bundleId: "com.affinityla.affinity", transactionId: "1000000002", quantity: 1 },
+    "1000000003": { productId: "monete_1000", bundleId: "altra.app", transactionId: "1000000003" },
+    "1000000004": { productId: "monete_1000", bundleId: "com.affinityla.affinity", transactionId: "1000000004", revocationDate: 1 },
+  };
+  let chiamate = 0, jwtVisto = "";
+  const APPLE_FETCH = async (url, opz) => {
+    chiamate++; jwtVisto = opz.headers.authorization;
+    if (url.includes("sandbox")) return new Response("{}", { status: 404 });
+    const id = url.split("/").pop(), t = transazioni[id];
+    if (!t) return new Response("{}", { status: 404 });
+    const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    return new Response(JSON.stringify({ signedTransactionInfo: b({ alg: "ES256" }) + "." + b(t) + ".firma" }), { status: 200 });
+  };
+  const a = crea({ APPLE_IAP_KEY_ID: "KEY123", APPLE_IAP_ISSUER_ID: "iss", APPLE_IAP_PRIVATE_KEY: pem, APPLE_BUNDLE_ID: "com.affinityla.affinity", APPLE_FETCH });
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("pino", { monete: 100 }), h = await a.giocatore("rosa");
+  const compra = (chi, id) => a.chiama("/api/acc/acquisto-verifica", { token: chi.token, corpo: { transazione: id } });
+  assert.equal((await compra(g, "1000000001")).status, 503, "spenti di default");
+  await attiva(a, admin);
+  assert.equal((await a.chiama("/api/gestione/pagamenti", { token: admin.token, corpo: { attivi: true } })).status, 400, "serve la conferma");
+  assert.equal((await a.chiama("/api/gestione/pagamenti", { token: g.token, corpo: { attivi: true, conferma: "ATTIVA PAGAMENTI" } })).status, 403);
+  assert.equal((await a.chiama("/api/gestione/pagamenti", { token: admin.token, corpo: { attivi: true, conferma: "ATTIVA PAGAMENTI" } })).j.attivi, true);
+  const [r1, r2] = await Promise.all([compra(g, "1000000001"), compra(g, "1000000001")]);
+  assert.ok(r1.status === 200 && r2.status === 200);
+  assert.equal((await saldo(a, g)).saldo.monete, 100 + 3300, "accreditato una volta");
+  assert.ok(jwtVisto.startsWith("Bearer ey") && jwtVisto.split(".").length === 3, "JWT firmato per Apple");
+  assert.equal((await compra(h, "1000000001")).status, 409, "la stessa transazione non vale per un altro account");
+  assert.equal((await compra(g, "1000000002")).status, 200);
+  assert.equal((await a.chiama("/api/acc/aethra-stato", { token: g.token })).j.passAttivo, true, "pass Aethra comprato in euro");
+  assert.equal((await compra(g, "1000000003")).status, 400, "altra app");
+  assert.equal((await compra(g, "1000000004")).status, 409, "rimborsato");
+  assert.equal((await compra(g, "9999999999")).status, 404, "inesistente");
+  assert.ok(chiamate > 0);
 });
