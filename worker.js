@@ -2729,6 +2729,7 @@ export class Utenti extends DurableObject {
         "torneo-stato": () => EcoU.torneoStato(cx, { ...b, id: b.id || u.searchParams.get("id"), codice: b.codice || u.searchParams.get("codice") }),
         "torneo-mossa": () => EcoU.torneoMossa(cx, b), "torneo-risultato": () => EcoU.torneoRisultato(cx, { ...b, id: b.id || u.searchParams.get("id") }),
         "torneo-esci": () => EcoU.torneoEsci(cx, b), "torneo-annulla": () => EcoU.torneoAnnulla(cx, b),
+        "economia-avvia": () => EcoU.economiaAvvia(cx), "movimento": () => EcoU.movimento(cx, b), "ruota-gira": () => EcoU.ruotaGira(cx, b), "forziere-apri": () => EcoU.forziereApri(cx),
         "proposte": async () => J(await cx.rac("proposte-mie?autore=" + encodeURIComponent(s.u.id || s.u.nick))),
         "proposta-ritira": async () => { const r = await cx.rac("proposta-ritira", { id: b.id, autoreId: s.u.id || s.u.nick }); return J(r, r.errore ? r.status || 409 : 200); } };
       const cx = ECO[p] ? this.ecoCx(s) : null;

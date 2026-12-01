@@ -208,3 +208,46 @@ export function premiEffettivi(formato, capienza, partecipanti, montepremi) {
   quote[0] += montepremi - quote.reduce((a, b) => a + b, 0);
   return quote;
 }
+
+// ---- movimenti dell'app oltre alle partite (dicembre 2026)
+// fisso: l'importo lo decide il server · tetto: il telefono lo indica, il server lo limita · ogni voce ha un massimo al giorno
+// unaVolta: una sola volta in assoluto · perChiave: una volta per «rif» (es. livello 12, missione del giorno)
+export const VOCI = {
+  "tutorial": { tipo: "fisso", monete: 20, unaVolta: true },
+  "party-fine": { tipo: "fisso", monete: 30, volteGiorno: 3 },
+  "duello-loki": { tipo: "fisso", monete: 15, volteGiorno: 10 },
+  "video": { tipo: "fisso", monete: 25, volteGiorno: 5 },
+  "enigma-personale": { tipo: "fisso", monete: 40, volteGiorno: 1 },
+  "accesso": { tipo: "accesso" }, // calendario dei 7 giorni: lo conta il server
+  "daily-bonus": { tipo: "tetto", max: 50, volteGiorno: 1 },
+  "livello": { tipo: "tetto", max: 30, perChiave: true, giornoMax: 300 },
+  "lampo": { tipo: "tetto", max: 60, giornoMax: 300 },
+  "ipotesi": { tipo: "tetto", max: 40, giornoMax: 200 },
+  "filo": { tipo: "tetto", max: 120, giornoMax: 300 },
+  "detective": { tipo: "tetto", max: 100, giornoMax: 300 },
+  "prova": { tipo: "tetto", max: 100, volteGiorno: 1 },
+  "minigioco": { tipo: "tetto", max: 60, giornoMax: 300 },
+  "avventura": { tipo: "tetto", max: 30, giornoMax: 300 },
+  "missione": { tipo: "tetto", max: 150, perChiave: true, giornoMax: 600 },
+  "stagione": { tipo: "tetto", max: 1000, perChiave: true, giornoMax: 3000 },
+  "loki": { tipo: "tetto", max: 100, unaVolta: true },
+};
+export const PREMI_ACCESSO = [10, 15, 20, 25, 30, 40, 50];
+export const TETTO_GUADAGNI_GIORNO = 2000; // somma di tutte le voci a tetto/fisse in un giorno
+export const SPESA_MAX = 5000;
+export const RUOTA = [
+  { nome: "20 monete", peso: 30, monete: 20 }, { nome: "1 gettone", peso: 18, gettoni: 1 }, { nome: "50 monete", peso: 18, monete: 50 },
+  { nome: "1 scudo", peso: 12, scudi: 1 }, { nome: "100 monete", peso: 10, monete: 100 }, { nome: "3 gettoni", peso: 7, gettoni: 3 },
+  { nome: "300 monete", peso: 4, monete: 300 }, { nome: "Cornice Galassia", peso: 1, oggetto: "galassia", oppureMonete: 500 },
+];
+export const COSTO_RUOTA = 50;
+export const FORZIERE = [
+  { nome: "40 monete", peso: 40, monete: 40 }, { nome: "80 monete", peso: 25, monete: 80 }, { nome: "2 gettoni", peso: 18, gettoni: 2 },
+  { nome: "1 scudo", peso: 12, scudi: 1 }, { nome: "150 monete", peso: 5, monete: 150 },
+];
+export function estrai(lista, casuale) {
+  const tot = lista.reduce((s, x) => s + x.peso, 0);
+  let r = Math.floor(casuale * tot);
+  for (let i = 0; i < lista.length; i++) { r -= lista[i].peso; if (r < 0) return i; }
+  return 0;
+}

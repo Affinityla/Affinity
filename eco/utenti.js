@@ -624,3 +624,106 @@ export async function adminEconomia(cx, b) {
   for (const id of await attivi(st)) { const t = await st.get(TK(id)); if (t) tornei.push({ id, formato: t.formato, visibilita: t.visibilita, stato: t.stato, iscritti: t.iscritti.length, capienza: t.capienza, escrow: t.escrow, creatore: t.creatoreNick }); }
   return J({ scritture: cfg.scritture, audit: cfg.audit || [], versione: C.ECO_VERSIONE, tornei, giocatore });
 }
+
+// ================= MOVIMENTI DELL'APP (oltre a partite, espansioni e tornei) =================
+const giornoRoma = (ora) => new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+// Il saldo sul server nasce qui (dopo che l'app ha salvato i progressi): da quel momento il telefono manda i movimenti.
+export async function economiaAvvia(cx) {
+  const { st, uid, ora } = cx;
+  if (!(await scrittureAttive(st))) return J({ attivo: false, saldo: null });
+  const eco = await st.transaction((txn) => L.assicuraTxn(txn, uid, ora));
+  return J({ attivo: true, saldo: L.vista(eco) });
+}
+export async function movimento(cx, b) {
+  const { st, uid, ora } = cx;
+  if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
+  const voce = String(b.voce || "").slice(0, 40), chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+  const rif = String(b.rif == null ? "" : b.rif).replace(/[^\w.:-]/g, "").slice(0, 60);
+  if (chiave.length < 8) return no("Movimento senza identificativo.");
+  const giorno = giornoRoma(ora);
+  // ---- spese: il telefono indica quanto, il server controlla solo che il saldo basti
+  if (voce.startsWith("spesa:")) {
+    const n = Math.floor(+b.monete || 0);
+    if (!(n >= 1 && n <= C.SPESA_MAX)) return no("Importo non valido.");
+    const r = await L.muovi(st, uid, { chiave: "mv:" + uid + ":" + chiave, tipo: voce, monete: -n, rif }, ora);
+    if (!r.ok) return no(r.errore, 402, { saldo: r.saldo });
+    return J({ ok: true, duplicato: r.duplicato, monete: -n, saldo: L.vista(r.eco) });
+  }
+  const regola = C.VOCI[voce];
+  if (!regola) return no("Voce sconosciuta.", 400);
+  return st.transaction(async (txn) => {
+    const ck = "mv:" + uid + ":" + chiave;
+    if (await txn.get("lk:" + ck)) { const eco = await txn.get("eco:" + uid); return J({ ok: true, duplicato: true, saldo: L.vista(eco) }); }
+    const gk = "vg:" + giorno + ":" + uid, g = (await txn.get(gk)) || { tot: 0 };
+    const vg = g[voce] || { n: 0, m: 0 };
+    let monete = 0;
+    if (regola.unaVolta && (await txn.get("vu:" + uid + ":" + voce))) return J({ ok: true, monete: 0, motivo: "già ricevuto", saldo: L.vista(await txn.get("eco:" + uid)) });
+    if (regola.perChiave) {
+      if (!rif) return J({ errore: "Manca il riferimento." }, 400);
+      if (await txn.get("vc:" + uid + ":" + voce + ":" + rif)) return J({ ok: true, monete: 0, motivo: "già ricevuto", saldo: L.vista(await txn.get("eco:" + uid)) });
+    }
+    if (regola.volteGiorno && vg.n >= regola.volteGiorno) monete = 0;
+    else if (regola.tipo === "fisso") monete = regola.monete;
+    else if (regola.tipo === "tetto") monete = Math.max(0, Math.min(regola.max, Math.floor(+b.monete || 0)));
+    else if (regola.tipo === "accesso") {
+      const a = (await txn.get("acc:" + uid)) || { ultimo: "", serie: 0 };
+      if (a.ultimo === giorno) monete = 0;
+      else {
+        const ieri = giornoRoma(ora - 86400000);
+        a.serie = a.ultimo === ieri ? (a.serie % 7) + 1 : 1; a.ultimo = giorno;
+        await txn.put("acc:" + uid, a);
+        monete = C.PREMI_ACCESSO[a.serie - 1];
+      }
+    }
+    if (regola.giornoMax) monete = Math.min(monete, Math.max(0, regola.giornoMax - vg.m));
+    monete = Math.min(monete, Math.max(0, C.TETTO_GUADAGNI_GIORNO - g.tot));
+    const r = await L.muoviTxn(txn, uid, { chiave: ck, tipo: voce, monete, rif }, ora);
+    vg.n++; vg.m += monete; g[voce] = vg; g.tot += monete;
+    await txn.put(gk, g);
+    if (regola.unaVolta) await txn.put("vu:" + uid + ":" + voce, 1);
+    if (regola.perChiave) await txn.put("vc:" + uid + ":" + voce + ":" + rif, 1);
+    return J({ ok: true, duplicato: false, monete, saldo: L.vista(r.eco) });
+  });
+}
+// Ruota e forziere: il premio lo estrae il server. Gettoni, scudi e oggetti restano sul telefono (non sono monete).
+export async function ruotaGira(cx, b) {
+  const { st, uid, ora } = cx;
+  if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
+  const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+  if (chiave.length < 8) return no("Giro senza identificativo.");
+  const gratis = !!b.gratis, giorno = giornoRoma(ora);
+  return st.transaction(async (txn) => {
+    const fatto = await txn.get("rg:" + uid + ":" + chiave);
+    if (fatto) return J({ ok: true, duplicato: true, ...fatto, saldo: L.vista(await txn.get("eco:" + uid)) });
+    if (gratis) {
+      if ((await txn.get("rgg:" + uid)) === giorno) return J({ errore: "Il giro gratis di oggi l'hai già fatto." }, 409);
+      await txn.put("rgg:" + uid, giorno);
+    } else {
+      const m = await L.muoviTxn(txn, uid, { chiave: "ruota-costo:" + uid + ":" + chiave, tipo: "spesa:ruota", monete: -C.COSTO_RUOTA }, ora);
+      if (!m.ok) return J({ errore: m.errore, saldo: m.saldo }, 402);
+    }
+    const i = C.estrai(C.RUOTA, crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296), p = C.RUOTA[i];
+    let monete = p.monete || 0;
+    if (p.oggetto && b.possiede && Array.isArray(b.possiede) && b.possiede.includes(p.oggetto)) monete = p.oppureMonete;
+    let eco = await txn.get("eco:" + uid);
+    if (monete) eco = (await L.muoviTxn(txn, uid, { chiave: "ruota:" + uid + ":" + chiave, tipo: "ruota", monete, rif: p.nome }, ora)).eco;
+    const esito = { indice: i, premio: p.nome, monete, gettoni: p.gettoni || 0, scudi: p.scudi || 0, oggetto: monete ? "" : p.oggetto || "" };
+    await txn.put("rg:" + uid + ":" + chiave, esito);
+    return J({ ok: true, duplicato: false, ...esito, saldo: L.vista(eco) });
+  });
+}
+export async function forziereApri(cx) {
+  const { st, uid, ora } = cx;
+  if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
+  const giorno = giornoRoma(ora);
+  return st.transaction(async (txn) => {
+    const fk = "fz:" + uid + ":" + giorno, fatto = await txn.get(fk);
+    if (fatto) return J({ ok: true, duplicato: true, ...fatto, saldo: L.vista(await txn.get("eco:" + uid)) });
+    const i = C.estrai(C.FORZIERE, crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296), p = C.FORZIERE[i];
+    let eco = await L.assicuraTxn(txn, uid, ora);
+    if (p.monete) eco = (await L.muoviTxn(txn, uid, { chiave: "forziere:" + uid + ":" + giorno, tipo: "forziere", monete: p.monete }, ora)).eco;
+    const esito = { indice: i, premio: p.nome, monete: p.monete || 0, gettoni: p.gettoni || 0, scudi: p.scudi || 0 };
+    await txn.put(fk, esito);
+    return J({ ok: true, duplicato: false, ...esito, saldo: L.vista(eco) });
+  });
+}
