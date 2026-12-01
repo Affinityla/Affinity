@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 
 /// Lo stemma componibile dei club: forma (6), simbolo (16) e due colori (12).
 const coloriStemma = [
@@ -22,8 +23,8 @@ class Stemma extends StatefulWidget {
   State<Stemma> createState() => _StemmaState();
 }
 
-class _StemmaState extends State<Stemma> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+class _StemmaState extends State<Stemma> {
+  late final CicloRitmo _a = CicloRitmo(3);
 
   @override
   void didChangeDependencies() {
@@ -54,7 +55,7 @@ class _StemmaState extends State<Stemma> with SingleTickerProviderStateMixin {
           ),
         );
     if (!widget.animato) return corpo(0);
-    return AnimatedBuilder(animation: _a, builder: (_, __) => corpo(_a.value));
+    return AnimatedBuilder(animation: TickerMode.of(context) ? _a : kAlwaysDismissedAnimation, builder: (_, __) => corpo(_a.value));
   }
 }
 

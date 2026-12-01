@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 import '../servizi/qualita_vfx.dart';
 
 /// Fondo animato dietro al contenuto. Nessuna intercettazione dei tocchi.
@@ -22,12 +23,12 @@ class _Nebulosa extends StatefulWidget {
   @override
   State<_Nebulosa> createState() => _NebulosaState();
 }
-class _NebulosaState extends State<_Nebulosa> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
+class _NebulosaState extends State<_Nebulosa> {
+  late final CicloRitmo _a = CicloRitmo(40)..repeat();
   @override
   void dispose() { _a.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _Cielo(_a, widget.qualita, widget.accento), size: Size.infinite);
+  Widget build(BuildContext context) => CustomPaint(painter: _Cielo(TickerMode.of(context) ? _a : kAlwaysDismissedAnimation, widget.qualita, widget.accento), size: Size.infinite);
 }
 class _Cielo extends CustomPainter {
   final Animation<double> a;
@@ -88,10 +89,10 @@ class _Nucleo extends StatefulWidget {
   @override
   State<_Nucleo> createState() => _NucleoState();
 }
-class _NucleoState extends State<_Nucleo> with SingleTickerProviderStateMixin {
+class _NucleoState extends State<_Nucleo> {
   static Future<ui.FragmentProgram>? _programma;
   ui.FragmentShader? _shader;
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
+  late final CicloRitmo _a = CicloRitmo(60)..repeat();
   @override
   void initState() { super.initState(); _carica(); }
   Future<void> _carica() async {
@@ -104,7 +105,7 @@ class _NucleoState extends State<_Nucleo> with SingleTickerProviderStateMixin {
   @override
   void dispose() { _a.dispose(); _shader?.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _NucleoPainter(_a, _shader, widget.colore, widget.potenza), size: Size.infinite);
+  Widget build(BuildContext context) => CustomPaint(painter: _NucleoPainter(TickerMode.of(context) ? _a : kAlwaysDismissedAnimation, _shader, widget.colore, widget.potenza), size: Size.infinite);
 }
 class _NucleoPainter extends CustomPainter {
   final Animation<double> a;

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 import '../servizi/dati.dart';
 import '../servizi/missioni.dart';
 import '../tema.dart';
@@ -29,9 +30,9 @@ class SchermataMappa extends StatefulWidget {
   State<SchermataMappa> createState() => _SchermataMappaState();
 }
 
-class _SchermataMappaState extends State<SchermataMappa> with SingleTickerProviderStateMixin {
+class _SchermataMappaState extends State<SchermataMappa> {
   static const lato = 1700.0;
-  late final AnimationController _battito = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat();
+  late final CicloRitmo _battito = CicloRitmo(1.8)..repeat();
   final _vista = TransformationController();
   List<_Stella> _stelle = [];
   List<(Offset, Offset)> _linee = [];

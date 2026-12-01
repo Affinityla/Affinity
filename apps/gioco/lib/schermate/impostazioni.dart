@@ -87,7 +87,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
               Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Qualità grafica', style: serif(18)),
                 const SizedBox(height: 6),
-                const Text('Eco disattiva i nuovi effetti; gli altri livelli aumentano le particelle. Rispetta Riduci movimento del dispositivo.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                const Text('Standard (consigliata): animazioni leggere a 30 fotogrammi al secondo. Eco: niente effetti animati, il telefono resta più fresco e la batteria dura di più. Ultra e Cinematic: 60 fotogrammi e più particelle, scaldano di più. Rispetta Riduci movimento del dispositivo.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
                 const SizedBox(height: 8),
                 ValueListenableBuilder<QualitaVfx>(
                   valueListenable: GraficaVfx.qualita,

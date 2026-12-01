@@ -1,7 +1,7 @@
 name: affinity
 description: AFFINITY — il gioco delle associazioni di parole.
 publish_to: none
-version: 1.15.0+47
+version: 1.15.1+48
 environment:
   sdk: ">=3.0.0 <4.0.0"
 dependencies:

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter/scheduler.dart';
+import '../servizi/ritmo.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import '../servizi/qualita_vfx.dart';
@@ -59,11 +59,17 @@ class RitrattoVivo extends StatefulWidget {
   State<RitrattoVivo> createState() => _RitrattoVivoState();
 }
 
-class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderStateMixin {
+class _RitrattoVivoState extends State<RitrattoVivo> {
   static Future<ui.FragmentProgram>? _programma;
   static final _immagini = <String, Future<ui.Image>>{};
 
-  late final Ticker _ticker = createTicker(_passo);
+  // batte col Ritmo comune (30 fps), non a ogni fotogramma dello schermo
+  bool _attivo = false;
+  ValueListenable<bool>? _visibile;
+  void _suRitmo() {
+    if (_visibile != null && !_visibile!.value) return; // pagina coperta da un'altra: niente lavoro
+    _passo(Duration(microseconds: (Ritmo.secondi * 1e6).round()));
+  }
   final _rnd = math.Random();
   ui.FragmentShader? _shader;
   ui.Image? _img;
@@ -101,15 +107,20 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
   void didChangeDependencies() {
     super.didChangeDependencies();
     _riduci = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _visibile = TickerMode.getNotifier(context);
     _sincronizzaTicker();
   }
 
   void _sincronizzaTicker() {
     if (_fermo || _shader == null || _img == null) {
-      if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _ultimoElapsed = 0;
-      _ticker.start();
+      if (_attivo) {
+        Ritmo.togli(_suRitmo);
+        _attivo = false;
+      }
+    } else if (!_attivo) {
+      _ultimoElapsed = Ritmo.secondi;
+      Ritmo.aggiungi(_suRitmo);
+      _attivo = true;
     }
   }
 
@@ -138,7 +149,10 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
     super.didUpdateWidget(old);
     if (old.stato != widget.stato || old.battuta != widget.battuta) _inizio = _t;
     if (old.id != widget.id) {
-      _ticker.stop();
+      if (_attivo) {
+        Ritmo.togli(_suRitmo);
+        _attivo = false;
+      }
       _img = null;
       _t = 0;
       _inizio = 0;
@@ -183,7 +197,7 @@ class _RitrattoVivoState extends State<RitrattoVivo> with SingleTickerProviderSt
   @override
   void dispose() {
     GraficaVfx.qualita.removeListener(_cambiaQualita);
-    _ticker.dispose();
+    if (_attivo) Ritmo.togli(_suRitmo);
     _shader?.dispose();
     super.dispose();
   }

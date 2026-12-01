@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 import '../servizi/premi.dart';
 import '../tema.dart';
 import 'ritratto_vivo.dart';
@@ -124,8 +125,8 @@ class AvatarCornice extends StatefulWidget {
   State<AvatarCornice> createState() => _AvatarCorniceState();
 }
 
-class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 8));
+class _AvatarCorniceState extends State<AvatarCornice> {
+  late final CicloRitmo _a = CicloRitmo(8);
 
   Cornice get _c => Cornice.per(widget.cornice);
 
@@ -192,7 +193,7 @@ class _AvatarCorniceState extends State<AvatarCornice> with SingleTickerProvider
       width: d,
       height: d,
       child: AnimatedBuilder(
-        animation: _a,
+        animation: TickerMode.of(context) ? _a : kAlwaysDismissedAnimation,
         builder: (_, figlio) => CustomPaint(
           painter: _PittoreCornice(c, _a.value, spessore),
           child: figlio,

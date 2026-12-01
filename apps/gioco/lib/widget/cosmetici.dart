@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 import '../servizi/dati.dart';
 import '../servizi/premi.dart';
 import 'effetto_vittoria.dart';
@@ -27,8 +28,8 @@ class AuraCosmetica extends StatefulWidget {
   State<AuraCosmetica> createState() => _AuraCosmeticaState();
 }
 
-class _AuraCosmeticaState extends State<AuraCosmetica> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+class _AuraCosmeticaState extends State<AuraCosmetica> {
+  late final CicloRitmo _a = CicloRitmo(4);
 
   @override
   void didChangeDependencies() {
@@ -63,7 +64,7 @@ class _AuraCosmeticaState extends State<AuraCosmetica> with SingleTickerProvider
       child: Stack(alignment: Alignment.center, children: [
         IgnorePointer(
           child: AnimatedBuilder(
-            animation: _a,
+            animation: TickerMode.of(context) ? _a : kAlwaysDismissedAnimation,
             builder: (_, __) => CustomPaint(size: Size(d, d), painter: _PittoreAura(a, _a.value, widget.dimensione / 2)),
           ),
         ),
@@ -244,8 +245,8 @@ class TitoloVittoria extends StatefulWidget {
   State<TitoloVittoria> createState() => _TitoloVittoriaState();
 }
 
-class _TitoloVittoriaState extends State<TitoloVittoria> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+class _TitoloVittoriaState extends State<TitoloVittoria> {
+  late final CicloRitmo _a = CicloRitmo(1.6);
 
   @override
   void didChangeDependencies() {

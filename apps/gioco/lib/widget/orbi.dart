@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
 import '../tema.dart';
 import '../servizi/qualita_vfx.dart';
 import 'vfx_cosmici.dart';
@@ -46,8 +47,8 @@ class OrbGioca extends StatefulWidget {
   State<OrbGioca> createState() => _OrbGiocaState();
 }
 
-class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+class _OrbGiocaState extends State<OrbGioca> {
+  late final CicloRitmo _a = CicloRitmo(5);
   bool _riduci = false;
   @override
   void initState() {
@@ -81,7 +82,7 @@ class _OrbGiocaState extends State<OrbGioca> with SingleTickerProviderStateMixin
     return GestureDetector(
       onTap: widget.onTap,
       child: AnimatedBuilder(
-        animation: _a,
+        animation: TickerMode.of(context) ? _a : kAlwaysDismissedAnimation,
         builder: (c, _) => SizedBox(
           width: d * 1.5,
           height: d * 1.12,

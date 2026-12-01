@@ -103,6 +103,8 @@ class _SchermataHomeState extends State<SchermataHome> {
 
   Future<void> _controllaInviti() async {
     if (!g.account.registrato || _invitoAperto || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    // con l'app in sottofondo o lo schermo spento non si chiede niente al server
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final (j, _) = await g.account.acc('duello-inviti');
     if (!mounted || j == null) return;
     for (final x in (j['inviti'] as List? ?? const [])) {
@@ -258,7 +260,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.scaricaDifficolta();
     g.scaricaModificheCatalogo();
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-      _inviti = Timer.periodic(const Duration(seconds: 8), (_) => _controllaInviti());
+      _inviti = Timer.periodic(const Duration(seconds: 15), (_) => _controllaInviti());
     }
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       try {
