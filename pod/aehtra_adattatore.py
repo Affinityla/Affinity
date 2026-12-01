@@ -2,13 +2,13 @@
 """Copia dell'adattatore addestrato sul server principale (1/12/2026).
   aehtra_adattatore.py salva [nota]   -> carica /workspace/aehtra/adattatore sul server
   aehtra_adattatore.py scarica        -> lo riprende dal server se sul pod manca
-Il server lo tiene a pezzi da 1 MB; ogni pezzo e' controllato con sha256 finale."""
+Il server lo tiene a pezzi da 120 KB; ogni pezzo e' controllato con sha256 finale."""
 import hashlib, io, json, os, sys, tarfile, time, urllib.request
 
 SERVER = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
 TOKEN = os.environ.get("AFFINITY_TOKEN", "")
 A = os.environ.get("ADATTATORE", os.environ.get("AEHTRA_DIR", "/workspace/aehtra") + "/adattatore")
-PEZZO = 1000000
+PEZZO = 120000  # sotto il limite di 128 KiB per valore dello storage del Durable Object
 
 
 def http(metodo, coda, dati=None, attesa=120):

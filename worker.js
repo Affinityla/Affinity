@@ -1433,7 +1433,7 @@ export class Raccolta extends DurableObject {
     // pod prima di creare enigmi. Si cambia dal pannello admin o con un ordine
     // in chat da sessione admin verificata.
     // Copia dell'adattatore addestrato di Aehtra sul server principale (1/12/2026):
-    // il pod la carica a pezzi da 1 MB dopo ogni addestramento riuscito e ogni
+    // il pod la carica a pezzi da 120 KB (limite dello storage) dopo ogni addestramento riuscito e ogni
     // pod nuovo la scarica all'accensione, così non si perde cambiando pod.
     if (pth === "/api/aehtra/adattatore") {
       const st = this.ctx.storage;
@@ -1449,9 +1449,9 @@ export class Raccolta extends DurableObject {
           }
           return Response.json({ ok: true });
         }
-        if (!v || i < 0 || i > 400) return new Response("parametri", { status: 400 });
+        if (!v || i < 0 || i > 4000) return new Response("parametri", { status: 400 });
         const dati = await req.arrayBuffer();
-        if (dati.byteLength > 1100000) return new Response("grande", { status: 413 });
+        if (dati.byteLength > 130000) return new Response("grande", { status: 413 });
         await st.put("adattatore:" + v + ":" + i, dati);
         return Response.json({ ok: true, i });
       }
