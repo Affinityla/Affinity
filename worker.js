@@ -1752,6 +1752,20 @@ export class Raccolta extends DurableObject {
       const daFare = base.length ? base : tutte.filter((c) => c.id >= 1000 && !voti.has(c.id) && !saltate.has(c.id));
       return Response.json({ totale: tutte.length, votate: voti.size, saltate: saltate.size, prossime: daFare.slice(0, 20).map(({ gioco, ...c }) => c) });
     }
+    // Andamento dell'addestramento a lotto, copiato qui dal pod (che può perdere il disco).
+    if (pth === "/api/aehtra/lotto-stato") {
+      const st = this.ctx.storage;
+      const righe = (await st.get("lottoStato")) || [];
+      if (req.method === "POST") {
+        const j = await req.json().catch(() => ({}));
+        const r = String(j.riga || "").slice(0, 400);
+        if (/\binizio$/.test(r)) righe.length = 0;
+        righe.push(new Date().toISOString().slice(0, 10) + " " + r);
+        await st.put("lottoStato", righe.slice(-60));
+        return Response.json({ ok: true });
+      }
+      return Response.json({ righe });
+    }
     if (pth === "/api/aehtra/pausa-enigmi") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -4699,6 +4713,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       let d = 0, na = 0, nb = 0;
       for (let i = 0; i < va.length; i++) { d += va[i] * vb[i]; na += va[i] * va[i]; nb += vb[i] * vb[i]; }
       return J({ vicinanza: Math.round((d / (Math.sqrt(na * nb) || 1)) * 1000) / 1000 });
+    }
+    if (u.pathname === "/api/aehtra/lotto-stato") {
+      if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/lotto-stato", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/aehtra/file-da-studiare") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
