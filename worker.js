@@ -4947,7 +4947,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
           const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
           adminChat = adminVero;
-          const sessione = adminVero ? "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente." : "Sessione: giocatore.";
+          const sessione = adminVero ? "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente." : "Sessione: utente (non admin).";
           // Ordini admin eseguiti davvero dal server: pausa e ripresa degli enigmi.
           let eseguito = [];
           if (adminVero) {
