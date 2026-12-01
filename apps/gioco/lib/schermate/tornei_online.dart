@@ -18,11 +18,19 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   String _formato = 'punteggio';
   String _visibilita = 'pubblico';
   int _posti = 8;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _carica();
+    _poll = Timer.periodic(const Duration(seconds: 12), (_) => _carica());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _carica() async {
