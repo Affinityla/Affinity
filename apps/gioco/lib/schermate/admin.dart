@@ -165,6 +165,10 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           Text('Enigmi: ${(p['enigmi'] as List? ?? const []).join(', ')}', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           const SizedBox(height: 14),
           if (bozza) ...[
+            if (p['richiesta'] is Map) Text('Aethra sta preparando ancora ${(p['richiesta'] as Map)['quanti']} enigmi per questa espansione.',
+                style: const TextStyle(color: kCiano, fontSize: 12.5)),
+            OutlinedButton(onPressed: () => Navigator.pop(c, 'aethra'), child: const Text('Chiedi ad Aethra enigmi su questo tema')),
+            const SizedBox(height: 6),
             FilledButton(onPressed: () => Navigator.pop(c, 'salva'), child: const Text('Salva le modifiche')),
             const SizedBox(height: 6),
             FilledButton(onPressed: () => Navigator.pop(c, 'pubblica'), child: const Text('Salva e pubblica nello Shop')),
@@ -176,6 +180,20 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
     );
     if (scelta == null || !mounted) return;
     final id = p['id'];
+    if (scelta == 'aethra') {
+      final quanti = await showDialog<int>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          backgroundColor: const Color(0xFF201941),
+          title: Text('Quanti enigmi chiedi ad Aethra?', style: serif(19)),
+          children: [for (final n in const [5, 10, 20]) SimpleDialogOption(onPressed: () => Navigator.pop(c, n), child: Text('$n enigmi', style: const TextStyle(color: kTesto)))],
+        ),
+      );
+      if (quanti == null || !mounted) return;
+      await _azione('espansione-chiedi-aethra', {'id': id, 'quanti': quanti},
+          'Chiesto ad Aethra: crea $quanti enigmi sul tema e li trovi in Enigmi, già destinati a questa espansione.');
+      return;
+    }
     if (scelta == 'salva' || scelta == 'pubblica') {
       setState(() => _occupato = true);
       final (_, err) = await widget.gioco.account.gestione('espansione-modifica', {
@@ -236,6 +254,15 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
                 ? () => _genera(taglia) : null, child: const Text('Genera', style: TextStyle(color: kOroChiaro))),
           ]),
         ),
+      if (_dati != null) ...[
+        PulsanteOro('Nuova espansione', onTap: _occupato
+            ? null
+            : () async {
+                final id = await nuovaEspansione(context, widget.gioco);
+                if (id != null) await _carica();
+              }),
+        const SizedBox(height: 8),
+      ],
       if (_dati != null)
         SwitchListTile(
           value: _dati?['auto'] == true,
@@ -333,7 +360,52 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
 
   static String _stato(Map<String, dynamic> e) => (e['stato'] ?? 'nuovo').toString();
 
+  /// Sceglie in quale espansione (in bozza) mettere l'enigma; si può anche crearne una nuova al volo.
+  Future<String?> _scegliEspansione(Map<String, dynamic> e) async {
+    final (j, err) = await widget.gioco.account.gestione('espansioni');
+    if (!mounted) return null;
+    if (j == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Espansioni non disponibili.')));
+      return null;
+    }
+    final aperte = [
+      for (final x in j['pacchetti'] as List? ?? const [])
+        if ((x as Map)['stato'] == 'bozza') Map<String, dynamic>.from(x)
+    ];
+    final taglie = Map<String, dynamic>.from(j['taglie'] as Map? ?? const {});
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF201941),
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(14), children: [
+          Text('In quale espansione va «${e['parola']}»?', style: serif(19)),
+          const SizedBox(height: 8),
+          for (final p in aperte)
+            ListTile(
+              leading: Icon(p['id'] == e['perEspansione'] ? Icons.star_rounded : Icons.auto_awesome, color: kOro),
+              title: Text(p['titolo'].toString(), style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+              subtitle: Text('${(p['enigmi'] as List? ?? const []).length}/${taglie[p['taglia']] ?? '?'} enigmi · ${p['taglia']}'
+                  '${p['id'] == e['perEspansione'] ? ' · creato da Aethra per questa' : ''}', style: const TextStyle(color: kSmorto)),
+              onTap: () => Navigator.pop(c, p['id'].toString()),
+            ),
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline, color: kCiano),
+            title: const Text('Nuova espansione…', style: TextStyle(color: kCiano)),
+            onTap: () => Navigator.pop(c, '+'),
+          ),
+        ]),
+      ),
+    );
+    if (scelta != '+' || !mounted) return scelta;
+    return nuovaEspansione(context, widget.gioco);
+  }
+
   Future<void> _decidi(Map<String, dynamic> e, String stato, {bool espansioni = false, bool tornei = false}) async {
+    String? espansione;
+    if (espansioni) {
+      espansione = await _scegliEspansione(e);
+      if (espansione == null) return;
+    }
     final prima = _stato(e);
     setState(() {
       e['stato'] = stato;
@@ -342,10 +414,12 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       _conta[stato] = ((_conta[stato] as num?) ?? 0) + 1;
     });
     if (widget.prova != null) return;
-    final (_, err) = await widget.gioco.account.gestione('enigma', {'id': e['id'], 'stato': stato, if (espansioni) 'destinazione': 'espansioni', if (tornei) 'destinazione': 'tornei'});
+    final (_, err) = await widget.gioco.account.gestione('enigma', {
+      'id': e['id'], 'stato': stato, if (espansioni) 'destinazione': 'espansioni', if (espansione != null) 'espansione': espansione, if (tornei) 'destinazione': 'tornei',
+    });
     if (err == null && (espansioni || tornei) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tornei ? 'Riservato ai tornei: non andrà mai sui telefoni.' : 'Approvato per le espansioni: non andrà gratis nel gioco.')));
+          content: Text(tornei ? 'Riservato ai tornei: non andrà mai sui telefoni.' : 'Messo nell\'espansione: non andrà gratis nel gioco.')));
     }
     if (err != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: const Color(0xFF5A1F2A)));
@@ -1137,6 +1211,11 @@ class _CartaEnigma extends StatelessWidget {
                   onTap: onTieni),
             ),
           ]),
+        if (e['perEspansione'] != null && stato == 'nuovo')
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('✦ Creato da Aethra per un\'espansione (${e['perEspansione']})', style: const TextStyle(color: Color(0xFFC391FF), fontSize: 12.5)),
+          ),
         if (stato == 'nuovo' && onEspansione != null && !catalogo)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -2697,4 +2776,44 @@ class _RegaloAethraState extends State<_RegaloAethra> {
         const SizedBox(height: 14),
         FilledButton(onPressed: _occupato ? null : _manda, child: const Text('Regala')),
       ]);
+}
+
+
+/// Crea un'espansione con nome, descrizione, tema e taglia (es. «Miti e religioni», «Dei moderni e dei antichi»).
+/// Restituisce l'ID della nuova espansione, o null.
+Future<String?> nuovaEspansione(BuildContext context, Gioco gioco) async {
+  final titolo = TextEditingController(), descrizione = TextEditingController(), tema = TextEditingController();
+  var taglia = 'piccolo';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, aggiorna) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        title: Text('Nuova espansione', style: serif(20)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: titolo, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Nome (es. Dei moderni e dei antichi)')),
+            TextField(controller: descrizione, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Descrizione per lo Shop')),
+            TextField(controller: tema, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Tema per Aethra (cosa deve contenere)')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, children: [
+              for (final (v, t) in const [('piccolo', 'Piccola · 5'), ('medio', 'Media · 10'), ('grande', 'Grande · 20')])
+                ChoiceChip(label: Text(t), selected: taglia == v, onSelected: (_) => aggiorna(() => taglia = v)),
+            ]),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Crea', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    ),
+  );
+  if (ok != true || !context.mounted) return null;
+  final (j, e) = await gioco.account.gestione('espansione-crea', {
+    'titolo': titolo.text.trim(), 'descrizione': descrizione.text.trim(), 'tema': tema.text.trim(), 'taglia': taglia,
+  });
+  if (!context.mounted) return null;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? 'Espansione «${titolo.text.trim()}» creata.')));
+  return j?['id']?.toString();
 }
