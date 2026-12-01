@@ -3670,6 +3670,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         // creatore nonostante le istruzioni di sistema (resta un fatto che
         // ha imparato durante l'addestramento), lo togliamo qui prima che
         // arrivi a chi scrive, invece di fidarci solo delle istruzioni.
+        // Anche nelle risposte del gioco (indizi, battute, racconti) il nome del
+        // creatore non deve mai uscire (1/12/2026): qui solo il nome esatto, per
+        // non toccare parole come «Andromeda».
+        if (gioco && /\bAndrei\b/.test(t)) t = t.replace(/\bAndrei\b/g, "il mio creatore");
         if (!gioco) {
           try {
             const jj = JSON.parse(t);
