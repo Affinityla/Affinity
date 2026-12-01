@@ -5,7 +5,7 @@ import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
 import * as EcoP from "./eco/pagamenti.js";
 import { rispostaPronta } from "./eco/risposte_pronte.js";
-import { runpodFetch } from "./eco/runpod.js";
+import { runpodFetch, elencoPodCompleto } from "./eco/runpod.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -4833,6 +4833,19 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const r = await stub.fetch(new Request("https://x/api/aehtra/piano-imposta", { method: "POST", body: corpo }));
       if (r.ok) { try { const j = JSON.parse(corpo); registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "piano " + j.piano + " a " + j.chi); } catch (e) {} }
       return r;
+    }
+    // Elenco dei pod dell'account RunPod per il pannello admin (nome, stato, GPU, VRAM, RAM, tariffa).
+    if (u.pathname === "/api/aehtra/pod-elenco") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      try {
+        const pods = await elencoPodCompleto(RUNPOD_API_KEY);
+        const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
+        const inUso = idPodDaUrl(info.url || "");
+        return J({ pods: pods.map((p) => ({ ...p, inUso: p.id === inUso })) });
+      } catch (e) {
+        return J({ errore: "Non riesco a leggere i pod da RunPod: " + String(e.message || e).slice(0, 300) }, 502);
+      }
     }
     if (u.pathname === "/api/aehtra/pod-riavvia") {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });

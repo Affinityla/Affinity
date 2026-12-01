@@ -67,3 +67,44 @@ export async function runpodFetch(url, opz = {}, chiama = fetch) {
   if (errore) throw errore;
   return r;
 }
+
+// Elenco completo dei pod per il pannello admin (1/12/2026): nome, stato, GPU, VRAM, RAM, tariffa.
+// Usa direttamente la GraphQL. Se i campi «extra» (RAM, tariffa, vCPU) non sono accettati si riprova
+// con quelli di base; la VRAM viene dal catalogo delle GPU (gpuTypes), se anche quello manca resta null.
+export async function elencoPodCompleto(chiave, chiama = fetch) {
+  let d;
+  try {
+    d = await gql(chiama, chiave, "query { myself { pods { id name desiredStatus gpuCount costPerHr memoryInGb vcpuCount machine { gpuDisplayName } } } }");
+  } catch (e) {
+    d = await gql(chiama, chiave, "query { myself { pods { id name desiredStatus gpuCount machine { gpuDisplayName } } } }");
+  }
+  let tipi = [];
+  try { tipi = ((await gql(chiama, chiave, "query { gpuTypes { id displayName memoryInGb } }")).gpuTypes) || []; } catch (e) {}
+  const vramDi = (nome) => {
+    const n = String(nome || "").toLowerCase().trim();
+    if (!n) return null;
+    const t = tipi.find((x) => String(x.displayName || "").toLowerCase().trim() === n)
+      || tipi.find((x) => String(x.id || "").toLowerCase().includes(n) || n.includes(String(x.displayName || "~").toLowerCase()));
+    return t && Number(t.memoryInGb) > 0 ? Number(t.memoryInGb) : null;
+  };
+  const pods = ((d.myself && d.myself.pods) || []).map((p) => {
+    const gpu = (p.machine && p.machine.gpuDisplayName) || null;
+    const acceso = p.desiredStatus === "RUNNING";
+    const gpuCount = Number(p.gpuCount) || 0;
+    const v = vramDi(gpu);
+    return {
+      id: p.id, nome: p.name || p.id, gpu, gpuCount,
+      vramGb: v && gpuCount ? v * gpuCount : v,
+      ramGb: Number(p.memoryInGb) > 0 ? Number(p.memoryInGb) : null,
+      vcpu: Number(p.vcpuCount) > 0 ? Number(p.vcpuCount) : null,
+      costo: Number(p.costPerHr) > 0 ? Number(p.costPerHr) : null,
+      stato: p.desiredStatus || "EXITED", acceso,
+      // «disponibile»: già acceso, oppure con una GPU assegnata (si può accendere subito).
+      // Quelli con GPU a 0 hanno perso la macchina: RunPod li mostra ma di solito non partono.
+      disponibile: acceso || gpuCount >= 1,
+    };
+  });
+  // disponibili per primi; tra loro prima gli accesi, poi quelli con più VRAM
+  pods.sort((a, b) => (b.disponibile - a.disponibile) || (b.acceso - a.acceso) || ((b.vramGb || 0) - (a.vramGb || 0)) || a.nome.localeCompare(b.nome));
+  return pods;
+}
