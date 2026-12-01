@@ -104,131 +104,240 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFF09071C),
         body: Cosmo(
+          intensitaNebulosa: .58,
+          accento: const Color(0xFF9B64E9),
           child: SafeArea(
-            child: Column(children: [
-              Row(children: [
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
-                Expanded(child: Text('Ruota della fortuna', style: serif(23))),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final lato = math.min(constraints.maxWidth - 28, constraints.maxHeight * .53).clamp(280.0, 390.0).toDouble();
+              return Column(children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 14),
-                  child: Monete(_p.monete, dimensione: 16),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 16, 0),
+                  child: Row(children: [
+                    IconButton(onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('RUOTA DELLE STELLE', style: serif(20, color: kOroChiaro, spacing: .5)),
+                      const Text('Un giro. Un destino. Un premio.', style: TextStyle(color: kCiano, fontSize: 11.5)),
+                    ])),
+                    Monete(_p.monete, dimensione: 16),
+                  ]),
                 ),
-              ]),
-              const Spacer(),
-              SizedBox(
-                width: 330,
-                height: 350,
-                child: Stack(alignment: Alignment.topCenter, children: [
-                  Positioned(
-                    top: 22,
-                    child: AnimatedBuilder(
-                      animation: _c,
-                      builder: (context, child) => Transform.rotate(
-                        angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
-                        child: const SizedBox(width: 302, height: 302, child: CustomPaint(painter: _Ruota())),
-                      ),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: Center(
+                    child: SizedBox(
+                      width: lato + 20, height: lato + 38,
+                      child: Stack(alignment: Alignment.topCenter, children: [
+                        Positioned(
+                          top: 20,
+                          child: AnimatedBuilder(
+                            animation: _c,
+                            builder: (context, child) => Transform.rotate(
+                              angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
+                              child: SizedBox(width: lato, height: lato, child: const CustomPaint(painter: _Ruota()),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: AnimatedBuilder(
+                              animation: _c,
+                              builder: (_, __) => CustomPaint(painter: _ScintilleRuota(_gira ? _c.value : 0)),
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFFFFF1BE), size: 46,
+                          shadows: [Shadow(color: Color(0xFFFFC45B), blurRadius: 22), Shadow(color: Color(0xFFB36CFF), blurRadius: 30)]),
+                      ]),
                     ),
                   ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _c,
-                        builder: (_, __) => CustomPaint(painter: _ScintilleRuota(_gira ? _c.value : 0)),
+                ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 320),
+                  child: _esito == null
+                    ? Container(
+                        key: const ValueKey('invito'),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        child: const Text('La fortuna ama chi osa girare.',
+                          style: TextStyle(color: Color(0xFFC9BDEB), fontSize: 14, fontStyle: FontStyle.italic)),
+                      )
+                    : Container(
+                        key: ValueKey(_esito),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
+                          color: const Color(0xCC2B2049), border: Border.all(color: kOroChiaro),
+                          boxShadow: const [BoxShadow(color: Color(0x77FFC95D), blurRadius: 20)]),
+                        child: Text('HAI VINTO  $_esito', style: serif(19, color: const Color(0xFFFFE7A8))),
                       ),
-                    ),
-                  ),
-                  const Icon(Icons.arrow_drop_down_rounded, color: kOroChiaro, size: 58,
-                      shadows: [Shadow(color: kOro, blurRadius: 16)]),
-                ]),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 40,
-                child: _esito == null
-                    ? null
-                    : Text('Hai vinto: $_esito!', style: serif(22, color: kOro)),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: PulsanteOro(_gratisOggi ? '▶ Giro gratis (guarda un video)' : 'Giro gratis già usato oggi',
-                    onTap: _gratisOggi && !_gira ? () => _giro(gratis: true) : null),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: PulsanteOro('Gira per 50 monete', altezza: 44, dimensione: 15, onTap: !_gira && _p.monete >= 50 ? () => _giro(gratis: false) : null),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 14),
-                child: Text('Premi rari: 300 monete e la cornice Galassia.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
-              ),
-            ]),
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(children: [
+                    Expanded(child: _AzioneRuota(
+                      icona: Icons.play_circle_fill_rounded,
+                      titolo: _gratisOggi ? 'GIRO GRATUITO' : 'GIÀ USATO',
+                      dettaglio: _gratisOggi ? 'Guarda un breve video' : 'Torna domani',
+                      evidenza: _gratisOggi,
+                      onTap: _gratisOggi && !_gira ? () => _giro(gratis: true) : null,
+                    )),
+                    const SizedBox(width: 12),
+                    Expanded(child: _AzioneRuota(
+                      icona: Icons.auto_awesome_rounded,
+                      titolo: '50 MONETE',
+                      dettaglio: _p.monete >= 50 ? 'Gira ancora' : 'Monete insufficienti',
+                      evidenza: true,
+                      onTap: !_gira && _p.monete >= 50 ? () => _giro(gratis: false) : null,
+                    )),
+                  ]),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Text('Premi rari: 300 monete e la cornice Galassia.',
+                    textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 11.5)),
+                ),
+              ]);
+            }),
           ),
         ),
       );
 }
 
+class _AzioneRuota extends StatelessWidget {
+  final IconData icona;
+  final String titolo, dettaglio;
+  final bool evidenza;
+  final VoidCallback? onTap;
+  const _AzioneRuota({required this.icona, required this.titolo, required this.dettaglio, required this.evidenza, this.onTap});
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: onTap == null ? .5 : 1,
+    child: Material(
+      color: const Color(0xDD241939),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 68, padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: evidenza ? const Color(0xFFFFD978) : const Color(0xFF5C4E8B)),
+            boxShadow: evidenza && onTap != null ? const [BoxShadow(color: Color(0x55FFC95D), blurRadius: 15)] : null),
+          child: Row(children: [
+            Icon(icona, color: evidenza ? const Color(0xFFFFDA83) : kCiano, size: 27),
+            const SizedBox(width: 8),
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                child: Text(titolo, maxLines: 1, style: const TextStyle(color: kTesto, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: .5))),
+              const SizedBox(height: 2),
+              Text(dettaglio, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: kSmorto, fontSize: 10)),
+            ])),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Ruota extends CustomPainter {
   const _Ruota();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero), r = size.width / 2;
+    final c = size.center(Offset.zero), r = size.shortestSide / 2;
     final n = premiRuota.length, sp = 2 * math.pi / n;
+    final outer = Rect.fromCircle(center: c, radius: r - 2);
+
+    // Halo diffuso e fondale profondo, come un astrolabio acceso nel vuoto.
     canvas.drawCircle(c, r - 1, Paint()
-      ..color = const Color(0xFF160F32)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+      ..color = const Color(0xFF8F56EE).withValues(alpha: .44)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30));
+    canvas.drawCircle(c, r - 8, Paint()
+      ..shader = const RadialGradient(colors: [Color(0xFF3B286A), Color(0xFF100B27), Color(0xFF08071B)])
+        .createShader(Rect.fromCircle(center: c, radius: r)));
+
+    // Corona metallica multistrato.
+    for (final (inset, stroke, color) in <(double, double, Color)>[
+      (2, 4, const Color(0xFFFFE9A8)),
+      (8, 2, const Color(0xFFB875FF)),
+      (13, 1, const Color(0xFF6FE8FF)),
+    ]) {
+      canvas.drawCircle(c, r - inset, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = stroke);
+    }
+
+    // Spicchi sfaccettati, ciascuno con nucleo luminoso e bordo inciso.
     for (var i = 0; i < n; i++) {
       final ini = -math.pi / 2 + i * sp;
-      final rect = Rect.fromCircle(center: c, radius: r - 6);
-      canvas.drawArc(rect, ini, sp, true, Paint()
+      final end = ini + sp;
+      final path = Path()..moveTo(c.dx, c.dy)
+        ..arcTo(outer.deflate(15), ini, sp, false)..close();
+      final base = premiRuota[i].colore;
+      canvas.drawPath(path, Paint()
         ..shader = RadialGradient(
-          colors: [premiRuota[i].colore.withValues(alpha: .88), premiRuota[i].colore, const Color(0xFF110D30)],
-          stops: const [0, .66, 1],
-        ).createShader(rect));
-      canvas.drawArc(
-          rect,
-          ini,
-          sp,
-          true,
-          Paint()
-            ..color = const Color(0xDDE9C88D)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2);
+          center: const Alignment(-.18, -.2),
+          radius: 1.08,
+          colors: [Color.lerp(base, Colors.white, .34)!, base, Color.lerp(base, const Color(0xFF07071A), .66)!],
+          stops: const [0, .56, 1],
+        ).createShader(outer));
+      canvas.drawPath(path, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = const Color(0xBFFFF0BD));
+      // Riflesso sottile sul bordo esterno di ogni spicchio.
+      final edge = Path()..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + (r - 18) * math.cos(ini), c.dy + (r - 18) * math.sin(ini));
+      canvas.drawPath(edge, Paint()..color = const Color(0x4478E8FF)..strokeWidth = 1);
+
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(ini + sp / 2 + math.pi / 2);
+      final label = premiRuota[i].nome;
       final tp = TextPainter(
-        text: TextSpan(
-            text: premiRuota[i].nome,
-            style: TextStyle(color: premiRuota[i].raro ? const Color(0xFFFFE08A) : kTesto, fontSize: 12, fontWeight: FontWeight.w700)),
+        text: TextSpan(text: label,
+          style: TextStyle(
+            color: premiRuota[i].raro ? const Color(0xFFFFF0A7) : const Color(0xFFF9F2FF),
+            fontSize: label.length > 13 ? 9.2 : 10.3,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .15,
+            shadows: const [Shadow(color: Color(0xEE10091D), blurRadius: 5, offset: Offset(0, 1))],
+          )),
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
-      )..layout(maxWidth: 74);
-      tp.paint(canvas, Offset(-tp.width / 2, -r + 22));
+        maxLines: 2,
+      )..layout(maxWidth: r * .53);
+      tp.paint(canvas, Offset(-tp.width / 2, -r * .73));
       canvas.restore();
-      final gemma = Offset(c.dx + (r - 12) * math.cos(ini + sp / 2), c.dy + (r - 12) * math.sin(ini + sp / 2));
-      canvas.drawCircle(gemma, 3.1, Paint()..color = premiRuota[i].raro ? const Color(0xFFFFEB9B) : const Color(0xFFC9A9FF));
+
+      final led = Offset(c.dx + (r - 11) * math.cos(ini + sp / 2), c.dy + (r - 11) * math.sin(ini + sp / 2));
+      canvas.drawCircle(led, premiRuota[i].raro ? 6 : 4.1, Paint()
+        ..color = (premiRuota[i].raro ? const Color(0xFFFFE790) : const Color(0xFF91EFFF))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
+      canvas.drawCircle(led, premiRuota[i].raro ? 3.4 : 2.4, Paint()
+        ..color = premiRuota[i].raro ? const Color(0xFFFFF6C8) : const Color(0xFFECFCFF));
     }
-    canvas.drawCircle(
-        c,
-        r - 4,
-        Paint()
-          ..shader = const SweepGradient(colors: [Color(0xFF7A51BC), Color(0xFFFFE7AA), Color(0xFF9DEBFF), Color(0xFFFFE7AA), Color(0xFF7A51BC)])
-              .createShader(Rect.fromCircle(center: c, radius: r))
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 8);
-    canvas.drawCircle(c, 24, Paint()..color = const Color(0xFF28184D));
-    canvas.drawCircle(c, 22, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF3C2), Color(0xFFE6A850), Color(0xFF895A2D)])
-        .createShader(Rect.fromCircle(center: c, radius: 22)));
+
+    // Disco centrale a gemma, con doppio bordo e stella incisa.
+    canvas.drawCircle(c, r * .205, Paint()..color = const Color(0xFF09071C)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
+    canvas.drawCircle(c, r * .19, Paint()
+      ..shader = const RadialGradient(colors: [Color(0xFFFFF5CC), Color(0xFFFFCF65), Color(0xFF9B4FC8), Color(0xFF281344)])
+        .createShader(Rect.fromCircle(center: c, radius: r * .19)));
+    canvas.drawCircle(c, r * .145, Paint()..color = const Color(0xFF261542)
+      ..style = PaintingStyle.stroke..strokeWidth = 2);
     final stella = Path();
     for (var i = 0; i < 10; i++) {
       final a = -math.pi / 2 + i * math.pi / 5;
-      final rr = i.isEven ? 14.0 : 6.0;
+      final rr = i.isEven ? r * .11 : r * .047;
       final q = Offset(c.dx + rr * math.cos(a), c.dy + rr * math.sin(a));
       if (i == 0) { stella.moveTo(q.dx, q.dy); } else { stella.lineTo(q.dx, q.dy); }
     }
-    canvas.drawPath(stella..close(), Paint()..color = const Color(0xFF55315B));
+    canvas.drawPath(stella..close(), Paint()..color = const Color(0xFFFFF0B4)
+      ..style = PaintingStyle.fill);
+    canvas.drawCircle(c, r * .027, Paint()..color = const Color(0xFF8B42B4)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
   }
 
   @override
