@@ -109,6 +109,59 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
     if (mounted) setState(() => _dati = j);
   }
 
+  /// «Crea enigmi ora»: il server avvisa il pod, che controlla ogni 10 minuti e fa partire il lotto.
+  Future<void> _creaOra() async {
+    final (stato, _) = await widget.gioco.account.gestione('crea-ora-stato');
+    final att = (stato?['richiesta'] as Map?);
+    if (att != null && att['stato'] != 'fatta') {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          att['stato'] == 'in_attesa' ? 'Richiesta già inviata: il pod la prende entro 10 minuti.' : 'Aethra sta già creando il lotto (${att['quanti']} enigmi).')));
+      return;
+    }
+    final bozze = [for (final x in _dati?['pacchetti'] as List? ?? const []) if ((x as Map)['stato'] == 'bozza') x];
+    final quanti = TextEditingController(text: '10'), cat = TextEditingController(), sub = TextEditingController();
+    var dest = 'auto';
+    String? esp = bozze.isNotEmpty ? bozze.first['id'].toString() : null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, set) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        title: Text('Crea enigmi ora', style: serif(20)),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(controller: quanti, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto),
+              decoration: const InputDecoration(labelText: 'Quanti enigmi (1–60)')),
+          TextField(controller: cat, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Categoria (facoltativa)')),
+          TextField(controller: sub, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Sottocategoria (facoltativa)')),
+          const SizedBox(height: 10),
+          for (final (v, t) in [('auto', 'Come decide Aethra'), ('gratis', 'Per il gioco gratuito'), if (bozze.isNotEmpty) ('espansione', 'Per un\'espansione che ho creato')])
+            RadioListTile<String>(value: v, groupValue: dest, onChanged: (x) => set(() => dest = x ?? 'auto'), dense: true,
+                activeColor: kOroChiaro, title: Text(t, style: const TextStyle(color: kTesto, fontSize: 14))),
+          if (dest == 'espansione')
+            DropdownButton<String>(value: esp, isExpanded: true, dropdownColor: const Color(0xFF201941),
+                items: [for (final b in bozze) DropdownMenuItem(value: b['id'].toString(), child: Text(b['titolo'].toString(), style: const TextStyle(color: kTesto)))],
+                onChanged: (x) => set(() => esp = x)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Chiedi ad Aethra', style: TextStyle(color: kOroChiaro))),
+        ],
+      )),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _occupato = true);
+    final (_, err) = await widget.gioco.account.gestione('crea-ora-chiedi', {
+      'quanti': int.tryParse(quanti.text.trim()) ?? 0,
+      if (cat.text.trim().isNotEmpty) 'categoria': cat.text.trim(),
+      if (sub.text.trim().isNotEmpty) 'sottocategoria': sub.text.trim(),
+      'destinazione': dest,
+      if (dest == 'espansione' && esp != null) 'espansione': esp,
+    });
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Richiesta inviata. Il pod la prende entro 10 minuti (deve essere acceso).')));
+  }
+
   Future<void> _genera(String taglia) async {
     if (_occupato || _dati == null) return;
     final si = await showDialog<bool>(
@@ -230,6 +283,10 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
             style: const TextStyle(color: kTesto, height: 1.4)),
       ])),
       const SizedBox(height: 12),
+      if (_dati != null) ...[
+        PulsanteOro('Crea enigmi ora', onTap: _occupato ? null : _creaOra),
+        const SizedBox(height: 12),
+      ],
       for (final (taglia, quanti, colore) in const [
         ('piccolo', 5, kCiano),
         ('medio', 10, Color(0xFFC391FF)),
