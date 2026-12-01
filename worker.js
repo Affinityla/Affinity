@@ -5436,6 +5436,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
       const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti")), auth = { authorization: req.headers.get("authorization") || "" };
       const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+      // «fuori servizio» deciso dall'admin: si dice subito, senza prenotare né consumare nulla
+      {
+        const sv = await (await env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/aethra-servizio-stato", { headers: { "x-admin": TOKEN } }))).json().catch(() => ({}));
+        if (sv && sv.servizio && sv.servizio.fuori) return J({ errore: sv.servizio.messaggio || "Aethra è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
+      }
       const messaggi = (Array.isArray(b.messaggi) ? b.messaggi : []).slice(-12)
         .map((m) => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 1500) }))
         .filter((m) => m.content.trim());
@@ -5783,10 +5788,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "espansioni") return eco("espansioni-admin");
       if (cosa === "tornei-pool") return eco("tornei-pool");
       if (cosa === "crea-ora-stato") return eco("crea-ora-stato");
+      if (cosa === "aethra-servizio-stato") return eco("aethra-servizio-stato");
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi",
-        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi", "espansioni-pubblica-da-sola", "crea-ora-chiedi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
+        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi", "espansioni-pubblica-da-sola", "crea-ora-chiedi", "aethra-servizio"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala" || cosa === "pagamenti") && (req.method === "POST" || cosa === "economia" || cosa === "pagamenti")) {
         let corpo = { chi: chiAdmin };

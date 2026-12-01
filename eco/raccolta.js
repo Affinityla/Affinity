@@ -499,6 +499,14 @@ export async function rotte(rac, pth, req, token, ora) {
       if (r && r.id === String(b.fatto || "")) { r.stato = "fatta"; r.creati = Math.max(0, Math.floor(+b.creati || 0)); r.finita = new Date(ora).toISOString(); await st.put("cro:richiesta", r); }
       return R({ ok: true });
     }
+    case "aethra-servizio-stato": return R({ servizio: (await st.get("cfg:aethra-fuori")) || { fuori: false, messaggio: "" } });
+    case "aethra-servizio": { // interruttore «Aethra fuori servizio» per i giocatori (la chat dell'admin con Aehtra resta libera)
+      const fuori = !!b.fuori;
+      const messaggio = String(b.messaggio || "").trim().slice(0, 200) || "Aethra è fuori servizio per un po'. I tuoi messaggi non vengono consumati: riprova più tardi.";
+      const v = { fuori, messaggio: fuori ? messaggio : "", t: new Date(ora).toISOString(), chi };
+      await st.put("cfg:aethra-fuori", v);
+      return R({ ok: true, servizio: v });
+    }
     case "espansioni-richieste": return R({ richieste: await richiestePod(st), aperte: await aperte(st) });
     case "espansioni-pubblica-da-sola": { const c = (await st.get("cfg:espansioni")) || {}; c.pubblicaDaSola = !!b.si; await st.put("cfg:espansioni", c); return R({ ok: true, pubblicaDaSola: c.pubblicaDaSola }); }
     case "espansione-aggiungi": { // enigmi già riservati alle espansioni (pool libero) messi in un'espansione

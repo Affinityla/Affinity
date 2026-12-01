@@ -861,3 +861,17 @@ test("«Crea enigmi ora»: l'admin chiede, il pod la prende una volta sola e la 
   assert.equal(s.stato, "fatta"); assert.equal(s.creati, 7);
   assert.equal((await chiedi({ quanti: 3 })).status, 200, "dopo la fine se ne può chiedere un'altra");
 });
+
+test("Aethra fuori servizio: l'admin la spegne con un tasto, nessun messaggio consumato, e la riaccende", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("lia");
+  const sv = (corpo, t = admin) => a.chiama("/api/gestione/aethra-servizio", { token: t.token, corpo });
+  assert.equal((await sv({ fuori: true }, g)).status, 403);
+  assert.equal((await sv({ fuori: true, messaggio: "Torniamo alle 22" })).status, 200);
+  assert.equal((await a.chiama("/api/gestione/aethra-servizio-stato", { token: admin.token })).j.servizio.fuori, true);
+  const r = await a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-12345678", messaggi: [{ role: "user", content: "ciao" }] } });
+  assert.equal(r.status, 503); assert.equal(r.j.fuoriServizio, true); assert.match(r.j.errore, /22/);
+  await sv({ fuori: false });
+  assert.equal((await a.chiama("/api/gestione/aethra-servizio-stato", { token: admin.token })).j.servizio.fuori, false);
+});
