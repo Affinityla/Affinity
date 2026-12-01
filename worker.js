@@ -1588,6 +1588,13 @@ export class Raccolta extends DurableObject {
       if (v && Date.now() - v.quando < 7 * 86400000) return Response.json(v);
       return Response.json({});
     }
+    if (pth === "/api/aehtra/azione-in-attesa") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") { const j = await req.json().catch(() => null); if (j) await st.put("azioneChat", { ...j, quando: Date.now() }); return Response.json({ ok: true }); }
+      if (req.method === "DELETE") { await st.delete("azioneChat"); return Response.json({ ok: true }); }
+      const v = await st.get("azioneChat");
+      return Response.json(v && Date.now() - v.quando < 10 * 60000 ? v : {});
+    }
     if (pth === "/api/aehtra/pausa-enigmi") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -3740,6 +3747,53 @@ function testoRicerca(fonti) {
     fonti.map((f, i) => "[" + (i + 1) + "] " + f.titolo + (f.url ? " (" + f.url + ")" : "") + "\n" + f.testo).join("\n\n");
 }
 
+// Ordini dell'admin dalla chat con conferma (1/12/2026). Aehtra propone
+// l'azione scrivendo in fondo [[AZIONE: codice | parametro]]; il server la
+// toglie dal testo e la tiene in attesa; parte solo quando l'admin risponde «sì».
+const AZIONI_CHAT = {
+  riaddestra: "avvio del riaddestramento",
+  manutenzione: "messaggio di manutenzione attivato",
+  togli_manutenzione: "messaggio di manutenzione tolto",
+  carattere: "carattere di Aehtra cambiato",
+  accendi_pod: "accensione del pod",
+  spegni_pod: "spegnimento del pod",
+  messaggio_tutti: "notifica a tutti i giocatori",
+};
+function leggiAzione(testo) {
+  const m = String(testo || "").match(/\[\[\s*AZIONE\s*:\s*([a-z_]+)\s*(?:\|\s*([\s\S]*?))?\]\]/i);
+  if (!m || !AZIONI_CHAT[m[1].toLowerCase()]) return null;
+  return { codice: m[1].toLowerCase(), param: String(m[2] || "").trim().slice(0, 300) };
+}
+const togliAzione = (t) => String(t || "").replace(/\s*\[\[\s*AZIONE[\s\S]*?\]\]\s*/gi, " ").trim();
+async function eseguiAzioneChat(stub, ctx, a) {
+  const post = (path, body) => stub.fetch(new Request("https://x" + path, { method: "POST", body: body ? JSON.stringify(body) : undefined }));
+  switch (a.codice) {
+    case "riaddestra": await post("/api/aehtra/forza-riaddestramento"); return "il riaddestramento partirà al prossimo giro del pod";
+    case "manutenzione": if (!a.param) throw "manca il testo del messaggio"; await post("/api/aehtra/manutenzione", { messaggio: a.param }); return "messaggio di manutenzione attivo: «" + a.param + "»";
+    case "togli_manutenzione": await post("/api/aehtra/manutenzione", { messaggio: "" }); return "messaggio di manutenzione tolto";
+    case "carattere": if (!a.param) throw "manca la descrizione del carattere"; await post("/api/aehtra/personalita", { carattere: a.param }); return "carattere aggiornato: «" + a.param + "»";
+    case "accendi_pod": { const e = await accendiPrimoDisponibile(stub); return e.gia ? "il pod era già acceso" : "pod in accensione (pronto tra qualche minuto)"; }
+    case "spegni_pod": {
+      const pod = await trovaPod();
+      const r = await fetch(`https://api.runpod.io/v2/pods/${pod.id}/action`, { method: "POST", headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }), signal: AbortSignal.timeout(15000) });
+      if (!r.ok && r.status !== 204) throw "RunPod ha risposto " + r.status;
+      ctx.waitUntil(post("/api/aehtra/storico-add", { tipo: "spegnimento", motivo: "manuale (chat admin)" }).catch(() => {}));
+      return "pod in spegnimento: questa è l'ultima risposta finché non lo riaccendi";
+    }
+    case "messaggio_tutti": {
+      const [tit, ...resto] = a.param.split("|");
+      const testo = (resto.length ? resto.join("|") : tit).trim().slice(0, 180), titolo = (resto.length ? tit.trim() : "Aehtra").slice(0, 60);
+      if (!testo) throw "manca il testo della notifica";
+      ctx.waitUntil(inviaNotifichePush(stub, titolo, testo));
+      return "notifica inviata a tutti: «" + testo + "»";
+    }
+  }
+  throw "azione sconosciuta";
+}
+const ISTRUZIONI_AZIONI = "AZIONI CHE PUOI PROPORRE ALL'ADMIN (solo a lui). Pausa e ripresa degli enigmi le esegue già il server da solo. Per queste altre, quando l'admin te ne chiede una, NON dire che è fatta: rispondi in una frase cosa farai e chiedi «Confermi?», poi scrivi in fondo, su una riga a parte, il codice esatto tra doppie parentesi quadre, che il server toglie prima di mostrarlo:\n" +
+  "[[AZIONE: riaddestra]] avvia il riaddestramento ora\n[[AZIONE: manutenzione | testo del messaggio]] attiva il messaggio di manutenzione\n[[AZIONE: togli_manutenzione]] toglie il messaggio di manutenzione\n[[AZIONE: carattere | descrizione]] cambia il tuo carattere\n[[AZIONE: accendi_pod]] accende il pod\n[[AZIONE: spegni_pod]] spegne il pod (dopo non potrai più rispondere)\n[[AZIONE: messaggio_tutti | titolo | testo]] manda una notifica a tutti i giocatori\n" +
+  "Un codice per risposta, solo se l'admin lo chiede chiaramente. L'azione parte solo se lui risponde «sì».";
+
 function testoStato(s) {
   const righe = ["Sei Aethra, la IA centrale di AFFINITY. Rispondi in modo breve e preciso.", "REGISTRO"];
   const quando = s.riaddestramentoData ? dataEstesa(s.riaddestramentoData) : "";
@@ -3763,6 +3817,13 @@ function testoStato(s) {
 // creatore come fa nascondiNomeCreatore() sulle risposte intere. Tiene indietro
 // gli ultimi caratteri finché non è sicuro che lì non stia comparendo il nome
 // (che può arrivare spezzato tra due pezzi), poi li manda.
+// Nello streaming: toglie i codici [[AZIONE…]] completi e trattiene un "[[" non ancora chiuso.
+function togliAzioneStream(t, finale) {
+  t = t.replace(/\s*\[\[\s*AZIONE[\s\S]*?\]\]/gi, "");
+  const i = t.lastIndexOf("[[");
+  if (i >= 0 && t.indexOf("]]", i) < 0) t = finale ? t.slice(0, i).trimEnd() : t.slice(0, i);
+  return t;
+}
 function streamSenzaNome(corpoPod, suRedazione, allaFine) {
   const dec = new TextDecoder(), encod = new TextEncoder();
   let buffer = "", grezzo = "", inviato = 0, redatto = false;
@@ -3770,8 +3831,9 @@ function streamSenzaNome(corpoPod, suRedazione, allaFine) {
   const evento = (testo) => encod.encode("data: " + JSON.stringify({ choices: [{ delta: { content: testo } }] }) + "\n\n");
   let accodati = 0;
   const manda = (ctrl, finale) => {
-    const pulito = nascondiNomeCreatore(grezzo);
-    if (pulito !== grezzo && !redatto) { redatto = true; suRedazione(); }
+    const nascosto = nascondiNomeCreatore(grezzo);
+    if (nascosto !== grezzo && !redatto) { redatto = true; suRedazione(); }
+    const pulito = togliAzioneStream(nascosto, finale);
     // quanto del testo pulito è "sicuro": tutto, se finale; altrimenti fino a
     // RISERVA caratteri dalla fine, tagliando a uno spazio
     let fino = pulito.length;
@@ -4414,6 +4476,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const lungo = !!(corpo && gioco && corpo.max_tokens > 300);
         let ricercaFatta = null;
         // la risposta a una domanda cercata sul web va in "Da approvare"
+        let adminChat = false;
+        const dopoRisposta = (grezza) => {
+          const az = adminChat ? leggiAzione(grezza) : null;
+          if (az) ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/azione-in-attesa", { method: "POST", body: JSON.stringify(az) })).catch(() => {}));
+          salvaRicerca(togliAzione(grezza));
+        };
         const salvaRicerca = (risposta) => {
           if (!ricercaFatta || !risposta || !risposta.trim()) return;
           ctx.waitUntil(stub.fetch(new Request("https://x/api/fb/eventi", { method: "POST", body: JSON.stringify([{ tipo: "ricerca", domanda: ricercaFatta.domanda, risposta: risposta.trim().slice(0, 2000), fonti: ricercaFatta.fonti }]) })).catch(() => {}));
@@ -4434,6 +4502,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // porta la chiave admin nell'intestazione x-aehtra-admin; chi scrive «sono Andrei»
           // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
           const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
+          adminChat = adminVero;
           const sessione = adminVero ? "Sessione: admin verificato (Andrei)." : "Sessione: giocatore.";
           // Ordini admin eseguiti davvero dal server: pausa e ripresa degli enigmi.
           let eseguito = [];
@@ -4449,6 +4518,31 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
             } else if (parlaDiEnigmi && /(pausa|ferma|sospendi|smetti|stop|blocca)/.test(t) && !/\?\s*$/.test(t)) {
               await imposta(true);
               eseguito = ["Ordine eseguito dal server: la creazione di enigmi è in pausa finché l'admin non dice di riprendere. Confermalo in una frase."];
+            }
+          }
+          // Conferma o annullamento di un'azione proposta prima da Aehtra.
+          if (adminVero && !eseguito.length) {
+            const ultimoC = [...resto].reverse().find((m) => m && m.role === "user");
+            const tc = String((ultimoC && ultimoC.content) || "").trim().toLowerCase();
+            if (tc.length <= 40) {
+              const sì = /^(sì|si|ok|okay|confermo|conferma|confermato|vai|procedi|certo|esatto|fallo)(?=$|[\s,.!])/.test(tc);
+              const no = /^(no|annulla|lascia stare|non farlo|niente|stop)(?=$|[\s,.!])/.test(tc);
+              if (sì || no) {
+                const att = await (await stub.fetch(new Request("https://x/api/aehtra/azione-in-attesa"))).json().catch(() => ({}));
+                if (att && att.codice) {
+                  await stub.fetch(new Request("https://x/api/aehtra/azione-in-attesa", { method: "DELETE" }));
+                  if (no) eseguito = ["L'admin ha annullato l'azione proposta (" + AZIONI_CHAT[att.codice] + "): non è stato fatto nulla. Diglielo in una frase."];
+                  else {
+                    try {
+                      const esito = await eseguiAzioneChat(stub, ctx, att);
+                      registraAzioneAdmin(stub, ctx, "chat", AZIONI_CHAT[att.codice] + (att.param ? ": " + att.param.slice(0, 60) : ""));
+                      eseguito = ["Ordine eseguito davvero dal server: " + esito + ". Confermalo all'admin in una frase."];
+                    } catch (e) {
+                      eseguito = ["L'azione (" + AZIONI_CHAT[att.codice] + ") NON è riuscita: " + String(e && e.message || e).slice(0, 150) + ". Dillo all'admin in una frase e suggerisci il pannello admin."];
+                    }
+                  }
+                }
+              }
             }
           }
           // Altri comandi riservati all'admin: i numeri li calcola il server (non il modello).
@@ -4476,7 +4570,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // Chi non è l'admin non può dare questi ordini.
           const soloAdmin = adminVero ? [] : ["Ordini riservati all'admin (conteggi interni degli enigmi, pausa e ripresa degli enigmi, approvazione dei feedback, dati del server): se chi scrive li chiede, rispondi con gentilezza che non puoi e non dare nessun numero interno."];
           const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...soloAdmin, ...scheda, ...ricerca, ...eseguito].join("\n\n") }, ...resto];
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...soloAdmin, ...scheda, ...(adminVero && !eseguito.length ? [ISTRUZIONI_AZIONI] : []), ...ricerca, ...eseguito].join("\n\n") }, ...resto];
         }
         // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
         if (corpo && corpo.stream === true && !gioco) {
@@ -4519,7 +4613,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
             if (msg && typeof msg.content === "string") {
               const prima = msg.content;
               msg.content = nascondiNomeCreatore(msg.content);
-              salvaRicerca(msg.content);
+              dopoRisposta(msg.content);
+              msg.content = togliAzione(msg.content);
               if (msg.content !== prima) {
                 ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/nome-redatto", { method: "POST" })).catch(() => {}));
               }
