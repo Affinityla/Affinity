@@ -25,6 +25,12 @@ async function podToken() {
   if (!POD_TOKEN || _podTokenDa !== TOKEN) { POD_TOKEN = await derivaTokenPod(TOKEN); _podTokenDa = TOKEN; }
   return POD_TOKEN;
 }
+// Rotte del pod e dei costi che il gioco inoltra al server di Aethra (ingresso «Pod»)
+const ROTTE_POD_AETHRA = new Set([
+  "/api/aehtra/macchina", "/api/aehtra/pod-scelto", "/api/aehtra/pod", "/api/aehtra/podurl-attuale", "/api/aehtra/usato",
+  "/api/aehtra/ultimo-avvio", "/api/aehtra/auto-stato", "/api/aehtra/notifiche-token", "/api/aehtra/token-fcm",
+  "/api/aehtra/storico-add", "/api/aehtra/tariffa", "/api/aehtra/pod-riepilogo",
+]);
 const ROTTE_POD = new Set([
   "/api/aehtra/addestramento", "/api/aehtra/feedback-approvati", "/api/aehtra/file-da-studiare", "/api/aehtra/forza-riaddestramento",
   "/api/aehtra/pausa-enigmi", "/api/aehtra/pod", "/api/aehtra/voce-campione", "/api/aehtra/adattatore", "/api/aehtra/calibra",
@@ -840,6 +846,14 @@ export class Raccolta extends DurableObject {
     prendiSegreti(this.env);
     const pth = new URL(req.url).pathname;
     { const r = await EcoR.rotte(this, pth, req, TOKEN, Date.now()); if (r) return r; }
+    // Pod e costi (2/12/2026): li gestisce il server di Aethra. Il resto del gioco continua a chiamare queste rotte come prima.
+    if (this.env.AEHTRA_POD && ROTTE_POD_AETHRA.has(pth)) {
+      const u = new URL(req.url);
+      const corpo = req.method === "GET" || req.method === "HEAD" ? null : await req.text();
+      const r = await this.env.AEHTRA_POD.rotta(pth, req.method, u.search, corpo);
+      if (pth === "/api/aehtra/usato" && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);
+      return new Response(r.corpo, { status: r.status, headers: { "content-type": r.tipo || "application/json" } });
+    }
     if (pth === "/api/lezioni") {
       const da = +(new URL(req.url).searchParams.get("da") || 0);
       const m = await this.ctx.storage.list({ prefix: "l:", start: "l:" + String(da + 1).padStart(7, "0"), limit: 200 });
@@ -1820,11 +1834,20 @@ export class Raccolta extends DurableObject {
       // stesso elenco completo (al massimo 200 voci, già potate altrove)
       // serve anche a calcolaCosti() per il costo stimato e la spesa
       // mensile, quindi lo scorriamo una volta sola.
-      const storicoCompleto = [];
-      for (const [, v] of await st.list({ prefix: "storico:" })) storicoCompleto.push(v);
-      const storico = storicoCompleto.slice(-30).reverse();
-      const tariffaOraria = (await st.get("tariffaOraria")) || 0;
-      const costi = calcolaCosti(storicoCompleto, tariffaOraria);
+      let storico, costi, podInfo = null;
+      if (this.env.AEHTRA_POD) {
+        try {
+          const rj = JSON.parse((await this.env.AEHTRA_POD.rotta("/api/aehtra/pod-riepilogo", "GET", "", null)).corpo);
+          storico = rj.storico; costi = rj.costi; podInfo = rj.pod;
+        } catch (e) { storico = null; }
+      }
+      if (!storico || !costi) {
+        const storicoCompleto = [];
+        for (const [, v] of await st.list({ prefix: "storico:" })) storicoCompleto.push(v);
+        storico = storicoCompleto.slice(-30).reverse();
+        costi = calcolaCosti(storicoCompleto, (await st.get("tariffaOraria")) || 0);
+        podInfo = null;
+      }
       // Ultimi accessi al pannello admin (quando e da che tipo di
       // dispositivo): non è un vero log di più admin diversi, solo un
       // promemoria utile se il telefono si perde o la chiave gira.
@@ -1885,7 +1908,7 @@ export class Raccolta extends DurableObject {
         azioniAdmin,
         sondaggio: sondaggioAttivo ? { ...sondaggioAttivo, conteggi: sondaggioConteggi } : null,
         manutenzione: (await st.get("manutenzione")) || "",
-        pod: {
+        pod: podInfo || {
           url: (await st.get("podurl")) || "", aggiornato: (await st.get("podaggiornato")) || null,
           ultimoUsoChat: (await st.get("ultimoUsoChat")) || null, ultimoAvvioRichiesto: (await st.get("ultimoAvvioRichiesto")) || null,
         },
@@ -2206,7 +2229,8 @@ export class Raccolta extends DurableObject {
       const approvati = out.filter((x) => x.stato === "approvato"), esempi = approvati.reduce((a, x) => a + x.esempi, 0);
       // stima su A100 (misurata il 1/12/2026): ~2,7 passi al secondo, 2 letture, +100 di ripasso; esami e salvataggio ~15 min
       const passi = esempi ? (esempi + 100) * 2 : 0, minuti = esempi ? Math.round(passi / 2.7 / 60 + 15) : 0;
-      const tariffa = (await this.ctx.storage.get("tariffaOraria")) || 0;
+      let tariffa = (await this.ctx.storage.get("tariffaOraria")) || 0;
+      if (this.env.AEHTRA_POD) { try { tariffa = JSON.parse((await this.env.AEHTRA_POD.rotta("/api/aehtra/tariffa", "GET", "", null)).corpo).tariffaOraria || 0; } catch (e) {} }
       return Response.json({ file: out, approvati: { file: approvati.length, esempi, minuti, costo: +(minuti / 60 * tariffa).toFixed(2), tariffa } });
     }
     if (pth === "/api/aehtra/dati-esito" && req.method === "POST") {
@@ -2583,13 +2607,16 @@ export class Raccolta extends DurableObject {
   // nessuno stia visitando il sito in quel momento.
   async alarm() {
     prendiSegreti(this.env);
-    try { await this._riconciliaPod(true); } catch (e) {}
-    try {
-      const ultimo = (await this.ctx.storage.get("ultimoUsoChat")) || 0;
-      const UNORA = 60 * 60 * 1000;
-      if (ultimo && Date.now() - ultimo > UNORA) await this._spegniSeAcceso();
-    } catch (e) {
-      // silenzioso: ci riproviamo al prossimo controllo
+    // dal 2/12/2026 stato del pod e spegnimento per inattività li controlla il server di Aethra
+    if (!this.env.AEHTRA_POD) {
+      try { await this._riconciliaPod(true); } catch (e) {}
+      try {
+        const ultimo = (await this.ctx.storage.get("ultimoUsoChat")) || 0;
+        const UNORA = 60 * 60 * 1000;
+        if (ultimo && Date.now() - ultimo > UNORA) await this._spegniSeAcceso();
+      } catch (e) {
+        // silenzioso: ci riproviamo al prossimo controllo
+      }
     }
     try { await EcoR.autoGenera(this.ctx.storage, Date.now()); } catch (e) {} // bozze automatiche di espansioni (mai pubblicate da sole)
     await this.ctx.storage.setAlarm(Date.now() + 15 * 60 * 1000);

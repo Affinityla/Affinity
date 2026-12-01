@@ -4,7 +4,7 @@
   "compatibility_date": "2025-11-01",
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*", "/pod/*"] },
   "ai": { "binding": "AI" },
-  "services": [{ "binding": "AEHTRA_RUNPOD", "service": "aehtra", "entrypoint": "RunPod" }, { "binding": "AEHTRA", "service": "aehtra" }],
+  "services": [{ "binding": "AEHTRA_RUNPOD", "service": "aehtra", "entrypoint": "RunPod" }, { "binding": "AEHTRA", "service": "aehtra" }, { "binding": "AEHTRA_POD", "service": "aehtra", "entrypoint": "Pod" }],
   "triggers": { "crons": ["0 */2 * * *"] },
   "durable_objects": { "bindings": [{ "name": "RACCOLTA", "class_name": "Raccolta" }, { "name": "UTENTI", "class_name": "Utenti" }, { "name": "ARCHIVIO", "class_name": "Archivio" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raccolta"] }, { "tag": "v2", "new_sqlite_classes": ["Utenti"] }, { "tag": "v3", "new_sqlite_classes": ["Archivio"] }],
