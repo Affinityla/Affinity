@@ -369,6 +369,35 @@ class _Ruota extends CustomPainter {
         ..color = premiRuota[i].raro ? const Color(0xFFFFF6C8) : const Color(0xFFECFCFF));
     }
 
+    // Costellazione incisa in ogni spicchio: piccoli nodi luminosi e fili sottili.
+    for (var i = 0; i < n; i++) {
+      final mid = -math.pi / 2 + (i + .5) * sp;
+      final p1 = Offset(c.dx + r * .34 * math.cos(mid - .13), c.dy + r * .34 * math.sin(mid - .13));
+      final p2 = Offset(c.dx + r * .45 * math.cos(mid + .02), c.dy + r * .45 * math.sin(mid + .02));
+      final p3 = Offset(c.dx + r * .56 * math.cos(mid - .07), c.dy + r * .56 * math.sin(mid - .07));
+      final filo = Paint()..color = const Color(0x779BEAFF)..strokeWidth = 1;
+      canvas.drawLine(p1, p2, filo);
+      canvas.drawLine(p2, p3, filo);
+      for (final (p, rad) in [(p1, 2.0), (p2, 3.2), (p3, 1.8)]) {
+        canvas.drawCircle(p, rad * 2.5, Paint()..color = const Color(0x668DEAFF)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+        canvas.drawCircle(p, rad, Paint()..color = const Color(0xFFE9F9FF));
+      }
+    }
+
+    // Anello di micro-luci: la ruota resta leggibile anche senza animazione.
+    for (var i = 0; i < 48; i++) {
+      final a = -math.pi / 2 + i * 2 * math.pi / 48;
+      final p = Offset(c.dx + (r - 18) * math.cos(a), c.dy + (r - 18) * math.sin(a));
+      final luce = i % 6 == 0;
+      canvas.drawCircle(p, luce ? 3.2 : 1.35, Paint()
+        ..color = (luce ? const Color(0xFFFFE8A1) : const Color(0xFF9BEAFF)));
+      if (luce) {
+        canvas.drawCircle(p, 7, Paint()..color = const Color(0x66FFE08A)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      }
+    }
+
     // Disco centrale a gemma, con doppio bordo e stella incisa.
     canvas.drawCircle(c, r * .205, Paint()..color = const Color(0xFF09071C)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
