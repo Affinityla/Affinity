@@ -429,14 +429,23 @@ class _SchermataHomeState extends State<SchermataHome> {
                 padding: const EdgeInsets.only(bottom: 8),
                 decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
                 child: Row(children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/grafica/icona.png', width: 42, height: 42)),
+                  Container(
+                    width: 48, height: 48,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A3278), Color(0xFF171632)]), border: Border.all(color: kOroChiaro, width: 1.2), boxShadow: const [BoxShadow(color: Color(0x776F54BA), blurRadius: 13)]),
+                    child: Stack(alignment: Alignment.center, children: [
+                      ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/grafica/icona.png', width: 45, height: 45, fit: BoxFit.cover)),
+                      Positioned(bottom: 1, right: 2, child: Icon(Icons.auto_awesome, size: 12, color: kOroChiaro, shadows: [Shadow(color: kOro, blurRadius: 6)])),
+                    ]),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('AFFINITY', maxLines: 1, overflow: TextOverflow.ellipsis, style: serif(18, spacing: .14)),
+                        Text('AFFINITY', maxLines: 1, overflow: TextOverflow.ellipsis, style: serif(22, color: kOroChiaro, spacing: .2).copyWith(fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0x99D7A7FF), blurRadius: 13)])),
+                        const Text('L’UNIVERSO DELLE PAROLE', maxLines: 1, style: TextStyle(color: kCiano, fontSize: 8, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                        Text('L’UNIVERSO DELLE PAROLE', maxLines: 1, style: TextStyle(color: kCiano.withValues(alpha: .9), fontSize: 8, letterSpacing: 1.65, fontWeight: FontWeight.w800)),
                         if (numeroAnteprima.isNotEmpty)
                           const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 10, fontWeight: FontWeight.w800)),
                       ],
@@ -506,8 +515,8 @@ class _SchermataHomeState extends State<SchermataHome> {
                   ],
                   ApparizioneCosmica(
                     child: _Hero(
-                      onGioca: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
-                      onSolo: () => _gioca(Modo.classic),
+                      onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
+                      onClassica: () => _gioca(Modo.classic),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -731,94 +740,117 @@ class _Pallino extends StatelessWidget {
 
 /// Il riquadro grande con castello, rete neurale e il pulsante GIOCA.
 class _Hero extends StatefulWidget {
-  final VoidCallback onGioca;
-
-  /// Tasto accanto all'orbe: la Classica in solo.
-  final VoidCallback onSolo;
-  const _Hero({required this.onGioca, required this.onSolo});
+  final VoidCallback onClassificata, onClassica;
+  const _Hero({required this.onClassificata, required this.onClassica});
   @override
   State<_Hero> createState() => _HeroState();
 }
 
-/// Pacchetto Studio 5: Aethra viva accanto all'orbe. Saluta all'apertura e, se la tocchi, dice un'altra frase.
+/// Aethra presenta le due modalità dalla stessa sfera. La frase resta centrata.
 class _HeroState extends State<_Hero> {
   static const _frasi = [
-    'Ogni parola apre una nuova connessione.',
-    'Ciao! Oggi quale parola nascondiamo?',
-    'Più indizi leggi, più la strada si accorcia.',
-    'Le parole vicine si somigliano: ascoltale.',
-    'Tocca l\'orbe e giochiamo insieme.',
-    'Ogni enigma che risolvi mi insegna qualcosa.',
+    'Quale parola vuoi scoprire oggi?',
+    'Segui gli indizi e trova la connessione.',
+    'Una nuova sfida ti aspetta tra le stelle.',
+    'Scegli una modalità e metti alla prova il tuo intuito.',
   ];
   int _battuta = 1, _frase = 0;
+  bool _classificata = true;
 
   void _parla() => setState(() {
         _battuta++;
-        _frase = 1 + (_frase % (_frasi.length - 1));
+        _frase = (_frase + 1) % _frasi.length;
       });
 
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 264),
-          decoration: const BoxDecoration(
-            image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
-          ),
+          constraints: const BoxConstraints(minHeight: 292),
+          decoration: const BoxDecoration(image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover)),
           child: Stack(children: [
-            Positioned.fill(child: DecoratedBox(
-              decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x511F184B))),
-            )),
-            const Positioned.fill(child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xAD0B0D23), Color(0x22202056), Color(0xB0100B2C)],
-                  stops: [0, .65, 1],
-                ),
-              ),
-            )),
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x511F184B))))),
+            const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0xAD0B0D23), Color(0x22202056), Color(0xB0100B2C)], stops: [0, .65, 1],
+            )))),
             const _Lato(arte: 'castello', sinistra: true),
             Positioned(
-              right: -28,
-              bottom: 0,
-              height: 142,
+              right: -22, bottom: 0, height: 136,
               child: GestureDetector(
                 onTap: _parla,
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.white, Colors.white, Colors.transparent],
-                    stops: [0, .7, 1],
-                  ).createShader(r),
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .7, 1]).createShader(r),
                   child: RitrattoVivo(id: 'aehtra', battuta: _battuta, parlaPer: 2.6),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 22),
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
-                  child: Text(_frasi[_frase],
-                      key: ValueKey(_frase),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: kTesto, fontSize: 14)),
+                  child: SizedBox(
+                    key: ValueKey(_frase), width: double.infinity,
+                    child: Text(_frasi[_frase], textAlign: TextAlign.center,
+                      style: const TextStyle(color: kTesto, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
-                OrbGioca(dimensione: 126, onTap: widget.onGioca, titolo: 'DUELLO', sotto: '1 CONTRO 1 · CLASSIFICATA'),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 176,
-                  child: PulsanteOro('Classica in solo', altezza: 48, dimensione: 15, onTap: widget.onSolo),
+                OrbGioca(
+                  dimensione: 148,
+                  onTap: _classificata ? widget.onClassificata : widget.onClassica,
+                  titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA',
+                  sotto: _classificata ? '1 CONTRO 1 · ONLINE' : 'IN SOLITARIA',
+                ),
+                const SizedBox(height: 3),
+                Semantics(
+                  label: 'Scegli modalità ${_classificata ? 'classificata' : 'classica'}',
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      color: const Color(0xDD15102F),
+                      border: Border.all(color: const Color(0x99E9C88D)),
+                      boxShadow: const [BoxShadow(color: Color(0x556F4BC1), blurRadius: 12)],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      _ModalitaHomeChip(testo: 'Classificata', icona: Icons.emoji_events_rounded, selezionata: _classificata,
+                        onTap: () => setState(() => _classificata = true)),
+                      _ModalitaHomeChip(testo: 'Classica', icona: Icons.auto_awesome, selezionata: !_classificata,
+                        onTap: () => setState(() => _classificata = false)),
+                    ]),
+                  ),
                 ),
               ]),
             ),
           ]),
+        ),
+      );
+}
+
+class _ModalitaHomeChip extends StatelessWidget {
+  final String testo;
+  final IconData icona;
+  final bool selezionata;
+  final VoidCallback onTap;
+  const _ModalitaHomeChip({required this.testo, required this.icona, required this.selezionata, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true, selected: selezionata, label: testo,
+        child: Material(
+          color: selezionata ? const Color(0xFFE9C88D) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20), onTap: onTap,
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icona, size: 15, color: selezionata ? const Color(0xFF28183C) : kCiano),
+              const SizedBox(width: 5),
+              Text(testo, style: TextStyle(color: selezionata ? const Color(0xFF28183C) : kTesto, fontSize: 12, fontWeight: FontWeight.w800)),
+            ])),
+          ),
         ),
       );
 }
@@ -1111,45 +1143,74 @@ class _Tessera extends StatelessWidget {
 
 
 /// Una riga di modalità con il suo titolo, che scorre di lato.
-class _Sezione extends StatelessWidget {
+class _Sezione extends StatefulWidget {
   final String titolo;
   final List<Widget> tessere;
   const _Sezione({required this.titolo, required this.tessere});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Material(
-          color: const Color(0xDD1B1738),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF5F4BA0))),
-          clipBehavior: Clip.antiAlias,
-          child: ExpansionTile(
-            key: PageStorageKey(titolo),
-            leading: Icon(switch (titolo) {
-              'Da solo' => Icons.auto_awesome,
-              'Con gli amici' => Icons.people_alt_outlined,
-              'Competizioni' => Icons.emoji_events_outlined,
-              'Minigiochi' => Icons.casino_outlined,
-              _ => Icons.collections_bookmark_outlined,
-            }, color: kCiano),
-            title: Text(titolo, style: serif(18, color: kOroTitolo)),
-            subtitle: Text('${tessere.length} attività', style: const TextStyle(color: kSmorto, fontSize: 12)),
-            iconColor: kOroChiaro,
-            collapsedIconColor: kOroChiaro,
-            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-            children: [
-              SizedBox(
-                height: 104,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: tessere.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => SizedBox(width: 104, child: tessere[i]),
-                ),
-              ),
-            ],
+  State<_Sezione> createState() => _SezioneState();
+}
+
+class _SezioneState extends State<_Sezione> with TickerProviderStateMixin {
+  bool _aperta = false;
+
+  IconData get _icona => switch (widget.titolo) {
+        'Da solo' => Icons.auto_awesome,
+        'Con gli amici' => Icons.people_alt_outlined,
+        'Competizioni' => Icons.emoji_events_outlined,
+        'Minigiochi' => Icons.casino_outlined,
+        _ => Icons.collections_bookmark_outlined,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final righe = (widget.tessere.length / 3).ceil();
+    final altezza = righe * 104.0 + (righe - 1).clamp(0, 1000) * 9.0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: const Color(0xDD1B1738),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF5F4BA0))),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          InkWell(
+            onTap: () => setState(() => _aperta = !_aperta),
+            child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 12), child: Row(children: [
+              Icon(_icona, color: kCiano, size: 22),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.titolo, style: serif(18, color: kOroTitolo)),
+                Text('${widget.tessere.length} attività', style: const TextStyle(color: kSmorto, fontSize: 12)),
+              ])),
+              AnimatedRotation(turns: _aperta ? .5 : 0, duration: const Duration(milliseconds: 220),
+                child: const Icon(Icons.keyboard_arrow_down_rounded, color: kOroChiaro, size: 27)),
+            ])),
           ),
-        ),
-      );
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260), curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: _aperta
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                    child: SizedBox(
+                      height: altezza,
+                      child: GridView.builder(
+                        padding: EdgeInsets.zero,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: widget.tessere.length,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3, mainAxisExtent: 104, crossAxisSpacing: 8, mainAxisSpacing: 9,
+                        ),
+                        itemBuilder: (_, i) => widget.tessere[i],
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity, height: 0),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Pulsante piccolo dei giri del giorno (Per te, Ruota, Rivincita/Amici): acceso quando c'è qualcosa da fare.
