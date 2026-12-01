@@ -92,6 +92,22 @@ final temaAffinity = ThemeData(
   dialogTheme: const DialogThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   listTileTheme: const ListTileThemeData(iconColor: kViola, textColor: kTesto),
+  inputDecorationTheme: InputDecorationTheme(
+    filled: true,
+    fillColor: const Color(0xAA17132F),
+    labelStyle: const TextStyle(color: kSmorto),
+    hintStyle: const TextStyle(color: Color(0xFF8F89AC)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kCiano, width: 1.5)),
+  ),
+  choiceChipTheme: const ChoiceChipThemeData(
+    backgroundColor: Color(0xFF201A3D),
+    selectedColor: Color(0xFF58427E),
+    labelStyle: TextStyle(color: kTesto, fontWeight: FontWeight.w700),
+    side: BorderSide(color: kBordoTasto),
+  ),
   fontFamilyFallback: const ['NotoColorEmoji'],
   textTheme: const TextTheme().apply(bodyColor: kTesto, displayColor: kTesto),
 );
