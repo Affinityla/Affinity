@@ -2,6 +2,7 @@
 // Regola: niente di questo file scrive negli eventi di addestramento (e:), nelle lezioni (l:) o negli errori di Aethra
 // (qErrori/qEliminati). L'unico passaggio verso Aethra è «invia ad Aethra», che usa lo stesso rifaiEnigma di sempre.
 import { TAGLIE, PREZZI_ESPANSIONI, PREZZO_MIN, PREZZO_MAX } from "./config.js";
+import * as Parole from "./parole.js";
 
 const pad9 = (n) => String(n).padStart(9, "0");
 const iso = (t) => new Date(t).toISOString();
@@ -340,6 +341,11 @@ export async function rotte(rac, pth, req, token, ora) {
     case "espansione-pubblica": return R(await pubblica(st, String(b.id || ""), chi));
     case "espansione-ritira": return R(await ritira(st, String(b.id || ""), chi, b.motivo));
     case "espansioni-auto": { const c = { auto: !!b.auto, da: chi, t: new Date(ora).toISOString() }; await st.put("cfg:espansioni", c); return R({ ok: true, ...c }); }
+    // ---- parole sconosciute (refusi 5)
+    case "parole-segnala": return R(await Parole.segnala(st, b, ora));
+    case "parole-sconosciute": return R(await Parole.elenco(st, Math.max(1, +(u.searchParams.get("min") || Parole.SOGLIA_GIOCATORI)), u.searchParams.get("stato") || "nuova"));
+    case "parola-esito": return R(await Parole.decidi(st, b, chi, ora));
+    case "parole-extra": return R(await Parole.extra(st));
     // ---- proposte
     case "proponi": return R(await proponi(st, b, ora));
     case "proposte": return R(await elencoProposte(st, u.searchParams.get("filtro") || "in_attesa_admin"));

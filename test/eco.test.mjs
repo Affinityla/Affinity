@@ -515,3 +515,28 @@ test("regalo ad un amico: con l'economia attiva esce dal saldo di chi regala", a
   assert.equal((await saldo(a, h)).saldo.monete, 2 + 20);
   assert.equal((await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, metodo: "POST", intestazioni: { "content-type": "application/json" } })).status, 400);
 });
+
+test("parole sconosciute: contate per giocatori diversi, all'admin dalla soglia, equivalenze pubbliche", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("ugo");
+  const manda = (disp, parole) => a.chiama("/api/parole-sconosciute", { corpo: { dispositivo: disp, parole } });
+  assert.equal((await manda("x", ["anguria"])).status, 400, "serve il dispositivo");
+  await manda("telefono-1", ["anguria", "anguria", "<script>", "ok"]);
+  await manda("telefono-1", ["anguria"]); // stesso giocatore: non conta due volte
+  await manda("telefono-2", ["anguria", "cocomerino"]);
+  let l = (await a.chiama("/api/gestione/parole-sconosciute", { token: admin.token })).j;
+  assert.equal(l.parole.length, 0, "sotto la soglia di 3 giocatori");
+  await manda("telefono-3", ["Anguria"]);
+  l = (await a.chiama("/api/gestione/parole-sconosciute", { token: admin.token })).j;
+  assert.equal(l.parole.length, 1); assert.equal(l.parole[0].parola, "anguria"); assert.equal(l.parole[0].giocatori, 3);
+  assert.equal((await a.chiama("/api/gestione/parole-sconosciute", { token: g.token })).status, 403);
+  assert.equal((await a.chiama("/api/gestione/parola-esito", { token: admin.token, corpo: { parola: "anguria", azione: "equivale" } })).status, 400);
+  assert.equal((await a.chiama("/api/gestione/parola-esito", { token: admin.token, corpo: { parola: "anguria", azione: "equivale", a: "cocomero" } })).status, 200);
+  const ex = (await a.chiama("/api/parole-extra")).j;
+  assert.equal(ex.equivalenze.anguria, "cocomero"); assert.ok(ex.versione >= 1);
+  assert.equal((await a.chiama("/api/gestione/parole-sconosciute", { token: admin.token })).j.parole.length, 0, "decisa: esce dalla coda");
+  await a.chiama("/api/gestione/parola-esito", { token: admin.token, corpo: { parola: "anguria", azione: "ignora" } });
+  assert.equal((await a.chiama("/api/parole-extra")).j.equivalenze.anguria, undefined);
+  assert.ok(![...a.R.ctx.storage.mem.keys()].some((k) => k.startsWith("e:")), "niente negli eventi di addestramento");
+});

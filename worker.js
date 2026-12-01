@@ -5403,6 +5403,14 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (req.method === "GET" && u.searchParams.get("k") === TOKEN) return stub.fetch(req);
       return new Response("no", { status: 403 });
     }
+    // ---- parole che il gioco non conosce (dicembre 2026): i telefoni le segnalano, l'admin decide
+    if (u.pathname === "/api/parole-sconosciute" && req.method === "POST") {
+      if (+(req.headers.get("content-length") || 0) > 4000) return J({ errore: "grande" }, 413);
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/parole-segnala", { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
+    }
+    if (u.pathname === "/api/parole-extra" && req.method === "GET") {
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/parole-extra", { headers: { "x-admin": TOKEN } }));
+    }
     if (u.pathname === "/api/lezioni" && req.method === "GET") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
@@ -5431,6 +5439,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return rac.fetch(new Request("https://x/api/eco-int/" + percorso, corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
       };
       if (cosa === "espansioni") return eco("espansioni-admin");
+      if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
+      if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla") && (req.method === "POST" || cosa === "economia")) {
