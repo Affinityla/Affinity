@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widget/regali.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
+import '../servizi/account.dart' show Regalo;
 import '../servizi/missioni.dart';
 import '../tema.dart';
 import '../versione.dart';
@@ -378,10 +379,18 @@ class _SchermataHomeState extends State<SchermataHome> {
   Future<void> _prendiRegali() async {
     if (!g.account.registrato) return;
     final l = await g.account.ritiraRegali();
+    final premi = <Regalo>[];
     for (final r in l) {
-      await Posta.aggiungi(g.prefs, letteraDaRegalo(r));
+      if (r.monete > 0 || r.gettoni > 0 || r.scudi > 0 || r.punti > 0 || r.oggetto.isNotEmpty) {
+        premi.add(r);
+      } else {
+        await Posta.aggiungi(g.prefs, letteraDaRegalo(r));
+      }
     }
     if (mounted) setState(() {});
+    if (premi.isNotEmpty && mounted && ModalRoute.of(context)?.isCurrent == true) {
+      await mostraRegali(context, premi);
+    }
   }
 
   void _profilo() => _apri(SchermataProfilo(gioco: g));
@@ -510,7 +519,12 @@ class _SchermataHomeState extends State<SchermataHome> {
                     onTap: dailyFatta ? null : () => _gioca(Modo.daily),
                   ),
                   const SizedBox(height: 10),
-                  ..._inEvidenza(nuovo),
+                  if (_inEvidenza(nuovo).isNotEmpty)
+                    ExpansionTile(
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+                      title: Text('Novità', style: serif(19, color: kOroTitolo)),
+                      children: _inEvidenza(nuovo),
+                    ),
                   Row(children: [
                     Expanded(
                         child: _Rapido(
@@ -539,7 +553,12 @@ class _SchermataHomeState extends State<SchermataHome> {
                                 onTap: () => _apri(SchermataAmici(gioco: g)))),
                   ]),
                   const SizedBox(height: 12),
-                  _MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione),
+                  ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+                    title: Text('Missioni di oggi', style: serif(19, color: kOroTitolo)),
+                    subtitle: const Text('Apri per vedere obiettivi e premi', style: TextStyle(color: kSmorto, fontSize: 12)),
+                    children: [_MissioniDelGiorno(lista: Obiettivi.oggi(g.progressi), onRitira: _ritiraMissione)],
+                  ),
                   // LE MODALITÀ, divise per gruppi
                   _Sezione(titolo: 'Da solo', tessere: [
                     _Tessera(icona: Icons.style_outlined, titolo: 'Classica', banner: 'classica', testo: '${g.catalogo.totale} enigmi', onTap: () => _gioca(Modo.classic)),
@@ -739,7 +758,7 @@ class _HeroState extends State<_Hero> {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 312),
+          constraints: const BoxConstraints(minHeight: 264),
           decoration: const BoxDecoration(
             image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
           ),
@@ -761,7 +780,7 @@ class _HeroState extends State<_Hero> {
             Positioned(
               right: -28,
               bottom: 0,
-              height: 180,
+              height: 142,
               child: GestureDetector(
                 onTap: _parla,
                 child: ShaderMask(
@@ -786,10 +805,10 @@ class _HeroState extends State<_Hero> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: kTesto, fontSize: 14)),
                 ),
-                const SizedBox(height: 18),
-                // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
-                OrbGioca(dimensione: 150, onTap: widget.onGioca, titolo: 'DUELLO', sotto: '1 CONTRO 1 · CLASSIFICATA'),
                 const SizedBox(height: 8),
+                // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
+                OrbGioca(dimensione: 126, onTap: widget.onGioca, titolo: 'DUELLO', sotto: '1 CONTRO 1 · CLASSIFICATA'),
+                const SizedBox(height: 4),
                 SizedBox(
                   width: 176,
                   child: PulsanteOro('Classica in solo', altezza: 48, dimensione: 15, onTap: widget.onSolo),
@@ -1095,25 +1114,38 @@ class _Sezione extends StatelessWidget {
   const _Sezione({required this.titolo, required this.tessere});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(titolo, style: serif(19, color: kOroTitolo, spacing: .03)),
-            const SizedBox(width: 8),
-            const Expanded(child: Divider(color: Color(0x889C83DE))),
-          ]),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 104,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: tessere.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => SizedBox(width: 104, child: tessere[i]),
-            ),
+        padding: const EdgeInsets.only(top: 8),
+        child: Material(
+          color: const Color(0xDD1B1738),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF5F4BA0))),
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            key: PageStorageKey(titolo),
+            leading: Icon(switch (titolo) {
+              'Da solo' => Icons.auto_awesome,
+              'Con gli amici' => Icons.people_alt_outlined,
+              'Competizioni' => Icons.emoji_events_outlined,
+              'Minigiochi' => Icons.casino_outlined,
+              _ => Icons.collections_bookmark_outlined,
+            }, color: kCiano),
+            title: Text(titolo, style: serif(18, color: kOroTitolo)),
+            subtitle: Text('${tessere.length} attività', style: const TextStyle(color: kSmorto, fontSize: 12)),
+            iconColor: kOroChiaro,
+            collapsedIconColor: kOroChiaro,
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+            children: [
+              SizedBox(
+                height: 104,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: tessere.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => SizedBox(width: 104, child: tessere[i]),
+                ),
+              ),
+            ],
           ),
-        ]),
+        ),
       );
 }
 

@@ -388,16 +388,37 @@ class Monete extends StatelessWidget {
   const Monete(this.quante, {super.key, this.dimensione = 15});
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: dimensione * 1.15,
-          height: dimensione * 1.15,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF0C7), Color(0xFFC69755)]),
-          ),
-          child: Icon(Icons.star_rounded, size: dimensione * .8, color: const Color(0xFF8A6A2E)),
+        SizedBox(
+          width: dimensione * 1.35,
+          height: dimensione * 1.35,
+          child: const CustomPaint(painter: _MonetaCosmica()),
         ),
         SizedBox(width: dimensione * .35),
         Text('$quante', style: TextStyle(color: kOro, fontWeight: FontWeight.w800, fontSize: dimensione)),
       ]);
+}
+
+/// Conio AFFINITY: bordo dorato, nucleo di nebulosa e tre stelle collegate.
+class _MonetaCosmica extends CustomPainter {
+  const _MonetaCosmica();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.width / 2;
+    final disco = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(
+      center: Alignment(-.35, -.35), colors: [Color(0xFFFFF5C9), Color(0xFFE9B65E), Color(0xFF8F552B)],
+    ).createShader(disco));
+    canvas.drawCircle(c, r * .78, Paint()..color = const Color(0xFF3B2463));
+    canvas.drawCircle(c, r * .76, Paint()..color = const Color(0xFFFFD98A)..style = PaintingStyle.stroke..strokeWidth = r * .12);
+    final a = Offset(c.dx - r * .43, c.dy + r * .15);
+    final b = Offset(c.dx + r * .02, c.dy - r * .42);
+    final d = Offset(c.dx + r * .43, c.dy + r * .2);
+    canvas.drawPath(Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy)..lineTo(d.dx, d.dy),
+        Paint()..color = const Color(0xFFBDEAFF)..style = PaintingStyle.stroke..strokeWidth = r * .12..strokeCap = StrokeCap.round);
+    for (final (p, rr) in [(a, .15), (b, .21), (d, .16)]) {
+      canvas.drawCircle(p, r * rr, Paint()..color = const Color(0xFFFFF5C5));
+    }
+  }
+  @override
+  bool shouldRepaint(_MonetaCosmica old) => false;
 }

@@ -31,7 +31,7 @@ class GiocatoreParty {
 /// Impostazioni della serata.
 class ImpostazioniParty {
   List<GiocatoreParty> giocatori = [];
-  List<String> round = ['classic', 'telepatia', 'bomba', 'impostore', 'caos', 'finale'];
+  List<String> round = ['classic', 'telepatia', 'bomba', 'caos', 'finale'];
   int secondi = 20;
   double difficolta = 0; // spostamento sul livello: -150 facile, 0 normale, +150 difficile
   bool afterDark = false;
@@ -61,6 +61,16 @@ class _SchermataPartyState extends State<SchermataParty> {
     ('caos', 'Caos totale'),
     ('finale', 'Gran finale'),
   ];
+
+  void _preset(String nome) => setState(() {
+        _imp.round = switch (nome) {
+          'Rapido' => ['classic', 'telepatia', 'finale'],
+          'Caos' => ['bomba', 'caos', 'finale'],
+          _ => ['classic', 'telepatia', 'bomba', 'impostore', 'caos', 'finale'],
+        };
+        _imp.secondi = nome == 'Rapido' ? 15 : 20;
+        if (_nomi.length < 3) _imp.round.remove('impostore');
+      });
 
   @override
   void dispose() {
@@ -125,6 +135,32 @@ class _SchermataPartyState extends State<SchermataParty> {
               const Text('Un telefono, fino a 6 giocatori: passatevelo a turno. Aethra conduce la serata.',
                   style: TextStyle(color: kSmorto, height: 1.35)),
               const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: const LinearGradient(colors: [Color(0xFF49337F), Color(0xFF22265D)]),
+                  border: Border.all(color: kOroChiaro),
+                  boxShadow: const [BoxShadow(color: Color(0x55452A93), blurRadius: 18)],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Scegli il ritmo', style: serif(20)),
+                  const SizedBox(height: 4),
+                  const Text('Tre serate già pronte. Puoi cambiare i round qui sotto.', style: TextStyle(color: kTesto, fontSize: 12.5)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 7, children: [
+                    for (final (nome, icona) in const [('Rapido', Icons.bolt), ('Cosmico', Icons.auto_awesome), ('Caos', Icons.casino)])
+                      ActionChip(
+                        avatar: Icon(icona, color: kOroChiaro, size: 18),
+                        label: Text(nome, style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+                        backgroundColor: const Color(0xFF30265D),
+                        side: const BorderSide(color: kCiano),
+                        onPressed: () => _preset(nome),
+                      ),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 18),
               Text('Giocatori', style: serif(19)),
               const SizedBox(height: 6),
               for (var i = 0; i < _nomi.length; i++)
@@ -159,6 +195,7 @@ class _SchermataPartyState extends State<SchermataParty> {
                         onPressed: () => setState(() {
                           _nomi.removeAt(i).dispose();
                           _ritratti.removeAt(i);
+                          if (_nomi.length < 3) _imp.round.remove('impostore');
                         }),
                         icon: const Icon(Icons.remove_circle_outline, color: kSmorto),
                       ),
@@ -185,7 +222,9 @@ class _SchermataPartyState extends State<SchermataParty> {
                     selectedColor: kOro,
                     backgroundColor: const Color(0xFF1B1738),
                     labelStyle: TextStyle(color: _imp.round.contains(r.$1) ? const Color(0xFF21132A) : kTesto),
-                    onSelected: (v) => setState(() => v ? _imp.round.add(r.$1) : _imp.round.remove(r.$1)),
+                    onSelected: r.$1 == 'impostore' && _nomi.length < 3
+                        ? null
+                        : (v) => setState(() => v ? _imp.round.add(r.$1) : _imp.round.remove(r.$1)),
                   ),
               ]),
               if (_nomi.length < 3 && _imp.round.contains('impostore'))
@@ -262,6 +301,13 @@ class _SchermataPartyState extends State<SchermataParty> {
                 ]),
               ),
               const SizedBox(height: 18),
+              Pannello(child: Row(children: [
+                const Icon(Icons.route_outlined, color: kCiano, size: 25),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${_nomi.length} giocatori · ${_imp.round.length} round · ${_imp.secondi}s per turno',
+                    style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700))),
+              ])),
+              const SizedBox(height: 12),
               PulsanteOro('Inizia la serata', onTap: _inizia),
             ]),
           ),

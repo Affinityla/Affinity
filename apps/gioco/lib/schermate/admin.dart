@@ -37,7 +37,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 7,
+        length: 8,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -61,13 +61,14 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Espansioni'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
                     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
                     _Catalogo(gioco: widget.gioco, prova: widget.catalogoProva),
                     _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
+                    _EspansioniAdmin(gioco: widget.gioco),
                     _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
                     _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
                     _Beta(gioco: widget.gioco),
@@ -83,6 +84,103 @@ class _SchermataAdminState extends State<SchermataAdmin> {
 
 // ---------------------------------------------------------------- enigmi
 
+/// Generazione manuale disponibile solo quando il Worker espone un pool approvato.
+class _EspansioniAdmin extends StatefulWidget {
+  final Gioco gioco;
+  const _EspansioniAdmin({required this.gioco});
+  @override
+  State<_EspansioniAdmin> createState() => _EspansioniAdminState();
+}
+
+class _EspansioniAdminState extends State<_EspansioniAdmin> {
+  Map<String, dynamic>? _dati;
+  bool _occupato = false;
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  Future<void> _carica() async {
+    final (j, _) = await widget.gioco.account.gestione('espansioni');
+    if (mounted) setState(() => _dati = j);
+  }
+
+  Future<void> _genera(String taglia) async {
+    if (_occupato || _dati == null) return;
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        title: Text('Generare espansione $taglia?', style: serif(20)),
+        content: const Text('Aethra userà solo enigmi già approvati e non assegnati. Il pacchetto resterà in revisione prima della pubblicazione.',
+            style: TextStyle(color: kTesto)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Genera', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
+    setState(() => _occupato = true);
+    final (_, err) = await widget.gioco.account.gestione('espansioni-genera', {'taglia': taglia});
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Pacchetto creato. Controllalo prima di pubblicarlo.')));
+    _carica();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disponibili = _dati?['disponibili'] as Map? ?? const {};
+    final pacchetti = _dati?['pacchetti'] as List? ?? const [];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Fucina delle costellazioni', style: serif(22)),
+        const SizedBox(height: 8),
+        Text(_dati == null
+            ? 'La generazione sarà disponibile quando il server delle espansioni sarà collegato.'
+            : 'Crea pacchetti con enigmi approvati. Nessun pacchetto va nello shop finché non è completo e pubblicato.',
+            style: const TextStyle(color: kTesto, height: 1.4)),
+      ])),
+      const SizedBox(height: 12),
+      for (final (taglia, quanti, colore) in const [
+        ('piccolo', 5, kCiano),
+        ('medio', 10, Color(0xFFC391FF)),
+        ('grande', 20, Color(0xFFFFC782)),
+      ])
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            image: immagineNebulosa(tinta: const Color(0xBB221541)),
+            border: Border.all(color: colore),
+          ),
+          child: Row(children: [
+            Icon(Icons.auto_awesome, color: colore, size: 33),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(taglia.toUpperCase(), style: TextStyle(color: colore, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+              Text('$quanti enigmi · disponibili: ${disponibili[taglia] ?? '—'}', style: const TextStyle(color: kTesto, fontSize: 12)),
+            ])),
+            TextButton(onPressed: _dati != null && !_occupato && (disponibili[taglia] as num? ?? 0) >= quanti
+                ? () => _genera(taglia) : null, child: const Text('Genera', style: TextStyle(color: kOroChiaro))),
+          ]),
+        ),
+      if (pacchetti.isNotEmpty) ...[
+        Text('Pacchetti creati', style: serif(19)),
+        for (final x in pacchetti)
+          ListTile(
+            title: Text((x as Map)['titolo']?.toString() ?? 'Senza titolo', style: const TextStyle(color: kTesto)),
+            subtitle: Text('Stato: ${x['stato']}', style: const TextStyle(color: kSmorto)),
+            trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+          ),
+      ],
+    ]);
+  }
+}
+
 class _Enigmi extends StatefulWidget {
   final Gioco gioco;
   final List<Map<String, dynamic>>? prova;
@@ -93,6 +191,7 @@ class _Enigmi extends StatefulWidget {
 
 class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   static const _filtri = [
+    ('giocatori', 'Proposte giocatori', 'giocatore'),
     ('nuovi', 'Da approvare', 'nuovo'),
     ('revisione', 'Da Aethra', 'revisione'),
     ('tornati', 'Tornati da Aethra', 'tornati'),
@@ -127,18 +226,20 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       _errore = null;
     });
     if (widget.prova != null) {
-      _enigmi = [for (final e in widget.prova!) if (_filtro == 'tutti' || _stato(e) == _filtri.firstWhere((f) => f.$1 == _filtro).$3) e];
+      _enigmi = [for (final e in widget.prova!)
+        if (_filtro == 'giocatori' ? e['origine'] == 'giocatore' && _stato(e) == 'nuovo' : _filtro == 'tutti' || _stato(e) == _filtri.firstWhere((f) => f.$1 == _filtro).$3) e];
       _conta = {for (final k in ['nuovo', 'ok', 'no', 'revisione']) k: widget.prova!.where((e) => _stato(e) == k).length};
       setState(() => _carica = false);
       return;
     }
-    final (j, e) = await widget.gioco.account.gestione('enigmi?filtro=$_filtro');
+    final (j, e) = await widget.gioco.account.gestione('enigmi?filtro=${_filtro == 'giocatori' ? 'tutti' : _filtro}');
     if (!mounted) return;
     setState(() {
       _carica = false;
       _errore = e;
       if (j != null) {
-        _enigmi = [for (final x in j['enigmi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+        _enigmi = [for (final x in j['enigmi'] as List? ?? const [])
+          if (_filtro != 'giocatori' || ((x as Map)['origine'] == 'giocatore' && x['stato'] == 'nuovo')) Map<String, dynamic>.from(x as Map)];
         _conta = Map<String, dynamic>.from(j['conta'] as Map? ?? const {});
       }
     });
@@ -305,7 +406,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                   _scelti.clear();
                   _aggiorna();
                 },
-                label: Text(f.$3.isEmpty ? f.$2 : '${f.$2} · ${_conta[f.$3] ?? 0}'),
+                label: Text(f.$1 == 'giocatori' || f.$3.isEmpty ? f.$2 : '${f.$2} · ${_conta[f.$3] ?? 0}'),
                 labelStyle: TextStyle(color: _filtro == f.$1 ? const Color(0xFF21132A) : kTesto, fontWeight: FontWeight.w600),
                 selectedColor: kOro,
                 backgroundColor: const Color(0xFF1B1738),
@@ -349,6 +450,12 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
         const Padding(
           padding: EdgeInsets.only(top: 2),
           child: Text('Scorri → per approvare · ← per farlo rifare ad Aethra', style: TextStyle(color: kSmorto, fontSize: 12)),
+        ),
+      if (_filtro == 'giocatori')
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 4, 14, 8),
+          child: Text('Proposte inviate dai giocatori: leggi parola e indizi, poi scegli se pubblicare, mandare ad Aethra o eliminare con una motivazione.',
+              style: TextStyle(color: kCiano, fontSize: 12.5, height: 1.3)),
         ),
       Expanded(
         child: _carica
@@ -674,11 +781,20 @@ const _motiviRapidi = [
 /// Rifai o Elimina: chiede (facoltativo) il perché. Null se si annulla, '' se si conferma senza motivo.
 Future<String?> _chiediPerche(BuildContext context, {required String titolo, required String spiega, required String pulsante}) async {
   final ctl = TextEditingController();
+  const motivi = [
+    'La soluzione non è univoca: più parole soddisfano gli indizi.',
+    'Gli indizi non hanno una progressione chiara dal difficile al facile.',
+    'Uno o più indizi contengono fatti falsi o non verificabili.',
+    'L’enigma è troppo simile a uno già pubblicato.',
+    'Il testo contiene contenuti offensivi o inadatti al gioco.',
+    'La parola o gli indizi non sono in italiano naturale.',
+  ];
+  final obbligatorio = pulsante.toLowerCase().contains('elimina');
   final r = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (c) => Padding(
+    builder: (c) => StatefulBuilder(builder: (c, aggiorna) => Padding(
       padding: EdgeInsets.fromLTRB(10, 10, 10, 10 + MediaQuery.of(c).viewInsets.bottom),
       child: Pannello(
         raggio: 22,
@@ -687,6 +803,22 @@ Future<String?> _chiediPerche(BuildContext context, {required String titolo, req
           const SizedBox(height: 6),
           Text(spiega, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
           const SizedBox(height: 10),
+          const Text('Motivi pronti', style: TextStyle(color: kOroChiaro, fontSize: 12, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 116,
+            child: SingleChildScrollView(
+              child: Wrap(spacing: 5, runSpacing: 4, children: [
+                for (final m in motivi)
+                  ActionChip(
+                    label: Text(m, style: const TextStyle(color: kTesto, fontSize: 11.5)),
+                    backgroundColor: const Color(0xFF2C2456),
+                    side: const BorderSide(color: Color(0xFF6853A2)),
+                    onPressed: () => aggiorna(() => ctl.text = m),
+                  ),
+              ]),
+            ),
+          ),
           TextField(
             controller: ctl,
             maxLength: 160,
@@ -694,17 +826,18 @@ Future<String?> _chiediPerche(BuildContext context, {required String titolo, req
             minLines: 1,
             style: const TextStyle(color: kTesto),
             decoration: InputDecoration(
-              hintText: 'Perché? (facoltativo, aiuta Aethra a imparare)',
+              hintText: obbligatorio ? 'Motivo richiesto per eliminare' : 'Aggiungi dettagli per Aethra',
               hintStyle: const TextStyle(color: kSmorto),
               filled: true,
               fillColor: const Color(0xCC110E26),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
+            onChanged: (_) => aggiorna(() {}),
           ),
-          PulsanteOro(pulsante, onTap: () => Navigator.pop(c, ctl.text.trim())),
+          PulsanteOro(pulsante, onTap: obbligatorio && ctl.text.trim().isEmpty ? null : () => Navigator.pop(c, ctl.text.trim())),
         ]),
       ),
-    ),
+    )),
   );
   ctl.dispose();
   return r;
@@ -894,12 +1027,12 @@ class _CartaEnigma extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _Bottone(
-                  testo: 'Rifai', icona: Icons.autorenew_rounded, colore: const Color(0xFFFFC46B), attivo: true, onTap: onScarta),
+                  testo: e['origine'] == 'giocatore' ? 'Aethra' : 'Rifai', icona: Icons.autorenew_rounded, colore: const Color(0xFFFFC46B), attivo: true, onTap: onScarta),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: _Bottone(
-                  testo: stato == 'no' ? 'Rimetti' : 'Approva',
+                  testo: stato == 'no' ? 'Rimetti' : e['origine'] == 'giocatore' ? 'Pubblica' : 'Approva',
                   icona: Icons.check_rounded,
                   colore: const Color(0xFF66E9AE),
                   attivo: stato != 'ok' && stato != 'base',

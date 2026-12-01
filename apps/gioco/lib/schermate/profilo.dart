@@ -31,6 +31,7 @@ class SchermataProfilo extends StatefulWidget {
 class _SchermataProfiloState extends State<SchermataProfilo> {
   Gioco get g => widget.gioco;
   Progressi get pr => g.progressi;
+  int _scheda = 0;
 
   static const _medaglie = [
     [1, 'Prima parola'],
@@ -431,6 +432,32 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     ]),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final (i, titolo, icona) in const [
+                      (0, 'Panoramica', Icons.person_outline),
+                      (1, 'Statistiche', Icons.insights_outlined),
+                      (2, 'Collezione', Icons.auto_awesome_outlined),
+                      (3, 'Account', Icons.manage_accounts_outlined),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(titolo),
+                          avatar: Icon(icona, size: 17, color: _scheda == i ? const Color(0xFF21132A) : kCiano),
+                          selected: _scheda == i,
+                          showCheckmark: false,
+                          selectedColor: kOro,
+                          backgroundColor: const Color(0xFF211B48),
+                          labelStyle: TextStyle(color: _scheda == i ? const Color(0xFF21132A) : kTesto, fontWeight: FontWeight.w700),
+                          onSelected: (_) => setState(() => _scheda = i),
+                        ),
+                      ),
+                  ]),
+                ),
+                if (_scheda == 0) ...[
                 const SizedBox(height: 10),
                 Material(
                   color: Colors.transparent,
@@ -468,8 +495,12 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataStorico(gioco: g))),
                 ),
+                ],
+                if (_scheda == 3) ...[
                 _sezione('Account'),
                 _account(),
+                ],
+                if (_scheda == 1) ...[
                 _sezione('Statistiche'),
                 GridView.count(
                   crossAxisCount: 2,
@@ -500,6 +531,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       ),
                   ],
                 ),
+                ],
+                if (_scheda == 2) ...[
                 _sezione('Medaglie'),
                 GridView.count(
                   crossAxisCount: 3,
@@ -573,6 +606,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataNegozio(gioco: g)));
                   if (mounted) setState(() {});
                 }),
+                ],
               ]),
             ),
           ]),

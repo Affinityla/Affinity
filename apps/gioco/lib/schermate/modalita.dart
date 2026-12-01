@@ -555,15 +555,17 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                       ]),
                     ),
                   ] else ...[
+                    _ArenaDuello(amichevole: widget.amichevole, abilita: g.progressi.livelloOnesto),
+                    const SizedBox(height: 18),
                     Pannello(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Avversario casuale', style: serif(21)),
+                        Text('Sfida classificata', style: serif(21)),
                         const SizedBox(height: 6),
                         const Text('Ti abbino a qualcuno del tuo livello che sta cercando adesso. Il duello è classificato.',
                             style: TextStyle(color: kSmorto, height: 1.35)),
                         const SizedBox(height: 12),
                         _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 22),
                         Text('Sfida un amico', style: serif(21)),
                         const SizedBox(height: 6),
                         const Text('Create il duello, giocate lo stesso enigma nello stesso momento e vedete in diretta quanto è vicino l\'altro.',
@@ -603,6 +605,99 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           ),
         ),
       );
+}
+
+/// Arena centrale: la scelta del duello resta leggibile anche prima del matchmaking.
+class _ArenaDuello extends StatelessWidget {
+  final bool amichevole;
+  final int abilita;
+  const _ArenaDuello({required this.amichevole, required this.abilita});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 245,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF482381), Color(0xFF18295C), Color(0xFF30144D)],
+          ),
+          border: Border.all(color: kOroChiaro, width: 1.4),
+          boxShadow: const [BoxShadow(color: Color(0x775F32B0), blurRadius: 28, spreadRadius: 2)],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(25),
+          child: Stack(children: [
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x44201859))))),
+            const Positioned(top: -55, right: -25, child: _DuelloAnello(dimensione: 210)),
+            const Positioned(bottom: -80, left: -45, child: _DuelloAnello(dimensione: 220)),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(children: [
+                Text(amichevole ? 'ARENA AMICHEVOLE' : 'ARENA CLASSIFICATA',
+                    style: const TextStyle(color: kCiano, letterSpacing: 2.4, fontSize: 11, fontWeight: FontWeight.w900)),
+                const Spacer(),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  _Duellante(icona: Icons.person_rounded, nome: 'TU', colore: kOroChiaro),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: .5, end: 1),
+                    duration: const Duration(milliseconds: 900),
+                    builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                    child: Container(
+                      width: 58,
+                      height: 58,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [Color(0xFFFFF1BC), Color(0xFFDF8B45), Color(0xFF613084)]),
+                        boxShadow: [BoxShadow(color: Color(0xAADD9BFF), blurRadius: 24, spreadRadius: 3)],
+                      ),
+                      child: const Icon(Icons.bolt_rounded, color: Color(0xFF28124B), size: 38),
+                    ),
+                  ),
+                  _Duellante(icona: Icons.question_mark_rounded, nome: 'RIVALE', colore: kCiano),
+                ]),
+                const Spacer(),
+                Text('Stesso enigma · una sola parola vincente', style: serif(17, color: kTesto), textAlign: TextAlign.center),
+                const SizedBox(height: 4),
+                Text(amichevole ? 'Sfida fra amici · nessun punto classificata' : 'Abilità attuale $abilita · sfida in tempo reale',
+                    style: const TextStyle(color: kOroChiaro, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _DuelloAnello extends StatelessWidget {
+  final double dimensione;
+  const _DuelloAnello({required this.dimensione});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: dimensione,
+        height: dimensione,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x668DEAFF), width: 2),
+            boxShadow: const [BoxShadow(color: Color(0x443DD3FF), blurRadius: 24)]),
+      );
+}
+
+class _Duellante extends StatelessWidget {
+  final IconData icona;
+  final String nome;
+  final Color colore;
+  const _Duellante({required this.icona, required this.nome, required this.colore});
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Container(
+          width: 68,
+          height: 68,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF191439), border: Border.all(color: colore, width: 2),
+              boxShadow: [BoxShadow(color: colore.withValues(alpha: .5), blurRadius: 18)]),
+          child: Icon(icona, color: colore, size: 34),
+        ),
+        const SizedBox(height: 5),
+        Text(nome, style: TextStyle(color: colore, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
+      ]);
 }
 
 /// Sopra la partita: l'avversario in diretta (aggiornato ogni 2 secondi).

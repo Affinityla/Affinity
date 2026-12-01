@@ -26,6 +26,7 @@ class Lettera {
 /// La casella della Posta, salvata sul telefono (le ultime 80 lettere).
 class Posta {
   static const _k = 'affinity-posta';
+  static const _cancellate = 'affinity-posta-cancellate';
 
   static List<Lettera> tutte(SharedPreferences p) {
     try {
@@ -44,9 +45,18 @@ class Posta {
   /// Aggiunge una lettera (se ha un id già visto non la ripete).
   static Future<void> aggiungi(SharedPreferences p, Lettera nuova) async {
     final l = tutte(p);
-    if (l.any((x) => x.id == nuova.id)) return;
+    if (l.any((x) => x.id == nuova.id) || (p.getStringList(_cancellate) ?? const []).contains(nuova.id)) return;
     l.add(nuova);
     await _salva(p, l);
+  }
+
+  /// La rimozione resta registrata per non far riapparire una lettera ritirata dal server.
+  static Future<void> elimina(SharedPreferences p, String id) async {
+    final l = tutte(p)..removeWhere((x) => x.id == id);
+    await _salva(p, l);
+    final ids = [...(p.getStringList(_cancellate) ?? const <String>[])];
+    if (!ids.contains(id)) ids.add(id);
+    await p.setStringList(_cancellate, ids.length > 200 ? ids.sublist(ids.length - 200) : ids);
   }
 
   static int nonLette(SharedPreferences p) => tutte(p).where((x) => !x.letta).length;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../tema.dart';
+import '../widget/avatar.dart';
 import '../widget/premio_laterale.dart';
 
 /// Un premio della ruota: peso = probabilità relativa.
@@ -111,25 +112,34 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                 Expanded(child: Text('Ruota della fortuna', style: serif(23))),
                 Padding(
                   padding: const EdgeInsets.only(right: 14),
-                  child: Text('🪙 ${_p.monete}', style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700)),
+                  child: Monete(_p.monete, dimensione: 16),
                 ),
               ]),
               const Spacer(),
               SizedBox(
-                width: 300,
-                height: 320,
+                width: 330,
+                height: 350,
                 child: Stack(alignment: Alignment.topCenter, children: [
                   Positioned(
-                    top: 20,
+                    top: 22,
                     child: AnimatedBuilder(
                       animation: _c,
                       builder: (context, child) => Transform.rotate(
                         angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
-                        child: const SizedBox(width: 290, height: 290, child: CustomPaint(painter: _Ruota())),
+                        child: const SizedBox(width: 302, height: 302, child: CustomPaint(painter: _Ruota())),
                       ),
                     ),
                   ),
-                  const Icon(Icons.arrow_drop_down, color: kOro, size: 54),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _c,
+                        builder: (_, __) => CustomPaint(painter: _ScintilleRuota(_gira ? _c.value : 0)),
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down_rounded, color: kOroChiaro, size: 58,
+                      shadows: [Shadow(color: kOro, blurRadius: 16)]),
                 ]),
               ),
               const SizedBox(height: 10),
@@ -165,18 +175,26 @@ class _Ruota extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.width / 2;
     final n = premiRuota.length, sp = 2 * math.pi / n;
+    canvas.drawCircle(c, r - 1, Paint()
+      ..color = const Color(0xFF160F32)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
     for (var i = 0; i < n; i++) {
       final ini = -math.pi / 2 + i * sp;
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r), ini, sp, true, Paint()..color = premiRuota[i].colore);
+      final rect = Rect.fromCircle(center: c, radius: r - 6);
+      canvas.drawArc(rect, ini, sp, true, Paint()
+        ..shader = RadialGradient(
+          colors: [premiRuota[i].colore.withValues(alpha: .88), premiRuota[i].colore, const Color(0xFF110D30)],
+          stops: const [0, .66, 1],
+        ).createShader(rect));
       canvas.drawArc(
-          Rect.fromCircle(center: c, radius: r),
+          rect,
           ini,
           sp,
           true,
           Paint()
-            ..color = kBordoOro
+            ..color = const Color(0xDDE9C88D)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5);
+            ..strokeWidth = 2);
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(ini + sp / 2 + math.pi / 2);
@@ -187,19 +205,55 @@ class _Ruota extends CustomPainter {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout(maxWidth: 74);
-      tp.paint(canvas, Offset(-tp.width / 2, -r + 16));
+      tp.paint(canvas, Offset(-tp.width / 2, -r + 22));
       canvas.restore();
+      final gemma = Offset(c.dx + (r - 12) * math.cos(ini + sp / 2), c.dy + (r - 12) * math.sin(ini + sp / 2));
+      canvas.drawCircle(gemma, 3.1, Paint()..color = premiRuota[i].raro ? const Color(0xFFFFEB9B) : const Color(0xFFC9A9FF));
     }
     canvas.drawCircle(
         c,
-        r,
+        r - 4,
         Paint()
-          ..color = kOro
+          ..shader = const SweepGradient(colors: [Color(0xFF7A51BC), Color(0xFFFFE7AA), Color(0xFF9DEBFF), Color(0xFFFFE7AA), Color(0xFF7A51BC)])
+              .createShader(Rect.fromCircle(center: c, radius: r))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 4);
-    canvas.drawCircle(c, 18, Paint()..color = kOro);
+          ..strokeWidth = 8);
+    canvas.drawCircle(c, 24, Paint()..color = const Color(0xFF28184D));
+    canvas.drawCircle(c, 22, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF3C2), Color(0xFFE6A850), Color(0xFF895A2D)])
+        .createShader(Rect.fromCircle(center: c, radius: 22)));
+    final stella = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final rr = i.isEven ? 14.0 : 6.0;
+      final q = Offset(c.dx + rr * math.cos(a), c.dy + rr * math.sin(a));
+      if (i == 0) { stella.moveTo(q.dx, q.dy); } else { stella.lineTo(q.dx, q.dy); }
+    }
+    canvas.drawPath(stella..close(), Paint()..color = const Color(0xFF55315B));
   }
 
   @override
   bool shouldRepaint(_Ruota old) => false;
+}
+
+/// Scintille che seguono il giro e si spengono all'atterraggio.
+class _ScintilleRuota extends CustomPainter {
+  final double t;
+  const _ScintilleRuota(this.t);
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final centro = size.center(Offset.zero);
+    final intensita = math.sin(math.pi * t).clamp(0, 1).toDouble();
+    for (var i = 0; i < 32; i++) {
+      final angolo = i * 2.39996 + t * 9;
+      final distanza = 137 + (i * 17 % 42) + 10 * math.sin(t * 18 + i);
+      final p = Offset(centro.dx + distanza * math.cos(angolo), centro.dy + distanza * math.sin(angolo));
+      final r = (i % 5 == 0 ? 3.4 : 1.7) * intensita;
+      canvas.drawCircle(p, r * 2.5, Paint()..color = (i.isEven ? kOroChiaro : kCiano).withValues(alpha: .12 * intensita)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      canvas.drawCircle(p, r, Paint()..color = (i.isEven ? kOroChiaro : kCiano).withValues(alpha: .9 * intensita));
+    }
+  }
+  @override
+  bool shouldRepaint(_ScintilleRuota old) => old.t != t;
 }

@@ -9,6 +9,7 @@ import '../widget/collezione.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/tastiera.dart';
+import 'espansioni.dart';
 
 /// Il negozio: monete gratis, offerta del giorno, aiuti (gettoni e scudi), pacchetti di monete,
 /// cornici con rarità, ritratti, titoli e AFFINITY Plus.
@@ -423,6 +424,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                   ),
                 ],
+                EspansioniNegozio(gioco: g),
                 _sezione('Premi'),
                 Pannello(
                   child: Row(children: [

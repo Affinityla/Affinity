@@ -7,6 +7,7 @@ import '../tema.dart';
 import 'sociale.dart';
 import 'negozio.dart' show Intestazione;
 import 'partita.dart';
+import 'tornei_online.dart';
 
 // ---------------------------------------------------------------- idee 13 e 5: classifica globale e tra amici
 
@@ -240,7 +241,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
       body: Cosmo(
         child: SafeArea(
           child: Column(children: [
-            Intestazione(gioco: g, titolo: 'Torneo del weekend'),
+            Intestazione(gioco: g, titolo: 'Tornei'),
             Expanded(
               child: !g.account.registrato && widget.prova == null
                   ? const Center(
@@ -254,6 +255,9 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
                               ? Text(_errore!, style: const TextStyle(color: kSmorto))
                               : const CircularProgressIndicator(color: kOro))
                       : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
+                          TorneiOnline(gioco: g),
+                          Text('Torneo del weekend', style: serif(21, color: kOroTitolo)),
+                          const SizedBox(height: 8),
                           Pannello(
                             child: Column(children: [
                               Image.asset('assets/grafica/coppe/coppa_torneo.webp', height: 90),

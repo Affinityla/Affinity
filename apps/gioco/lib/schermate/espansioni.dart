@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import '../servizi/dati.dart';
+import '../tema.dart';
+import '../widget/avatar.dart';
+import 'partita.dart';
+
+/// Il server restituisce soltanto pacchetti completi e approvati.
+class EspansioniNegozio extends StatefulWidget {
+  final Gioco gioco;
+  const EspansioniNegozio({super.key, required this.gioco});
+  @override
+  State<EspansioniNegozio> createState() => _EspansioniNegozioState();
+}
+
+class _EspansioniNegozioState extends State<EspansioniNegozio> {
+  List<Map<String, dynamic>> _pacchetti = [];
+  bool _occupato = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  Future<void> _carica() async {
+    if (!widget.gioco.account.registrato) return;
+    final (j, e) = await widget.gioco.account.acc('espansioni');
+    if (!mounted || e != null || j == null) return;
+    setState(() => _pacchetti = [
+      for (final x in j['pacchetti'] as List? ?? const [])
+        if (x is Map && x['stato'] == 'pronto') Map<String, dynamic>.from(x),
+    ]);
+  }
+
+  void _avvisa(String testo) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
+
+  Future<void> _acquista(Map<String, dynamic> pacchetto) async {
+    if (_occupato || !widget.gioco.account.registrato) {
+      _avvisa('Accedi al profilo per acquistare un’espansione.');
+      return;
+    }
+    final costo = (pacchetto['prezzoMonete'] as num? ?? 0).toInt();
+    if (costo <= 0) return;
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        title: Text('Aprire ' + pacchetto['titolo'].toString() + '?', style: serif(21)),
+        content: Text('Costo: ' + costo.toString() + ' monete. Gli enigmi resteranno nella tua collezione.',
+            style: const TextStyle(color: kTesto)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
+    setState(() => _occupato = true);
+    final (j, err) = await widget.gioco.account.acc('espansione-acquista', {'id': pacchetto['id']});
+    if (j != null) await widget.gioco.account.aggiorna();
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    _avvisa(err ?? (j == null ? 'Acquisto non disponibile.' : 'Espansione sbloccata!'));
+    if (j != null) _carica();
+  }
+
+  Future<void> _apri(Map<String, dynamic> pacchetto) async {
+    if (pacchetto['possiede'] != true) {
+      await _acquista(pacchetto);
+      return;
+    }
+    final enigmi = <Enigma>[];
+    for (final dato in pacchetto['enigmi'] as List? ?? const []) {
+      try {
+        final Enigma? enigma = dato is Map
+            ? Enigma.daJson(Map<String, dynamic>.from(dato))
+            : widget.gioco.catalogo.perId(dato.toString());
+        if (enigma != null) enigmi.add(enigma);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (enigmi.isEmpty) {
+      _avvisa('Contenuti non ancora scaricati. Riprova quando sei online.');
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+    ));
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
+          child: Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
+        ),
+        if (_pacchetti.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), image: immagineNebulosa(tinta: const Color(0xAA28143F)),
+                border: Border.all(color: const Color(0xFF815CB6))),
+            child: Row(children: [
+              const Icon(Icons.auto_awesome, color: kCiano, size: 38),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Nuovi universi in preparazione', style: serif(18)),
+                const SizedBox(height: 4),
+                const Text('Piccolo · Medio · Grande. Appariranno qui quando Aethra avrà completato e fatto approvare gli enigmi.',
+                    style: TextStyle(color: kTesto, fontSize: 12.5, height: 1.3)),
+              ])),
+            ]),
+          )
+        else
+          SizedBox(
+            height: 184,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _pacchetti.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => _CartaEspansione(dati: _pacchetti[i], onTap: _occupato ? null : () => _apri(_pacchetti[i])),
+            ),
+          ),
+      ]);
+}
+
+class _CartaEspansione extends StatelessWidget {
+  final Map<String, dynamic> dati;
+  final VoidCallback? onTap;
+  const _CartaEspansione({required this.dati, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final taglia = (dati['taglia'] ?? 'piccolo').toString();
+    final colore = switch (taglia) {
+      'grande' => const Color(0xFFFFC782),
+      'medio' => const Color(0xFFC391FF),
+      _ => kCiano,
+    };
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 176,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(colors: [colore.withValues(alpha: .5), const Color(0xFF261445), const Color(0xFF132D50)]),
+          border: Border.all(color: colore, width: 1.3),
+          boxShadow: [BoxShadow(color: colore.withValues(alpha: .3), blurRadius: 16)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.auto_awesome, color: colore, size: 20),
+            const Spacer(),
+            Text(taglia.toUpperCase(), style: TextStyle(color: colore, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+          ]),
+          const Spacer(),
+          Text((dati['titolo'] ?? 'Nuova costellazione').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: serif(19, color: kTesto)),
+          const SizedBox(height: 4),
+          Text(((dati['numeroEnigmi'] as num?)?.toInt() ?? (dati['enigmi'] as List? ?? const []).length).toString() + ' enigmi da esplorare',
+              style: const TextStyle(color: kTesto, fontSize: 12)),
+          const SizedBox(height: 8),
+          dati['possiede'] == true
+              ? const Text('GIOCA ›', style: TextStyle(color: kCiano, fontWeight: FontWeight.w900))
+              : Monete((dati['prezzoMonete'] as num? ?? 0).toInt(), dimensione: 15),
+        ]),
+      ),
+    );
+  }
+}
+
+class _AlbumEspansione extends StatefulWidget {
+  final Gioco gioco;
+  final Map<String, dynamic> pacchetto;
+  final List<Enigma> enigmi;
+  const _AlbumEspansione({required this.gioco, required this.pacchetto, required this.enigmi});
+  @override
+  State<_AlbumEspansione> createState() => _AlbumEspansioneState();
+}
+
+class _AlbumEspansioneState extends State<_AlbumEspansione> {
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(child: SafeArea(child: Column(children: [
+          Row(children: [
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
+            Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
+          ]),
+          Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+            Pannello(child: Column(children: [
+              const Icon(Icons.auto_awesome, color: kCiano, size: 52),
+              const SizedBox(height: 8),
+              Text((widget.pacchetto['descrizione'] ?? 'Una nuova costellazione di parole.').toString(), textAlign: TextAlign.center,
+                  style: const TextStyle(color: kTesto, height: 1.4)),
+            ])),
+            const SizedBox(height: 12),
+            for (var i = 0; i < widget.enigmi.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  tileColor: const Color(0xFF211A45),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kViola)),
+                  leading: Icon(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? Icons.star_rounded : Icons.auto_awesome_outlined, color: kOro),
+                  title: Text(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? widget.enigmi[i].parola : 'Enigma ' + (i + 1).toString(),
+                      style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+                  subtitle: Text(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? 'Completato · rigiocabile' : 'Da scoprire',
+                      style: const TextStyle(color: kSmorto)),
+                  trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => SchermataPartita(gioco: widget.gioco, enigma: widget.enigmi[i], modo: Modo.classic,
+                          titolo: 'ESPANSIONE · ' + (widget.pacchetto['titolo'] ?? '').toString()),
+                    ));
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+          ])),
+        ]))),
+      );
+}
