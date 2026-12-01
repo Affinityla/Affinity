@@ -361,6 +361,39 @@ class _Ruota extends CustomPainter {
       tp.paint(canvas, Offset(-tp.width / 2, -r * .73));
       canvas.restore();
 
+      const iconePremi = <IconData>[
+        Icons.monetization_on_rounded,
+        Icons.confirmation_num_rounded,
+        Icons.paid_rounded,
+        Icons.shield_rounded,
+        Icons.savings_rounded,
+        Icons.stars_rounded,
+        Icons.workspace_premium_rounded,
+        Icons.auto_awesome_rounded,
+      ];
+      final metaIcona = ini + sp / 2;
+      final centroIcona = Offset(
+        c.dx + r * .48 * math.cos(metaIcona),
+        c.dy + r * .48 * math.sin(metaIcona),
+      );
+      canvas.drawCircle(centroIcona, r * .073, Paint()
+        ..color = const Color(0x995F4BA5)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+      final icona = iconePremi[i % iconePremi.length];
+      final simbolo = TextPainter(
+        text: TextSpan(
+          text: String.fromCharCode(icona.codePoint),
+          style: TextStyle(
+            fontFamily: 'MaterialIcons',
+            fontSize: r * .105,
+            color: premiRuota[i].raro ? const Color(0xFFFFF0A7) : const Color(0xFFDCF8FF),
+            shadows: const [Shadow(color: Color(0xAA8FEAFF), blurRadius: 8)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      simbolo.paint(canvas, Offset(centroIcona.dx - simbolo.width / 2, centroIcona.dy - simbolo.height / 2));
+
       final led = Offset(c.dx + (r - 11) * math.cos(ini + sp / 2), c.dy + (r - 11) * math.sin(ini + sp / 2));
       canvas.drawCircle(led, premiRuota[i].raro ? 6 : 4.1, Paint()
         ..color = (premiRuota[i].raro ? const Color(0xFFFFE790) : const Color(0xFF91EFFF))
