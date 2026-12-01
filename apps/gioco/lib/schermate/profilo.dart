@@ -9,6 +9,8 @@ import '../widget/cosmetici.dart';
 import '../widget/effetto_vittoria.dart';
 import '../servizi/premi.dart';
 import 'admin.dart';
+import 'club.dart' show clubSalvato;
+import '../widget/stemma.dart';
 import 'bacheca.dart';
 import 'benvenuto.dart';
 import 'negozio.dart';
@@ -326,7 +328,15 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       AuraCosmetica(
                         aura: sceltaCosmetica(pr, 'aure'),
                         dimensione: 84,
-                        child: AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84, vivo: true),
+                        child: Stack(clipBehavior: Clip.none, children: [
+                          AvatarCornice(cornice: pr.cornice, ritratto: pr.ritratto, dimensione: 84, vivo: true),
+                          // cornice con stemma (negozio del club)
+                          if (clubSalvato(g) case final cl? when (cl['acquisti'] as List? ?? const []).contains('cornice_stemma'))
+                            Positioned(
+                                right: -6,
+                                bottom: -6,
+                                child: Stemma(dati: cl['stemma'] as Map?, dimensione: 34, animato: (cl['acquisti'] as List).contains('stemma_animato'))),
+                        ]),
                       ),
                       const SizedBox(width: 16),
                       Expanded(

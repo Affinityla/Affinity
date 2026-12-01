@@ -32,6 +32,7 @@ import 'avventura.dart';
 import 'stanze.dart';
 import 'tutorial.dart';
 import 'bacheca.dart';
+import 'club.dart';
 import 'posta.dart';
 import 'impostazioni.dart';
 import '../servizi/posta.dart';
@@ -572,6 +573,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                         testo: _sfideDaGiocare > 0 ? '$_sfideDaGiocare sfide' : 'sfide e club',
                         evidenza: _sfideDaGiocare > 0,
                         onTap: () => _apri(SchermataAmici(gioco: g))),
+                    _Tessera(icona: Icons.shield_outlined, titolo: 'Club', testo: clubSalvato(g)?['nome']?.toString() ?? 'fonda o entra', onTap: () => _apri(SchermataClub(gioco: g))),
                     _Tessera(icona: Icons.edit_note_rounded, titolo: 'Crea', testo: 'un tuo enigma', onTap: () => _apri(SchermataCreaEnigma(gioco: g))),
                   ]),
                   _Sezione(titolo: 'Competizioni', tessere: [

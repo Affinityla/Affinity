@@ -10,6 +10,7 @@ import '../widget/qr_amico.dart';
 import 'filo.dart';
 import 'partita.dart';
 import 'sociale.dart';
+import 'club.dart';
 
 /// Idea 94, 95, 27: amici con il codice AFF-…, sfide dirette (stesso enigma, vince chi usa
 /// meno indizi), Filo condiviso (stessi 5 enigmi) e inviti con premio.

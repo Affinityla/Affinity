@@ -155,7 +155,11 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                                             child: GestureDetector(
                                           onTap: () => Navigator.of(context).push(
                                               MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: g, nick: x['nick'].toString()))),
-                                          child: Text('@${x['nick']}', style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600)),
+                                          child: Text.rich(TextSpan(children: [
+                                            if ((x['sigla'] ?? '').toString().isNotEmpty)
+                                              TextSpan(text: '[${x['sigla']}] ', style: const TextStyle(color: kCiano, fontSize: 13, fontWeight: FontWeight.w800)),
+                                            TextSpan(text: '@${x['nick']}'),
+                                          ]), style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600)),
                                         )),
                                         Text(_valore(x['valore'] as num), style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
                                       ]),

@@ -13,7 +13,11 @@ import 'partita.dart';
 class SchermataStanze extends StatefulWidget {
   final Gioco gioco;
   final Map<String, dynamic>? prova;
-  const SchermataStanze({super.key, required this.gioco, this.prova});
+
+  /// Stanza del club: crea subito una battaglia e la segnala al club, oppure entra in quella col codice.
+  final bool perClub;
+  final String? codiceIniziale;
+  const SchermataStanze({super.key, required this.gioco, this.prova, this.perClub = false, this.codiceIniziale});
   @override
   State<SchermataStanze> createState() => _SchermataStanzeState();
 }
@@ -32,6 +36,12 @@ class _SchermataStanzeState extends State<SchermataStanze> {
   void initState() {
     super.initState();
     _s = widget.prova;
+    if (widget.prova == null && widget.codiceIniziale != null) {
+      _codice.text = widget.codiceIniziale!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _entra());
+    } else if (widget.prova == null && widget.perClub) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _crea('battaglia'));
+    }
   }
 
   @override
@@ -77,6 +87,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
       return;
     }
     setState(() => _s = Map<String, dynamic>.from(j!['stanza'] as Map));
+    if (widget.perClub) g.account.acc('club-stanza', {'codice': _s!['codice']});
     _segui();
   }
 

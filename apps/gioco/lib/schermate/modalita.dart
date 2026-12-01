@@ -269,7 +269,10 @@ class SchermataDuello extends StatefulWidget {
 
   /// Entra nel duello di un invito ricevuto (codice).
   final String? codiceInvito;
-  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito});
+
+  /// Duello interno del club: amichevole, non cambia il punteggio duelli.
+  final bool amichevole;
+  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito, this.amichevole = false});
   @override
   State<SchermataDuello> createState() => _SchermataDuelloState();
 }
@@ -400,7 +403,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   /// Invita un amico: l'invito gli compare nell'app; il duello parte quando accetta (al massimo 3 minuti).
   Future<void> _invita(String nick) async {
     setState(() => _occupato = true);
-    final (j, err) = await g.account.acc('duello-invita', {'nick': nick, 'enigma': g.enigmaPerTe().id});
+    final (j, err) = await g.account.acc('duello-invita', {'nick': nick, 'enigma': g.enigmaPerTe().id, if (widget.amichevole) 'amichevole': true});
     if (!mounted) return;
     setState(() => _occupato = false);
     if (err != null) {
