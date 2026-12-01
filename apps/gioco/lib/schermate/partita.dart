@@ -90,7 +90,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
   /// Idea 16: indizi personali chiesti ad Aethra (30 monete l'uno).
   final List<String> _sussurri = [];
-  bool _chiedendo = false;
+  bool _chiedendo = false, _aehtraCommenta = false;
   Commento? _commento;
 
   /// Dopo qualche secondo la battuta resta nel nastro ma più tenue, finché non arriva la prossima.
@@ -209,6 +209,40 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   /// Un solo personaggio parla alla volta. Aethra può prendere il turno e gli altri
   /// commenti attendono in coda, così le battute non si coprono a vicenda.
+  /// Aethra interviene per prima quando il pod ha già risposto in questa sessione.
+  /// Se non è noto come disponibile, o non risponde rapidamente, parla il bot scelto dal Regista.
+  Future<void> _mostraConPrioritaAethra(Commento fallback, Esito esito) async {
+    final aehtra = widget.gioco.aehtra;
+    if (aehtra.ultimoStato != 200 || _aehtraCommenta) {
+      _mostra(fallback);
+      return;
+    }
+    _aehtraCommenta = true;
+    String? frase;
+    try {
+      final tentativo = esito.tentativo;
+      frase = await aehtra.chiedi(
+        'Sei Aethra, guida del gioco AFFINITY. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
+        'Il giocatore ha provato «${tentativo?.parola ?? ''}» con affinità ${tentativo?.percentuale.toStringAsFixed(0) ?? '0'}%. '
+        'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
+        '${esito.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
+        'Non nominare la soluzione, non rivelare la risposta, non usare frasi generiche ripetute.',
+        massimo: 64,
+        attesa: const Duration(seconds: 2),
+        temperatura: .65,
+      );
+    } finally {
+      _aehtraCommenta = false;
+    }
+    if (!mounted) return;
+    if (frase != null && frase!.isNotEmpty &&
+        AehtraGioco.nonSvela(frase!, widget.enigma.parola, widget.enigma.forme)) {
+      _mostra(Commento(Personaggio.aehtra, frase!));
+    } else {
+      _mostra(fallback);
+    }
+  }
+
   void _mostra(Commento? c) {
     if (c == null) return;
     final staParlando = _commento != null && !_spento;
@@ -270,7 +304,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       Effetti.suono(pct >= 60 ? 'vicino' : 'freddo');
     }
     if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
-    _mostra(_regista.dopo(_p, e, risolti: _risolti));
+    final intervento = _regista.dopo(_p, e, risolti: _risolti);
+    if (intervento != null) unawaited(_mostraConPrioritaAethra(intervento, e));
     widget.onMossa?.call(_p);
     if (_p.finita) await _concludi();
   }
