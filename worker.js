@@ -63,8 +63,14 @@ let TAVILY_API_KEY = ""; // su Cloudflare: segreto TAVILY_API_KEY (facoltativo, 
 // Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
 // recenti, riprova la DNS fino a 10 volte prima di arrendersi. Va messo come
 // "Container Start Command" di ogni pod: qui lo mettiamo da soli.
+// 1/12/2026: gli script del pod stanno nella repo Aehtra e li serve il Worker «aehtra»
+// (aehtra.giveme1m.it). Il comando vecchio resta valido per i pod già accesi, così non
+// vengono riavviati a forza: passano al nuovo alla prossima accensione.
 const COMANDO_AVVIO_POD =
+  'bash -c "for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsSL https://aehtra.giveme1m.it/pod/avvio.sh -o /tmp/avvio.sh && break; sleep 5; done; bash /tmp/avvio.sh & /start.sh"';
+const COMANDO_AVVIO_POD_VECCHIO =
   'bash -c "for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsSL https://affinity.sascau1607.workers.dev/pod/avvio.sh -o /tmp/avvio.sh && break; sleep 5; done; bash /tmp/avvio.sh & /start.sh"';
+const comandoPodOk = (p) => p.args === COMANDO_AVVIO_POD || (p.status === "RUNNING" && p.args === COMANDO_AVVIO_POD_VECCHIO);
 
 // Controlla che un pod abbia la porta 8000, il token giusto e il comando di
 // avvio giusto; se manca qualcosa lo sistema da solo con una PATCH, così un
@@ -78,7 +84,7 @@ async function assicuraImpostazioniPod(pod) {
   const tokenPod = (pod.env || {}).AFFINITY_TOKEN || "";
   // un pod già acceso col vecchio token completo non si riavvia a forza: passa al nuovo alla prossima accensione
   const tokenOk = tokenPod === PT || (pod.status === "RUNNING" && tokenPod === TOKEN);
-  const comandoOk = pod.args === COMANDO_AVVIO_POD;
+  const comandoOk = comandoPodOk(pod);
   if (portaOk && tokenOk && comandoOk) return pod;
   const porteNuove = Array.from(new Set([...(pod.ports || []), "8000/http"]));
   const envNuovo = { ...(pod.env || {}), AFFINITY_TOKEN: PT };
@@ -2602,7 +2608,7 @@ export class Raccolta extends DurableObject {
     // non parte nulla e la porta 8000 non risponde mai. Lo si sistema da soli
     // (porta, chiave, comando) e lo si riavvia, una volta ogni 10 minuti al massimo.
     if (p.status === "RUNNING") {
-      const configurato = (p.ports || []).includes("8000/http") && (((p.env || {}).AFFINITY_TOKEN || "") === (await podToken()) || ((p.env || {}).AFFINITY_TOKEN || "") === TOKEN) && p.args === COMANDO_AVVIO_POD;
+      const configurato = (p.ports || []).includes("8000/http") && (((p.env || {}).AFFINITY_TOKEN || "") === (await podToken()) || ((p.env || {}).AFFINITY_TOKEN || "") === TOKEN) && comandoPodOk(p);
       if (!configurato && Date.now() - ((await st.get("podSistematoQuando:" + id)) || 0) > 10 * 60 * 1000) {
         await st.put("podSistematoQuando:" + id, Date.now());
         try {
@@ -4717,6 +4723,9 @@ const Principale = {
     prendiSegreti(env);
     await podToken();
     let u = new URL(req.url);
+    // Gli script del pod si sono spostati nella repo Aehtra (1/12/2026): chi li chiede ancora qui
+    // (pod accesi col comando vecchio) viene mandato al server di Aethra; curl -L segue il rinvio.
+    if (u.pathname.startsWith("/pod/")) return Response.redirect("https://aehtra.giveme1m.it" + u.pathname + u.search, 302);
     // Il pod si presenta col suo token ridotto: solo sulle rotte del pod lo si traduce nel token interno.
     if (u.searchParams.get("k") === POD_TOKEN && ROTTE_POD.has(u.pathname)) {
       u.searchParams.set("k", TOKEN);
@@ -4843,7 +4852,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         // gratis Cloudflare in req.cf, nessuna chiave esterna. Non sopravvive
         // al passaggio diretto della request al Durable Object, quindi lo
         // aggiungiamo qui prima di inoltrare.
-        const paese = (req.cf && req.cf.country) || null;
+        const paese = (req.headers.get("x-aehtra-via") && req.headers.get("x-aehtra-paese")) || (req.cf && req.cf.country) || null;
         if (!paese) return stub.fetch(req);
         let corpo;
         try { corpo = await req.json(); } catch (e) { return stub.fetch(req); }
