@@ -5,7 +5,7 @@ import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
 import * as EcoP from "./eco/pagamenti.js";
 import { rispostaPronta } from "./eco/risposte_pronte.js";
-import { runpodFetch, elencoPodCompleto, senzaGpu } from "./eco/runpod.js";
+import { runpodFetch, elencoPodCompleto, senzaGpu, usaChiamata } from "./eco/runpod.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -35,7 +35,24 @@ const ROTTE_POD = new Set([
 const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
   TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
-  RUNPOD_API_KEY = String((env && env.RUNPOD_API_KEY) || "");
+  // 1/12/2026: la chiave RunPod sta nel server di Aethra (Worker «aehtra», punto d'ingresso RunPod).
+  // Qui resta un segnaposto: il server di Aethra lo sostituisce con la chiave vera. Se ci fosse ancora
+  // una chiave propria (periodo di passaggio), la si usa solo se il server di Aethra non risponde.
+  const propria = String((env && env.RUNPOD_API_KEY) || "");
+  RUNPOD_API_KEY = propria || (env && env.AEHTRA_RUNPOD ? "via-aehtra" : "");
+  if (env && env.AEHTRA_RUNPOD) {
+    usaChiamata(async (url, opz = {}) => {
+      const intest = {};
+      if (opz.headers) for (const [k, v] of Object.entries(opz.headers)) intest[k] = String(v);
+      try {
+        const r = await env.AEHTRA_RUNPOD.richiesta(String(url), { method: opz.method || "GET", headers: intest, body: opz.body == null ? null : String(opz.body) });
+        return new Response(r.corpo, { status: r.status, headers: { "content-type": r.tipo || "application/json" } });
+      } catch (e) {
+        if (propria) return fetch(url, opz);
+        throw e;
+      }
+    });
+  }
   TAVILY_API_KEY = String((env && env.TAVILY_API_KEY) || "");
   try {
     FIREBASE_SA = JSON.parse((env && env.FIREBASE_SERVICE_ACCOUNT) || "{}");

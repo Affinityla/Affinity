@@ -4,6 +4,10 @@
 // Con la GraphQL non si possono correggere porte/variabili/comando del pod (PATCH): si risponde 501 e si salta quel passo.
 
 const GQL = "https://api.runpod.io/graphql";
+// Chi fa davvero la chiamata HTTP (1/12/2026): di solito il server di Aethra, che ha la chiave RunPod
+// (vedi usaChiamata, impostata da worker.js). I parametri «chiama = predefinita» si valutano a ogni chiamata.
+let predefinita = (url, opz) => fetch(url, opz);
+export function usaChiamata(f) { predefinita = f; }
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
 
 async function gql(chiama, chiave, query) {
@@ -50,7 +54,7 @@ async function viaGraphql(chiama, chiave, url, opz) {
 }
 
 // Da usare al posto di fetch per tutte le chiamate a https://api.runpod.io/v2/pods…
-export async function runpodFetch(url, opz = {}, chiama = fetch) {
+export async function runpodFetch(url, opz = {}, chiama = predefinita) {
   let r = null, errore = null;
   try { r = await chiama(url, opz); } catch (e) { errore = e; }
   if (r && r.status !== 404) return r;
@@ -71,7 +75,7 @@ export async function runpodFetch(url, opz = {}, chiama = fetch) {
 // Elenco completo dei pod per il pannello admin (1/12/2026): nome, stato, GPU, VRAM, RAM, tariffa.
 // Usa direttamente la GraphQL. Se i campi «extra» (RAM, tariffa, vCPU) non sono accettati si riprova
 // con quelli di base; la VRAM viene dal catalogo delle GPU (gpuTypes), se anche quello manca resta null.
-export async function elencoPodCompleto(chiave, chiama = fetch) {
+export async function elencoPodCompleto(chiave, chiama = predefinita) {
   let d;
   try {
     d = await gql(chiama, chiave, "query { myself { pods { id name desiredStatus gpuCount costPerHr memoryInGb vcpuCount machine { gpuDisplayName } } } }");
