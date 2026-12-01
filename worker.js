@@ -92,6 +92,23 @@ function dispositivoDaUA(ua) {
   return "Dispositivo sconosciuto";
 }
 
+// Dati precisi di un accesso al pannello admin (1/12/2026): il modello del
+// telefono lo manda l'app (intestazione x-aehtra-dispositivo, codificata),
+// luogo, rete e IP li sa Cloudflare. Senza intestazione si torna alla stima
+// dallo user-agent.
+function datiAccesso(req) {
+  let disp = "";
+  try { disp = decodeURIComponent(req.headers.get("x-aehtra-dispositivo") || ""); } catch (e) { disp = ""; }
+  const cf = req.cf || {};
+  const luogo = [cf.city, cf.region, cf.country].filter(Boolean).join(", ");
+  return {
+    dispositivo: disp || dispositivoDaUA(req.headers.get("user-agent")),
+    luogo,
+    rete: cf.asOrganization || "",
+    ip: req.headers.get("cf-connecting-ip") || "",
+  };
+}
+
 // Se arriva una domanda in chat e il pod non risponde, lo riaccendiamo da
 // soli invece di lasciare che chi gioca debba andare su RunPod a mano. Non lo
 // rifà troppo spesso (vedi /api/aehtra/ultimo-avvio): l'avvio richiede un
@@ -1407,7 +1424,8 @@ export class Raccolta extends DurableObject {
       const st = this.ctx.storage;
       let j; try { j = await req.json(); } catch (e) { j = {}; }
       const n = ((await st.get("accessiAdminN")) || 0) + 1;
-      await st.put("accessoAdmin:" + String(n).padStart(6, "0"), { dispositivo: j.dispositivo || "?", quando: Date.now() });
+      const t = (x, m) => String(x || "").slice(0, m);
+      await st.put("accessoAdmin:" + String(n).padStart(6, "0"), { dispositivo: t(j.dispositivo, 120) || "?", luogo: t(j.luogo, 80), rete: t(j.rete, 60), ip: t(j.ip, 45), quando: Date.now() });
       await st.put("accessiAdminN", n);
       if (n > 50) await st.delete("accessoAdmin:" + String(n - 50).padStart(6, "0"));
       return Response.json({ ok: true });
@@ -3827,7 +3845,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/log-accesso", {
         method: "POST",
-        body: JSON.stringify({ dispositivo: dispositivoDaUA(req.headers.get("user-agent")) }),
+        body: JSON.stringify(datiAccesso(req)),
       })).catch(() => {}));
       // Prima la macchina (aggiorna tariffa e storico), poi i dati: così i
       // costi letti subito dopo usano già la tariffa del pod acceso adesso.
