@@ -35,7 +35,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     final ok = await g.pubblicita.guarda();
     if (ok) {
       await pr.contaVideo();
-      await pr.aggiungiMonete(premioVideo);
+      await pr.aggiungiMonete(premioVideo, 'video');
       Effetti.vibra(2);
     Effetti.suono('moneta');
       _avviso('+$premioVideo monete!');
@@ -66,10 +66,16 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
       ),
     );
     if (si != true) return;
+    if (g.account.economiaAttiva) {
+      // i pacchetti di monete arriveranno con la verifica degli acquisti sul server
+      _avviso('I pacchetti di monete arriveranno presto.');
+      return;
+    }
     setState(() => _occupato = true);
     final n = await g.acquisti.compra(p);
     if (n > 0) {
-      await pr.aggiungiMonete(n);
+      pr.monete += n; // solo senza economia sul server (prima viene bloccato)
+      await pr.salva();
       Effetti.vibra(2);
     Effetti.suono('moneta');
       _avviso('+$n monete!');

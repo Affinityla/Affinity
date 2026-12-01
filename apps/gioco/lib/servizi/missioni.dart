@@ -73,8 +73,7 @@ class Obiettivi {
       if (x['id'] == id && x['ritirata'] != true && (x['prog'] as int) >= m.obiettivo) {
         x['ritirata'] = true;
         pr.missioni = {'giorno': pr.missioni['giorno'], 'lista': lista};
-        pr.monete += m.premio;
-        await pr.salva();
+        await pr.guadagna('missione', m.premio, rif: '${pr.missioni['giorno']}-$id');
         return m.premio;
       }
     }
@@ -98,7 +97,6 @@ class Obiettivi {
   /// Dà il premio del giorno. Il 7° giorno c'è il forziere: una cornice rara che non hai (o 3 gettoni).
   static Future<(int, String?)> ritiraAccesso(Progressi pr, int giorno) async {
     final monete = premiAccesso[(giorno - 1).clamp(0, 6)];
-    pr.monete += monete;
     String? oggetto;
     if (giorno == 7) {
       final rare = [for (final c in Cornice.tutte) if (c.prezzo > 0 && c.prezzo <= 500 && !pr.posseduti.contains(c.id)) c]..shuffle();
@@ -111,6 +109,7 @@ class Obiettivi {
       }
     }
     await pr.salva();
+    await pr.guadagna('accesso', monete, rif: '$giorno');
     return (monete, oggetto);
   }
 

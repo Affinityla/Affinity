@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../servizi/account.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../tema.dart';
@@ -65,14 +66,32 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
 
   Future<void> _giro({required bool gratis}) async {
     if (_gira) return;
+    final account = widget.gioco.account;
+    Map<String, dynamic>? server;
     if (gratis) {
       if (!await widget.gioco.pubblicita.guarda()) return;
+    } else if (_p.monete < 50) {
+      return;
+    }
+    if (account.economiaAttiva) {
+      // economia sul server: costo e premio li decide il server (lo stesso giro inviato due volte vale una volta)
+      final (j, e) = await account.acc('ruota-gira', {
+        'gratis': gratis,
+        'chiave': Account.nuovaChiave(),
+        'possiede': [if (_p.posseduti.contains('galassia')) 'galassia'],
+      });
+      if (j == null) {
+        if (mounted) setState(() => _esito = e ?? 'Ruota non disponibile.');
+        return;
+      }
+      server = j;
+    }
+    if (gratis) {
       _p.ruotaGiorno = Progressi.giorno(DateTime.now());
-    } else {
-      if (_p.monete < 50) return;
+    } else if (server == null) {
       _p.monete -= 50;
     }
-    final i = _estrai();
+    final i = server != null ? (server['indice'] as num).toInt().clamp(0, premiRuota.length - 1) : _estrai();
     final spicchio = 2 * math.pi / premiRuota.length;
     // la freccia è in alto: porta il centro dello spicchio i sotto la freccia, più 5 giri
     final base = _a % (2 * math.pi);
@@ -90,7 +109,15 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
     Effetti.vibra(1);
     await _c.forward(from: 0);
     final premio = premiRuota[i];
-    premio.dai(_p);
+    if (server == null) {
+      premio.dai(_p);
+    } else {
+      _p.gettoni += (server['gettoni'] as num? ?? 0).toInt();
+      _p.scudi = (_p.scudi + (server['scudi'] as num? ?? 0).toInt()).clamp(0, Progressi.maxScudi);
+      final oggetto = (server['oggetto'] ?? '').toString();
+      if (oggetto.isNotEmpty) _p.posseduti.add(oggetto);
+      account.applicaSaldo(server['saldo']);
+    }
     await _p.salva();
     Effetti.suono(premio.raro ? 'trovata' : 'moneta');
     Effetti.vibra(premio.raro ? 3 : 2);

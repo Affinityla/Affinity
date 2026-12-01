@@ -263,6 +263,8 @@ class _SchermataHomeState extends State<SchermataHome> {
     });
     g.scaricaDifficolta();
     g.aggiornaCategorie();
+    g.aggiornaEquivalenze();
+    g.inviaSconosciute();
     g.scaricaModificheCatalogo();
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       _inviti = Timer.periodic(const Duration(seconds: 15), (_) => _controllaInviti());

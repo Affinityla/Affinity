@@ -15,7 +15,10 @@ class Affinita {
   /// Vero se è la risposta (anche come plurale, forma flessa o sinonimo rigoroso).
   final bool esatta;
 
-  const Affinita(this.percentuale, this.parola, {this.esatta = false});
+  /// Se la parola è stata corretta, quella scritta davvero (per mostrare «bicchere → bicchiere»).
+  final String? correttaDa;
+
+  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa});
 }
 
 /// SASD (Sistema di Affinità Semantica Dinamica), versione leggera per il telefono.
@@ -42,7 +45,19 @@ class Sasd {
   Sasd._(this._indice, this._vettori, this._norme, this._relazioni, this._plurali, this._sinonimi);
 
   int get parole => _indice.length;
-  bool conosce(String parola) => _indice.containsKey(normalizza(parola));
+  bool conosce(String parola) => _indice.containsKey(normalizza(parola)) || _equivalenze.containsKey(senzaAccenti(normalizza(parola)));
+
+  /// Parole che il gioco non aveva e che l'admin ha fatto valere come una parola conosciuta (da /api/parole-extra).
+  final Map<String, String> _equivalenze = {};
+
+  /// Imposta le equivalenze approvate: valgono solo per parole sconosciute verso parole conosciute.
+  void impostaEquivalenze(Map<String, String> m) {
+    _equivalenze.clear();
+    m.forEach((da, a) {
+      final k = senzaAccenti(normalizza(da)), v = normalizza(a);
+      if (k.isNotEmpty && !_indice.containsKey(k) && _indice.containsKey(v)) _equivalenze[k] = v;
+    });
+  }
 
   /// Costruisce il SASD dai file preparati (vocabolario, vettori, relazioni, plurali, sinonimi).
   factory Sasd.daDati({
@@ -188,19 +203,61 @@ class Sasd {
     return {for (final x in f) senzaAccenti(x)};
   }
 
-  /// Corregge in silenzio i refusi vicini alla risposta (mai una parola valida diversa).
+  /// Corregge i refusi vicini alla risposta (mai una parola valida diversa).
+  /// Gli errori tipici della tastiera (tasti vicini, lettere invertite, doppie) pesano la metà.
   String _correggi(String t, Iterable<String> esatte) {
     if (_indice.containsKey(t)) return t;
+    final st = senzaAccenti(t);
     for (final f in esatte) {
-      final lim = f.length >= 8 ? 2 : (f.length >= 5 ? 1 : 0);
-      if (lim > 0 && distanza(senzaAccenti(t), f, limite: lim) <= lim) return f;
+      final lim = f.length >= 8 ? 2.0 : (f.length >= 5 ? 1.0 : 0.0);
+      if (lim > 0 && distanzaTastiera(st, f, limite: lim) <= lim) return f;
     }
     // accento dimenticato o sbagliato: «perche» → «perché»
-    final s = senzaAccenti(t);
-    for (final v in [s, '${s.substring(0, math.max(0, s.length - 1))}${_accento(s)}']) {
+    for (final v in [st, '${st.substring(0, math.max(0, st.length - 1))}${_accento(st)}']) {
       if (_indice.containsKey(v)) return v;
     }
     return t;
+  }
+
+  /// Parole del vocabolario divise per lunghezza (solo lettere), preparate alla prima correzione.
+  /// Per ogni lunghezza: (parola, parola senza accenti).
+  List<List<(String, String)>>? _perLunghezza;
+  List<List<(String, String)>> get _gruppi {
+    final g = _perLunghezza;
+    if (g != null) return g;
+    final out = List<List<(String, String)>>.generate(41, (_) => <(String, String)>[]);
+    final soloLettere = RegExp(r'^[a-zàèéìíòóùú]+$');
+    for (final p in _indice.keys) {
+      if (p.length < 2 || p.length > 40 || !soloLettere.hasMatch(p)) continue;
+      out[p.length].add((p, senzaAccenti(p)));
+    }
+    return _perLunghezza = out;
+  }
+
+  /// Correzione automatica SICURA di una parola che non esiste (idea refusi 2, dicembre 2026):
+  /// corregge solo se c'è UNA SOLA parola vera più vicina di tutte le altre, entro la soglia
+  /// (mezzo errore fino a 5 lettere: solo tasto vicino, lettere invertite o doppia; un errore da 6 lettere).
+  /// Restituisce null se non è sicura: allora resta «Non conosco».
+  String? correzioneSicura(String scritta) {
+    final t = senzaAccenti(normalizza(scritta));
+    if (t.length < 4 || t.length > 40 || _indice.containsKey(t)) return null;
+    final lim = t.length <= 5 ? .5 : 1.0;
+    String? migliore;
+    var dMin = 99.0, pari = 0;
+    for (var len = math.max(2, t.length - 2); len <= math.min(40, t.length + 2); len++) {
+      for (final (p, ps) in _gruppi[len]) {
+        final d = distanzaTastiera(t, ps, limite: lim);
+        if (d > lim) continue;
+        if (d < dMin) {
+          dMin = d;
+          migliore = p;
+          pari = 1;
+        } else if (d == dMin && ps != senzaAccenti(migliore!)) {
+          pari++;
+        }
+      }
+    }
+    return pari == 1 ? migliore : null;
   }
 
   static String _accento(String s) {
@@ -213,10 +270,20 @@ class Sasd {
   /// Calcola l'affinità di un tentativo con l'enigma.
   Affinita valuta(Enigma e, String tentativo) {
     final esatte = formeEsatte(e);
-    var t = normalizza(tentativo);
+    final scritta = normalizza(tentativo);
+    var t = scritta;
     if (t.isEmpty) return Affinita(null, t);
+    // parola approvata dall'admin: vale come quella conosciuta, ma si mostra com'è stata scritta
+    final eq = _equivalenze[senzaAccenti(t)];
+    if (eq != null) {
+      final r = valuta(e, eq);
+      return Affinita(r.percentuale, t, esatta: r.esatta);
+    }
     t = _correggi(t, esatte);
-    if (esatte.contains(senzaAccenti(t))) return Affinita(100, t, esatta: true);
+    if (!_indice.containsKey(t) && !esatte.contains(senzaAccenti(t))) t = correzioneSicura(t) ?? t;
+    // si mostra la correzione solo se ha cambiato lettere (non per un accento)
+    final da = senzaAccenti(t) != senzaAccenti(scritta) ? scritta : null;
+    if (esatte.contains(senzaAccenti(t))) return Affinita(100, t, esatta: true, correttaDa: da);
 
     double? sim;
     for (final f in {e.parola, ...e.forme}) {
@@ -224,11 +291,11 @@ class Sasd {
       if (v != null) sim = math.max(sim ?? 0, v);
     }
     final g = (_relazioni[e.id]?[t] ?? 0) / 100;
-    if (sim == null && g == 0) return Affinita(null, t);
+    if (sim == null && g == 0) return Affinita(null, da ?? t);
 
     var ext = sim == null ? g * .85 : math.max(.82 * sim + .18 * g, .85 * g);
     if (g >= 1) ext = math.max(ext, .91);
-    return Affinita(scala(ext * 100), t);
+    return Affinita(scala(ext * 100), t, correttaDa: da);
   }
 
   /// Scala del gioco web: ancore di calibrazione, poi partenza da 0 (le parole senza legame vanno vicino a 0).

@@ -110,7 +110,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
     if (_premiato) return;
     _premiato = true;
     final n = _aiutato.where((x) => !x).length * 8 + _aiutato.where((x) => x).length * 4;
-    await g.progressi.aggiungiMonete(n);
+    await g.progressi.aggiungiMonete(n, 'detective');
     g.feedback.aggiungi({'tipo': 'detective', 'titolo': _caso!.titolo, 'senza_aiuti': _aiutato.where((x) => !x).length, 'capitoli': _aiutato.length});
     if (mounted) setState(() {});
   }

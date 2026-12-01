@@ -342,8 +342,7 @@ Future<void> giocaControLoki(BuildContext context, Gioco g) async {
       onFine: (p) {
         if (p.risolta && p.durata.inSeconds < secondiLoki) {
           vinta = true;
-          g.progressi.monete += 15;
-          g.progressi.salva();
+          g.progressi.guadagna('duello-loki', 15);
         }
       },
     ),

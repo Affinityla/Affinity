@@ -69,8 +69,7 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
           if (s > (_stelle[e.id] ?? 0)) {
             final prima = _stelle[e.id] ?? 0;
             _stelle[e.id] = s;
-            g.progressi.monete += (s - prima) * 5;
-            g.progressi.salva();
+            g.progressi.guadagna('avventura', (s - prima) * 5);
           }
         },
       ),
@@ -435,7 +434,7 @@ class _SchermataSvelaState extends State<SchermataSvela> {
 
   Future<void> _avanti() async {
     if (_indice + 1 >= _parole.length) {
-      g.progressi.monete += math.min(60, _punti ~/ 10);
+      g.progressi.guadagna('minigioco', math.min(60, _punti ~/ 10));
       if (_punti > (g.progressi.recordMini['svela'] ?? 0)) g.progressi.recordMini['svela'] = _punti;
       await g.progressi.salva();
       if (!mounted) return;

@@ -42,7 +42,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
     if (f == null || _premiato) return;
     _premiato = true;
     if (f.bonus > 0) {
-      await g.progressi.aggiungiMonete(f.bonus);
+      await g.progressi.aggiungiMonete(f.bonus, 'filo');
       Effetti.vibra(2);
     }
     await Obiettivi.evento(g.progressi, 'filo');

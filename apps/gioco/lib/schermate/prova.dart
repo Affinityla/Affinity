@@ -51,7 +51,7 @@ class _SchermataProvaState extends State<SchermataProva> {
     if (_superata) {
       pr.gradoIndice++;
       pr.provaRitento = null;
-      await pr.aggiungiMonete(SchermataProva.premio);
+      await pr.aggiungiMonete(SchermataProva.premio, 'prova');
       Effetti.vibra(3);
     } else {
       pr.provaRitento = Progressi.giorno(DateTime.now().add(const Duration(days: 1)));

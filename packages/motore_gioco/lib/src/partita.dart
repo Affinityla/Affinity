@@ -22,7 +22,10 @@ class Esito {
 
   /// Quanti tentativi di fila sono stati sempre più vicini.
   final int combo;
-  const Esito(this.tipo, {this.tentativo, this.salto = 0, this.combo = 0});
+
+  /// Parola scritta davvero, se il gioco l'ha corretta (da mostrare: «bicchere → bicchiere»).
+  final String? correttaDa;
+  const Esito(this.tipo, {this.tentativo, this.salto = 0, this.combo = 0, this.correttaDa});
 }
 
 /// Una partita su un enigma.
@@ -48,7 +51,13 @@ class Partita {
   int _combo = 0, comboMassima = 0;
   double _ultima = -1;
 
-  Partita(this.enigma, this.sasd, {this.modo = Modo.classic});
+  /// Difficoltà vera (dai dati delle partite o dall'analisi), se diversa da quella scritta nel catalogo.
+  final String? difficolta;
+
+  Partita(this.enigma, this.sasd, {this.modo = Modo.classic, this.difficolta});
+
+  /// La difficoltà che conta per i punti.
+  String get difficoltaPunti => difficolta ?? enigma.difficolta;
 
   bool get finita => risolta || arresa;
   int get indiziTotali => enigma.indizi.length;
@@ -88,7 +97,7 @@ class Partita {
     if (testo.trim().isEmpty) return const Esito(TipoEsito.vuoto);
     final a = sasd.valuta(enigma, testo);
     if (tentativi.any((t) => t.parola == a.parola)) {
-      return Esito(TipoEsito.ripetuto, tentativo: tentativi.firstWhere((t) => t.parola == a.parola));
+      return Esito(TipoEsito.ripetuto, tentativo: tentativi.firstWhere((t) => t.parola == a.parola), correttaDa: a.correttaDa);
     }
     if (a.percentuale == null) return const Esito(TipoEsito.sconosciuta);
     final prima = migliore;
@@ -100,9 +109,9 @@ class Partita {
     if (a.esatta) {
       risolta = true;
       indiziVisibili = indiziTotali;
-      return Esito(TipoEsito.risolto, tentativo: t, salto: 100 - prima, combo: _combo);
+      return Esito(TipoEsito.risolto, tentativo: t, salto: 100 - prima, combo: _combo, correttaDa: a.correttaDa);
     }
-    return Esito(TipoEsito.valido, tentativo: t, salto: t.percentuale - prima, combo: _combo);
+    return Esito(TipoEsito.valido, tentativo: t, salto: t.percentuale - prima, combo: _combo, correttaDa: a.correttaDa);
   }
 
   static const _base = {'easy': 50, 'normal': 100, 'hard': 200, 'expert': 350, 'legendary': 500, 'mythic': 750, 'impossible': 1000};
@@ -110,7 +119,7 @@ class Partita {
   /// Il rendimento cala quando si usano più tentativi o indizi.
   /// Affinità e combo restano feedback di gioco.
   ({int base, double indizi, double tentativi, double extra}) _fattori(int n, int i, int e) => (
-        base: _base[enigma.difficolta] ?? 100,
+        base: _base[difficoltaPunti] ?? 100,
         indizi: const [1.0, .8, .6, .4, .2][(i - 1).clamp(0, 4)],
         tentativi: n == 1 ? 2 : n <= 3 ? 1.5 : n <= 5 ? 1.25 : n <= 10 ? 1.0 : n <= 20 ? .9 : .8,
         extra: const [1.0, .8, .65, .5][e.clamp(0, 3)],

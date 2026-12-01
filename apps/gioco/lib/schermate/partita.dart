@@ -71,13 +71,16 @@ class SchermataPartita extends StatefulWidget {
 }
 
 class _SchermataPartitaState extends State<SchermataPartita> {
-  late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo);
+  late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo, difficolta: widget.gioco.difficoltaDi(widget.enigma));
   final Map<int, bool> _voti = {};
   String _scritto = '';
   EventoVfx? _eventoVfx;
   int _sequenzaVfx = 0;
   void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
   String? _avviso, _sconosciuta;
+
+  /// «bicchere → bicchiere»: la correzione fatta dal gioco, mostrata finché non si scrive di nuovo.
+  String? _corretta;
   int _indiceIndizio = 0;
   bool _sbloccoInCorso = false;
   final _segnalate = <String>{};
@@ -198,6 +201,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _avviso = 'Aethra ora non risponde: nessuna moneta spesa';
       } else {
         pr.monete -= 30;
+        pr.movimentoMonete?.call('spesa:indizio-aethra', 30, null);
         _sussurri.add(t);
         _impulso(EventoVfx.indizio);
       }
@@ -222,7 +226,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final t = _scritto.trim();
     if (t.isEmpty) return;
     final e = _p.prova(t);
+    if (e.tipo == TipoEsito.sconosciuta) widget.gioco.segnaSconosciuta(t);
     setState(() {
+      _corretta = e.correttaDa != null && e.tentativo != null ? '«${e.correttaDa}» → ${e.tentativo!.parola}' : null;
       _sconosciuta = e.tipo == TipoEsito.sconosciuta ? t : null;
       _avviso = switch (e.tipo) {
         TipoEsito.ripetuto => '«${e.tentativo!.parola}» l\'hai già provata',
@@ -617,9 +623,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                               border: Border.all(color: _avviso != null ? kArancio : kBordoOro),
                             ),
                             child: Text(
-                              _avviso ?? (_scritto.isEmpty ? 'Inserisci una parola…' : _scritto),
+                              _avviso ?? (_scritto.isEmpty ? (_corretta != null ? 'Corretta: $_corretta' : 'Inserisci una parola…') : _scritto),
                               maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: _avviso == null ? 16 : 13, color: _avviso == null ? kTesto : kArancio),
+                              style: TextStyle(
+                                  fontSize: _avviso == null && (_scritto.isNotEmpty || _corretta == null) ? 16 : 13,
+                                  color: _avviso != null ? kArancio : (_scritto.isEmpty && _corretta != null ? kCiano : kTesto)),
                             ),
                           ),
                         ),
@@ -639,6 +647,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       attiva: !_p.finita,
                       onLettera: (l) => setState(() {
                         _avviso = null;
+                        _corretta = null;
                         if (_scritto.length < 30) _scritto += l;
                       }),
                       onCancella: () => setState(() {

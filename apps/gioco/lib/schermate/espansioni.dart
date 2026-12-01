@@ -58,6 +58,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     if (si != true || !mounted) return;
     setState(() => _occupato = true);
     final (j, err) = await widget.gioco.account.acc('espansione-acquista', {'id': pacchetto['id']});
+    if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
     if (j != null) await widget.gioco.account.aggiorna();
     if (!mounted) return;
     setState(() => _occupato = false);

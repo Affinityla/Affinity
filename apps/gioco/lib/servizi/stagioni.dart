@@ -104,7 +104,7 @@ class Stagioni {
     if (liv > livello(pr.stagionePS) || pr.stagioneRitirati.contains(liv)) return null;
     final (m, g, s, c) = premio(liv);
     var testo = descrizionePremio(liv);
-    pr.monete += m;
+    var moneteStagione = m;
     pr.gettoni += g;
     pr.scudi = (pr.scudi + s).clamp(0, Progressi.maxScudi);
     if (c) {
@@ -113,12 +113,13 @@ class Stagioni {
         pr.posseduti.add(rare.first.id);
         testo = 'Cornice «${rare.first.nome}»';
       } else {
-        pr.monete += 200;
+        moneteStagione += 200;
         testo = '200 monete';
       }
     }
     pr.stagioneRitirati = {...pr.stagioneRitirati, liv};
     await pr.salva();
+    await pr.guadagna('stagione', moneteStagione, rif: '${pr.stagioneN}-$liv');
     return testo;
   }
 }

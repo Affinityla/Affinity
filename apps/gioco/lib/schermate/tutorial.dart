@@ -73,8 +73,7 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
 
   Future<void> _fine() async {
     await SchermataTutorial.fatto(g);
-    g.progressi.monete += 20;
-    await g.progressi.salva();
+    await g.progressi.guadagna('tutorial', 20);
     if (mounted) Navigator.of(context).pop();
   }
 

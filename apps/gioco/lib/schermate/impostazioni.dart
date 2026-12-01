@@ -7,6 +7,7 @@ import '../servizi/notifiche.dart';
 import '../tema.dart';
 import 'tutorial.dart';
 import 'studio_vfx.dart';
+import 'crediti.dart';
 import '../servizi/beta.dart';
 
 /// Idea 96, 76, 79: suoni, vibrazioni, musica ambient e la notifica giornaliera.
@@ -222,6 +223,12 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                     leading: const Icon(Icons.gavel_outlined, color: kOro),
                     title: const Text('Termini d\'uso', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
                     onTap: () => launchUrl(Uri.parse('https://affinity.sascau1607.workers.dev/legale/termini.html'), mode: LaunchMode.inAppBrowserView),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.copyright_outlined, color: kOro),
+                    title: const Text('Crediti e licenze', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Dati, modelli e componenti usati da AFFINITY', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SchermataCrediti())),
                   ),
                 ]),
               ),

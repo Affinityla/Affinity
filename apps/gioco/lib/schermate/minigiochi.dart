@@ -24,9 +24,8 @@ String _pct(double p) => '${p.toStringAsFixed(0)}%';
 /// Salva il record del minigioco; restituisce true se è nuovo.
 Future<bool> _salvaRecord(Gioco g, String gioco, int punti) async {
   final r = g.progressi.recordMini[gioco] ?? 0;
-  g.progressi.monete += math.min(60, punti ~/ 10);
   if (punti > r) g.progressi.recordMini[gioco] = punti;
-  await g.progressi.salva();
+  await g.progressi.guadagna('minigioco', math.min(60, punti ~/ 10));
   return punti > r;
 }
 
@@ -620,12 +619,23 @@ Future<void> apriForziere(BuildContext context, Gioco g) async {
     ('150 monete', () => p.monete += 150),
   ];
   final pesi = [40, 25, 18, 12, 5];
-  var r = rnd.nextInt(100), k = 0;
-  while (r >= pesi[k]) {
-    r -= pesi[k];
-    k++;
+  var k = 0;
+  if (g.account.economiaAttiva) {
+    // economia sul server: il premio lo estrae il server, una volta al giorno
+    final (j, _) = await g.account.acc('forziere-apri');
+    if (j == null) return;
+    k = (j['indice'] as num? ?? 0).toInt().clamp(0, premi.length - 1);
+    p.gettoni += (j['gettoni'] as num? ?? 0).toInt();
+    p.scudi = (p.scudi + (j['scudi'] as num? ?? 0).toInt()).clamp(0, Progressi.maxScudi);
+    g.account.applicaSaldo(j['saldo']);
+  } else {
+    var r = rnd.nextInt(100);
+    while (r >= pesi[k]) {
+      r -= pesi[k];
+      k++;
+    }
+    premi[k].$2();
   }
-  premi[k].$2();
   p.forziereGiorno = oggi;
   await p.salva();
   if (!context.mounted) return;
@@ -674,8 +684,7 @@ Future<void> giocaPersonale(BuildContext context, Gioco g) async {
       onFine: (x) {
         if (!x.risolta) return;
         p.personale = '$oggi|${e!.id}|fatto';
-        p.monete += 40;
-        p.salva();
+        p.guadagna('enigma-personale', 40);
       },
     ),
   ));

@@ -35,8 +35,7 @@ Future<void> giocaLampo(BuildContext context, Gioco g) async {
         onFine: (p) {
           if (!p.risolta) return;
           bonus = ((limite.inSeconds - p.durata.inSeconds).clamp(0, 90) ~/ 3) + serie * 2;
-          g.progressi.monete += bonus;
-          g.progressi.salva();
+          g.progressi.guadagna('lampo', bonus);
         },
       ),
     ));
@@ -149,8 +148,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
     });
     if (trovata) {
       final premio = 40 - 6 * (_giri.length - 1);
-      g.progressi.monete += premio;
-      await g.progressi.salva();
+      await g.progressi.guadagna('ipotesi', premio);
       Effetti.suono('trovata');
       Effetti.vibra(3);
       if (mounted) _avviso(context, 'Aethra ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
@@ -469,6 +467,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           'best': p.tentativi.isEmpty ? 0 : p.tentativi.map((t) => t.percentuale).reduce((a, b) => a > b ? a : b),
           'tentativi': p.tentativi.length,
           'risolta': p.risolta,
+          // il server controlla che la risposta sia quella giusta prima di dare la vittoria
+          if (p.risolta) 'parola': p.enigma.parola,
         }),
         onFine: (p) {
           finita = true;
@@ -938,7 +938,101 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
                       ),
                     ),
                   _invio ? const Center(child: CircularProgressIndicator(color: kOro)) : PulsanteOro('Manda all\'admin', onTap: _manda),
+                  const SizedBox(height: 8),
+                  if (widget.gioco.account.registrato)
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataMieProposte(gioco: widget.gioco))),
+                      icon: const Icon(Icons.history_edu_rounded, color: kOroChiaro),
+                      label: const Text('Le mie proposte', style: TextStyle(color: kOroChiaro)),
+                    ),
                 ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+// ---------------------------------------------------------------- le mie proposte (dicembre 2026)
+
+/// Stato delle proposte inviate: l'admin le legge prima che arrivino ad Aethra; il motivo del rifiuto è visibile.
+class SchermataMieProposte extends StatefulWidget {
+  final Gioco gioco;
+  const SchermataMieProposte({super.key, required this.gioco});
+  @override
+  State<SchermataMieProposte> createState() => _SchermataMieProposteState();
+}
+
+class _SchermataMieProposteState extends State<SchermataMieProposte> {
+  List<Map<String, dynamic>>? _lista;
+  String? _errore;
+
+  static const _stati = {
+    'in_attesa_admin': ('In attesa dell\'admin', kCiano),
+    'in_revisione_aethra': ('Aethra la sta migliorando', kOroChiaro),
+    'in_attesa_admin_dopo_aethra': ('Migliorata da Aethra: decide l\'admin', kOroChiaro),
+    'approvata': ('Approvata: è nel gioco', Color(0xFF66E9AE)),
+    'rifiutata': ('Non approvata', Color(0xFFFF5C7A)),
+    'cancellata': ('Ritirata', kSmorto),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  Future<void> _carica() async {
+    final (j, e) = await widget.gioco.account.acc('proposte');
+    if (!mounted) return;
+    setState(() {
+      _errore = e;
+      _lista = [for (final x in j?['proposte'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    });
+  }
+
+  Future<void> _ritira(Map<String, dynamic> p) async {
+    final (_, e) = await widget.gioco.account.acc('proposta-ritira', {'id': p['id']});
+    if (!mounted) return;
+    _avviso(context, e ?? 'Proposta ritirata.', errore: e != null);
+    _carica();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(
+          child: SafeArea(
+            child: Column(children: [
+              Intestazione(gioco: widget.gioco, titolo: 'Le mie proposte'),
+              Expanded(
+                child: _lista == null
+                    ? Center(child: _errore != null ? Text(_errore!, style: const TextStyle(color: kSmorto)) : const CircularProgressIndicator(color: kOro))
+                    : RefreshIndicator(
+                        color: kOro,
+                        onRefresh: _carica,
+                        child: ListView(padding: const EdgeInsets.all(16), children: [
+                          if (_lista!.isEmpty) const Text('Non hai ancora proposto enigmi.', style: TextStyle(color: kSmorto)),
+                          for (final p in _lista!)
+                            Pannello(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('«${p['parola']}»', style: serif(19)),
+                                Text((_stati[p['stato']] ?? (p['stato'].toString(), kSmorto)).$1,
+                                    style: TextStyle(color: (_stati[p['stato']] ?? ('', kSmorto)).$2, fontWeight: FontWeight.w800)),
+                                if ((p['motivo'] ?? '').toString().isNotEmpty)
+                                  Text('Motivo: ${p['motivo']}', style: const TextStyle(color: kTesto, height: 1.35)),
+                                const SizedBox(height: 4),
+                                for (final (i, t) in (p['indizi'] as List? ?? const []).indexed)
+                                  Text('${i + 1}. $t', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                                if (p['stato'] == 'in_attesa_admin')
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(onPressed: () => _ritira(p), child: const Text('Ritira', style: TextStyle(color: kSmorto))),
+                                  ),
+                              ]),
+                            ),
+                        ]),
+                      ),
               ),
             ]),
           ),

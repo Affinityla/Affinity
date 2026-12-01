@@ -1307,8 +1307,7 @@ class _Podio extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             PulsanteOro('Fine serata (+30 monete)', onTap: () async {
-              gioco.progressi.monete += 30;
-              await gioco.progressi.salva();
+              await gioco.progressi.guadagna('party-fine', 30);
               if (context.mounted) Navigator.of(context).pop();
             }),
           ]),

@@ -37,7 +37,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 9,
+        length: 10,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -61,7 +61,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali'), Tab(text: 'Espansioni')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali'), Tab(text: 'Espansioni'), Tab(text: 'Parole')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
@@ -74,6 +74,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                     _Beta(gioco: widget.gioco),
                     _Regali(gioco: widget.gioco, prova: widget.utentiProva),
                     _EspansioniAdmin(gioco: widget.gioco),
+                    _ParoleSconosciute(gioco: widget.gioco),
                   ]),
                 ),
               ]),
@@ -131,6 +132,71 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
     _carica();
   }
 
+  Future<void> _azione(String rotta, Map<String, dynamic> corpo, String ok) async {
+    setState(() => _occupato = true);
+    final (_, err) = await widget.gioco.account.gestione(rotta, corpo);
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? ok)));
+    await _carica();
+  }
+
+  /// Revisione di un pacchetto: titolo, descrizione e prezzo (solo per le bozze), poi pubblica o ritira.
+  Future<void> _apri(Map<String, dynamic> p) async {
+    final titolo = TextEditingController(text: p['titolo']?.toString() ?? '');
+    final descrizione = TextEditingController(text: p['descrizione']?.toString() ?? '');
+    final prezzo = TextEditingController(text: '${p['prezzoMonete'] ?? ''}');
+    final bozza = p['stato'] == 'bozza';
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF201941),
+      builder: (c) => Padding(
+        padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + MediaQuery.of(c).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Pacchetto ${p['taglia']} · ${p['stato']}', style: serif(20)),
+          const SizedBox(height: 10),
+          TextField(controller: titolo, enabled: bozza, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Titolo')),
+          TextField(controller: descrizione, enabled: bozza, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Descrizione')),
+          TextField(controller: prezzo, enabled: bozza, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto),
+              decoration: const InputDecoration(labelText: 'Prezzo in monete (10–5000)')),
+          const SizedBox(height: 8),
+          Text('Enigmi: ${(p['enigmi'] as List? ?? const []).join(', ')}', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+          const SizedBox(height: 14),
+          if (bozza) ...[
+            FilledButton(onPressed: () => Navigator.pop(c, 'salva'), child: const Text('Salva le modifiche')),
+            const SizedBox(height: 6),
+            FilledButton(onPressed: () => Navigator.pop(c, 'pubblica'), child: const Text('Salva e pubblica nello Shop')),
+            TextButton(onPressed: () => Navigator.pop(c, 'ritira'), child: const Text('Scarta la bozza (gli enigmi tornano liberi)')),
+          ] else if (p['stato'] == 'pronto')
+            TextButton(onPressed: () => Navigator.pop(c, 'ritira'), child: const Text('Ritira dallo Shop (chi l\'ha comprato lo tiene)')),
+        ]),
+      ),
+    );
+    if (scelta == null || !mounted) return;
+    final id = p['id'];
+    if (scelta == 'salva' || scelta == 'pubblica') {
+      setState(() => _occupato = true);
+      final (_, err) = await widget.gioco.account.gestione('espansione-modifica', {
+        'id': id, 'titolo': titolo.text, 'descrizione': descrizione.text, 'prezzoMonete': int.tryParse(prezzo.text.trim()) ?? p['prezzoMonete'],
+      });
+      if (!mounted) return;
+      setState(() => _occupato = false);
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+        return;
+      }
+      if (scelta == 'salva') {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Modifiche salvate.')));
+        await _carica();
+        return;
+      }
+      await _azione('espansione-pubblica', {'id': id}, 'Pubblicato: ora è nello Shop.');
+    } else if (scelta == 'ritira') {
+      await _azione('espansione-ritira', {'id': id, 'motivo': 'deciso dall\'admin'}, bozza ? 'Bozza scartata.' : 'Ritirato dallo Shop.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final disponibili = _dati?['disponibili'] as Map? ?? const {};
@@ -169,13 +235,31 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
                 ? () => _genera(taglia) : null, child: const Text('Genera', style: TextStyle(color: kOroChiaro))),
           ]),
         ),
+      if (_dati != null)
+        SwitchListTile(
+          value: _dati?['auto'] == true,
+          title: const Text('Bozze automatiche', style: TextStyle(color: kTesto)),
+          subtitle: const Text('Quando ci sono abbastanza enigmi riservati, il server prepara una bozza. Non pubblica mai da solo.',
+              style: TextStyle(color: kSmorto, fontSize: 12)),
+          onChanged: _occupato ? null : (v) => _azione('espansioni-auto', {'auto': v}, v ? 'Bozze automatiche attive.' : 'Bozze automatiche spente.'),
+        ),
+      Text('Enigmi riservati liberi: ${_dati?['enigmiLiberi'] ?? '—'} · si riservano con «Approva per le espansioni» nella scheda Enigmi.',
+          style: const TextStyle(color: kSmorto, fontSize: 12)),
+      const SizedBox(height: 10),
       if (pacchetti.isNotEmpty) ...[
         Text('Pacchetti creati', style: serif(19)),
         for (final x in pacchetti)
-          ListTile(
-            title: Text((x as Map)['titolo']?.toString() ?? 'Senza titolo', style: const TextStyle(color: kTesto)),
-            subtitle: Text('Stato: ${x['stato']}', style: const TextStyle(color: kSmorto)),
-            trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+          Card(
+            color: const Color(0xFF1B1538),
+            child: ListTile(
+              title: Text((x as Map)['titolo']?.toString() ?? 'Senza titolo', style: const TextStyle(color: kTesto)),
+              subtitle: Text(
+                  '${x['taglia']} · ${(x['enigmi'] as List? ?? const []).length} enigmi · ${x['prezzoMonete']} monete · '
+                  '${const {'bozza': 'bozza da rivedere', 'pronto': 'nello Shop', 'ritirato': 'ritirato', 'scartato': 'scartato'}[x['stato']] ?? x['stato']}',
+                  style: const TextStyle(color: kSmorto)),
+              trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+              onTap: () => _apri(Map<String, dynamic>.from(x)),
+            ),
           ),
       ],
     ]);
@@ -248,7 +332,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
 
   static String _stato(Map<String, dynamic> e) => (e['stato'] ?? 'nuovo').toString();
 
-  Future<void> _decidi(Map<String, dynamic> e, String stato) async {
+  Future<void> _decidi(Map<String, dynamic> e, String stato, {bool espansioni = false, bool tornei = false}) async {
     final prima = _stato(e);
     setState(() {
       e['stato'] = stato;
@@ -257,7 +341,11 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       _conta[stato] = ((_conta[stato] as num?) ?? 0) + 1;
     });
     if (widget.prova != null) return;
-    final (_, err) = await widget.gioco.account.gestione('enigma', {'id': e['id'], 'stato': stato});
+    final (_, err) = await widget.gioco.account.gestione('enigma', {'id': e['id'], 'stato': stato, if (espansioni) 'destinazione': 'espansioni', if (tornei) 'destinazione': 'tornei'});
+    if (err == null && (espansioni || tornei) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tornei ? 'Riservato ai tornei: non andrà mai sui telefoni.' : 'Approvato per le espansioni: non andrà gratis nel gioco.')));
+    }
     if (err != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: const Color(0xFF5A1F2A)));
       _aggiorna();
@@ -486,6 +574,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                             final carta = _CartaEnigma(
                               e: e,
                               onTieni: () => _decidi(e, 'ok'),
+                              onEspansione: e['proposta'] == true ? null : () => _decidi(e, 'ok', espansioni: true),
+                              onTornei: e['proposta'] == true ? null : () => _decidi(e, 'ok', tornei: true),
                               onScarta: () => _rifai(e),
                               onElimina: () => _elimina(e),
                               onSegnala: (k) => _segnala(e, k),
@@ -908,12 +998,18 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
 class _CartaEnigma extends StatelessWidget {
   final Map<String, dynamic> e;
   final VoidCallback onTieni, onScarta, onElimina;
+
+  /// Approva tenendolo per le espansioni (mai gratis): solo per gli enigmi nuovi di Aethra.
+  final VoidCallback? onEspansione;
+
+  /// Approva tenendolo per i tornei con monete (mai sui telefoni, usato in un solo torneo).
+  final VoidCallback? onTornei;
   final void Function(int indice) onSegnala;
 
   /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aethra.
   final bool catalogo;
   const _CartaEnigma(
-      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false});
+      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onEspansione, this.onTornei});
 
   @override
   Widget build(BuildContext context) {
@@ -1040,6 +1136,19 @@ class _CartaEnigma extends StatelessWidget {
                   onTap: onTieni),
             ),
           ]),
+        if (stato == 'nuovo' && onEspansione != null && !catalogo)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Expanded(
+                child: _Bottone(testo: 'Espansioni', icona: Icons.auto_awesome, colore: const Color(0xFFC391FF), attivo: true, onTap: onEspansione!),
+              ),
+              if (onTornei != null) ...[
+                const SizedBox(width: 8),
+                Expanded(child: _Bottone(testo: 'Tornei', icona: Icons.emoji_events_outlined, colore: kCiano, attivo: true, onTap: onTornei!)),
+              ],
+            ]),
+          ),
         if (stato != 'revisione')
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -2435,6 +2544,103 @@ class _ProposteCategorieState extends State<_ProposteCategorie> with AutomaticKe
                 Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: kOro), onPressed: () => _esito(p, true), child: const Text('Approva', style: TextStyle(color: Color(0xFF1B1433))))),
               ]),
             ]),
+          ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- parole sconosciute (refusi, dicembre 2026)
+
+/// Parole che tanti giocatori hanno scritto e che il gioco non conosce: farle valere come una parola conosciuta, o ignorarle.
+class _ParoleSconosciute extends StatefulWidget {
+  final Gioco gioco;
+  const _ParoleSconosciute({required this.gioco});
+  @override
+  State<_ParoleSconosciute> createState() => _ParoleSconosciuteState();
+}
+
+class _ParoleSconosciuteState extends State<_ParoleSconosciute> with AutomaticKeepAliveClientMixin {
+  List<Map<String, dynamic>> _lista = [];
+  int _sotto = 0;
+  String? _errore;
+  bool _carica = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    final (j, e) = await widget.gioco.account.gestione('parole-sconosciute');
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      _errore = e;
+      _lista = [for (final x in j?['parole'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+      _sotto = (j?['sotto'] as num? ?? 0).toInt();
+    });
+  }
+
+  Future<void> _equivale(Map<String, dynamic> p) async {
+    final c = TextEditingController(text: widget.gioco.sasd.correzioneSicura(p['parola'].toString()) ?? '');
+    final a = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        title: Text('«${p['parola']}» vale come…', style: serif(20)),
+        content: TextField(controller: c, autofocus: true, style: const TextStyle(color: kTesto),
+            decoration: const InputDecoration(hintText: 'una parola che il gioco conosce (es. cocomero)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Approva', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (a == null || a.isEmpty || !mounted) return;
+    if (!widget.gioco.sasd.conosce(a)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Il gioco non conosce «$a»: scegline un\'altra.')));
+      return;
+    }
+    await _decidi(p, {'azione': 'equivale', 'a': a}, '«${p['parola']}» ora vale come «$a».');
+  }
+
+  Future<void> _decidi(Map<String, dynamic> p, Map<String, dynamic> corpo, String ok) async {
+    final (_, err) = await widget.gioco.account.gestione('parola-esito', {'parola': p['parola'], ...corpo});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? ok)));
+    if (err == null) setState(() => _lista.remove(p));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_carica) return const Center(child: CircularProgressIndicator(color: kOro));
+    if (_errore != null) return _Messaggio(icona: Icons.wifi_off_rounded, testo: _errore!, onRiprova: _aggiorna);
+    return RefreshIndicator(
+      color: kOro,
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.all(14), children: [
+        Text('Parole che il gioco non conosce, scritte da almeno 3 giocatori diversi${_sotto > 0 ? ' · altre $_sotto sotto la soglia' : ''}.',
+            style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+        const SizedBox(height: 8),
+        if (_lista.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nessuna parola da decidere.', style: TextStyle(color: kTesto))),
+        for (final p in _lista)
+          Card(
+            color: const Color(0xFF1B1538),
+            child: ListTile(
+              title: Text('«${p['parola']}»', style: const TextStyle(color: kTesto, fontWeight: FontWeight.w800)),
+              subtitle: Text('${p['giocatori']} giocatori · ${p['volte']} volte', style: const TextStyle(color: kSmorto)),
+              trailing: Wrap(spacing: 4, children: [
+                IconButton(tooltip: 'Ignora', icon: const Icon(Icons.block, color: Color(0xFFFF5C7A)),
+                    onPressed: () => _decidi(p, {'azione': 'ignora'}, 'Ignorata.')),
+                IconButton(tooltip: 'Vale come…', icon: const Icon(Icons.check_rounded, color: Color(0xFF66E9AE)), onPressed: () => _equivale(p)),
+              ]),
+            ),
           ),
       ]),
     );

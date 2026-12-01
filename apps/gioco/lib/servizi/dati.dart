@@ -146,6 +146,18 @@ class Progressi {
   /// Chiamato dopo ogni salvataggio (per mandare i progressi all'account).
   void Function()? dopoSalvataggio;
 
+  /// Economia sul server (dicembre 2026): ogni movimento di monete passa di qui; lo collega l'account,
+  /// che lo manda al server solo quando l'economia è attiva (altrimenti resta tutto sul telefono come prima).
+  void Function(String voce, int monete, String? rif)? movimentoMonete;
+
+  /// Guadagno di monete per una voce che il server conosce (fisso, a tetto o una volta: decide il server).
+  Future<void> guadagna(String voce, int n, {String? rif}) async {
+    if (n <= 0) return;
+    monete += n;
+    await salva();
+    movimentoMonete?.call(voce, n, rif);
+  }
+
   Progressi(this._p) {
     try {
       applica(jsonDecode(_p.getString(_k) ?? '{}') as Map<String, dynamic>);
@@ -289,10 +301,7 @@ class Progressi {
     await salva();
   }
 
-  Future<void> aggiungiMonete(int n) async {
-    monete += n;
-    await salva();
-  }
+  Future<void> aggiungiMonete(int n, String voce, {String? rif}) => guadagna(voce, n, rif: rif);
 
   /// Usa un gettone indizio, se ne hai.
   Future<bool> usaGettone() async {
@@ -302,11 +311,12 @@ class Progressi {
     return true;
   }
 
-  /// Spende monete se bastano.
-  Future<bool> spendi(int n) async {
+  /// Spende monete se bastano (con l'economia attiva la spesa la conferma il server).
+  Future<bool> spendi(int n, [String voce = 'varie']) async {
     if (monete < n) return false;
     monete -= n;
     await salva();
+    if (n > 0) movimentoMonete?.call('spesa:$voce', n, null);
     return true;
   }
 
@@ -380,6 +390,9 @@ class Progressi {
     }
     monete += m + daily + bonusLiv;
     await salva();
+    // con l'economia sul server: le monete della partita le calcola il server (partita-esito), queste due voci hanno un tetto
+    if (daily > 0) movimentoMonete?.call('daily-bonus', daily, null);
+    if (bonusLiv > 0) movimentoMonete?.call('livello', bonusLiv, '$livello');
     return Ricompensa(
         monete: m,
         bonusDaily: daily,
@@ -479,6 +492,50 @@ class Gioco {
 
   Future<void> aggiornaCategorie() => categorie.aggiorna((p) => server.get(p, attesa: const Duration(seconds: 15)), prefs);
 
+  // ---- parole che il gioco non conosce (refusi, dicembre 2026)
+  static const _kSconosciute = 'affinity-sconosciute';
+  static const _kEquivalenze = 'affinity-equivalenze';
+
+  /// Parole approvate dall'admin: valgono come una parola che il gioco conosce già.
+  void _caricaEquivalenze() {
+    try {
+      final m = jsonDecode(prefs.getString(_kEquivalenze) ?? '{}') as Map;
+      sasd.impostaEquivalenze({for (final e in (m['equivalenze'] as Map? ?? const {}).entries) e.key.toString(): e.value.toString()});
+    } catch (_) {}
+  }
+
+  Future<void> aggiornaEquivalenze() async {
+    try {
+      final r = await server.get('/api/parole-extra', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) return;
+      final t = utf8.decode(r.bodyBytes);
+      if (jsonDecode(t) is! Map) return;
+      await prefs.setString(_kEquivalenze, t);
+      _caricaEquivalenze();
+    } catch (_) {}
+  }
+
+  /// Tiene da parte una parola sconosciuta: partono a gruppi verso il server (anonime, con il codice del telefono).
+  void segnaSconosciuta(String parola) {
+    final p = normalizza(parola);
+    if (p.length < 2 || p.length > 30) return;
+    final l = prefs.getStringList(_kSconosciute) ?? <String>[];
+    if (l.contains(p)) return;
+    l.add(p);
+    prefs.setStringList(_kSconosciute, l.length > 40 ? l.sublist(l.length - 40) : l);
+    if (l.length >= 5) inviaSconosciute();
+  }
+
+  Future<void> inviaSconosciute() async {
+    final l = prefs.getStringList(_kSconosciute) ?? <String>[];
+    if (l.isEmpty) return;
+    try {
+      final r = await server.post('/api/parole-sconosciute', {'dispositivo': dispositivo, 'parole': l.take(10).toList()},
+          attesa: const Duration(seconds: 10));
+      if (r.statusCode == 200) await prefs.setStringList(_kSconosciute, l.skip(10).toList());
+    } catch (_) {}
+  }
+
   /// Quanti enigmi giocabili ci sono in una categoria (o sottocategoria) e quanti non sono ancora risolti.
   (int, int) quantiIn(String categoria, [String? sottocategoria]) {
     var tot = 0, liberi = 0;
@@ -505,6 +562,8 @@ class Gioco {
       if (r.statusCode != 200) return;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       difficoltaVere = {
+        // partenza: livello stimato (analisi delle parole o stima di Aehtra) per le parole ancora poco giocate
+        for (final e in (j['partenza'] as Map? ?? const {}).entries) e.key.toString(): {'livello': e.value.toString(), 'provvisorio': true},
         for (final e in (j['parole'] as Map? ?? const {}).entries) e.key.toString(): Map<String, dynamic>.from(e.value as Map)
       };
       await prefs.setString('affinity-difficolta', jsonEncode(difficoltaVere));
@@ -809,12 +868,14 @@ class Gioco {
   Future<bool> chiudiSfidaLoki(Enigma e) async {
     if (progressi.lokiFatta || e.id != progressi.lokiEnigma || !progressi.risolti.contains(e.id)) return false;
     progressi.lokiFatta = true;
-    await progressi.aggiungiMonete(premioLoki);
+    await progressi.aggiungiMonete(premioLoki, 'loki');
     return true;
   }
 
   Gioco._(this.sasd, this.catalogo, this.progressi, this.feedback, this.server, this.cartella, this.prefs)
-      : account = Account(prefs, server, progressi);
+      : account = Account(prefs, server, progressi) {
+    progressi.movimentoMonete = (voce, n, rif) => account.movimento(voce, n, rif: rif);
+  }
 
   static Future<Gioco> carica() async {
     final prefs = await SharedPreferences.getInstance();
@@ -841,6 +902,7 @@ class Gioco {
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
     g.temi.addAll(temi);
     g.categorie = await Categorie.carica(prefs);
+    g._caricaEquivalenze();
     g._caricaAehtraLocali();
     applicaAspetto(g.progressi);
     Notte.carica(prefs);
@@ -947,9 +1009,20 @@ class Gioco {
         'elo': progressi.livelloOnesto,
         'grado': progressi.grado,
         if (p.risolta) 'parola': p.enigma.parola,
+        'enigma': p.enigma.id,
       });
     }
     final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);
+    // economia sul server: le monete della partita le calcola il server, una volta per enigma (ID stabile della partita)
+    account.partitaEsito({
+      'partita': '${p.enigma.id}-${p.inizio.microsecondsSinceEpoch}',
+      'enigma': p.enigma.id,
+      'tentativi': p.tentativi.length.clamp(1, 500),
+      'indizi': p.indiziUsati,
+      'secondi': p.durata.inSeconds,
+      'risolta': p.risolta,
+      'extraSvelati': p.extraSvelati,
+    });
     await feedback.aggiungi({
       'tipo': 'partita',
       if (account.registrato) 'giocatore': account.nick,

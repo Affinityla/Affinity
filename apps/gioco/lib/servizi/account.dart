@@ -43,6 +43,81 @@ class Account {
   }
 
   bool get registrato => token != null;
+
+  // ---- economia sul server (dicembre 2026): quando il server la attiva, vale il suo saldo
+  bool economiaAttiva = false;
+  int? xpServer, ratingServer;
+  static const _kCodaEco = 'affinity-coda-economia-v1';
+
+  void _economia(Object? e) {
+    if (e is! Map || e['monete'] is! num) return;
+    economiaAttiva = true;
+    progressi.monete = (e['monete'] as num).toInt();
+    xpServer = (e['xp'] as num?)?.toInt();
+    ratingServer = (e['rating'] as num?)?.toInt();
+    if (xpServer != null && xpServer! > progressi.punti) progressi.punti = xpServer!;
+  }
+
+  /// Crea il saldo sul server (solo se il server ha attivato l'economia) dopo aver salvato i progressi.
+  Future<void> avviaEconomia() async {
+    if (!registrato) return;
+    final (j, _) = await _chiama('economia-avvia', {});
+    if (j != null && j['attivo'] == true) {
+      _economia(j['saldo']);
+      await progressi.salva();
+    }
+  }
+
+  void applicaSaldo(Object? saldo) {
+    if (!economiaAttiva || saldo is! Map || saldo['monete'] is! num) return;
+    _economia(saldo);
+    progressi.salva();
+  }
+
+  static String nuovaChiave() {
+    final r = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    return '$r-${(r.hashCode ^ identityHashCode(Object())).toUnsigned(32).toRadixString(36)}';
+  }
+
+  /// Un movimento di monete già fatto sul telefono: con l'economia attiva lo conferma il server
+  /// (fisso, a tetto o spesa: decide il server) e il saldo del server sostituisce quello del telefono.
+  /// Senza rete resta in coda con la stessa chiave: un nuovo invio non conta mai due volte.
+  Future<void> movimento(String voce, int monete, {String? rif}) async {
+    if (!economiaAttiva || !registrato) return;
+    final dati = {'voce': voce, 'monete': monete, if (rif != null) 'rif': rif, 'chiave': nuovaChiave()};
+    await _inviaEco('movimento', dati);
+  }
+
+  /// Partita finita: il server calcola monete e XP (una sola volta per enigma).
+  Future<void> partitaEsito(Map<String, dynamic> dati) async {
+    if (!economiaAttiva || !registrato) return;
+    await _inviaEco('partita-esito', dati);
+  }
+
+  Future<void> _inviaEco(String rotta, Map<String, dynamic> dati) async {
+    await svuotaCodaEconomia();
+    final (j, e) = await _chiama(rotta, dati);
+    if (e == _senzaRete) {
+      final coda = _p.getStringList(_kCodaEco) ?? [];
+      coda.add(jsonEncode({'r': rotta, 'd': dati}));
+      await _p.setStringList(_kCodaEco, coda.length > 200 ? coda.sublist(coda.length - 200) : coda);
+    } else if (j != null) {
+      applicaSaldo(j['saldo']);
+    }
+  }
+
+  Future<void> svuotaCodaEconomia() async {
+    final coda = _p.getStringList(_kCodaEco) ?? [];
+    if (coda.isEmpty || token == null) return;
+    var i = 0;
+    for (; i < coda.length; i++) {
+      final m = jsonDecode(coda[i]) as Map<String, dynamic>;
+      final (j, e) = await _chiama(m['r'] as String, (m['d'] as Map).cast<String, dynamic>());
+      if (e == _senzaRete) break;
+      if (j != null) applicaSaldo(j['saldo']);
+    }
+    await _p.setStringList(_kCodaEco, coda.sublist(i));
+  }
   Map<String, String> get auth => token == null ? const {} : {'authorization': 'Bearer $token'};
 
   Future<void> _ricorda() => _p.setString(
@@ -115,11 +190,12 @@ class Account {
   Future<(Map<String, dynamic>?, String?)> proponiEnigma(String parola, List<String> indizi) =>
       _richiesta('/api/enigma-proponi', {'parola': parola, 'indizi': indizi});
 
-  Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati) async {
+  Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati, {Map<String, String> extra = const {}}) async {
     try {
+      final h = {...auth, ...extra};
       final r = dati == null
-          ? await _s.get(percorso, intestazioni: auth, attesa: const Duration(seconds: 20))
-          : await _s.post(percorso, dati, intestazioni: auth, attesa: const Duration(seconds: 20));
+          ? await _s.get(percorso, intestazioni: h, attesa: const Duration(seconds: 20))
+          : await _s.post(percorso, dati, intestazioni: h, attesa: const Duration(seconds: 20));
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       if (r.statusCode >= 400 || j['errore'] != null) return (null, (j['errore'] ?? 'Errore del server.').toString());
       return (j, null);
@@ -210,8 +286,15 @@ class Account {
     }
     _profilo(j!['profilo'] as Map<String, dynamic>);
     _riprendi(j['salvataggio']);
+    _economia(j['economia']);
     await _ricorda();
     await progressi.salva();
+    if (!economiaAttiva) {
+      await salvaSulServer();
+      await avviaEconomia();
+    } else {
+      await svuotaCodaEconomia();
+    }
   }
 
   /// Ritira i regali mandati dalla pagina admin (monete, cornici, titoli) e li aggiunge ai progressi.
@@ -237,7 +320,7 @@ class Account {
     await _chiama('regali-ok', {'ids': [for (final r in tutti) r.id]});
     if (nuovi.isEmpty) return const [];
     for (final r in nuovi) {
-      progressi.monete += r.monete;
+      if (!r.accreditato) progressi.monete += r.monete;
       progressi.punti += r.punti;
       progressi.gettoni += r.gettoni;
       progressi.scudi = (progressi.scudi + r.scudi).clamp(0, Progressi.maxScudi);
@@ -252,9 +335,9 @@ class Account {
   Future<bool> salvaSulServer() async {
     _attesa?.cancel();
     if (!registrato) return false;
-    final (_, e) = await _chiama('salva', {
+    final (_, e) = await _richiesta('/api/acc/salva', {
       'dati': {..._altri, 'nativa': progressi.toJson()}
-    });
+    }, extra: economiaAttiva ? const {'x-economia': '2'} : const {});
     if (e != null) return false;
     ultimoSalvataggio = DateTime.now().toUtc().toIso8601String();
     await _ricorda();
@@ -309,7 +392,10 @@ class Account {
 class Regalo {
   final String id, oggetto, messaggio;
   final int monete, gettoni, scudi, punti;
-  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0, this.scudi = 0, this.punti = 0});
+
+  /// Monete già messe nel saldo del server: il telefono non le aggiunge una seconda volta.
+  final bool accreditato;
+  const Regalo(this.id, this.monete, this.oggetto, this.messaggio, {this.gettoni = 0, this.scudi = 0, this.punti = 0, this.accreditato = false});
   factory Regalo.daJson(Map<String, dynamic> j) => Regalo(
         j['id'].toString(),
         (j['monete'] as num? ?? 0).toInt(),
@@ -318,5 +404,6 @@ class Regalo {
         gettoni: (j['gettoni'] as num? ?? 0).toInt(),
         scudi: (j['scudi'] as num? ?? 0).toInt(),
         punti: (j['punti'] as num? ?? 0).toInt(),
+        accreditato: j['accreditato'] == true,
       );
 }

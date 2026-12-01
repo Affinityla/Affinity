@@ -166,4 +166,56 @@ void main() {
     expect(r.inizia(null, 0), isNull);
     expect(r.indizio(2).chi.id, 'atlas');
   });
+
+  test('refusi: distanza pesata sugli errori della tastiera', () {
+    expect(distanzaTastiera('pizaz', 'pizza'), .5); // lettere invertite
+    expect(distanzaTastiera('pallla', 'palla'), .5); // doppia di troppo
+    expect(distanzaTastiera('farfala', 'farfalla'), .5); // doppia mancante
+    expect(distanzaTastiera('telefomo', 'telefono'), .5); // tasto vicino (m-n)
+    expect(distanzaTastiera('telefaso', 'telefono'), 2); // due lettere qualsiasi
+    expect(tastiVicini('q', 'w'), isTrue);
+    expect(tastiVicini('q', 'p'), isFalse);
+  });
+
+  test('refusi: correzione automatica solo se sicura', () {
+    expect(sasd.correzioneSicura('bicchere'), 'bicchiere');
+    expect(sasd.correzioneSicura('telefomo'), 'telefono');
+    expect(sasd.correzioneSicura('elefnate'), 'elefante');
+    expect(sasd.correzioneSicura('piza'), isNull); // pisa, pizza, pila: non si indovina
+    expect(sasd.correzioneSicura('ciao'), isNull); // già una parola vera
+    expect(sasd.correzioneSicura('xqzw'), isNull);
+  });
+
+  test('refusi: la partita mostra la correzione e non la applica a parole vere', () {
+    final e = cat.base.firstWhere((x) => x.parola != 'bicchiere' && x.parola != 'telefono');
+    final p = Partita(e, sasd);
+    final a = p.prova('telefomo');
+    expect(a.tipo, TipoEsito.valido);
+    expect(a.tentativo!.parola, 'telefono');
+    expect(a.correttaDa, 'telefomo');
+    final b = p.prova('ciao');
+    expect(b.correttaDa, isNull);
+    final c = p.prova('xqzwk');
+    expect(c.tipo, TipoEsito.sconosciuta);
+  });
+
+  test('parole approvate dall\'admin valgono come quelle conosciute', () {
+    final e = cat.base.first;
+    expect(sasd.valuta(e, 'zzqanguria').percentuale, isNull);
+    sasd.impostaEquivalenze({'zzqanguria': 'telefono', 'ciao': 'telefono', 'zzqx': 'parolainesistentezz'});
+    final a = sasd.valuta(e, 'zzqanguria');
+    expect(a.percentuale, sasd.valuta(e, 'telefono').percentuale);
+    expect(a.parola, 'zzqanguria');
+    expect(sasd.valuta(e, 'ciao').parola, 'ciao'); // una parola vera non si sostituisce
+    expect(sasd.conosce('zzqx'), isFalse); // destinazione sconosciuta: ignorata
+    sasd.impostaEquivalenze({});
+  });
+
+  test('i punti seguono la difficoltà vera quando c\'è', () {
+    final e = cat.base.firstWhere((x) => x.difficolta == 'normal');
+    final a = Partita(e, sasd), b = Partita(e, sasd, difficolta: 'hard');
+    expect(a.difficoltaPunti, 'normal');
+    expect(b.difficoltaPunti, 'hard');
+    expect(b.fattoriPunti.base, 2 * a.fattoriPunti.base);
+  });
 }
