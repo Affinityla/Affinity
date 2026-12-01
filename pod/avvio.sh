@@ -4,7 +4,7 @@
 mkdir -p /workspace/aehtra/script
 cd /workspace/aehtra/script || exit 1
 S=${AFFINITY_URL:-https://affinity.sascau1607.workers.dev}
-for f in aehtra_avvio.py aehtra_addestra.py aehtra_server.py aehtra_voce.py; do
+for f in aehtra_avvio.py aehtra_addestra.py aehtra_server.py aehtra_voce.py aehtra_adattatore.py aehtra_valuta.py; do
   curl -fsSL "$S/pod/$f" -o "$f.nuovo" && mv "$f.nuovo" "$f"
 done
 python3 -c "import fastapi, uvicorn" 2>/dev/null || pip install -q fastapi uvicorn
@@ -68,4 +68,6 @@ python3 -c "import transformers, accelerate, bitsandbytes, peft, sentencepiece" 
     fi
   fi
 ) >> /workspace/aehtra/vllm_installa.log 2>&1 &
+# Su un pod nuovo si riprende dal server principale quello che Aehtra ha imparato.
+python3 aehtra_adattatore.py scarica >> /workspace/aehtra/avvio.log 2>&1
 python3 aehtra_avvio.py >> /workspace/aehtra/avvio.log 2>&1

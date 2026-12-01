@@ -349,6 +349,10 @@ def riaddestra():
     with open(p, "w") as f:
         f.writelines(resto)
     log(f"Riaddestramento finito ({n} esempi; {len(resto)} restano in coda per il prossimo giro).")
+    try:  # copia sul server principale (e su Hugging Face se configurato): non si perde cambiando pod
+        subprocess.run([sys.executable, qui + "/aehtra_adattatore.py", "salva", "ciclo automatico"], env={**os.environ, "ADATTATORE": ADATTATORE}, timeout=900)
+    except Exception as e:
+        log("Copia dell'adattatore sul server non riuscita:", e)
     try:
         http("POST", f"{SERVER}/api/aehtra/addestramento?k={TOKEN_URL}", {"esempi": n})
     except Exception as e:

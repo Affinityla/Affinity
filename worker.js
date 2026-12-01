@@ -1432,6 +1432,35 @@ export class Raccolta extends DurableObject {
     // Pausa della creazione di enigmi (1/12/2026): interruttore vero, letto dal
     // pod prima di creare enigmi. Si cambia dal pannello admin o con un ordine
     // in chat da sessione admin verificata.
+    // Copia dell'adattatore addestrato di Aehtra sul server principale (1/12/2026):
+    // il pod la carica a pezzi da 1 MB dopo ogni addestramento riuscito e ogni
+    // pod nuovo la scarica all'accensione, così non si perde cambiando pod.
+    if (pth === "/api/aehtra/adattatore") {
+      const st = this.ctx.storage;
+      const v = String(u.searchParams.get("v") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+      const i = parseInt(u.searchParams.get("i") || "-1", 10);
+      if (req.method === "POST") {
+        if (u.searchParams.get("fine") === "1") {
+          const j = await req.json().catch(() => ({}));
+          const vecchia = await st.get("adattatoreMeta");
+          await st.put("adattatoreMeta", { v, pezzi: +j.pezzi || 0, byte: +j.byte || 0, sha256: String(j.sha256 || ""), esempi: +j.esempi || 0, nota: String(j.nota || "").slice(0, 200), quando: Date.now() });
+          if (vecchia && vecchia.v && vecchia.v !== v) {
+            for (let k = 0; k < (vecchia.pezzi || 0); k += 100) await st.delete(Array.from({ length: Math.min(100, vecchia.pezzi - k) }, (_, n) => "adattatore:" + vecchia.v + ":" + (k + n)));
+          }
+          return Response.json({ ok: true });
+        }
+        if (!v || i < 0 || i > 400) return new Response("parametri", { status: 400 });
+        const dati = await req.arrayBuffer();
+        if (dati.byteLength > 1100000) return new Response("grande", { status: 413 });
+        await st.put("adattatore:" + v + ":" + i, dati);
+        return Response.json({ ok: true, i });
+      }
+      const meta = (await st.get("adattatoreMeta")) || null;
+      if (i < 0) return Response.json(meta || {});
+      const pezzo = await st.get("adattatore:" + (v || (meta && meta.v)) + ":" + i);
+      if (!pezzo) return new Response("manca", { status: 404 });
+      return new Response(pezzo, { headers: { "content-type": "application/octet-stream" } });
+    }
     if (pth === "/api/aehtra/pausa-enigmi") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -3303,6 +3332,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // Attiva/disattiva un messaggio di manutenzione custom (idea "spegni con
     // messaggio custom"): mentre è impostato, la chat risponde con quello
     // invece di provare a svegliare il pod.
+    if (u.pathname === "/api/aehtra/adattatore") {
+      if (!TOKEN || req.headers.get("x-aehtra-admin") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/adattatore" + u.search, { method: req.method, body: req.method === "POST" ? await req.arrayBuffer() : undefined }));
+    }
     if (u.pathname === "/api/aehtra/pausa-enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
