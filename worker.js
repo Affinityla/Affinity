@@ -4767,6 +4767,12 @@ export class Verifica extends WorkerEntrypoint {
     k = String(k || "");
     return { admin: !!k && k === TOKEN, pod: !!k && k === POD_TOKEN };
   }
+  // Per il server di Aethra: il token ridotto del pod, e se un valore trovato in un pod è il ridotto o il completo (vecchio).
+  async tokenPod() { prendiSegreti(this.env); return await podToken(); }
+  async tokenPodStato(valore) {
+    prendiSegreti(this.env); const PT = await podToken(); valore = String(valore || "");
+    return !valore ? null : valore === PT ? "ridotto" : valore === TOKEN ? "pieno" : null;
+  }
   async esporta(prefisso, dopo) {
     const rac = this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
     return rac.esportaChiavi(prefisso, dopo, 300);
