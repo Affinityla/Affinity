@@ -205,16 +205,41 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (t != null) await pr.salva();
   }
 
+  final List<Commento> _codaCommenti = [];
+
+  /// Un solo personaggio parla alla volta. Aethra può prendere il turno e gli altri
+  /// commenti attendono in coda, così le battute non si coprono a vicenda.
   void _mostra(Commento? c) {
     if (c == null) return;
+    final staParlando = _commento != null && !_spento;
+    if (staParlando && c.chi.id != 'aehtra') {
+      _codaCommenti.add(c);
+      return;
+    }
+    if (staParlando && c.chi.id == 'aehtra' && _commento!.chi.id == 'aehtra') {
+      _codaCommenti.insert(0, c);
+      return;
+    }
+    if (staParlando && c.chi.id == 'aehtra') {
+          }
+    _visualizzaCommento(c);
+  }
+
+  void _visualizzaCommento(Commento c) {
     setState(() {
       _commento = c;
       _spento = false;
       _chiaveCommento++;
     });
     final chiave = _chiaveCommento;
-    Future<void>.delayed(const Duration(milliseconds: 6000), () {
-      if (mounted && chiave == _chiaveCommento) setState(() => _spento = true);
+    Future<void>.delayed(const Duration(milliseconds: 5200), () {
+      if (!mounted || chiave != _chiaveCommento) return;
+      if (_codaCommenti.isNotEmpty) {
+        final prossimo = _codaCommenti.removeAt(0);
+        _visualizzaCommento(prossimo);
+      } else {
+        setState(() => _spento = true);
+      }
     });
   }
 
@@ -586,7 +611,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         _Nastro(
                           commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
                           spento: _spento, compatto: compatta,
-                          umore: _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
+                          umore: _commento != null && !_spento ? StatoVivo.parla : _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
                         ),
                       for (final t in _sussurri.reversed) _Sussurro(testo: t),
                       for (final (tentato, frase) in _ponti.reversed)
@@ -955,12 +980,15 @@ class _Nastro extends StatelessWidget {
     return SizedBox(
       height: compatto ? 57 : 70,
       child: AnimatedSwitcher(
-        duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 260),
+        duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 420),
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
-            position: Tween(begin: Offset(riduciMovimento ? 0 : .08, 0), end: Offset.zero).animate(animation),
-            child: child,
+            position: Tween(begin: Offset(riduciMovimento ? 0 : .22, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: riduciMovimento ? 1 : .96, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)),
+              child: child,
+            ),
           ),
         ),
         child: AnimatedOpacity(
