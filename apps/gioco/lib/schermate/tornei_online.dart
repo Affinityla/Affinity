@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -117,6 +118,11 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     _carica();
   }
 
+  void _guarda(String id) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+      _SchermataSpettatoreTorneo(gioco: widget.gioco, partitaId: id)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final capienze = [for (final x in _dati?['capienze'] as List? ?? const []) (x as num).toInt()];
@@ -124,6 +130,59 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Arena dei tornei', style: serif(23, color: kOroTitolo)),
       const SizedBox(height: 8),
+      Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.stars_rounded, color: Color(0xFFFFD978), size: 25),
+          const SizedBox(width: 8),
+          Text('Circuito annuale', style: serif(19, color: kOroTitolo)),
+        ]),
+        const SizedBox(height: 7),
+        const Text('Una qualificazione a settimana: il vincitore guadagna 1 ticket. Con 4 ticket si accede alla finale per il ticket mondiale e i premi premium.',
+          style: TextStyle(color: kTesto, height: 1.35, fontSize: 13)),
+        const SizedBox(height: 5),
+        Builder(builder: (_) {
+          final c = _dati?['circuito_annuale'] as Map?;
+          if (c == null) {
+            return const Text('Ticket e accessi verranno mostrati solo dopo la conferma del server.',
+              style: TextStyle(color: kSmorto, fontSize: 11.5));
+          }
+          return Text('I tuoi ticket: ${c['ticket_settimanali'] ?? 0} · ${c['ticket_mondiali'] ?? 0} ticket mondiale',
+            style: const TextStyle(color: kCiano, fontWeight: FontWeight.w700));
+        }),
+        const SizedBox(height: 4),
+        const Text('Finale: 1° ticket mondiale + 1 mese senza pubblicità · 2° una settimana · 3° tre giorni.',
+          style: TextStyle(color: kOroChiaro, height: 1.3, fontSize: 12)),
+      ])),
+      const SizedBox(height: 12),
+      if (_dati != null && (_dati!['partite_live'] as List? ?? const []).isNotEmpty) ...[
+        Row(children: [
+          const Icon(Icons.live_tv_rounded, color: Color(0xFFFF6B87)),
+          const SizedBox(width: 7),
+          Text('In diretta', style: serif(19, color: kOroTitolo)),
+          const Spacer(),
+          const _IndicatoreLive(),
+        ]),
+        const SizedBox(height: 6),
+        for (final m in _dati!['partite_live'] as List)
+          Builder(builder: (_) {
+            final partita = Map<String, dynamic>.from(m as Map);
+            final id = (partita['id'] ?? '').toString();
+            final giocatori = (partita['giocatori'] as List? ?? const []).map((x) => x.toString()).join('  ·  ');
+            return Pannello(margin: const EdgeInsets.only(bottom: 7), child: Row(children: [
+              const Icon(Icons.sensors_rounded, color: Color(0xFFFF6B87), size: 24),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(giocatori.isEmpty ? 'Partita del torneo' : giocatori,
+                  style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+                Text(partita['formato']?.toString() ?? 'Torneo · in corso',
+                  style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+              ])),
+              TextButton(onPressed: id.isEmpty ? null : () => _guarda(id),
+                child: const Text('GUARDA', style: TextStyle(color: kCiano, fontWeight: FontWeight.w900))),
+            ]));
+          }),
+        const SizedBox(height: 6),
+      ],
       if (_dati == null)
         Pannello(child: Column(children: [
           const Icon(Icons.public, color: kCiano, size: 36),
@@ -180,4 +239,94 @@ class _TorneiOnlineState extends State<TorneiOnline> {
       const SizedBox(height: 20),
     ]);
   }
+}
+
+/// Minimal live viewer. It asks the server for public match events only; it never
+/// receives a target word or hidden clue.
+class _SchermataSpettatoreTorneo extends StatefulWidget {
+  final Gioco gioco;
+  final String partitaId;
+  const _SchermataSpettatoreTorneo({required this.gioco, required this.partitaId});
+  @override
+  State<_SchermataSpettatoreTorneo> createState() => _SchermataSpettatoreTorneoState();
+}
+
+class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> {
+  Map<String, dynamic>? _dati;
+  String? _errore;
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) => _carica());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _carica() async {
+    final (j, e) = await widget.gioco.account.acc('torneo-spettatore', {'partita': widget.partitaId});
+    if (!mounted) return;
+    setState(() {
+      _dati = j;
+      _errore = e;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final eventi = [_dati?['eventi'] as List? ?? const []].expand((x) => x).toList();
+    return Scaffold(
+      backgroundColor: kInchiostro,
+      body: Cosmo(child: SafeArea(child: Column(children: [
+        Row(children: [
+          IconButton(onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
+          Expanded(child: Text('Partita in diretta', style: serif(22, color: kOroTitolo))),
+          const Padding(padding: EdgeInsets.only(right: 16), child: _IndicatoreLive()),
+        ]),
+        Expanded(child: _dati == null
+          ? Center(child: Text(_errore ?? 'Collegamento alla diretta…',
+              textAlign: TextAlign.center, style: const TextStyle(color: kSmorto)))
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((_dati!['torneo'] ?? 'Torneo').toString(), style: serif(20)),
+                Text((_dati!['turno'] ?? 'Partita in corso').toString(),
+                  style: const TextStyle(color: kCiano)),
+                const SizedBox(height: 4),
+                const Text('Diretta testuale: le soluzioni e gli indizi non ancora svelati restano nascosti.',
+                  style: TextStyle(color: kSmorto, fontSize: 12)),
+              ])),
+              const SizedBox(height: 10),
+              for (final x in eventi)
+                Pannello(margin: const EdgeInsets.only(bottom: 7), child: Row(children: [
+                  const Icon(Icons.bolt_rounded, color: Color(0xFFFFD978)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(
+                    '${x is Map ? (x['giocatore'] ?? 'Giocatore') : 'Giocatore'}  ·  '
+                    '${x is Map ? (x['tentativo'] ?? 'ha giocato') : 'ha giocato'}',
+                    style: const TextStyle(color: kTesto, fontSize: 14))),
+                  if (x is Map && x['affinita'] != null)
+                    Text('${x['affinita']}%', style: const TextStyle(color: kCiano, fontWeight: FontWeight.w800)),
+                ])),
+            ])),
+      ]))),
+    );
+  }
+}
+
+class _IndicatoreLive extends StatelessWidget {
+  const _IndicatoreLive();
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFFF526F), shape: BoxShape.circle,
+      boxShadow: [BoxShadow(color: Color(0xFFFF526F), blurRadius: 9)])),
+    const SizedBox(width: 5),
+    const Text('LIVE', style: TextStyle(color: Color(0xFFFF8296), fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1)),
+  ]);
 }
