@@ -14,11 +14,11 @@ for f in aehtra_addestra.py aehtra_valuta.py aehtra_server.py; do curl -fsSL "$S
 # I dati non stanno più nella repo pubblica: si caricano a mano in /workspace/dati_privati (*.jsonl; prova.jsonl = prova esclusa)
 PRIV=/workspace/dati_privati
 ls $PRIV/*.jsonl > /dev/null 2>&1 || { dico "ERRORE: nessun dato in $PRIV"; exit 1; }
-cp $PRIV/prova.jsonl $D/prova.jsonl 2>/dev/null
+cp $PRIV/prova.jsonl $D/prova.jsonl 2>/dev/null; cat $PRIV/prova_quotidiano.jsonl >> $D/prova.jsonl 2>/dev/null # esame di uso comune, mai addestrato
 if [ -n "$PEZZO" ]; then
   [ -s $PRIV/$PEZZO.jsonl ] || { dico "ERRORE: manca $PRIV/$PEZZO.jsonl"; exit 1; }
   cp $PRIV/$PEZZO.jsonl $D/nuovi.jsonl; [ -s $D/fatti.jsonl ] && shuf -n 100 $D/fatti.jsonl > $D/ripasso.jsonl || : > $D/ripasso.jsonl
-else cat $(ls $PRIV/*.jsonl | grep -v '/prova.jsonl$') > $D/nuovi.jsonl; : > $D/ripasso.jsonl; fi
+else cat $(ls $PRIV/*.jsonl | grep -v '/prova.jsonl$' | grep -v '/prova_quotidiano.jsonl$') > $D/nuovi.jsonl; : > $D/ripasso.jsonl; fi
 grep -q "tok = getattr" aehtra_addestra.py || { dico "ERRORE: script vecchio"; exit 1; }
 # la coda del pod si mette da parte, così il ciclo automatico non parte insieme
 Q=$B/feedback/esempi_da_imparare.jsonl
@@ -57,7 +57,12 @@ dico "addestramento finito: $(grep passo $D/log.txt | tail -1)"
 if riavvia; then
   python3 aehtra_valuta.py $D/prova.jsonl $D/esito_dopo.json >> $D/log.txt 2>&1; dico "dopo: $(tail -1 $D/log.txt)"
   P=$(python3 -c "import json;print(json.load(open('$D/esito_prima.json'))['somma'])"); N2=$(python3 -c "import json;print(json.load(open('$D/esito_dopo.json'))['somma'])")
-  if [ "$N2" -lt "$((P-3))" ]; then dico "${PEZZO:+$PEZZO }PEGGIORATA ($P -> $N2): rimetto l'adattatore di prima"; rimetti; riavvia; dico "tornata alla versione di prima"
+  # esame doppio (1/12/2026): anche le domande di uso comune non devono calare di più di 3
+  Q1=$(python3 -c "import json;print(json.load(open('$D/esito_prima.json')).get('quotidiano',0))"); Q2=$(python3 -c "import json;print(json.load(open('$D/esito_dopo.json')).get('quotidiano',0))")
+  # ogni esame resta salvato con il suo nome, per vedere quali domande cambiano
+  mkdir -p $D/esami; T=$(date +%m%d_%H%M); cp $D/esito_prima.json $D/esami/${T}_${PEZZO:-lotto}_prima.json; cp $D/esito_dopo.json $D/esami/${T}_${PEZZO:-lotto}_dopo.json
+  [ "${Q1:-0}" -gt 0 ] && dico "uso comune: $Q1 -> $Q2"
+  if [ "$N2" -lt "$((P-3))" ] || [ "${Q2:-0}" -lt "$((${Q1:-0}-3))" ]; then dico "${PEZZO:+$PEZZO }PEGGIORATA ($P -> $N2): rimetto l'adattatore di prima"; rimetti; riavvia; dico "tornata alla versione di prima"
   else dico "${PEZZO:+$PEZZO }TENUTA ($P -> $N2)"; cp $D/esito_dopo.json $D/esito_prima.json; [ -n "$PEZZO" ] && cat $D/nuovi.jsonl >> $D/fatti.jsonl; ( cd $B/script && ADATTATORE=$A python3 aehtra_adattatore.py salva "lotto $(date +%d/%m) ${PEZZO:-01-05} $P -> $N2" >> $D/log.txt 2>&1 && dico "adattatore nuovo salvato sul server" || dico "ATTENZIONE: adattatore non salvato sul server" ); cat $D/coda.jsonl >> $B/feedback/esempi_imparati.jsonl 2>/dev/null; cat $D/nuovi.jsonl >> $B/feedback/esempi_imparati.jsonl; rm -f $D/coda.jsonl; fi
 else dico "ERRORE: Aehtra non riparte con l'adattatore nuovo, rimetto quello di prima"; rimetti; riavvia; fi
 kill $SVEGLIA; dico "FINE${PEZZO:+ pezzo $PEZZO}"
