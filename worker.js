@@ -252,9 +252,41 @@ function codiceRecupero() {
 // SESSIONE_AEHTRA_TTL_MS (idea "le sessioni non scadono mai", 30/11/2026):
 // chi perde il telefono non resta "collegato" per sempre lato server.
 const SESSIONE_AEHTRA_TTL_MS = 1000 * 60 * 60 * 24 * 180; // 180 giorni
-async function creaSessioneAehtra(storage, nome) {
+// Piani d'abbonamento di Aethra (1/12/2026). Limiti al giorno; -1 = senza limite.
+// «allegati» = foto e file mandati in chat. I prezzi li mostra l'app.
+const PIANI_AEHTRA = {
+  ospite: { nome: "Ospite", prezzo: 0, msg: 10, allegati: 1 },
+  gratis: { nome: "Gratis", prezzo: 0, msg: 30, allegati: 5 },
+  plus: { nome: "Plus", prezzo: 4.99, msg: 200, allegati: 40 },
+  pro: { nome: "Pro", prezzo: 11.99, msg: 800, allegati: 150 },
+  admin: { nome: "Admin", prezzo: 0, msg: -1, allegati: -1 },
+};
+// Chi sta scrivendo, per i limiti del piano: sessione (account) se c'è, se no il
+// codice casuale del telefono. L'admin si riconosce solo dalla sessione Google.
+async function chiScriveAehtra(stub, req) {
+  const token = req.headers.get("x-aehtra-sessione") || "";
+  let s = { valida: false };
+  if (token) {
+    try { s = await (await stub.fetch(new Request("https://x/api/aehtra/sessione-valida", { method: "POST", body: JSON.stringify({ token }) }))).json(); } catch (e) {}
+  }
+  return {
+    id: String(req.headers.get("x-aehtra-utente") || "").slice(0, 80) || "anonimo",
+    conto: s.valida ? s.conto || ("utente:" + String(s.nome || "").toLowerCase()) : "",
+    admin: s.valida && s.admin === true,
+    nome: s.valida ? s.nome || "" : "",
+  };
+}
+async function usoAehtra(stub, chi, tipo, conta) {
+  return (await stub.fetch(new Request("https://x/api/aehtra/uso", { method: "POST", body: JSON.stringify({ ...chi, tipo, conta }) }))).json();
+}
+function messaggioLimite(u, tipo) {
+  const cosa = tipo === "allegato" ? `foto e file (${u.limiti.allegati} al giorno)` : `messaggi (${u.limiti.msg} al giorno)`;
+  const consiglio = u.piano === "ospite" ? " Accedi con un account per averne di più, o passa a Plus." : u.piano === "pro" ? "" : " Con un piano superiore ne hai di più (menu ⋯ → Il tuo piano).";
+  return `Hai finito i ${cosa} del piano ${PIANI_AEHTRA[u.piano].nome} per oggi: si azzerano a mezzanotte.` + consiglio;
+}
+async function creaSessioneAehtra(storage, nome, extra = {}) {
   const token = crypto.randomUUID() + crypto.randomUUID();
-  await storage.put("sessioneAehtra:" + token, { nome, creato: Date.now() });
+  await storage.put("sessioneAehtra:" + token, { nome, creato: Date.now(), ...extra });
   return token;
 }
 // --- Notifiche push (Firebase Cloud Messaging) per accensione/spegnimento del pod ---
@@ -1395,7 +1427,7 @@ export class Raccolta extends DurableObject {
         const recuperoSalt = crypto.randomUUID();
         const recuperoHash = await sha256Hex(recupero + recuperoSalt);
         await this.ctx.storage.put(chiave, { nome, salt, hash, recuperoSalt, recuperoHash, creato: Date.now() });
-        return J({ ok: true, nome, recupero, sessione: await creaSessioneAehtra(this.ctx.storage, nome) });
+        return J({ ok: true, nome, recupero, sessione: await creaSessioneAehtra(this.ctx.storage, nome, { conto: chiave }) });
       }
       // Reset della password con il codice di recupero mostrato alla
       // registrazione, invece della vecchia password (che per definizione
@@ -1420,19 +1452,80 @@ export class Raccolta extends DurableObject {
           recuperoSalt: nuovoRecuperoSalt, recuperoHash: nuovoRecuperoHash,
           creato: esistente.creato,
         });
-        return J({ ok: true, nome: esistente.nome, recupero: nuovoRecupero, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome) });
+        return J({ ok: true, nome: esistente.nome, recupero: nuovoRecupero, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome, { conto: chiave }) });
       }
       if (password.length < 4 || password.length > 200) return J({ errore: "Password di almeno 4 caratteri." }, 400);
       if (!esistente) return J({ errore: "Questo nome non risulta registrato." }, 404);
       const hash = await sha256Hex(password + esistente.salt);
       if (hash !== esistente.hash) return J({ errore: "Password sbagliata." }, 403);
-      return J({ ok: true, nome: esistente.nome, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome) });
+      return J({ ok: true, nome: esistente.nome, sessione: await creaSessioneAehtra(this.ctx.storage, esistente.nome, { conto: chiave }) });
     }
     // Verifica una sessione creata da /api/aehtra/account o /account-google
     // (uso interno: la chiama solo /api/aehtra/chat nel Worker, prima di
     // decidere se accendere il pod per conto di chi scrive). Una sessione
     // scaduta (vedi SESSIONE_AEHTRA_TTL_MS) viene anche ripulita qui, in
     // modo pigro, senza bisogno di un cron dedicato.
+    // Piani d'abbonamento (1/12/2026): contatori giornalieri per chi scrive.
+    // POST {id, conto, admin, tipo:"msg"|"allegato", conta} → controlla il limite
+    // del piano e, se conta=true e c'è posto, aggiunge 1. Il giorno è quello di Roma.
+    if (pth === "/api/aehtra/uso" && req.method === "POST") {
+      const j = await req.json().catch(() => ({}));
+      const st = this.ctx.storage;
+      let piano = "ospite", scade = null;
+      if (j.admin === true) piano = "admin";
+      else if (j.conto) {
+        const pv = await st.get("piano:" + j.conto);
+        if (pv && PIANI_AEHTRA[pv.piano] && (!pv.scade || pv.scade > Date.now())) { piano = pv.piano; scade = pv.scade || null; }
+        else piano = "gratis";
+      }
+      const lim = PIANI_AEHTRA[piano];
+      const giorno = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+      const id = String(j.conto || j.id || "?").slice(0, 120);
+      const k = "uso:" + giorno + ":" + id;
+      const usati = (await st.get(k)) || { msg: 0, allegati: 0 };
+      const campo = j.tipo === "allegato" ? "allegati" : "msg";
+      const tetto = campo === "allegati" ? lim.allegati : lim.msg;
+      const ok = tetto < 0 || usati[campo] < tetto;
+      if (ok && j.conta === true) {
+        usati[campo]++;
+        await st.put(k, usati);
+        // pulizia pigra dei contatori dei giorni passati
+        if (Math.random() < 0.02) {
+          const vecchi = [...(await st.list({ prefix: "uso:", limit: 500 })).keys()].filter((x) => !x.startsWith("uso:" + giorno));
+          if (vecchi.length) await st.delete(vecchi.slice(0, 128));
+        }
+      }
+      return J({ ok, piano, scade, limiti: { msg: lim.msg, allegati: lim.allegati }, usati });
+    }
+    // Admin: assegna un piano a un account (per nome o email) per N giorni (0 = senza scadenza).
+    if (pth === "/api/aehtra/piano-imposta" && req.method === "POST") {
+      const j = await req.json().catch(() => ({}));
+      const st = this.ctx.storage;
+      const cerca = String(j.chi || "").trim().toLowerCase();
+      if (!cerca) return J({ errore: "Scrivi il nome o l'email dell'account." }, 400);
+      if (!PIANI_AEHTRA[j.piano] || j.piano === "admin" || j.piano === "ospite") return J({ errore: "Piano non valido." }, 400);
+      let conto = null, nome = null;
+      const pw = await st.get("utente:" + cerca);
+      if (pw) { conto = "utente:" + cerca; nome = pw.nome; }
+      if (!conto) for (const [k, v] of await st.list({ prefix: "googleacc:" })) {
+        if ((v.email || "").toLowerCase() === cerca || (v.nome || "").toLowerCase() === cerca) { conto = k; nome = v.nome; break; }
+      }
+      if (!conto) return J({ errore: "Nessun account con questo nome o email." }, 404);
+      const giorni = Math.max(0, Math.min(3650, +j.giorni || 0));
+      if (j.piano === "gratis") await st.delete("piano:" + conto);
+      else await st.put("piano:" + conto, { piano: j.piano, scade: giorni ? Date.now() + giorni * 86400000 : null, dal: Date.now() });
+      return J({ ok: true, nome, piano: j.piano, giorni });
+    }
+    if (pth === "/api/aehtra/piani-elenco") {
+      const out = [];
+      const st = this.ctx.storage;
+      for (const [k, v] of await st.list({ prefix: "piano:" })) {
+        const conto = k.slice(6);
+        const acc = await st.get(conto);
+        out.push({ conto, nome: acc ? acc.nome : conto, email: acc ? acc.email || "" : "", ...v });
+      }
+      return J({ abbonati: out });
+    }
     if (pth === "/api/aehtra/sessione-valida" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { j = {}; }
       const token = String(j.token || "");
@@ -1444,7 +1537,7 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.delete(chiave);
         return J({ valida: false });
       }
-      return J({ valida: true });
+      return J({ valida: true, nome: v.nome || "", conto: v.conto || "", admin: v.admin === true });
     }
     // Esce da una sessione (tasto "Esci" nell'app): la toglie davvero dal
     // server, non solo dal telefono, così da quel momento non vale più per
@@ -1483,7 +1576,7 @@ export class Raccolta extends DurableObject {
       // revoca remota della chiave (vedi /api/aehtra/revocata): è così che si
       // riattiva il pannello dopo aver bloccato un telefono perso/rubato.
       if (admin) await this.ctx.storage.delete("chiaveRevocata");
-      return J({ ok: true, nome: acc.nome, sessione: await creaSessioneAehtra(this.ctx.storage, acc.nome), ...(admin ? { chiaveAdmin: TOKEN } : {}) });
+      return J({ ok: true, nome: acc.nome, sessione: await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin }), ...(admin ? { chiaveAdmin: TOKEN } : {}) });
     }
     // Uso interno per il pannello admin dell'app Aethra Lab (vedi route pubblica
     // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
@@ -4675,6 +4768,25 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // Reset del pod (riavvio senza spegnere): solo con la chiave admin e solo se
     // il pod è acceso. Se è in corso un addestramento lo rifiuta, a meno che
     // l'app non confermi con forza=1: un riavvio lo interromperebbe a metà.
+    // Il piano di chi scrive (app): piano, limiti, quanto ha usato oggi, se è l'admin
+    // (l'app mostra pannello admin e tasto del pod solo se qui risulta admin) e il listino.
+    if (u.pathname === "/api/aehtra/piano" && req.method === "GET") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const chi = await chiScriveAehtra(stub, req);
+      const um = await usoAehtra(stub, chi, "msg", false);
+      const piani = Object.entries(PIANI_AEHTRA).filter(([k]) => k !== "admin").map(([id, p]) => ({ id, ...p }));
+      return J({ ...um, admin: chi.admin, nome: chi.nome, accesso: !!chi.conto, piani });
+    }
+    if (u.pathname === "/api/aehtra/piano-imposta" || u.pathname === "/api/aehtra/piani-elenco") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (u.pathname === "/api/aehtra/piani-elenco") return stub.fetch(new Request("https://x/api/aehtra/piani-elenco"));
+      if (req.method !== "POST") return new Response("no", { status: 405 });
+      const corpo = await req.text();
+      const r = await stub.fetch(new Request("https://x/api/aehtra/piano-imposta", { method: "POST", body: corpo }));
+      if (r.ok) { try { const j = JSON.parse(corpo); registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "piano " + j.piano + " a " + j.chi); } catch (e) {} }
+      return r;
+    }
     if (u.pathname === "/api/aehtra/pod-riavvia") {
       if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -5093,6 +5205,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const admin = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
       const utente = String(req.headers.get("x-aehtra-utente") || "").slice(0, 80);
       if (!admin && !utente) return J({ errore: "Aggiorna l'app per mandare file." }, 400);
+      {
+        const chi = await chiScriveAehtra(stub, req);
+        const ua = await usoAehtra(stub, chi, "allegato", true);
+        if (!ua.ok) return J({ errore: messaggioLimite(ua, "allegato"), limite: true }, 429);
+      }
       const j = await req.json().catch(() => null);
       const testo = String((j && j.testo) || "").slice(0, 300000);
       if (testo.trim().length < 20) return J({ errore: "Nel file non ho trovato testo da leggere." }, 400);
@@ -5207,6 +5324,24 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // spegnimento voluto).
       const manutenzione = await (await stub.fetch(new Request("https://x/api/aehtra/manutenzione"))).json().catch(() => ({}));
       if (manutenzione && manutenzione.messaggio) return J({ errore: manutenzione.messaggio }, 503);
+      // Limiti del piano (solo la chat vera, non le richieste del gioco): si
+      // controlla prima di svegliare il pod, e si conta solo se c'è posto.
+      {
+        let anteprima = null;
+        try { anteprima = await req.clone().json(); } catch (e) {}
+        if (anteprima && anteprima.gioco !== true && Array.isArray(anteprima.messages)) {
+          const chi = await chiScriveAehtra(stub, req);
+          const ultimo = [...anteprima.messages].reverse().find((m) => m && m.role === "user");
+          const conFoto = !!(ultimo && Array.isArray(ultimo.content) && ultimo.content.some((c) => c && c.type === "image_url"));
+          const um = await usoAehtra(stub, chi, "msg", false);
+          if (!um.ok) return J({ errore: messaggioLimite(um, "msg"), limite: true }, 429);
+          if (conFoto) {
+            const ua = await usoAehtra(stub, chi, "allegato", true);
+            if (!ua.ok) return J({ errore: messaggioLimite(ua, "allegato"), limite: true }, 429);
+          }
+          ctx.waitUntil(usoAehtra(stub, chi, "msg", true).catch(() => {}));
+        }
+      }
       // Una vera domanda: resetta il conto alla rovescia dello spegnimento
       // automatico per inattività (il pod si spegne da solo se non arriva
       // nessuna domanda per un'ora). waitUntil: continua anche dopo la
