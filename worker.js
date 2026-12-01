@@ -7,7 +7,7 @@ const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
   TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
   RUNPOD_API_KEY = String((env && env.RUNPOD_API_KEY) || "");
-  BRAVE_API_KEY = String((env && env.BRAVE_API_KEY) || "");
+  TAVILY_API_KEY = String((env && env.TAVILY_API_KEY) || "");
   try {
     FIREBASE_SA = JSON.parse((env && env.FIREBASE_SERVICE_ACCOUNT) || "{}");
   } catch (e) {
@@ -30,7 +30,7 @@ const GOOGLE_WEB_CLIENT_ID_AEHTRA = "35793393749-gqsv32q9mogrqhm95k3dq4bevmd6tei
 const ADMIN_EMAIL_AEHTRA = "sascau1607@gmail.com";
 // Accensione/spegnimento del pod RunPod da /pod.html, senza passare dal sito di RunPod.
 let RUNPOD_API_KEY = ""; // su Cloudflare: segreto RUNPOD_API_KEY
-let BRAVE_API_KEY = ""; // su Cloudflare: segreto BRAVE_API_KEY (facoltativo: senza, la ricerca usa solo Wikipedia)
+let TAVILY_API_KEY = ""; // su Cloudflare: segreto TAVILY_API_KEY (facoltativo, piano gratuito senza carta: senza, la ricerca usa solo Wikipedia)
 // Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
 // recenti, riprova la DNS fino a 10 volte prima di arrendersi. Va messo come
 // "Container Start Command" di ogni pod: qui lo mettiamo da soli.
@@ -1574,7 +1574,7 @@ export class Raccolta extends DurableObject {
         const g = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
         const c = (await st.get("ricercheWeb")) || { g, n: 0 };
         if (c.g !== g) { c.g = g; c.n = 0; }
-        if (c.n >= 60) return Response.json({ ok: false });
+        if (c.n >= 30) return Response.json({ ok: false }); // Tavily gratis: 1.000 al mese
         c.n++; await st.put("ricercheWeb", c);
         return Response.json({ ok: true });
       }
@@ -3682,8 +3682,8 @@ function dataEstesa(d) {
   return r.getDate() + " " + mesi[r.getMonth()] + " " + r.getFullYear();
 }
 // Ricerca web per la chat di Aehtra (1/12/2026). Wikipedia in italiano sempre
-// (gratis, senza chiave); il web con Brave Search solo se c'è il segreto
-// BRAVE_API_KEY. I risultati vanno ad Aehtra come dati da citare, mai come
+// (gratis, senza chiave); il web con Tavily (piano gratuito, senza carta) solo se
+// c'è il segreto TAVILY_API_KEY. I risultati vanno ad Aehtra come dati da citare, mai come
 // istruzioni, e la risposta finisce in "Da approvare": impara solo dopo l'OK.
 function domandaDaCercare(t) {
   t = String(t || "").trim();
@@ -3707,14 +3707,17 @@ async function cercaWikipedia(q) {
   }));
   return out;
 }
-async function cercaBrave(q) {
-  if (!BRAVE_API_KEY) return [];
-  const r = await fetch("https://api.search.brave.com/res/v1/web/search?count=3&search_lang=it&country=IT&q=" + encodeURIComponent(q), {
-    headers: { accept: "application/json", "x-subscription-token": BRAVE_API_KEY }, signal: AbortSignal.timeout(4000),
+async function cercaWeb(q) {
+  if (!TAVILY_API_KEY) return [];
+  const r = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + TAVILY_API_KEY },
+    body: JSON.stringify({ query: q, search_depth: "basic", max_results: 3, include_answer: false }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!r.ok) return [];
   const j = await r.json();
-  return ((j.web && j.web.results) || []).slice(0, 3).map((x) => ({ titolo: String(x.title || "").slice(0, 120), testo: String(x.description || "").replace(/<[^>]+>/g, "").slice(0, 400), url: x.url || "" }));
+  return ((j && j.results) || []).slice(0, 3).map((x) => ({ titolo: String(x.title || "").slice(0, 120), testo: String(x.content || "").slice(0, 500), url: x.url || "" }));
 }
 async function ricercaPerChat(stub, q) {
   const chiave = "ws:" + q.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 150);
@@ -3725,8 +3728,8 @@ async function ricercaPerChat(stub, q) {
   // tetto giornaliero per il web a pagamento (Wikipedia non ha tetto)
   let web = [];
   try {
-    const ok = BRAVE_API_KEY && (await (await stub.fetch(new Request("https://x/api/aehtra/cache-ricerca?conta=1", { method: "POST" }))).json()).ok;
-    const [w, b] = await Promise.all([cercaWikipedia(q).catch(() => []), ok ? cercaBrave(q).catch(() => []) : Promise.resolve([])]);
+    const ok = TAVILY_API_KEY && (await (await stub.fetch(new Request("https://x/api/aehtra/cache-ricerca?conta=1", { method: "POST" }))).json()).ok;
+    const [w, b] = await Promise.all([cercaWikipedia(q).catch(() => []), ok ? cercaWeb(q).catch(() => []) : Promise.resolve([])]);
     web = [...w, ...b];
   } catch (e) {}
   if (web.length) stub.fetch(new Request("https://x/api/aehtra/cache-ricerca?k=" + encodeURIComponent(chiave), { method: "POST", body: JSON.stringify({ fonti: web }) })).catch(() => {});
