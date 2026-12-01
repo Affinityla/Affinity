@@ -34,7 +34,7 @@ const ROTTE_POD_AETHRA = new Set([
 const ROTTE_POD = new Set([
   "/api/aehtra/addestramento", "/api/aehtra/feedback-approvati", "/api/aehtra/file-da-studiare", "/api/aehtra/forza-riaddestramento",
   "/api/aehtra/pausa-enigmi", "/api/aehtra/pod", "/api/aehtra/voce-campione", "/api/aehtra/adattatore", "/api/aehtra/calibra",
-  "/api/aehtra/dati-esito", "/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/chat",
+  "/api/aehtra/dati-esito", "/api/aehtra/dati-elenco", "/api/aehtra/dati-scarica", "/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/chat",
   "/api/categorie-proposte", "/api/diario", "/api/diario-dati", "/api/difficolta", "/api/enigmi", "/api/enigmi-amati",
   "/api/enigmi-categoria", "/api/enigmi-crea-ora", "/api/enigmi-da-rivedere", "/api/enigmi-rivisto", "/api/espansioni-richieste", "/api/fb/eventi", "/api/lezioni",
 ]);
@@ -4856,6 +4856,12 @@ const Principale = {
       u.searchParams.set("k", TOKEN);
       req = new Request(u.toString(), req);
       u = new URL(req.url);
+    }
+    // Lo stesso per chi manda la chiave nell'intestazione (aehtra_adattatore.py salva/scarica): 2/12/2026
+    if (POD_TOKEN && req.headers.get("x-aehtra-admin") === POD_TOKEN && ROTTE_POD.has(u.pathname)) {
+      const h = new Headers(req.headers);
+      h.set("x-aehtra-admin", TOKEN);
+      req = new Request(req, { headers: h });
     }
     if (u.pathname === "/api/enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
