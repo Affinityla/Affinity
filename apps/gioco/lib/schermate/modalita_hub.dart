@@ -159,7 +159,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g)))),
           ]),
         ])),
-      ]),
+      ]))),
     );
   }
 }
