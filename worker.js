@@ -589,6 +589,60 @@ export class Raccolta extends DurableObject {
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok") nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
     }
+    // ---- categorie e sottocategorie degli enigmi (1/12/2026): le sceglie Aehtra, le sottocategorie nuove le approva l'admin
+    if (pth === "/api/enigmi-categoria" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const pulisci = (x) => String(x || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 40);
+      let n = 0;
+      for (const v of (Array.isArray(b.voci) ? b.voci : []).slice(0, 300)) {
+        const num = /^aehtra-(\d+)$/.exec(String(v.id || ""));
+        if (!num) continue;
+        const k = "q:" + num[1].padStart(9, "0"), e = await st.get(k);
+        if (!e || !pulisci(v.categoria) || !pulisci(v.sottocategoria)) continue;
+        e.categoria = pulisci(v.categoria); e.sottocategoria = pulisci(v.sottocategoria);
+        if (v.perche) e.catPerche = String(v.perche).slice(0, 200);
+        await st.put(k, e); n++;
+      }
+      if (n) await st.put("qVersione", ((await st.get("qVersione")) || 0) + 1);
+      return Response.json({ aggiornati: n });
+    }
+    if (pth === "/api/categorie-proposte") {
+      const st = this.ctx.storage, l = (await st.get("catProposte")) || [];
+      if (req.method === "POST") {
+        let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+        const c = String(b.categoria || "").trim().slice(0, 40), s = String(b.sottocategoria || "").trim().slice(0, 40);
+        if (!c || !s) return Response.json({ errore: "manca il nome" }, { status: 400 });
+        const gia = l.find((x) => x.categoria === c && x.sottocategoria.toLowerCase() === s.toLowerCase());
+        if (gia) { if (b.parola && !gia.parole.includes(b.parola)) gia.parole = [...gia.parole, String(b.parola).slice(0, 40)].slice(-20); }
+        else l.push({ categoria: c, sottocategoria: s, parole: b.parola ? [String(b.parola).slice(0, 40)] : [], perche: String(b.perche || "").slice(0, 300), quando: new Date().toISOString() });
+        await st.put("catProposte", l.slice(-100));
+        return Response.json({ ok: true });
+      }
+      return Response.json({ proposte: l });
+    }
+    if (pth === "/api/categorie-esito" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const l = (await st.get("catProposte")) || [], extra = (await st.get("catExtra")) || {};
+      const i = l.findIndex((x) => x.categoria === b.categoria && x.sottocategoria === b.sottocategoria);
+      if (i < 0) return Response.json({ errore: "proposta non trovata" }, { status: 404 });
+      const [p] = l.splice(i, 1);
+      if (b.ok) { extra[p.categoria] = [...new Set([...(extra[p.categoria] || []), p.sottocategoria])]; await st.put("catExtra", extra); }
+      await st.put("catProposte", l);
+      return Response.json({ ok: true, extra });
+    }
+    if (pth === "/api/categorie-stato") {
+      // sottocategorie approvate in più e quanti enigmi di Aehtra ci sono in ognuna (approvati o da vedere)
+      const st = this.ctx.storage, conta = {}, senza = [];
+      for (const [, v] of await st.list({ prefix: "q:" })) {
+        if (v.stato === "no") continue;
+        if (!v.categoria) { senza.push(v.id); continue; }
+        const c = (conta[v.categoria] = conta[v.categoria] || {});
+        c[v.sottocategoria] = (c[v.sottocategoria] || 0) + 1;
+      }
+      return Response.json({ extra: (await st.get("catExtra")) || {}, conteggi: conta, senzaCategoria: senza.length, proposte: ((await st.get("catProposte")) || []).length });
+    }
     if (pth === "/api/diario") {
       // idea 75: ogni settimana Aethra racconta cosa ha imparato dai giocatori
       const st = this.ctx.storage;
@@ -4057,6 +4111,20 @@ export default {
       }
       if (u.searchParams.get("tutti") === "1" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return stub.fetch(req);
+    }
+    if (u.pathname === "/api/categorie") {
+      // elenco per l'app e per il pod: quello scelto a mano (contenuti/categorie.json) + le sottocategorie approvate + i conteggi
+      const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const base = await (await env.ASSETS.fetch(new Request("https://x/contenuti/categorie.json"))).json();
+      const s = await (await rac.fetch(new Request("https://x/api/categorie-stato"))).json();
+      for (const [c, subs] of Object.entries(s.extra || {})) base.tassonomia[c] = [...new Set([...(base.tassonomia[c] || []), ...subs])];
+      base.conteggi = s.conteggi; base.senzaCategoria = s.senzaCategoria; base.proposte = s.proposte;
+      if (u.searchParams.get("leggero") === "1") delete base.parole;
+      return Response.json(base, { headers: { "cache-control": "max-age=300" } });
+    }
+    if (["/api/enigmi-categoria", "/api/categorie-proposte", "/api/categorie-esito"].includes(u.pathname)) {
+      if (u.searchParams.get("k") !== TOKEN && req.headers.get("x-admin") !== TOKEN) return new Response("no", { status: 403 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname, { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/enigmi-amati") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });

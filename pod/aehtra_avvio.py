@@ -721,6 +721,128 @@ def enigmi_in_pausa():
         return False
 
 
+# ---------------------------------------------------------------- categorie (1/12/2026)
+# Le 390 parole del catalogo sono state classificate a mano; l'elenco, le regole
+# seguite e il perché dei casi difficili stanno in contenuti/categorie.json
+# (servito da /api/categorie). Da qui in poi le categorie le sceglie Aethra.
+CATEGORIE = {}
+
+
+def carica_categorie():
+    global CATEGORIE
+    try:
+        CATEGORIE = http("GET", f"{SERVER}/api/categorie")
+    except Exception as e:
+        log("Categorie non lette:", e)
+    return CATEGORIE
+
+
+def spiega_categorie(breve=False):
+    """Il testo che insegna ad Aethra come si classifica: elenco, regole, scelte fatte a mano e perché."""
+    c = CATEGORIE or carica_categorie()
+    if not c.get("tassonomia"):
+        return ""
+    righe = ["Categorie e sottocategorie ammesse:"]
+    for cat, subs in c["tassonomia"].items():
+        righe.append(f"- {cat}: " + "; ".join(subs))
+    righe.append("Regole per scegliere:")
+    righe += [f"{i + 1}. {r}" for i, r in enumerate(c.get("regole", []))]
+    righe.append("Scelte già fatte a mano e perché:")
+    righe += [f"- «{p}»: {m}" for p, m in c.get("casi_difficili", {}).items()]
+    if breve:
+        return "\n".join(righe) + "\n"
+    # qualche esempio semplice per ogni sottocategoria
+    es = {}
+    for p, (cat, sub) in c.get("parole", {}).items():
+        es.setdefault((cat, sub), []).append(p)
+    righe.append("Esempi: " + "; ".join(f"{', '.join(v[:3])} → {k[0]} > {k[1]}" for k, v in es.items()))
+    return "\n".join(righe) + "\n"
+
+
+def categoria_valida(cat, sub):
+    t = (CATEGORIE or {}).get("tassonomia", {})
+    return cat in t and sub in t[cat]
+
+
+def obiettivo_categoria():
+    """La sottocategoria da riempire: tra le più vuote (contando catalogo ed enigmi di Aethra), una a caso."""
+    import random as _r
+    c = CATEGORIE or carica_categorie()
+    t = c.get("tassonomia", {})
+    if not t:
+        return None
+    n = {}
+    for cat, sub in c.get("parole", {}).values():
+        n[(cat, sub)] = n.get((cat, sub), 0) + 1
+    for cat, subs in (c.get("conteggi") or {}).items():
+        for sub, k in subs.items():
+            n[(cat, sub)] = n.get((cat, sub), 0) + k
+    tutte = [(cat, sub) for cat, subs in t.items() for sub in subs]
+    tutte.sort(key=lambda x: n.get(x, 0))
+    return _r.choice(tutte[:max(4, len(tutte) // 4)])
+
+
+def assegna_categoria(e, obiettivo=None):
+    """Tiene la scelta di Aethra se è nell'elenco; se la categoria è giusta ma la sottocategoria è nuova la propone all'admin."""
+    cat, sub = str(e.get("categoria", "")).strip(), str(e.get("sottocategoria", "")).strip()
+    if categoria_valida(cat, sub):
+        return cat, sub
+    if cat in (CATEGORIE or {}).get("tassonomia", {}) and 2 <= len(sub) <= 40:
+        try:
+            http("POST", f"{SERVER}/api/categorie-proposte?k={TOKEN_URL}",
+                 {"categoria": cat, "sottocategoria": sub, "parola": e.get("parola", ""), "perche": str(e.get("perche", ""))[:300]})
+            log(f"Sottocategoria nuova proposta: {cat} > {sub} ({e.get('parola')})")
+        except Exception as x:
+            log("Proposta non mandata:", x)
+    return obiettivo or (None, None)
+
+
+def classifica_vecchi(id_modello, massimo=120):
+    """Dà categoria e sottocategoria agli enigmi di Aethra che non le hanno ancora."""
+    carica_categorie()
+    spiega = spiega_categorie()
+    if not spiega:
+        return 0
+    senza, da = [], 0
+    while True:
+        r = http("GET", f"{SERVER}/api/enigmi?da={da}&tutti=1&k={TOKEN_URL}")
+        if not r.get("enigmi"):
+            break
+        senza += [e for e in r["enigmi"] if not e.get("categoria") and e.get("stato") != "no"]
+        da = r["n"]
+    fatti = 0
+    for i in range(0, min(len(senza), massimo), 12):
+        gruppo = senza[i:i + 12]
+        prompt = (
+            "Sei Aethra. Devi mettere ogni enigma di AFFINITY nella sua categoria e sottocategoria.\n" + spiega
+            + "Enigmi da classificare (decide il senso degli indizi):\n"
+            + "\n".join(f"- id {e['id']}: «{e['parola']}» — " + " / ".join(e.get("indizi", [])[-3:]) for e in gruppo)
+            + "\nRispondi SOLO con un array JSON di oggetti {\"id\", \"parola\", \"categoria\", \"sottocategoria\", \"perche\"}; "
+              "«perche» è una frase breve. Se nessuna sottocategoria va bene, scrivine una nuova breve dentro la categoria giusta."
+        )
+        try:
+            out = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+                "model": id_modello, "messages": [{"role": "user", "content": prompt + " /no_think"}],
+                "temperature": 0.2, "max_tokens": 1600}, attesa=300)
+            lotto = estrai_enigmi(re.sub(r"<think>[\s\S]*?</think>", "", out["choices"][0]["message"]["content"]))
+        except Exception as x:
+            log("Classificazione non riuscita:", x)
+            continue
+        ids = {e["id"] for e in gruppo}
+        voci = []
+        for v in lotto:
+            if v.get("id") not in ids:
+                continue
+            cat, sub = assegna_categoria(v)
+            if cat:
+                voci.append({"id": v["id"], "categoria": cat, "sottocategoria": sub, "perche": str(v.get("perche", ""))[:200]})
+        if voci:
+            fatti += http("POST", f"{SERVER}/api/enigmi-categoria?k={TOKEN_URL}", {"voci": voci}).get("aggiornati", 0)
+    if senza:
+        log(f"Enigmi classificati: {fatti} su {len(senza)} senza categoria")
+    return fatti
+
+
 def crea_enigmi(id_modello):
     if enigmi_in_pausa():
         log("Creazione di enigmi in pausa (decisa dall'admin): salto.")
@@ -735,6 +857,8 @@ def crea_enigmi(id_modello):
     except Exception as e:
         log("Non riesco a leggere gli enigmi già pronti:", e)
     lezione = errori_da_non_ripetere()
+    carica_categorie()
+    spiega = spiega_categorie(breve=True)
     stime = lezione_difficolta()
     amati = esempi_amati()
     buoni, scarti = [], {}
@@ -742,10 +866,15 @@ def crea_enigmi(id_modello):
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
         tentativi += 1
         tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
+        # dal 1/12/2026 si punta a una sottocategoria tra le più vuote (es. Storia > Antico Egitto)
+        obiettivo = obiettivo_categoria() if spiega else None
+        if obiettivo:
+            tema = f"{obiettivo[1]} (categoria {obiettivo[0]})"
         # vicino a una festa, un lotto su due è a tema (l'app li mostra in «Speciale …»)
         festa = festa_vicina() if tentativi % 2 == 1 else None
         if festa:
             tema = festa[2]
+            obiettivo = None
         # Un campione a caso di tutte le parole già fatte (1/12/2026): prima si
         # passavano solo le ultime 80 in ordine alfabetico e le altre tornavano
         # come doppioni (21 scarti su 60 in un giro).
@@ -763,7 +892,13 @@ def crea_enigmi(id_modello):
             + stime
             + amati
             + "Per ogni enigma stima anche la difficoltà per i giocatori: «facile», «normale» o «difficile».\n"
-            + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale."
+            + (("Scegli anche la categoria e la sottocategoria di ogni enigma, con le regole qui sotto"
+                + (f" (dovrebbero essere {obiettivo[0]} > {obiettivo[1]}, ma se la parola finisce altrove dillo)" if obiettivo else "")
+                + ".\n" + spiega
+                + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\", \"categoria\", \"sottocategoria\", \"perche\"} "
+                  "dove «forme» sono singolare e plurale e «perche» spiega in una frase la categoria scelta.")
+               if spiega else
+               "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale.")
         )
         try:
             lotto = chiedi(id_modello, prompt)
@@ -785,7 +920,9 @@ def crea_enigmi(id_modello):
         for e in tenuti:
             p = e["parola"].strip().lower()
             gia.add(p)
+            cat, sub = assegna_categoria(e, obiettivo) if spiega and not festa else (None, None)
             buoni.append({"parola": p, "indizi": [i.strip() for i in e["indizi"]], "forme": sorted({p, *[f.lower() for f in e.get("forme", [])]}),
+                          **({"categoria": cat, "sottocategoria": sub, "catPerche": str(e.get("perche", ""))[:200]} if cat else {}),
                           "tema": tema, "difficolta": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"),
                           "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra",
                           **({"evento": festa[0], "tema": festa[1]} if festa else {})})
@@ -983,6 +1120,10 @@ def main():
     except Exception as e:
         log("Enigmi non creati:", e)
     try:
+        riepilogo["enigmi_classificati"] = classifica_vecchi(id_modello)
+    except Exception as e:
+        log("Enigmi non classificati:", e)
+    try:
         riepilogo["enigmi_rivisti"] = rivedi_enigmi(id_modello)
     except Exception as e:
         log("Revisioni non fatte:", e)
@@ -1025,6 +1166,10 @@ def main():
                 log("Enigmi creati (ciclo):", n)
             except Exception as e:
                 log("Enigmi non creati (ciclo):", e)
+            try:
+                classifica_vecchi(id_modello, massimo=36)
+            except Exception as e:
+                log("Enigmi non classificati (ciclo):", e)
         try:
             studia_file(id_modello)
         except Exception as e:
