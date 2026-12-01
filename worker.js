@@ -172,6 +172,41 @@ function datiAccesso(req) {
 // rifà troppo spesso (vedi /api/aehtra/ultimo-avvio): l'avvio richiede un
 // paio di minuti, non serve rilanciarlo a ogni nuovo tentativo di chat nel
 // frattempo.
+// ---- Aethra come servizio (1/12/2026): l'unico punto in cui il gioco parla con lei.
+// Con AETHRA_API_URL e AETHRA_API_KEY chiama l'API del servizio Aethra (POST {messaggi} → {risposta} | {pronta, risposta, argomento} | {fuoriServizio, errore}).
+// Senza, usa la strada interna di oggi (pod, RunPod e risposte pronte dentro questo Worker): quando l'API sarà pronta basta impostare l'indirizzo.
+async function parlaConAethra(env, ctx, auth, messaggi) {
+  if (env.AETHRA_API_URL && env.AETHRA_API_KEY) {
+    try {
+      const r = await fetch(String(env.AETHRA_API_URL).replace(/\/$/, "") + "/api/aethra/parla", {
+        method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.AETHRA_API_KEY },
+        body: JSON.stringify({ messaggi }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.fuoriServizio || (r.status === 503 && j.errore)) return { fuori: true, errore: j.errore };
+      if (j.pronta && j.risposta) return { pronta: true, risposta: j.risposta, argomento: j.argomento };
+      if (r.ok && j.risposta) return { testo: String(j.risposta) };
+    } catch (e) {}
+    return {}; // il servizio non risponde: risposta pronta del gioco
+  }
+  const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+  const sv = await (await rac.fetch(new Request("https://x/api/eco-int/aethra-servizio-stato", { headers: { "x-admin": TOKEN } }))).json().catch(() => ({}));
+  if (sv && sv.servizio && sv.servizio.fuori) return { fuori: true, errore: sv.servizio.messaggio };
+  const pod = await (await rac.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
+  if (!pod || !pod.url) { ctx.waitUntil(avviaPodSeSpento(rac).catch(() => {})); return {}; }
+  let r, rj = null;
+  try {
+    r = await Principale.fetch(new Request("https://x/api/aehtra/chat", { method: "POST", headers: { "content-type": "application/json", ...auth },
+      body: JSON.stringify({ gioco: true, messages: messaggi, max_tokens: 400, temperature: 0.7 }) }), env, ctx);
+    rj = await r.json().catch(() => null);
+  } catch (e) { r = null; }
+  const testo = rj && rj.choices && rj.choices[0] && rj.choices[0].message ? String(rj.choices[0].message.content || "") : "";
+  if (!r || !r.ok || !testo.trim()) {
+    if (rj && rj.errore && /manutenzion/i.test(rj.errore)) return { fuori: true, errore: rj.errore };
+    return {};
+  }
+  return { testo: testo.replace(/<think>[\s\S]*?<\/think>/g, "").trim() };
+}
+
 async function avviaPodSeSpento(stub, podurlConosciuto) {
   const SOGLIA_RICHIESTA = 2 * 60 * 1000;
   const stato = await (await stub.fetch(new Request("https://x/api/aehtra/ultimo-avvio"))).json();
@@ -5465,32 +5500,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const pren = await ut.fetch(new Request("https://x/api/acc/aethra-consuma", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
       const pj = await pren.json().catch(() => ({}));
       if (!pren.ok) return J(pj, pren.status);
-      // pod spento: risposta già pronta, messaggio restituito, e intanto si accende il pod (chi scrive ha il pass)
-      const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      const pronta = async () => {
+      // Aethra è un servizio a parte: il gioco gli passa i messaggi e riceve testo, risposta pronta o «fuori servizio».
+      // Non sa nulla di pod né di RunPod (vedi parlaConAethra).
+      const ris = await parlaConAethra(env, ctx, auth, messaggi);
+      if (ris.fuori || ris.pronta || !ris.testo) {
         await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
-        ctx.waitUntil(avviaPodSeSpento(rac).catch(() => {}));
-        const rp = rispostaPronta(messaggi[messaggi.length - 1].content, messaggi.length + Math.floor(Date.now() / 60000));
+        if (ris.fuori) return J({ errore: ris.errore || "Aethra è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
+        const rp = ris.pronta ? ris : rispostaPronta(messaggi[messaggi.length - 1].content, messaggi.length + Math.floor(Date.now() / 60000));
         return J({ risposta: rp.risposta, pronta: true, argomento: rp.argomento, restituito: true, accesso: pj });
-      };
-      const pod = await (await rac.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
-      if (!pod || !pod.url) return pronta();
-      let r, rj = null;
-      try {
-        r = await Principale.fetch(new Request("https://x/api/aehtra/chat", { method: "POST", headers: { "content-type": "application/json", ...auth },
-          body: JSON.stringify({ gioco: true, messages: messaggi, max_tokens: 400, temperature: 0.7 }) }), env, ctx);
-        rj = await r.json().catch(() => null);
-      } catch (e) { r = null; }
-      const testo = rj && rj.choices && rj.choices[0] && rj.choices[0].message ? String(rj.choices[0].message.content || "") : "";
-      if (!r || !r.ok || !testo.trim()) {
-        // manutenzione decisa dall'admin: si dice quella; altrimenti (pod che si sta accendendo, lento…) risposta pronta
-        if (rj && rj.errore && /manutenzion/i.test(rj.errore)) {
-          await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
-          return J({ errore: rj.errore, restituito: true }, 503);
-        }
-        return pronta();
       }
-      return J({ risposta: testo.replace(/<think>[\s\S]*?<\/think>/g, "").trim(), accesso: pj });
+      return J({ risposta: ris.testo, accesso: pj });
     }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));

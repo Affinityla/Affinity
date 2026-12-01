@@ -875,3 +875,28 @@ test("Aethra fuori servizio: l'admin la spegne con un tasto, nessun messaggio co
   await sv({ fuori: false });
   assert.equal((await a.chiama("/api/gestione/aethra-servizio-stato", { token: admin.token })).j.servizio.fuori, false);
 });
+
+test("Aethra come servizio: il gioco chiama solo la sua API con la chiave, senza conoscere il pod", async () => {
+  const a = crea({ AETHRA_API_URL: "https://aethra.prova", AETHRA_API_KEY: "chiave-servizio" });
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("nina");
+  await a.chiama("/api/gestione/aethra-regala", { token: admin.token, corpo: { nick: "nina", pass: true, crediti: 5 } });
+  const stato = async () => (await a.chiama("/api/acc/aethra-stato", { token: g.token })).j;
+  const parla = (n) => a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-api-" + n + "000", messaggi: [{ role: "user", content: "ciao" }] } });
+  const reale = globalThis.fetch; let chiamate = [];
+  try {
+    let risposta = { ok: true, status: 200, json: async () => ({ risposta: "Ciao dal servizio" }) };
+    globalThis.fetch = async (url, o) => { chiamate.push({ url: String(url), auth: o.headers.authorization }); if (risposta instanceof Error) throw risposta; return risposta; };
+    const prima = (await stato()).crediti;
+    let r = await parla(1);
+    assert.equal(r.j.risposta, "Ciao dal servizio");
+    assert.equal(chiamate[0].url, "https://aethra.prova/api/aethra/parla"); assert.equal(chiamate[0].auth, "Bearer chiave-servizio");
+    assert.equal((await stato()).crediti, prima - 1, "messaggio consumato");
+    risposta = { ok: true, status: 200, json: async () => ({ pronta: true, risposta: "Pod spento, ecco un aiuto", argomento: "aiuto" }) };
+    r = await parla(2); assert.equal(r.j.pronta, true); assert.equal((await stato()).crediti, prima - 1, "pronta: restituito");
+    risposta = { ok: false, status: 503, json: async () => ({ fuoriServizio: true, errore: "Torno presto" }) };
+    r = await parla(3); assert.equal(r.status, 503); assert.equal(r.j.fuoriServizio, true); assert.equal((await stato()).crediti, prima - 1);
+    risposta = new Error("rete");
+    r = await parla(4); assert.equal(r.status, 200); assert.equal(r.j.pronta, true, "servizio muto: risposta pronta del gioco"); assert.equal((await stato()).crediti, prima - 1);
+  } finally { globalThis.fetch = reale; }
+});
