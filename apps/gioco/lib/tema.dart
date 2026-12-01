@@ -92,6 +92,47 @@ final temaAffinity = ThemeData(
   dialogTheme: const DialogThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   listTileTheme: const ListTileThemeData(iconColor: kViola, textColor: kTesto),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: Colors.transparent,
+    foregroundColor: kOroChiaro,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    iconTheme: IconThemeData(color: kOroChiaro),
+    actionsIconTheme: IconThemeData(color: kOroChiaro),
+  ),
+  cardTheme: CardThemeData(
+    color: Color(0xFF211B43),
+    surfaceTintColor: Colors.transparent,
+    elevation: 6,
+    shadowColor: Color(0x553F83C8),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(17)),
+      side: BorderSide(color: Color(0x777D6DB2)),
+    ),
+  ),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: Color(0xFFFFD98A),
+      foregroundColor: Color(0xFF21132A),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(15))),
+      side: const BorderSide(color: Color(0xFFFFEEC0), width: 1),
+      textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .2),
+    ),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      foregroundColor: kOroChiaro,
+      side: const BorderSide(color: Color(0xB8D7B978)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: kCiano,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+  ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
     fillColor: const Color(0xAA17132F),
@@ -161,6 +202,8 @@ class Cosmo extends StatelessWidget {
           Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter))
         else if (intensitaNebulosa > 0)
           Opacity(opacity: intensitaNebulosa, child: Image.asset(kImgNebulosa, fit: BoxFit.cover, alignment: Alignment.center)),
+        if (Aspetto.sfondo == null)
+          Opacity(opacity: .38, child: Image.asset('assets/grafica/arte/affinity_universo.webp', fit: BoxFit.cover, alignment: Alignment.center)),
         const CustomPaint(painter: _Stelle()),
         if (Aspetto.sfondo == null)
         Positioned(
@@ -221,38 +264,86 @@ class Pannello extends StatelessWidget {
   final double raggio;
   final bool opaco;
   const Pannello({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.margin = EdgeInsets.zero, this.raggio = 16, this.opaco = false});
+
   @override
   Widget build(BuildContext context) => Container(
-        margin: margin,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(raggio),
-          border: Border.all(color: const Color(0x996E59BB)),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: opaco
-                ? const [Color(0xFF372869), Color(0xFF231B44), Color(0xFF23163C)]
-                : const [Color(0xF0372869), Color(0xF3231B44), Color(0xF323163C)],
-            stops: [0, .64, 1],
+    margin: margin,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(raggio),
+      border: Border.all(color: const Color(0xB8E3C47C), width: 1.15),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: opaco
+            ? const [Color(0xFF30265C), Color(0xFF201B42), Color(0xFF171633)]
+            : const [Color(0xF32D2458), Color(0xF3211B43), Color(0xF3171633)],
+        stops: const [0, .56, 1],
+      ),
+      boxShadow: const [
+        BoxShadow(color: Color(0x552F83CB), blurRadius: 22, spreadRadius: 1, offset: Offset(0, 7)),
+        BoxShadow(color: Color(0x40000000), blurRadius: 28, offset: Offset(0, 11)),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(raggio),
+      child: Stack(children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: opaco ? .30 : .24,
+            child: Image.asset('assets/grafica/arte/affinity_universo.webp', fit: BoxFit.cover, alignment: Alignment.topCenter),
           ),
-          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 10))],
         ),
-        child: Stack(children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: FractionallySizedBox(
-              widthFactor: .6,
-              child: Container(
-                height: 1,
-                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFEDB9), Color(0xFFFFEDB9), Color(0x00FFEDB9)])),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0x66312464),
+                  const Color(0x35130E2D),
+                  const Color(0x77120F2A),
+                ],
               ),
             ),
           ),
-          Padding(padding: padding, child: child),
-        ]),
-      );
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Container(
+              margin: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(raggio - 4),
+                border: Border.all(color: const Color(0x35FFF0C7), width: .8),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 18,
+          right: 18,
+          child: FractionallySizedBox(
+            widthFactor: .82,
+            child: Container(
+              height: 1.2,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(colors: [Color(0x00FFF1C8), Color(0xFFFFE7A8), Color(0x00FFF1C8)]),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 10,
+          child: IgnorePointer(
+            child: Icon(Icons.auto_awesome_rounded, size: 11, color: kOroChiaro.withValues(alpha: .56)),
+          ),
+        ),
+        Padding(padding: padding, child: child),
+      ]),
+    ),
+  );
 }
 
 /// Pulsante principale dorato del web.
