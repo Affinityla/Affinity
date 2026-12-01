@@ -29,7 +29,7 @@ async function podToken() {
 const ROTTE_POD_AETHRA = new Set([
   "/api/aehtra/macchina", "/api/aehtra/pod-scelto", "/api/aehtra/pod", "/api/aehtra/podurl-attuale", "/api/aehtra/usato",
   "/api/aehtra/ultimo-avvio", "/api/aehtra/auto-stato", "/api/aehtra/notifiche-token", "/api/aehtra/token-fcm",
-  "/api/aehtra/storico-add", "/api/aehtra/tariffa", "/api/aehtra/pod-riepilogo",
+  "/api/aehtra/storico-add", "/api/aehtra/tariffa", "/api/aehtra/pod-riepilogo", "/api/aehtra/pod-preferito",
 ]);
 const ROTTE_POD = new Set([
   "/api/aehtra/addestramento", "/api/aehtra/feedback-approvati", "/api/aehtra/file-da-studiare", "/api/aehtra/forza-riaddestramento",
@@ -302,6 +302,8 @@ async function accendiPrimoDisponibile(stub) {
   }
   const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
   const ultimo = idPodDaUrl(info.url);
+  // Pod scelto da Andrei nel pannello admin (2/12/2026): se c'è, si prova prima quello.
+  const preferito = ((await (await stub.fetch(new Request("https://x/api/aehtra/pod-preferito"))).json().catch(() => ({}))).id) || "";
   const quando = (p) => Date.parse(p.startedAt || p.lastStartedAt || p.createdAt || "") || 0;
   // Prima le GPU più veloci (30/11/2026, per risposte e voce più rapide), poi
   // a parità quello usato l'ultima volta, poi il più recente.
@@ -311,7 +313,7 @@ async function accendiPrimoDisponibile(stub) {
     for (const [nome, v] of elenco) if (g.includes(nome)) return v;
     return 1;
   };
-  pod.sort((a, b) => velocita(b) - velocita(a) || (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
+  pod.sort((a, b) => (b.id === preferito) - (a.id === preferito) || velocita(b) - velocita(a) || (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
   for (const p of pod.slice(0, 12)) {
     try {
       const sistemato = await assicuraImpostazioniPod(p);
@@ -5043,6 +5045,25 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
         const inUso = idPodDaUrl(info.url || "");
         return J({ pods: pods.map((p) => ({ ...p, inUso: p.id === inUso })) });
+      } catch (e) {
+        return J({ errore: "Non riesco a leggere i pod da RunPod: " + String(e.message || e).slice(0, 300) }, 502);
+      }
+    }
+    // Scelta del pod da usare per Aethra dal pannello admin (2/12/2026): lo ricorda come preferito
+    // (le prossime accensioni partono da lui) e lo registra come pod in uso.
+    if (u.pathname === "/api/aehtra/pod-scegli") {
+      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const id = String(u.searchParams.get("id") || "").replace(/[^a-zA-Z0-9]/g, "");
+      try {
+        const pods = await elencoPodCompleto(RUNPOD_API_KEY);
+        const p = pods.find((x) => x.id === id);
+        if (!p) return J({ errore: "Questo pod non esiste più su RunPod." }, 404);
+        await stub.fetch(new Request("https://x/api/aehtra/pod-preferito", { method: "POST", body: JSON.stringify({ id }) }));
+        await stub.fetch(new Request("https://x/api/aehtra/pod-scelto", { method: "POST", body: JSON.stringify({ url: `https://${id}-8000.proxy.runpod.net` }) }));
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "scelta pod " + (p.nome || id));
+        const altroAcceso = pods.find((x) => x.acceso && x.id !== id);
+        return J({ ok: true, id, nome: p.nome, altroAcceso: altroAcceso ? altroAcceso.nome : null });
       } catch (e) {
         return J({ errore: "Non riesco a leggere i pod da RunPod: " + String(e.message || e).slice(0, 300) }, 502);
       }
