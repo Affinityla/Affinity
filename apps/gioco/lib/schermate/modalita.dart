@@ -272,7 +272,10 @@ class SchermataDuello extends StatefulWidget {
 
   /// Duello interno del club: amichevole, non cambia il punteggio duelli.
   final bool amichevole;
-  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito, this.amichevole = false});
+
+  /// La Classica è online senza variazioni al rating classificata.
+  final bool classificata;
+  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito, this.amichevole = false, this.classificata = true});
   @override
   State<SchermataDuello> createState() => _SchermataDuelloState();
 }
@@ -324,7 +327,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       setState(() => _secondi++);
     });
     setState(() => _cerca = 0);
-    final (j, err) = await g.account.acc('duello-cerca', {'enigma': g.enigmaPerTe().id, 'elo': g.progressi.livelloOnesto});
+    final (j, err) = await g.account.acc(widget.classificata ? 'duello-cerca' : 'duello-classica-cerca', {'enigma': g.enigmaPerTe().id, 'elo': g.progressi.livelloOnesto, if (!widget.classificata) 'classificata': false});
     if (!mounted) return;
     if (err != null) {
       setState(() => _cerca = null);
@@ -485,7 +488,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         body: Cosmo(
           child: SafeArea(
             child: Column(children: [
-              Intestazione(gioco: g, titolo: 'Duello dal vivo'),
+              Intestazione(gioco: g, titolo: widget.classificata ? 'Duello classificato' : 'Duello classico online'),
               Expanded(
                 child: ListView(padding: const EdgeInsets.all(16), children: [
                   if (!g.account.registrato)
