@@ -38,7 +38,8 @@ class _SchermataStanzeState extends State<SchermataStanze> {
   void dispose() {
     _t?.cancel();
     _codice.dispose();
-    if (_s != null && (_s!['round'] as num) < 0) g.account.acc('stanza-esci', {'codice': _s!['codice']});
+    // chi lascia la stanza (anche a partita iniziata) esce davvero: i round non lo aspettano più
+    if (_s != null && _s!['finito'] != true) g.account.acc('stanza-esci', {'codice': _s!['codice']});
     super.dispose();
   }
 
@@ -188,7 +189,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
               child: Text('${g0['squadra']}', style: const TextStyle(color: kTesto, fontWeight: FontWeight.w800)),
             ),
           Expanded(
-              child: Text('@${g0['nick']}${g0['io'] == true ? ' (tu)' : ''}',
+              child: Text('@${g0['nick']}${g0['io'] == true ? ' (tu)' : ''}${g0['uscito'] == true ? ' · uscito' : ''}',
                   style: TextStyle(color: kTesto, fontWeight: g0['io'] == true ? FontWeight.w800 : FontWeight.w500))),
           if (destra != null) Text(destra, style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
         ]),
@@ -233,6 +234,12 @@ class _SchermataStanzeState extends State<SchermataStanze> {
                   : 'Vince @${s['vince']}!',
               textAlign: TextAlign.center,
               style: serif(26, color: kOro)),
+        ),
+      if (s['finito'] == true && s['motivo'] == 'ritiro')
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: Text('Gli avversari hanno lasciato la partita: la vittoria va a chi è rimasto. Il premio è nei regali.',
+              textAlign: TextAlign.center, style: TextStyle(color: kOroChiaro)),
         ),
       if (due && round >= 0) Text('Squadra A ${squadra('A')}  ·  Squadra B ${squadra('B')}  (enigmi vinti)', textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro)),
       Text(round < 0 ? 'Nella stanza' : 'Classifica', style: serif(18)),
@@ -308,8 +315,35 @@ class _BarraStanzaState extends State<_BarraStanza> {
   Future<void> _leggi() async {
     final (j, _) = await widget.gioco.account.acc('stanza-stato', {'codice': widget.codice});
     if (!mounted || j == null) return;
-    setState(() => _g = [for (final x in (j['stanza'] as Map)['giocatori'] as List) Map<String, dynamic>.from(x as Map)]);
+    final st = Map<String, dynamic>.from(j['stanza'] as Map);
+    setState(() => _g = [for (final x in st['giocatori'] as List) Map<String, dynamic>.from(x as Map)]);
+    // la partita è finita mentre giocavo (gli altri sono usciti): lo dico e torno alla stanza
+    if (st['finito'] == true && !_chiusa) {
+      _chiusa = true;
+      _t?.cancel();
+      final due = st['modo'] == '2v2';
+      final mia = _g.firstWhere((x) => x['io'] == true, orElse: () => const {});
+      final vinto = due ? st['vince'] == mia['squadra'] : st['vince'].toString().toLowerCase() == widget.gioco.account.nick.toLowerCase();
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          title: Text(vinto ? 'Hai vinto!' : 'Partita finita', style: serif(22)),
+          content: Text(
+            st['motivo'] == 'ritiro'
+                ? (vinto ? 'Gli avversari hanno lasciato la partita: hai vinto! Il premio è nei regali.' : 'La partita è finita perché gli altri sono usciti.')
+                : (vinto ? 'Hai vinto la partita! Il premio è nei regali.' : 'La partita è finita.'),
+            style: const TextStyle(color: kTesto, height: 1.4),
+          ),
+          actions: [SizedBox(width: 120, child: PulsanteOro('Continua', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c)))],
+        ),
+      );
+      if (mounted) Navigator.of(context).maybePop();
+    }
   }
+
+  bool _chiusa = false;
 
   @override
   void dispose() {
