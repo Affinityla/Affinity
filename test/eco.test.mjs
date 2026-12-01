@@ -797,3 +797,35 @@ test("RunPod: se la REST v2 risponde 404 si accende e si spegne con la GraphQL",
   const buono = async () => Response.json({ pods: [] });
   assert.deepEqual(await (await runpodFetch("https://api.runpod.io/v2/pods", { headers: h }, buono)).json(), { pods: [] });
 });
+
+test("Classica online (rating invariato) e diretta dei tornei senza parole né indizi", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const x = await a.giocatore("xena", { duello: 1200 }), y = await a.giocatore("yuri", { duello: 1000 });
+  await attiva(a, admin);
+  const RISP = (await import("../eco/risposte.js")).default;
+  const id0 = Object.keys(RISP)[0];
+  const c1 = (await a.chiama("/api/acc/duello-classica-cerca", { token: x.token, corpo: { enigma: id0, elo: 1200 } })).j.duello;
+  assert.equal((await a.chiama("/api/acc/duello-cerca", { token: y.token, corpo: { enigma: id0, elo: 1000 } })).j.duello.codice !== c1.codice, true, "code separate");
+  await a.chiama("/api/acc/duello-annulla", { token: y.token, corpo: {} });
+  const c2 = (await a.chiama("/api/acc/duello-classica-cerca", { token: y.token, corpo: { enigma: id0, elo: 1000 } })).j.duello;
+  assert.equal(c2.codice, c1.codice, "abbinati nella coda Classica");
+  await a.chiama("/api/acc/duello-mossa", { token: y.token, corpo: { codice: c2.codice, risolta: true, parola: RISP[id0][0], tentativi: 1 } });
+  assert.equal(await a.U.ctx.storage.get("de:" + y.id), 1000, "la Classica non cambia il rating");
+  // diretta (in un ambiente nuovo)
+  const b2 = crea();
+  const { g, t } = await preparaTorneo(b2, { capienza: 8, giocatori: 8 });
+  const xx = await b2.giocatore("spettatore");
+  for (const p of g) await iscrivi(b2, p, t);
+  const tr = await b2.U.ctx.storage.get("tr:" + t.id);
+  await b2.chiama("/api/acc/torneo-mossa", { token: g[0].token, corpo: { id: t.id, indice: 0, azione: "apri" } });
+  b2.orologio.ora += 10000;
+  await b2.chiama("/api/acc/torneo-mossa", { token: g[0].token, corpo: { id: t.id, indice: 0, parola: tr.enigmi[0].parola } });
+  const lista = (await b2.chiama("/api/acc/tornei", { token: xx.token })).j.partite_live;
+  assert.ok(lista.some((m) => m.id === t.id));
+  assert.equal((await b2.chiama("/api/acc/torneo-spettatore", { token: g[1].token, corpo: { partita: t.id } })).status, 409, "chi gioca guarda solo dopo aver finito");
+  const d = (await b2.chiama("/api/acc/torneo-spettatore", { token: xx.token, corpo: { partita: t.id } })).j;
+  assert.ok(d.eventi.some((e) => /ha risolto l'enigma 1/.test(e.tentativo)));
+  const testo = JSON.stringify(d);
+  assert.ok(tr.enigmi.every((e) => !testo.includes(e.parola) && e.indizi.every((i) => !testo.includes(i) || i.length < 6)), "niente parole né indizi");
+});

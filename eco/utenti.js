@@ -147,8 +147,17 @@ export async function tornei(cx) {
   const regole = {};
   for (const v of C.VISIBILITA) { regole[v] = {}; for (const f of C.FORMATI) { regole[v][f] = {}; for (const c of C.CAPIENZE[v][f]) regole[v][f][c] = C.COSTO_CREAZIONE[v][f][c]; } }
   const capienze = [...new Set([...C.CAPIENZE.pubblico.punteggio, ...C.CAPIENZE.pubblico.eliminazione])].sort((a, b) => a - b);
+  // dirette: tornei pubblici in corso (solo nomi dei giocatori e formato; nessuna parola né indizio)
+  const partite_live = [];
+  for (const id of await attivi(st)) {
+    const t = await st.get(TK(id));
+    if (!t || t.stato !== "in_corso" || t.visibilita !== "pubblico") continue;
+    partite_live.push({ id: t.id, giocatori: t.iscritti.slice(0, 6).map((x) => "@" + x.nick),
+      formato: (t.formato === "eliminazione" ? "Eliminazione" : "Punteggio") + " · " + t.iscritti.length + " giocatori" });
+  }
+  // circuito annuale (ticket settimanali e finale): non ancora attivo sul server, quindi «circuito_annuale» non c'è
   return J({ regole, capienze, capienzePer: C.CAPIENZE, dettaglio: C.regolePubbliche(), versione: C.ECO_VERSIONE, tornei: out, scritture: await scrittureAttive(st),
-    regoleGioco: REGOLE_PUBBLICHE });
+    regoleGioco: REGOLE_PUBBLICHE, partite_live });
 }
 export const REGOLE_PUBBLICHE = [
   "Gli enigmi li sceglie il server; nessuno vede la soluzione prima di aver finito il proprio enigma.",
@@ -826,4 +835,40 @@ export async function adminAethraRegala(cx, b) {
     await txn.put("r:" + id, l.slice(-50));
     return J({ ok: true, ...vistaAethra({ ...x, passAttivo: x.a.pass === x.stagione, tempoAttivo: x.a.finoA > ora }, ora) });
   });
+}
+
+
+// Diretta testuale di un torneo pubblico: solo eventi già convalidati dal server (enigmi finiti, sfide decise).
+// Mai parole, indizi o mosse in corso. Chi gioca nello stesso torneo la vede solo dopo aver finito la sua partita.
+export async function torneoSpettatore(cx, b) {
+  const { st, uid, ora } = cx;
+  const id = String(b.partita || "").replace(/[^\w]/g, "").slice(0, 40);
+  await avanza(cx, id);
+  const t = await st.get(TK(id));
+  if (!t || t.visibilita !== "pubblico") return no("Diretta non disponibile.", 404);
+  if (t.stato === "iscrizioni") return no("Il torneo non è ancora iniziato.", 409);
+  const io = t.iscritti.find((x) => x.id === uid);
+  if (io && t.stato === "in_corso") {
+    let finito = false;
+    if (t.formato === "punteggio") { const g = t.giocatori[uid]; finito = g.uscito || (g.enigmi.length === t.enigmi.length && g.enigmi.every((x) => x && x.finito)); }
+    else finito = !t.tabellone.sfide.at(-1).some((s) => !s.vincitore && (s.a === uid || s.b === uid));
+    if (!finito) return no("Finisci prima la tua partita: poi puoi guardare le altre.", 409);
+  }
+  const nick = (x) => "@" + ((t.iscritti.find((g) => g.id === x) || {}).nick || "?");
+  const eventi = [];
+  let turno = "";
+  if (t.formato === "punteggio") {
+    turno = t.enigmi.length + " enigmi uguali per tutti";
+    for (const g of t.iscritti) (t.giocatori[g.id].enigmi || []).forEach((x, i) => {
+      if (x && x.finito) eventi.push({ giocatore: "@" + g.nick, tentativo: (x.risolto ? "ha risolto" : "non ha risolto") + " l'enigma " + (i + 1) + (x.risolto ? " · " + (x.punti || 0) + " punti" : ""), t: x.inizio + (x.secondi || 0) * 1000 });
+    });
+  } else {
+    turno = "Turno " + t.tabellone.turno + " di " + t.tabellone.turni;
+    t.tabellone.sfide.forEach((r, k) => r.forEach((s) => {
+      if (s.vincitore && !s.bye) eventi.push({ giocatore: nick(s.vincitore), tentativo: "batte " + nick(s.vincitore === s.a ? s.b : s.a) + " al turno " + (k + 1) + (s.motivo ? " (" + s.motivo + ")" : ""), t: s.scade || 0 });
+    }));
+  }
+  eventi.sort((a, b) => b.t - a.t);
+  return J({ torneo: (t.formato === "eliminazione" ? "Torneo a eliminazione" : "Torneo a punteggio") + " di @" + t.creatoreNick, turno,
+    eventi: eventi.slice(0, 60).map(({ t: _t, ...e }) => e), finita: t.stato === "concluso", stato: t.stato, ...(t.risultato ? { risultato: t.risultato } : {}) });
 }

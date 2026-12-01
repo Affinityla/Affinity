@@ -2900,6 +2900,7 @@ export class Utenti extends DurableObject {
         "torneo-stato": () => EcoU.torneoStato(cx, { ...b, id: b.id || u.searchParams.get("id"), codice: b.codice || u.searchParams.get("codice") }),
         "torneo-mossa": () => EcoU.torneoMossa(cx, b), "torneo-risultato": () => EcoU.torneoRisultato(cx, { ...b, id: b.id || u.searchParams.get("id") }),
         "torneo-esci": () => EcoU.torneoEsci(cx, b), "torneo-annulla": () => EcoU.torneoAnnulla(cx, b),
+        "torneo-spettatore": () => EcoU.torneoSpettatore(cx, { ...b, partita: b.partita || u.searchParams.get("partita") }),
         "aethra-stato": () => EcoU.aethraStato(cx), "aethra-acquista": () => EcoU.aethraAcquista(cx, b), "aethra-consuma": () => EcoU.aethraConsuma(cx, b), "aethra-rimborsa": () => EcoU.aethraRimborsa(cx, b),
         "economia-avvia": () => EcoU.economiaAvvia(cx), "acquisto-verifica": () => EcoP.verifica(cx, b), "prodotti": () => EcoP.prodotti(cx), "movimento": () => EcoU.movimento(cx, b), "ruota-gira": () => EcoU.ruotaGira(cx, b), "forziere-apri": () => EcoU.forziereApri(cx),
         "proposte": async () => J(await cx.rac("proposte-mie?autore=" + encodeURIComponent(s.u.id || s.u.nick))),
@@ -3344,14 +3345,20 @@ export class Utenti extends DurableObject {
       return J({ weekend: w.chiave, attivo: w.attivo, classifica: out.slice(0, 50), posizione: out.findIndex((x) => x.io) + 1, mio: { punti: mio.p, fatti: mio.fatti }, premi: PREMI_TORNEO });
     }
     // ---- 1v1 con avversario casuale (idea 14): coda di chi cerca, abbinati per livello simile
-    if (p === "duello-cerca" || p === "duello-annulla") {
+    if (p === "duello-cerca" || p === "duello-annulla" || p === "duello-classica-cerca") {
+      // dicembre 2026: «Classica» online = stesso abbinamento in una coda separata, partita amichevole (il rating non cambia)
+      const classica = p === "duello-classica-cerca", kc = classica ? "dqc" : "dq";
       const ora = Date.now(), elo = Math.max(400, Math.min(2600, +b.elo || 1000));
-      let coda = ((await st.get("dq")) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
-      if (p === "duello-annulla") { await st.put("dq", coda); return J({ ok: true }); }
+      let coda = ((await st.get(kc)) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
+      if (p === "duello-annulla") {
+        await st.put("dq", coda);
+        await st.put("dqc", ((await st.get("dqc")) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id));
+        return J({ ok: true });
+      }
       const vicini = coda.filter((x) => Math.abs(x.elo - elo) <= 300);
       const scelto = (vicini.length ? vicini : coda)[0];
       if (scelto) {
-        coda = coda.filter((x) => x !== scelto); await st.put("dq", coda);
+        coda = coda.filter((x) => x !== scelto); await st.put(kc, coda);
         const d = await st.get("dl:" + scelto.codice);
         if (d && !d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: ora }; d.via = ora; await st.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
       }
@@ -3360,9 +3367,9 @@ export class Utenti extends DurableObject {
       let codice = "";
       for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || ora - v.t > 3600000) codice = c; }
       const d = { codice, enigma, t: ora, casuale: true, elo, botDopo: 6000 + Math.floor(Math.random() * 6000),
-        a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "" };
+        a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "", ...(classica ? { amichevole: true, classica: true } : {}) };
       await st.put("dl:" + codice, d);
-      coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await st.put("dq", coda.slice(-50));
+      coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await st.put(kc, coda.slice(-50));
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
     if (p === "lega") {
