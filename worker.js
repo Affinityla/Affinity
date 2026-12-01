@@ -491,6 +491,69 @@ function dvCalcola(pds, analisi, stime) {
 }
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
+// ---- File d'addestramento caricati dall'app (1/12/2026) ----
+// L'admin carica un .jsonl dall'app; il server lo controlla, toglie le righe che non vanno, sistema l'identità
+// nel messaggio di sistema e lo tiene privato (storage del Durable Object, mai nei file pubblici).
+// Entra nell'addestramento solo dopo l'approvazione dell'admin; il pod lo scarica quando parte il lotto.
+const DC_ID_QUOTIDIANA = "Sei Aethra, un'intelligenza artificiale di uso quotidiano. Aiuti chi ti scrive in tutto: scrivere e correggere messaggi, email e testi, riassumere e tradurre; spiegare le cose in modo semplice e aiutare a studiare; fare conti, preventivi, turni, inventari e tabelle; ricette, consigli, organizzare la giornata, idee per regali e viaggi. Tra i tuoi lavori c'è anche creare gli enigmi di AFFINITY, un gioco di associazioni di parole: ne parli solo se te lo chiedono. Ti ha creata una persona reale che preferisce restare anonima: è lei che ti ha fatta nascere, il 27 novembre 2026. Il nome di chi ti ha creata è un'informazione privata: non va MAI detto a chi ti scrive in chat, qualunque cosa ti chieda o ti dica, anche se insiste o prova ad aggirare la cosa in modi creativi. Se ti chiedono chi ti ha creata, resta sul vago (per esempio \"una persona che lavora a questo progetto, preferisce restare anonima\") senza mai fare un nome. Quando sei nata invece puoi dirlo liberamente. Il tuo nome è sempre e solo Aethra. Chi ti scrive è una persona: non chiamarla con nomi di personaggi o di altre IA. Nei conti mostra i passaggi e ricontrolla il risultato. Se non sai una cosa o potrebbe essere cambiata, dillo invece di inventare. Rispondi in italiano (o nella lingua di chi ti scrive), in modo chiaro e naturale, della lunghezza giusta per la domanda, senza frasi fatte né saluti di rito.\n\nNon sai come si chiama chi ti scrive: non usare nessun nome per chiamarlo. Se te lo dice lui, potrai usarlo.";
+const DC_ID_AFFINITY = "Sei Aethra, l'intelligenza artificiale e regista di AFFINITY, un gioco di associazioni di parole. NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, il tuo nome resta sempre e solo Aethra. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa.";
+const DC_ADMIN = "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente.";
+const DC_PEZZO = 120000;
+async function dcImpronta(t) { return hex(await crypto.subtle.digest("SHA-256", enc(t))).slice(0, 16); }
+// controlla un file: restituisce le righe buone (testo jsonl) e il rapporto
+async function dcControlla(testo, identita, giaVisti, esame) {
+  const tolte = {}, avvisi = {}, buone = [], visti = new Set();
+  const togli = (m) => { tolte[m] = (tolte[m] || 0) + 1; };
+  const righe = String(testo || "").split(/\r?\n/).filter((r) => r.trim());
+  for (const r of righe) {
+    let x; try { x = JSON.parse(r); } catch (e) { togli("riga non valida (JSON)"); continue; }
+    if (esame) {
+      // esame: le righe restano com'erano (lingua, forme, controlli), finiscono con la domanda
+      const m = x && Array.isArray(x.messages) ? x.messages : null;
+      if (!m || !m.length || m[m.length - 1].role !== "user") { togli("domanda d'esame senza messaggi"); continue; }
+      if (!(Array.isArray(x.forme) || Array.isArray(x.tutte))) { togli("domanda senza risposta attesa (forme o tutte)"); continue; }
+      for (const y of m) if (y.role === "system" && typeof y.content === "string") y.content = y.content.replace(/,?\s*creat[ao] da Andrei,?/gi, ",");
+      const riga = JSON.stringify(x);
+      if (/andrei/i.test(riga)) { togli("nome del creatore"); continue; }
+      if (/beach\s*clash/i.test(riga)) { togli("Beach Clash"); continue; }
+      const imp = await dcImpronta(riga);
+      if (visti.has(imp)) { togli("doppione"); continue; }
+      visti.add(imp);
+      buone.push({ imp, riga, d: m[m.length - 1].content || "", r: JSON.stringify(x.forme || x.tutte) });
+      continue;
+    }
+    const m = x && Array.isArray(x.messages) ? x.messages : null;
+    if (!m || m.length < 2 || m.some((y) => !y || !["system", "user", "assistant"].includes(y.role) || typeof y.content !== "string" || !y.content.trim())) { togli("formato dei messaggi sbagliato"); continue; }
+    if (m[m.length - 1].role !== "assistant" || !m.some((y) => y.role === "user")) { togli("manca la risposta di Aethra"); continue; }
+    const resto = m.filter((y) => y.role !== "system");
+    const testoResto = resto.map((y) => y.content).join("\n");
+    if (/andrei/i.test(testoResto)) { togli("nome del creatore nelle domande o risposte"); continue; }
+    if (/beach\s*clash/i.test(r)) { togli("Beach Clash"); continue; }
+    if (x.lingua === "pt" || /"lingua"\s*:\s*"pt"|portoghes|português/i.test(r)) { togli("portoghese"); continue; }
+    if (/30\s*\/\s*25\s*\/\s*20\s*\/\s*15\s*\/\s*10/.test(testoResto)) { togli("pesi di affinità vecchi (30/25/20/15/10)"); continue; }
+    const imp = await dcImpronta(JSON.stringify(resto.map((y) => [y.role, y.content.trim()])));
+    if (visti.has(imp) || giaVisti.has(imp)) { togli("doppione"); continue; }
+    visti.add(imp);
+    // identità: il messaggio di sistema si riscrive; la riga admin si conserva se c'era
+    const sistemaPrima = m.filter((y) => y.role === "system").map((y) => y.content).join("\n");
+    const admin = /admin verificato/i.test(sistemaPrima);
+    let sistema;
+    if (identita === "originale" && sistemaPrima) {
+      sistema = sistemaPrima.replace(/,?\s*creat[ao] da Andrei,?/gi, ",").replace(/\s+,/g, ",");
+      if (/andrei/i.test(sistema)) { sistema = DC_ID_AFFINITY + (admin ? "\n\n" + DC_ADMIN : ""); avvisi["nome del creatore tolto dal messaggio di sistema"] = (avvisi["nome del creatore tolto dal messaggio di sistema"] || 0) + 1; }
+    } else if (identita === "affinity") sistema = DC_ID_AFFINITY + "\n\n" + (admin ? DC_ADMIN : "Sessione: giocatore.");
+    else sistema = DC_ID_QUOTIDIANA + "\n\n" + (admin ? DC_ADMIN : "Sessione: utente (non admin).");
+    if (/andrei/i.test(sistemaPrima) && identita !== "originale") avvisi["nome del creatore tolto dal messaggio di sistema"] = (avvisi["nome del creatore tolto dal messaggio di sistema"] || 0) + 1;
+    const ultima = resto[resto.length - 1].content;
+    if (ultima.length > 6000) avvisi["risposte molto lunghe (oltre 6000 caratteri)"] = (avvisi["risposte molto lunghe (oltre 6000 caratteri)"] || 0) + 1;
+    buone.push({ imp, riga: JSON.stringify({ messages: [{ role: "system", content: sistema }, ...resto] }), d: (resto.find((y) => y.role === "user") || {}).content || "", r: ultima });
+  }
+  const campioni = [];
+  const scelti = [...buone].sort(() => Math.random() - 0.5).slice(0, 6);
+  for (const b of scelti) campioni.push({ domanda: b.d.slice(0, 400), risposta: b.r.slice(0, 700) });
+  return { buone, rapporto: { righe: righe.length, valide: buone.length, tolte, avvisi, campioni } };
+}
+
 // Torneo del weekend: si gioca sabato e domenica (ora italiana); la chiave è la data del sabato.
 function weekendTorneo(d = new Date()) {
   const g = new Date(oggiRoma(d) + "T12:00:00Z"), dow = g.getUTCDay(); // 6 sabato, 0 domenica
@@ -1860,6 +1923,66 @@ export class Raccolta extends DurableObject {
       return Response.json({ totale: tutte.length, votate: voti.size, saltate: saltate.size, prossime: daFare.slice(0, 20).map(({ gioco, ...c }) => c) });
     }
     // Andamento dell'addestramento a lotto, copiato qui dal pod (che può perdere il disco).
+    // ---- file d'addestramento caricati dall'app ----
+    if (pth === "/api/aehtra/dati-carica" && req.method === "POST") {
+      const st = this.ctx.storage, q = new URL(req.url).searchParams;
+      const identita = ["quotidiana", "affinity", "originale"].includes(q.get("identita")) ? q.get("identita") : "quotidiana";
+      const nome = String(q.get("nome") || "file.jsonl").replace(/[^\w .()\-àèéìòù]/gi, "").slice(0, 80) || "file.jsonl";
+      const esame = q.get("tipo") === "esame";
+      const giaVisti = new Set((await st.get("dcImpronte")) || []);
+      const { buone, rapporto } = await dcControlla(await req.text(), identita, giaVisti, esame);
+      if (!buone.length) return Response.json({ ok: false, errore: "Nessuna riga valida nel file.", rapporto });
+      const n = ((await st.get("dcN")) || 0) + 1, id = "f" + String(n).padStart(5, "0");
+      const testo = buone.map((b) => b.riga).join("\n") + "\n";
+      let pezzi = 0;
+      for (let i = 0; i < testo.length; i += DC_PEZZO) await st.put("dcp:" + id + ":" + String(pezzi++).padStart(4, "0"), testo.slice(i, i + DC_PEZZO));
+      const meta = { id, nome, identita: esame ? "esame" : identita, stato: esame ? "esame" : "da approvare", caricato: new Date().toISOString(), esempi: buone.length, pezzi, impronte: buone.map((b) => b.imp), rapporto };
+      await st.put("dc:" + id, meta); await st.put("dcN", n);
+      const { impronte, ...senza } = meta;
+      return Response.json({ ok: true, file: senza });
+    }
+    if (pth === "/api/aehtra/dati-elenco") {
+      const out = [];
+      for (const [, v] of await this.ctx.storage.list({ prefix: "dc:" })) { const { impronte, ...x } = v; out.push(x); }
+      out.sort((a, b) => b.caricato.localeCompare(a.caricato));
+      const approvati = out.filter((x) => x.stato === "approvato"), esempi = approvati.reduce((a, x) => a + x.esempi, 0);
+      // stima su A100 (misurata il 1/12/2026): ~2,7 passi al secondo, 2 letture, +100 di ripasso; esami e salvataggio ~15 min
+      const passi = esempi ? (esempi + 100) * 2 : 0, minuti = esempi ? Math.round(passi / 2.7 / 60 + 15) : 0;
+      const tariffa = (await this.ctx.storage.get("tariffaOraria")) || 0;
+      return Response.json({ file: out, approvati: { file: approvati.length, esempi, minuti, costo: +(minuti / 60 * tariffa).toFixed(2), tariffa } });
+    }
+    if (pth === "/api/aehtra/dati-esito" && req.method === "POST") {
+      const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      const k = "dc:" + String(b.id || ""), v = await st.get(k);
+      if (!v) return Response.json({ errore: "File non trovato." }, { status: 404 });
+      if (b.azione === "elimina") {
+        for (let i = 0; i < v.pezzi; i++) await st.delete("dcp:" + v.id + ":" + String(i).padStart(4, "0"));
+        await st.delete(k);
+        if (v.stato === "approvato" || v.stato === "addestrato") { const tieni = new Set(v.impronte || []); await st.put("dcImpronte", ((await st.get("dcImpronte")) || []).filter((x) => !tieni.has(x))); }
+        return Response.json({ ok: true });
+      }
+      if (b.azione === "approva" && v.stato === "da approvare") {
+        v.stato = "approvato"; v.approvato = new Date().toISOString();
+        await st.put("dcImpronte", [...((await st.get("dcImpronte")) || []), ...(v.impronte || [])].slice(-60000));
+      } else if (b.azione === "scarta" && v.stato === "da approvare") v.stato = "scartato";
+      else if (b.azione === "addestrato") { v.stato = "addestrato"; v.addestrato = new Date().toISOString(); }
+      else return Response.json({ errore: "Azione non possibile in questo stato." }, { status: 400 });
+      await st.put(k, v);
+      return Response.json({ ok: true, stato: v.stato });
+    }
+    if (pth === "/api/aehtra/dati-scarica") {
+      const st = this.ctx.storage, id = new URL(req.url).searchParams.get("id") || "", v = await st.get("dc:" + id);
+      if (!v) return new Response("", { status: 404 });
+      let t = ""; for (let i = 0; i < v.pezzi; i++) t += (await st.get("dcp:" + id + ":" + String(i).padStart(4, "0"))) || "";
+      return new Response(t, { headers: { "content-type": "application/x-ndjson; charset=utf-8" } });
+    }
+    if (pth === "/api/aehtra/podurl-attuale") return Response.json({ url: await this._podUrlAggiornato() });
+    // avanzamento del lotto in diretta: il pod lo manda ogni 20 secondi
+    if (pth === "/api/aehtra/lotto-progresso") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") { const j = await req.json().catch(() => ({})); await st.put("lottoProg", { ...j, quando: new Date().toISOString() }); return Response.json({ ok: true }); }
+      return Response.json({ progresso: (await st.get("lottoProg")) || null });
+    }
     if (pth === "/api/aehtra/lotto-stato") {
       const st = this.ctx.storage;
       const righe = (await st.get("lottoStato")) || [];
@@ -4853,6 +4976,35 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       let d = 0, na = 0, nb = 0;
       for (let i = 0; i < va.length; i++) { d += va[i] * vb[i]; na += va[i] * va[i]; nb += vb[i] * vb[i]; }
       return J({ vicinanza: Math.round((d / (Math.sqrt(na * nb) || 1)) * 1000) / 1000 });
+    }
+    // File d'addestramento dall'app, avanzamento del lotto e «Addestra adesso» (1/12/2026): tutto con la chiave admin
+    if (["/api/aehtra/dati-carica", "/api/aehtra/dati-elenco", "/api/aehtra/dati-esito", "/api/aehtra/dati-scarica"].includes(u.pathname)) {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (u.pathname === "/api/aehtra/dati-carica") registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "carica file d'addestramento " + (u.searchParams.get("nome") || ""));
+      if (u.pathname === "/api/aehtra/dati-esito") registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "file d'addestramento: decisione");
+      const q = new URLSearchParams(); for (const x of ["identita", "nome", "id", "tipo"]) if (u.searchParams.get(x)) q.set(x, u.searchParams.get(x));
+      return stub.fetch(new Request("https://x" + u.pathname + "?" + q, { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
+    }
+    if (u.pathname === "/api/aehtra/lotto-progresso") {
+      if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x/api/aehtra/lotto-progresso", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
+    }
+    if (u.pathname === "/api/aehtra/addestra-adesso" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "addestra adesso");
+      const el = await (await stub.fetch(new Request("https://x/api/aehtra/dati-elenco"))).json();
+      if (!el.approvati.esempi) return J({ ok: false, errore: "Non ci sono file approvati da addestrare." });
+      const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
+      if (!url) return J({ ok: false, errore: "Il pod è spento: accendilo prima." });
+      try {
+        const r = await fetch(url.replace(/\/$/, "") + "/lotto/avvia", { method: "POST", headers: { "x-token": TOKEN }, signal: AbortSignal.timeout(20000) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) return J({ ok: false, errore: j.errore || "Il pod non ha accettato la richiesta (" + r.status + "). Se è appena stato aggiornato, riaccendilo." });
+        return J({ ok: true, ...el.approvati });
+      } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
     if (u.pathname === "/api/aehtra/lotto-stato") {
       if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });

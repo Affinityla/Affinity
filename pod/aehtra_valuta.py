@@ -20,7 +20,17 @@ tutte_righe = [json.loads(r) for r in open(sys.argv[1]) if r.strip()]
 quot = [r for r in tutte_righe if r.get("quotidiano")]
 righe = [r for r in tutte_righe if not r.get("quotidiano")]
 q_giuste, q_tot, q_sbagli = {}, {}, []
+# avanzamento per il pannello admin (progresso.py): «fatte totale»
+PROG = __import__("os").environ.get("VALUTA_PROG", "")
+_fatte = [0]
+def avanza():
+    _fatte[0] += 1
+    if PROG:
+        try: open(PROG, "w").write(f"{_fatte[0]} {len(tutte_righe)}")
+        except OSError: pass
+if PROG: open(PROG, "w").write(f"0 {len(tutte_righe)}")
 for r in quot:
+    avanza()
     a = r.get("area", "altro"); q_tot[a] = q_tot.get(a, 0) + 1
     try:
         t = chiedi(r["messages"], 400, 0.0)
@@ -32,6 +42,7 @@ for r in quot:
     else: q_sbagli.append([a, r["messages"][-1]["content"][:80], t[:160]])
 giuste, totale, json_ok, sbagli = {}, {}, 0, []
 for r in righe:
+    avanza()
     l = r["lingua"]; totale[l] = totale.get(l, 0) + 1
     try:
         t = chiedi(r["messages"])

@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 
 import torch
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Response, Request
 from fastapi.responses import StreamingResponse
 from typing import Union, List, Optional
 from pydantic import BaseModel
@@ -417,3 +417,22 @@ def chat(req: RichiestaChat):
         "created": int(time.time()),
         "model": "aehtra",
     }
+
+
+# «Addestra adesso» dal pannello admin dell'app (1/12/2026): il server AFFINITY chiama qui con la
+# chiave admin; si scarica lotto.sh aggiornato e si addestrano i file approvati (PEZZO=caricati).
+# Il lotto gira in una sessione sua, così sopravvive al riavvio di questo server durante l'addestramento.
+@app.post("/lotto/avvia")
+def lotto_avvia(request: Request):
+    import subprocess
+    tok = os.environ.get("AFFINITY_TOKEN", "")
+    if not tok or request.headers.get("x-token") != tok:
+        return Response(status_code=403, content='{"ok":false,"errore":"chiave sbagliata"}', media_type="application/json")
+    gira = subprocess.run("pgrep -f 'lotto[^ ]*\\.sh' | head -1", shell=True, capture_output=True, text=True).stdout.strip()
+    if gira:
+        return {"ok": False, "errore": "C'è già un addestramento in corso."}
+    s = os.environ.get("AFFINITY_URL", "https://affinity.sascau1607.workers.dev")
+    cmd = (f"cd /workspace/aehtra/script && curl -fsSL {s}/pod/lotto.sh -o lotto_app.sh && "
+           "PEZZO=caricati EPOCHE=2 bash lotto_app.sh > /workspace/lotto_app.log 2>&1")
+    subprocess.Popen(["bash", "-c", cmd], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {"ok": True}
