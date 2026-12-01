@@ -8,6 +8,8 @@ class Enigma {
   final bool daily;
   final String autore;
   final String? tema;
+  /// Categoria e sottocategoria scelte da Aehtra (per il catalogo stanno in categorie.json).
+  final String? categoria, sottocategoria;
 
   const Enigma({
     required this.id,
@@ -18,6 +20,8 @@ class Enigma {
     this.daily = false,
     this.autore = 'catalogo',
     this.tema,
+    this.categoria,
+    this.sottocategoria,
   });
 
   /// L'ultimo indizio è quasi una definizione: si mostra a fine partita.
@@ -34,6 +38,8 @@ class Enigma {
       daily: j['daily'] == true,
       autore: (j['autore'] as String?) ?? 'catalogo',
       tema: j['tema'] as String?,
+      categoria: j['categoria'] as String?,
+      sottocategoria: j['sottocategoria'] as String?,
     );
   }
 
@@ -46,6 +52,8 @@ class Enigma {
         'daily': daily,
         'autore': autore,
         if (tema != null) 'tema': tema,
+        if (categoria != null) 'categoria': categoria,
+        if (sottocategoria != null) 'sottocategoria': sottocategoria,
       };
 
   static const nomiDifficolta = {

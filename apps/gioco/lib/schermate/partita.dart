@@ -21,6 +21,23 @@ import 'fine.dart';
 /// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
 /// e tutti i tentativi restano sempre a vista sopra la tastiera.
 class SchermataPartita extends StatefulWidget {
+  /// Partita a tutto schermo (1/12/2026): misura l'altezza libera e rimpicciolisce, in quest'ordine,
+  /// orbe, nastro dei personaggi e tasti, finché indizi e tentativi hanno sempre almeno 2 righe.
+  /// Restituisce (diametro dell'orbe, altezza del nastro o 0 se nascosto, altezza massima di un tasto).
+  static (double, double, double) misurePartita(double h, bool conTentativi) {
+    double fisso(double d, double n, double k) =>
+        24 + d * 1.05 + 8 + (conTentativi ? 22 : 0) + 17 + 6 + n + 6 + 6 + 50 + 8 + 5 * k + 16 + 8 + 50;
+    const minimoLista = 96.0;
+    final passi = <(double, double, double)>[
+      (112, 70, 48), (112, 70, 44), (90, 70, 44), (90, 57, 44), (72, 57, 42), (72, 57, 40),
+      (72, 0, 40), (58, 0, 38), (58, 0, 36), (50, 0, 34), (44, 0, 32), (40, 0, 30),
+    ];
+    for (final p in passi) {
+      if (fisso(p.$1, p.$2, p.$3) + minimoLista <= h) return p;
+    }
+    return passi.last;
+  }
+
   final Gioco gioco;
   final Enigma enigma;
   final Modo modo;
@@ -515,7 +532,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final pr = widget.gioco.progressi;
     final schermo = MediaQuery.sizeOf(context);
     final compatta = schermo.height < 700;
-    final diametroOrbe = compatta || schermo.width < 365 ? 82.0 : 112.0;
+    final misure = SchermataPartita.misurePartita(schermo.height - MediaQuery.paddingOf(context).vertical, ultimo != null);
+    final diametroOrbe = math.min(compatta || schermo.width < 365 ? 82.0 : 112.0, misure.$1);
     final indizi = [
       for (var i = 0; i < _p.indiziVisibili; i++)
         _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _numeroIndizi - 1,
@@ -617,6 +635,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const SizedBox(height: 6),
                     Tastiera(
                       ampia: !compatta,
+                      altezzaTasto: misure.$3,
                       attiva: !_p.finita,
                       onLettera: (l) => setState(() {
                         _avviso = null;
