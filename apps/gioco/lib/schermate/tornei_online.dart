@@ -280,7 +280,7 @@ class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> 
 
   @override
   Widget build(BuildContext context) {
-    final eventi = [_dati?['eventi'] as List? ?? const []].expand((x) => x).toList();
+    final eventi = _dati?['eventi'] as List? ?? const [];
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(child: SafeArea(child: Column(children: [
