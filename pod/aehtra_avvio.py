@@ -480,24 +480,47 @@ def chiedi(id_modello, prompt):
     }, attesa=300)
     t = r["choices"][0]["message"]["content"]
     t = re.sub(r"<think>[\s\S]*?</think>", "", t)
+    return estrai_enigmi(t)
+
+
+def estrai_enigmi(t):
+    """Legge gli enigmi scritti dal modello. Dopo l'addestramento del 1/12/2026
+    Aethra a volte li scrive come oggetti uno dopo l'altro invece che dentro
+    una lista: prima si leggeva solo dalla prima «[» (che era quella degli
+    indizi) e si perdeva quasi tutto il lotto. Ora si prova la lista intera
+    e, se non va, si raccolgono uno per uno tutti gli oggetti JSON validi."""
+    t = t.strip()
     i, k = t.find("["), t.rfind("]")
-    if i < 0 or k <= i:
-        return []
-    corpo = t[i:k + 1]
-    try:
-        return json.loads(corpo)
-    except json.JSONDecodeError as e:
-        # Il modello a volte scrive un JSON quasi giusto (un apice o una virgola
-        # fuori posto in un solo enigma): invece di buttare via tutto il lotto,
-        # recupera gli enigmi del lotto che da soli sono JSON valido.
-        oggetti = []
-        for m in re.finditer(r"\{[^{}]*\}", corpo):
-            try:
-                oggetti.append(json.loads(m.group(0)))
-            except json.JSONDecodeError:
-                continue
-        log(f"Lotto non tutto valido ({e}): recuperati {len(oggetti)} enigmi su quelli scritti.")
-        return oggetti
+    if 0 <= i < k and not t[:i].strip().endswith(":") and t[:i].count("{") == 0:
+        try:
+            v = json.loads(t[i:k + 1])
+            if isinstance(v, list) and all(isinstance(x, dict) for x in v):
+                for x in v:
+                    if "parola" not in x and isinstance(x.get("soluzione"), str):
+                        x["parola"] = x["soluzione"]
+                return v
+        except json.JSONDecodeError:
+            pass
+    dec, oggetti, pos = json.JSONDecoder(), [], 0
+    while True:
+        pos = t.find("{", pos)
+        if pos < 0:
+            break
+        try:
+            v, fine = dec.raw_decode(t, pos)
+        except json.JSONDecodeError:
+            pos += 1
+            continue
+        if isinstance(v, dict) and ("indizi" in v or "soluzione" in v or "parola" in v):
+            if "parola" not in v and isinstance(v.get("soluzione"), str):
+                v["parola"] = v["soluzione"]   # formato imparato col file 01
+            oggetti.append(v)
+            pos = fine
+        else:
+            pos += 1
+    if not oggetti:
+        log("Lotto non leggibile: nessun enigma in formato JSON.")
+    return oggetti
 
 
 def scrivi_diario(id_modello):
