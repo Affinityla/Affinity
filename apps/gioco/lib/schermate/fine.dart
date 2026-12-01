@@ -5,6 +5,7 @@ import '../servizi/dati.dart';
 import '../servizi/premi.dart' show cosmetico;
 import '../widget/effetto_vittoria.dart';
 import '../widget/cosmetici.dart';
+import '../widget/costellazione_tentativi.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/collezione.dart' show annunciaTrofei;
@@ -18,6 +19,7 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompens
   final esito = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     isDismissible: false,
     enableDrag: false,
     backgroundColor: Colors.transparent,
@@ -38,7 +40,8 @@ class _Fine extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.of(context).padding.bottom),
       child: Stack(children: [
-        Pannello(
+        SingleChildScrollView(
+          child: Pannello(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         raggio: 22,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -75,6 +78,10 @@ class _Fine extends StatelessWidget {
                 'in media con ${(dv['i'] as num).toStringAsFixed(1).replaceAll('.', ',')} indizi',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+          ],
+          if (p.tentativi.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            CostellazioneTentativi(migliori: p.classifica, soluzione: e.parola),
           ],
           if (!p.risolta && p.tentativi.isNotEmpty) _Spiegazione(p: p, g: g),
           const SizedBox(height: 10),
@@ -163,7 +170,8 @@ class _Fine extends StatelessWidget {
             ],
           ]),
         ]),
-      ),
+          ),
+        ),
         if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato.di(cosmetico('effetti', g.progressi.effetto))),
       ]),
     );

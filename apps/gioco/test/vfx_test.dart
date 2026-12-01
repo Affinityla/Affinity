@@ -1,8 +1,10 @@
 import 'package:affinity/servizi/qualita_vfx.dart';
+import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/widget/vfx_cosmici.dart';
 import 'package:affinity/widget/portale_premio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:motore_gioco/motore_gioco.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -17,6 +19,30 @@ void main() {
     GraficaVfx.carica(p);
     expect(GraficaVfx.qualita.value, QualitaVfx.ultra);
     expect(GraficaVfx.particelle(QualitaVfx.eco), 0);
+  });
+  testWidgets('La costellazione entra su schermi stretti e rivela solo la soluzione ricevuta', (tester) async {
+    const tentativi = [Tentativo('neve', 82, 2), Tentativo('acqua', 48, 1)];
+    Widget scena(String? soluzione) => MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 260,
+                child: CostellazioneTentativi(migliori: tentativi, soluzione: soluzione),
+              ),
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(scena(null));
+    expect(find.text('neve · 82%'), findsOneWidget);
+    expect(find.text('acqua · 48%'), findsOneWidget);
+    expect(find.text('?'), findsOneWidget);
+    expect(find.text('ghiaccio'), findsNothing);
+
+    await tester.pumpWidget(scena('ghiaccio'));
+    expect(find.text('ghiaccio'), findsOneWidget);
+    expect(find.text('?'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
   testWidgets('Riduci movimento ed Eco rimuovono i nuovi effetti', (tester) async {
     Widget scena(bool riduci) => MaterialApp(home: MediaQuery(

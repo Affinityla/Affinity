@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../widget/cosmetici.dart';
+import '../widget/costellazione_tentativi.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
@@ -422,7 +423,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   @override
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
+    final classifica = _p.classifica;
     final pr = widget.gioco.progressi;
+    final compatta = MediaQuery.sizeOf(context).height < 700;
     return PopScope(
       canPop: !_daVotare,
       onPopInvokedWithResult: (fatto, _) {
@@ -472,10 +475,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
                     ]),
                     if (widget.sopra != null) widget.sopra!,
-                    // le battute dei personaggi compaiono nell'angolo libero accanto all'orbe:
-                    // solo ritratto e scritte, senza riquadro, e non coprono mai la percentuale
-                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: 112, evento: _eventoVfx, sequenza: _sequenzaVfx),
-                    if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.isEmpty ? null : _p.classifica.first),
+                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: compatta ? 82 : 112, evento: _eventoVfx, sequenza: _sequenzaVfx),
+                    if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: classifica.first),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
                     // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
@@ -483,6 +484,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       commento: _commento ?? _benvenuto,
                       chiave: _chiaveCommento,
                       spento: _spento,
+                      compatto: compatta,
                       umore: _p.risolta
                           ? StatoVivo.felice
                           : ultimo == null
@@ -501,9 +503,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           controller: _scroll,
                           padding: const EdgeInsets.only(bottom: 12),
                           children: [
-                            for (final t in _sussurri.reversed) _Sussurro(testo: t),
-                            for (final (tentato, frase) in _ponti.reversed)
-                              _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
                             for (var k = _p.extraSvelati - 1; k >= 0; k--)
                               _Indizio(numero: 6 + k, testo: _p.indiziExtra[k], recente: k == _p.extraSvelati - 1, extra: true),
                             for (var i = _p.indiziVisibili - 1; i >= 0; i--)
@@ -514,6 +513,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                 voto: _voti[i],
                                 onVoto: (b) => _vota(i, b),
                               ),
+                            for (final t in _sussurri.reversed) _Sussurro(testo: t),
+                            for (final (tentato, frase) in _ponti.reversed)
+                              _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
                             if (_p.tentativi.isNotEmpty) ...[
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
@@ -525,7 +527,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   Text('${_p.tentativi.length}', style: const TextStyle(color: kSmorto, fontSize: 12)),
                                 ]),
                               ),
-                              for (final t in _p.classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
+                              if (!_p.finita) CostellazioneTentativi(migliori: classifica),
+                              const SizedBox(height: 4),
+                              for (final t in classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
                             ],
                           ],
                         ),
@@ -560,6 +564,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     ]),
                     const SizedBox(height: 8),
                     Tastiera(
+                      ampia: !compatta,
                       attiva: !_p.finita,
                       onLettera: (l) => setState(() {
                         _avviso = null;
@@ -690,11 +695,11 @@ class _Ponte extends StatelessWidget {
           color: const Color(0x2271E1F4),
           border: Border.all(color: kCiano.withValues(alpha: .6)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('SUGGERIMENTO · DA «${tentativo.toUpperCase()}»', style: const TextStyle(color: kCiano, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
           Row(children: [
-            Expanded(child: Text(frase, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic))),
+            Expanded(child: Text(frase, textAlign: TextAlign.right, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic))),
             _Pollice(icona: Icons.thumb_up_alt_outlined, scelto: false, onTap: () => onVoto(true)),
             const SizedBox(width: 4),
             _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: false, onTap: () => onVoto(false)),
@@ -715,10 +720,10 @@ class _Sussurro extends StatelessWidget {
           color: const Color(0x22B04DFF),
           border: Border.all(color: const Color(0x99C9A0FF)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           const Text('AETHRA TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text(testo, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
+          Text(testo, textAlign: TextAlign.right, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
         ]),
       );
 }
@@ -738,8 +743,8 @@ class _Indizio extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF242047), Color(0xFF18152D)]),
-          border: Border.all(color: extra ? kCiano.withValues(alpha: .7) : (recente ? const Color(0xCCB79BE0) : kBordoTasto)),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: recente ? [Color(0xFF283C72), Color(0xFF282052)] : [Color(0xFF242047), Color(0xFF18152D)]),
+          border: Border.all(color: recente || extra ? kCiano.withValues(alpha: .8) : kBordoTasto),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           SizedBox(
@@ -816,53 +821,70 @@ class _RigaTentativo extends StatelessWidget {
   }
 }
 
-/// Il nastro dorato sotto l'orbe: ritratto del personaggio, nome e battuta in grande.
+/// Le battute arrivano da destra, nel loro spazio riservato sotto l'orbe.
 class _Nastro extends StatelessWidget {
   final Commento commento;
   final int chiave;
-  final bool spento;
+  final bool spento, compatto;
   final StatoVivo umore;
-  const _Nastro({required this.commento, required this.chiave, required this.spento, this.umore = StatoVivo.riposo});
+  const _Nastro({
+    required this.commento,
+    required this.chiave,
+    required this.spento,
+    required this.compatto,
+    this.umore = StatoVivo.riposo,
+  });
 
-  /// Solo la scritta, senza riquadro né ritratto: compare quando un personaggio parla
-  /// e dopo qualche secondo svanisce del tutto (lo spazio resta, così niente salta).
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 70,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          child: AnimatedOpacity(
-            key: ValueKey(chiave),
-            opacity: spento ? 0 : 1,
-            duration: const Duration(milliseconds: 900),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Row(children: [
-                // pacchetto Studio 5: il personaggio che parla, vivo (bocca, occhi, umore della partita)
-                Container(
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
-                  child: RitrattoVivo(id: commento.chi.id, cerchio: 60, stato: umore, battuta: chiave + 1),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(commento.chi.nome, style: const TextStyle(fontSize: 12, letterSpacing: 2.5, color: kOro, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) {
+    final riduciMovimento = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: compatto ? 57 : 70,
+      child: AnimatedSwitcher(
+        duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 260),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(begin: Offset(riduciMovimento ? 0 : .08, 0), end: Offset.zero).animate(animation),
+            child: child,
+          ),
+        ),
+        child: AnimatedOpacity(
+          key: ValueKey(chiave),
+          opacity: spento ? 0 : 1,
+          duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 900),
+          child: ExcludeSemantics(
+            excluding: spento,
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(commento.chi.nome, style: const TextStyle(fontSize: 12, color: kOro, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 3),
                     Text(
                       '«${commento.frase}»',
+                      textAlign: TextAlign.right,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, height: 1.25, color: kTesto, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: compatto ? 14 : 16, height: 1.2, color: kTesto, fontStyle: FontStyle.italic),
                     ),
-                  ]),
+                  ],
                 ),
-              ]),
-            ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
+                child: RitrattoVivo(id: commento.chi.id, cerchio: compatto ? 43 : 54, stato: umore, battuta: chiave + 1),
+              ),
+            ]),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
-
 
 /// Sotto la percentuale: quanto si scotta (freddo → bollente) e il miglior tentativo finora.
 class _CaldoFreddo extends StatelessWidget {

@@ -10,11 +10,12 @@ class Tastiera extends StatelessWidget {
   final VoidCallback onCancella;
   final VoidCallback onInvio;
   final bool attiva;
+  final bool ampia;
 
   /// Parola dettata con il microfono: la riceve e la invia; restituisce false per smettere di ascoltare.
   /// Se manca, la parola entra lettera per lettera con [onLettera] e parte [onInvio].
   final bool Function(String parola)? onDettata;
-  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.onDettata});
+  const Tastiera({super.key, required this.onLettera, required this.onCancella, required this.onInvio, this.attiva = true, this.ampia = false, this.onDettata});
 
   static const _righe = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
   static const _accenti = ['à', 'è', 'é', 'ì', 'ò', 'ù', "'"];
@@ -22,7 +23,7 @@ class Tastiera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
+      padding: EdgeInsets.fromLTRB(ampia ? 3 : 6, 7, ampia ? 3 : 6, 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFF3A3170)),
@@ -30,17 +31,18 @@ class Tastiera extends StatelessWidget {
       ),
       child: LayoutBuilder(builder: (c, box) {
         final u = box.maxWidth / 10;
-        final h = (u * 1.02).clamp(34.0, 46.0);
+        final h = (u * 1.02 + (ampia ? 2 : 0)).clamp(34.0, ampia ? 48.0 : 46.0);
         Widget tasto(String t, VoidCallback f, {double flex = 1, IconData? icona, Gradient? sfondo}) => SizedBox(
               width: u * flex,
               height: h,
               child: Padding(
-                padding: const EdgeInsets.all(2.5),
+                padding: EdgeInsets.all(ampia ? 1.5 : 2.5),
                 child: _Tasto(
                   attiva: attiva,
                   ripeti: icona == Icons.backspace_outlined,
                   onPremi: f,
                   sfondo: sfondo,
+                  luminosa: ampia,
                   child: icona != null
                       ? Icon(icona, color: Colors.white, size: h * .45)
                       : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w500, color: Colors.white)),
@@ -80,11 +82,11 @@ class Tastiera extends StatelessWidget {
 /// Un tasto che risponde appena il dito tocca lo schermo (non quando si alza),
 /// con un lampo di colore immediato. La cancellazione si ripete tenendo premuto.
 class _Tasto extends StatefulWidget {
-  final bool attiva, ripeti;
+  final bool attiva, ripeti, luminosa;
   final VoidCallback onPremi;
   final Gradient? sfondo;
   final Widget child;
-  const _Tasto({required this.attiva, required this.ripeti, required this.onPremi, required this.child, this.sfondo});
+  const _Tasto({required this.attiva, required this.ripeti, required this.luminosa, required this.onPremi, required this.child, this.sfondo});
   @override
   State<_Tasto> createState() => _TastoState();
 }
@@ -130,8 +132,14 @@ class _TastoState extends State<_Tasto> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
-            color: widget.sfondo == null ? (_giu ? const Color(0xFF4A3D8F) : const Color(0xFF221C45)) : null,
-            gradient: widget.sfondo,
+            color: widget.sfondo == null && !widget.luminosa
+                ? (_giu ? const Color(0xFF4A3D8F) : const Color(0xFF221C45))
+                : null,
+            gradient: widget.sfondo ?? (widget.luminosa
+                ? LinearGradient(colors: _giu
+                    ? const [Color(0xFF7560C8), Color(0xFF4B3A92)]
+                    : const [Color(0xFF53409B), Color(0xFF30245F)])
+                : null),
             border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFB79BE0) : const Color(0xFF3F3578)) : Colors.transparent),
           ),
           foregroundDecoration: _giu && widget.sfondo != null
