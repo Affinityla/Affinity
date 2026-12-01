@@ -1519,7 +1519,7 @@ export class Raccolta extends DurableObject {
       }
       // elenco dei comandi
       if (/(che|quali|elenco|lista).*(comand)|cosa (puoi|sai) fare per me|aiuto admin/.test(t)) {
-        return Response.json({ dati: "Elenco dei comandi che solo l'admin può darti dalla chat: (1) «quanti enigmi hai creato oggi / ieri / questa settimana / in tutto?» con il dettaglio per tema; (2) «metti in pausa gli enigmi» e «riprendi gli enigmi»; (3) «quanti feedback sono da approvare?»; (4) «che comandi hai?». Elencali all'admin in modo breve." });
+        return Response.json({ dati: "Elenco dei comandi che solo l'admin può darti dalla chat: (1) «quanti enigmi hai creato oggi / ieri / questa settimana / in tutto?» con il dettaglio per tema; (2) «metti in pausa gli enigmi» e «riprendi gli enigmi»; (3) «quanti feedback sono da approvare?»; (4) con conferma «sì»: avviare il riaddestramento, attivare o togliere il messaggio di manutenzione, cambiare il tuo carattere, accendere o spegnere il pod, mandare una notifica a tutti; (5) domande sui fatti, che cerchi sul web; (6) «che comandi hai?». Elencali all'admin in modo breve." });
       }
       return Response.json({ dati: null });
     }
@@ -1563,7 +1563,7 @@ export class Raccolta extends DurableObject {
         "Feedback da approvare: " + fbAtt + " (" + fbCorr + " correzioni, " + (fbAtt - fbCorr) + " conferme); si approvano dal pannello admin, scheda Addestramento.",
         "Ultimo addestramento salvato sul server: " + (ad && ad.quando ? giornoRoma(ad.quando) + (ad.esempi ? ", " + ad.esempi + " esempi" : "") + (ad.nota ? ", " + ad.nota : "") : "nessuno") + ".",
         "Messaggio di manutenzione: " + (manut ? "attivo («" + manut + "»)" : "nessuno") + ".",
-        "Ordini che l'admin può darti e che il server esegue davvero: mettere in pausa o riprendere la creazione di enigmi. Per altre azioni (approvare feedback, accendere o spegnere il pod, addestrare) indica il pannello admin.",
+        "Ordini: pausa e ripresa degli enigmi le esegue subito il server; riaddestramento, manutenzione, carattere, accensione e spegnimento del pod e notifica a tutti li proponi con il codice AZIONE e partono dopo il «sì» dell'admin; l'approvazione dei feedback si fa dal pannello admin.",
       ];
       return Response.json({ testo: righe.join("\n") });
     }
