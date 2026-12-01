@@ -70,3 +70,8 @@ Per l'annuale, `GET /api/acc/tornei` include `circuito_annuale` (ticket, stato d
 
 
 La modalità Classica online usa `POST /api/acc/duello-classica-cerca`: abbina giocatori come la Classificata ma crea una partita amichevole. La partita non modifica Elo/rating e non assegna punti di classifica. Il Worker deve salvare il tipo di partita nell'oggetto duello; `duello-mossa` si comporta di conseguenza, anche su riconnessioni e abbandoni. La ricerca Classificata continua a usare `duello-cerca`.
+
+
+### Turni di parola dei personaggi
+
+Il Regista del motore decide quando serve una reazione e sceglie un personaggio coerente con tema, tentativo e affinità. Il client consulta Aethra per prima solo se l'ultima sua risposta in sessione è stata positiva; non prova ad accendere il pod da solo. Aethra ha un timeout breve e il testo viene controllato contro la parola obiettivo e le sue forme. Se non risponde o il testo non passa il controllo, il commento locale del Regista va in coda e parla un personaggio alla volta. La coda conserva gli altri commenti; le battute di Aethra possono prendere il turno con priorità.
