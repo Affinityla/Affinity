@@ -2136,12 +2136,44 @@ export class Utenti extends DurableObject {
       await st.put("dl:" + codice, d);
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
+    // Duello dal vivo con un amico: l'invito gli compare nell'app; si gioca solo quando accetta
+    if (p === "duello-invita") {
+      const id = await st.get("n:" + String(b.nick || "").toLowerCase());
+      if (!id || !((await st.get("am:" + s.id)) || []).includes(id)) return J({ errore: "Puoi invitare solo i tuoi amici." }, 400);
+      const enigma = String(b.enigma || "").slice(0, 80);
+      if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
+      let codice = "";
+      for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || Date.now() - v.t > 3600000) codice = c; }
+      const d = { codice, enigma, t: Date.now(), invitato: id, invitatoNick: String(b.nick).toLowerCase(), a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: Date.now() }, b: null, vincitore: "" };
+      await st.put("dl:" + codice, d);
+      const l = ((await st.get("dinv:" + id)) || []).filter((x) => Date.now() - x.t < 180000 && x.da !== s.u.nick);
+      l.push({ codice, da: s.u.nick, t: Date.now() });
+      await st.put("dinv:" + id, l.slice(-5));
+      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+    }
+    if (p === "duello-inviti") {
+      const l = ((await st.get("dinv:" + s.id)) || []).filter((x) => Date.now() - x.t < 180000);
+      const out = [];
+      for (const x of l) { const d = await st.get("dl:" + x.codice); if (d && !d.b && !d.rifiutato) out.push({ codice: x.codice, da: x.da }); }
+      return J({ ok: true, inviti: out });
+    }
+    if (p === "duello-rifiuta") {
+      const c = String(b.codice || "").replace(/\D/g, "").slice(0, 4), d = await st.get("dl:" + c);
+      if (d && d.invitato === s.id && !d.b) { d.rifiutato = true; await st.put("dl:" + c, d); }
+      await st.put("dinv:" + s.id, ((await st.get("dinv:" + s.id)) || []).filter((x) => x.codice !== c));
+      return J({ ok: true });
+    }
     if (p === "duello-entra") {
       const d = await st.get("dl:" + String(b.codice || "").replace(/\D/g, "").slice(0, 4));
       if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
       if (d.a.id === s.id) return J({ ok: true, duello: this.vistaDuello(d, s.id) });
       if (d.b && d.b.id !== s.id) return J({ errore: "Questo duello è già pieno." }, 409);
-      if (!d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }; d.via = Date.now(); await st.put("dl:" + d.codice, d); }
+      if (d.invitato && d.invitato !== s.id) return J({ errore: "Questo duello è un invito per un altro giocatore." }, 403);
+      if (d.rifiutato) return J({ errore: "Invito scaduto." }, 410);
+      if (!d.b) {
+        d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: Date.now() }; d.via = Date.now(); await st.put("dl:" + d.codice, d);
+        if (d.invitato) await st.put("dinv:" + s.id, ((await st.get("dinv:" + s.id)) || []).filter((x) => x.codice !== d.codice));
+      }
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
     if (p === "duello-stato" || p === "duello-mossa") {
@@ -2150,6 +2182,18 @@ export class Utenti extends DurableObject {
       const io = d.a.id === s.id ? d.a : d.b && d.b.id === s.id ? d.b : null;
       if (!io) return J({ errore: "Non sei in questo duello." }, 403);
       if (await this.muoviBot(d)) await st.put("dl:" + d.codice, d);
+      // Chi si arrende o sparisce (app chiusa: nessuna notizia da 45 secondi) perde; chi resta vince e ha il premio
+      {
+        const ora = Date.now(), altro = io === d.a ? d.b : d.a;
+        io.visto = ora;
+        if (!d.vincitore && altro && !altro.bot && !altro.risolta && !altro.arreso && altro.visto && ora - altro.visto > 45000) { altro.arreso = true; altro.abbandonato = true; }
+        if (!d.vincitore && altro && altro.arreso && !io.arreso && !io.risolta && p !== "duello-mossa") {
+          d.vincitore = io.nick; d.motivo = altro.abbandonato ? "abbandono" : "resa";
+          await this.regalo(io.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          await this.eloDuello(d, io.id);
+        }
+        await st.put("dl:" + d.codice, d);
+      }
       if (p === "duello-mossa" && !d.vincitore) {
         io.best = Math.max(io.best, Math.min(100, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
         if (b.arreso) io.arreso = true;
@@ -2161,7 +2205,16 @@ export class Utenti extends DurableObject {
         }
         const altro = io === d.a ? d.b : d.a;
         if (!d.vincitore && io.arreso && altro && altro.arreso) d.vincitore = "-";
-        if (!d.vincitore && io.arreso && altro && !altro.arreso) { d.vincitore = altro.nick; await this.eloDuello(d, altro.id); }
+        if (!d.vincitore && io.arreso && altro && !altro.arreso) {
+          d.vincitore = altro.nick; d.motivo = "resa";
+          if (!altro.bot) await this.regalo(altro.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          await this.eloDuello(d, altro.id);
+        }
+        if (!d.vincitore && altro && altro.arreso && !io.arreso && !io.risolta) {
+          d.vincitore = io.nick; d.motivo = altro.abbandonato ? "abbandono" : "resa";
+          await this.regalo(io.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          await this.eloDuello(d, io.id);
+        }
         await st.put("dl:" + d.codice, d);
       }
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
@@ -2424,7 +2477,7 @@ export class Utenti extends DurableObject {
       if (scelto) {
         coda = coda.filter((x) => x !== scelto); await st.put("dq", coda);
         const d = await st.get("dl:" + scelto.codice);
-        if (d && !d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }; d.via = ora; await st.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
+        if (d && !d.b) { d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: ora }; d.via = ora; await st.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
       }
       const enigma = String(b.enigma || "").slice(0, 80);
       if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
@@ -2513,7 +2566,7 @@ export class Utenti extends DurableObject {
   }
   vistaDuello(d, mio) {
     const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
-    return { codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
+    return { codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
       avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
