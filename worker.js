@@ -11,6 +11,27 @@ import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo pe
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
 // Se mancano, nessuno entra.
 let TOKEN = "";
+// Token del solo pod (1/12/2026): derivato dall'AFFINITY_TOKEN con HMAC, quindi non serve un segreto nuovo.
+// Apre soltanto le rotte elencate in ROTTE_POD (quelle che il pod usa davvero), non regali, ruoli o pannello admin:
+// se trapela dal pod, il resto del sito resta protetto.
+let POD_TOKEN = "";
+async function derivaTokenPod(token) {
+  const chiave = await crypto.subtle.importKey("raw", new TextEncoder().encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const firma = await crypto.subtle.sign("HMAC", chiave, new TextEncoder().encode("aehtra-pod-v1"));
+  return Array.from(new Uint8Array(firma)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+let _podTokenDa = "";
+async function podToken() {
+  if (!POD_TOKEN || _podTokenDa !== TOKEN) { POD_TOKEN = await derivaTokenPod(TOKEN); _podTokenDa = TOKEN; }
+  return POD_TOKEN;
+}
+const ROTTE_POD = new Set([
+  "/api/aehtra/addestramento", "/api/aehtra/feedback-approvati", "/api/aehtra/file-da-studiare", "/api/aehtra/forza-riaddestramento",
+  "/api/aehtra/pausa-enigmi", "/api/aehtra/pod", "/api/aehtra/voce-campione", "/api/aehtra/adattatore", "/api/aehtra/calibra",
+  "/api/aehtra/dati-esito", "/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/chat",
+  "/api/categorie-proposte", "/api/diario", "/api/diario-dati", "/api/difficolta", "/api/enigmi", "/api/enigmi-amati",
+  "/api/enigmi-categoria", "/api/enigmi-da-rivedere", "/api/enigmi-rivisto", "/api/espansioni-richieste", "/api/fb/eventi", "/api/lezioni",
+]);
 const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
   TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
@@ -53,11 +74,14 @@ const COMANDO_AVVIO_POD =
 // container, altrimenti la correzione resterebbe scritta ma inattiva.
 async function assicuraImpostazioniPod(pod) {
   const portaOk = (pod.ports || []).includes("8000/http");
-  const tokenOk = ((pod.env || {}).AFFINITY_TOKEN || "") === TOKEN;
+  const PT = await podToken();
+  const tokenPod = (pod.env || {}).AFFINITY_TOKEN || "";
+  // un pod già acceso col vecchio token completo non si riavvia a forza: passa al nuovo alla prossima accensione
+  const tokenOk = tokenPod === PT || (pod.status === "RUNNING" && tokenPod === TOKEN);
   const comandoOk = pod.args === COMANDO_AVVIO_POD;
   if (portaOk && tokenOk && comandoOk) return pod;
   const porteNuove = Array.from(new Set([...(pod.ports || []), "8000/http"]));
-  const envNuovo = { ...(pod.env || {}), AFFINITY_TOKEN: TOKEN };
+  const envNuovo = { ...(pod.env || {}), AFFINITY_TOKEN: PT };
   const r = await runpodFetch(`https://api.runpod.io/v2/pods/${pod.id}`, {
     method: "PATCH",
     headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
@@ -2578,7 +2602,7 @@ export class Raccolta extends DurableObject {
     // non parte nulla e la porta 8000 non risponde mai. Lo si sistema da soli
     // (porta, chiave, comando) e lo si riavvia, una volta ogni 10 minuti al massimo.
     if (p.status === "RUNNING") {
-      const configurato = (p.ports || []).includes("8000/http") && ((p.env || {}).AFFINITY_TOKEN || "") === TOKEN && p.args === COMANDO_AVVIO_POD;
+      const configurato = (p.ports || []).includes("8000/http") && (((p.env || {}).AFFINITY_TOKEN || "") === (await podToken()) || ((p.env || {}).AFFINITY_TOKEN || "") === TOKEN) && p.args === COMANDO_AVVIO_POD;
       if (!configurato && Date.now() - ((await st.get("podSistematoQuando:" + id)) || 0) > 10 * 60 * 1000) {
         await st.put("podSistematoQuando:" + id, Date.now());
         try {
@@ -4691,7 +4715,14 @@ const Principale = {
   },
   async fetch(req, env, ctx) {
     prendiSegreti(env);
-    const u = new URL(req.url);
+    await podToken();
+    let u = new URL(req.url);
+    // Il pod si presenta col suo token ridotto: solo sulle rotte del pod lo si traduce nel token interno.
+    if (u.searchParams.get("k") === POD_TOKEN && ROTTE_POD.has(u.pathname)) {
+      u.searchParams.set("k", TOKEN);
+      req = new Request(u.toString(), req);
+      u = new URL(req.url);
+    }
     if (u.pathname === "/api/enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
@@ -5372,7 +5403,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
       if (!url) return J({ ok: false, errore: "Il pod è spento: accendilo prima." });
       try {
-        const r = await fetch(url.replace(/\/$/, "") + "/lotto/avvia", { method: "POST", headers: { "x-token": TOKEN }, signal: AbortSignal.timeout(20000) });
+        const avvia = (tok) => fetch(url.replace(/\/$/, "") + "/lotto/avvia", { method: "POST", headers: { "x-token": tok }, signal: AbortSignal.timeout(20000) });
+        let r = await avvia(await podToken());
+        if (r.status === 401 || r.status === 403) r = await avvia(TOKEN); // pod acceso col vecchio token
+
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) return J({ ok: false, errore: j.errore || "Il pod non ha accettato la richiesta (" + r.status + "). Se è appena stato aggiornato, riaccendilo." });
         return J({ ok: true, ...el.approvati });
