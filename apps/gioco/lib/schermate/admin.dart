@@ -2831,9 +2831,39 @@ class _RegaloAethra extends StatefulWidget {
 class _RegaloAethraState extends State<_RegaloAethra> {
   final _nick = TextEditingController(), _crediti = TextEditingController(text: '20'), _giorni = TextEditingController(text: '0');
   bool _pass = true, _occupato = false;
+  bool _fuori = false;
+  final _msgFuori = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _statoServizio();
+  }
+
+  Future<void> _statoServizio() async {
+    final (j, _) = await widget.gioco.account.gestione('aethra-servizio-stato');
+    final sv = j?['servizio'];
+    if (!mounted || sv is! Map) return;
+    setState(() {
+      _fuori = sv['fuori'] == true;
+      if (_fuori && (sv['messaggio'] ?? '').toString().isNotEmpty) _msgFuori.text = sv['messaggio'].toString();
+    });
+  }
+
+  Future<void> _cambiaServizio(bool fuori) async {
+    setState(() => _occupato = true);
+    final (j, e) = await widget.gioco.account.gestione('aethra-servizio', {'fuori': fuori, 'messaggio': _msgFuori.text.trim()});
+    if (!mounted) return;
+    setState(() {
+      _occupato = false;
+      if (e == null && j != null) _fuori = fuori;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? (fuori ? 'Aethra è fuori servizio per i giocatori.' : 'Aethra è di nuovo in servizio.'))));
+  }
 
   @override
   void dispose() {
+    _msgFuori.dispose();
     _nick.dispose();
     _crediti.dispose();
     _giorni.dispose();
@@ -2854,6 +2884,17 @@ class _RegaloAethraState extends State<_RegaloAethra> {
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+        Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_fuori ? 'Aethra è FUORI SERVIZIO' : 'Aethra è in servizio', style: serif(20, color: _fuori ? const Color(0xFFFF8A8A) : kOroChiaro)),
+          const SizedBox(height: 6),
+          const Text('Fuori servizio: i giocatori non possono parlarle e non perdono messaggi né crediti. Tu continui a usare Aehtra come sempre.',
+              style: TextStyle(color: kSmorto, fontSize: 12.5)),
+          TextField(controller: _msgFuori, style: const TextStyle(color: kTesto), maxLength: 200,
+              decoration: const InputDecoration(labelText: 'Messaggio per i giocatori (facoltativo)')),
+          FilledButton(onPressed: _occupato ? null : () => _cambiaServizio(!_fuori),
+              child: Text(_fuori ? 'Rimetti in servizio' : 'Metti fuori servizio')),
+        ])),
+        const SizedBox(height: 16),
         Text('Regala l\'accesso ad Aethra', style: serif(21)),
         const SizedBox(height: 6),
         const Text('Il pass vale per la stagione in corso. I messaggi restano anche nelle stagioni dopo; i giorni sono senza limiti di messaggi.',
