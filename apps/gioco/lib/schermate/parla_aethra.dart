@@ -86,13 +86,16 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
     _giu();
     final (j, e) = await _account.richiestaLibera('/api/aethra-gioco/parla', {
       'chiave': Account.nuovaChiave(),
-      'messaggi': _chat.length > 12 ? _chat.sublist(_chat.length - 12) : _chat,
+      'messaggi': [
+        for (final m in (_chat.length > 12 ? _chat.sublist(_chat.length - 12) : _chat))
+          if (m['pronta'] == null) {'role': m['role'], 'content': m['content']}
+      ],
     });
     if (!mounted) return;
     setState(() {
       _occupato = false;
       if (j != null && j['risposta'] != null) {
-        _chat.add({'role': 'assistant', 'content': j['risposta'].toString()});
+        _chat.add({'role': 'assistant', 'content': j['risposta'].toString(), if (j['pronta'] == true) 'pronta': '1'});
         final a = j['accesso'];
         if (a is Map && _stato != null) _stato = {..._stato!, ...Map<String, dynamic>.from(a)};
       } else {
@@ -195,7 +198,8 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: m['role'] == 'user' ? kBordoOro : kCiano.withValues(alpha: .5)),
                             ),
-                            child: Text(m['content'] ?? '', style: const TextStyle(color: kTesto, height: 1.35)),
+                            child: Text(m['content'] ?? '',
+                                style: TextStyle(color: m['pronta'] != null ? kSmorto : kTesto, height: 1.35, fontStyle: m['pronta'] != null ? FontStyle.italic : FontStyle.normal)),
                           ),
                         ),
                       if (_occupato) const Padding(padding: EdgeInsets.all(8), child: Text('Aethra sta scrivendo…', style: TextStyle(color: kSmorto))),
