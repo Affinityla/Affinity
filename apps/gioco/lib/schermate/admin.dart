@@ -271,8 +271,14 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
               style: TextStyle(color: kSmorto, fontSize: 12)),
           onChanged: _occupato ? null : (v) => _azione('espansioni-auto', {'auto': v}, v ? 'Bozze automatiche attive.' : 'Bozze automatiche spente.'),
         ),
-      Text('Enigmi riservati liberi: ${_dati?['enigmiLiberi'] ?? '—'} · si riservano con «Approva per le espansioni» nella scheda Enigmi.',
-          style: const TextStyle(color: kSmorto, fontSize: 12)),
+      if (_dati != null)
+        SwitchListTile(
+          value: _dati?['pubblicaDaSola'] != false,
+          title: const Text('Pubblica da sola quando è completa', style: TextStyle(color: kTesto)),
+          subtitle: const Text('Aethra sceglie o crea le espansioni dei suoi enigmi; quando una è piena va nello Shop.',
+              style: TextStyle(color: kSmorto, fontSize: 12)),
+          onChanged: _occupato ? null : (v) => _azione('espansioni-pubblica-da-sola', {'si': v}, v ? 'Le espansioni complete vanno nello Shop da sole.' : 'Le pubblichi tu.'),
+        ),
       const SizedBox(height: 10),
       if (pacchetti.isNotEmpty) ...[
         Text('Pacchetti creati', style: serif(19)),
@@ -330,6 +336,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   @override
   void initState() {
     super.initState();
+    if (widget.prova == null) _caricaNomiEsp();
     _aggiorna();
   }
 
@@ -400,7 +407,15 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     return nuovaEspansione(context, widget.gioco);
   }
 
-  Future<void> _decidi(Map<String, dynamic> e, String stato, {bool espansioni = false, bool tornei = false}) async {
+  /// Nomi delle espansioni (per mostrare dove Aethra vuole mettere ogni enigma).
+  Map<String, String> _nomiEsp = {};
+  Future<void> _caricaNomiEsp() async {
+    final (j, _) = await widget.gioco.account.gestione('espansioni');
+    if (!mounted || j == null) return;
+    setState(() => _nomiEsp = {for (final x in j['pacchetti'] as List? ?? const []) (x as Map)['id'].toString(): x['titolo'].toString()});
+  }
+
+  Future<void> _decidi(Map<String, dynamic> e, String stato, {bool espansioni = false, bool tornei = false, bool gratis = false}) async {
     String? espansione;
     if (espansioni) {
       espansione = await _scegliEspansione(e);
@@ -416,7 +431,13 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('enigma', {
       'id': e['id'], 'stato': stato, if (espansioni) 'destinazione': 'espansioni', if (espansione != null) 'espansione': espansione, if (tornei) 'destinazione': 'tornei',
+      if (gratis) 'gratis': true,
     });
+    if (err == null && mounted && stato == 'ok' && !espansioni && !tornei && e['perEspansione'] != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(gratis ? 'Reso gratis: entra nel gioco normale.' : 'Approvato in «${_nomiEsp[e['perEspansione']] ?? e['perEspansione']}».')));
+      _caricaNomiEsp();
+    }
     if (err == null && (espansioni || tornei) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(tornei ? 'Riservato ai tornei: non andrà mai sui telefoni.' : 'Messo nell\'espansione: non andrà gratis nel gioco.')));
@@ -649,7 +670,9 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                             final carta = _CartaEnigma(
                               e: e,
                               onTieni: () => _decidi(e, 'ok'),
-                              onEspansione: e['proposta'] == true ? null : () => _decidi(e, 'ok', espansioni: true),
+                              onEspansione: e['proposta'] == true || e['perEspansione'] != null ? null : () => _decidi(e, 'ok', espansioni: true),
+                              onGratis: e['perEspansione'] == null ? null : () => _decidi(e, 'ok', gratis: true),
+                              nomeEspansione: _nomiEsp[e['perEspansione']],
                               onTornei: e['proposta'] == true ? null : () => _decidi(e, 'ok', tornei: true),
                               onScarta: () => _rifai(e),
                               onElimina: () => _elimina(e),
@@ -1079,12 +1102,16 @@ class _CartaEnigma extends StatelessWidget {
 
   /// Approva tenendolo per i tornei con monete (mai sui telefoni, usato in un solo torneo).
   final VoidCallback? onTornei;
+
+  /// Enigma che Aethra ha destinato a un'espansione: «Rendi gratis» lo porta nel gioco normale.
+  final VoidCallback? onGratis;
+  final String? nomeEspansione;
   final void Function(int indice) onSegnala;
 
   /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aethra.
   final bool catalogo;
   const _CartaEnigma(
-      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onEspansione, this.onTornei});
+      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onEspansione, this.onTornei, this.onGratis, this.nomeEspansione});
 
   @override
   Widget build(BuildContext context) {
@@ -1214,7 +1241,13 @@ class _CartaEnigma extends StatelessWidget {
         if (e['perEspansione'] != null && stato == 'nuovo')
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('✦ Creato da Aethra per un\'espansione (${e['perEspansione']})', style: const TextStyle(color: Color(0xFFC391FF), fontSize: 12.5)),
+            child: Text('✦ Aethra lo mette nell\'espansione «${nomeEspansione ?? e['perEspansione']}»: «Approva» lo manda lì',
+                style: const TextStyle(color: Color(0xFFC391FF), fontSize: 12.5)),
+          ),
+        if (stato == 'nuovo' && onGratis != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _Bottone(testo: 'Rendi gratis', icona: Icons.lock_open_rounded, colore: kCiano, attivo: true, onTap: onGratis!),
           ),
         if (stato == 'nuovo' && onEspansione != null && !catalogo)
           Padding(
