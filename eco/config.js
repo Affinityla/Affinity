@@ -251,3 +251,23 @@ export function estrai(lista, casuale) {
   for (let i = 0; i < lista.length; i++) { r -= lista[i].peso; if (r < 0) return i; }
   return 0;
 }
+
+// ---- parlare con Aethra dal gioco (dicembre 2026): serve il pass di stagione, poi messaggi o tempo
+export const STAGIONE_INIZIO = "2026-11-30", STAGIONE_GIORNI = 28; // come l'app
+export function stagioneDi(ora) {
+  const g = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  const giorni = Math.floor((Date.parse(g + "T00:00:00Z") - Date.parse(STAGIONE_INIZIO + "T00:00:00Z")) / 86400000);
+  const n = Math.max(0, Math.floor(giorni / STAGIONE_GIORNI)) + 1;
+  const fine = Date.parse(STAGIONE_INIZIO + "T00:00:00Z") + n * STAGIONE_GIORNI * 86400000;
+  return { n, fine };
+}
+export const AETHRA_OFFERTE = {
+  "pass": { tipo: "pass", monete: 500, crediti: 30, nome: "Pass Aethra di stagione (con 30 messaggi)" },
+  "crediti-20": { tipo: "crediti", monete: 100, crediti: 20, nome: "20 messaggi" },
+  "crediti-60": { tipo: "crediti", monete: 250, crediti: 60, nome: "60 messaggi" },
+  "crediti-150": { tipo: "crediti", monete: 500, crediti: 150, nome: "150 messaggi" },
+  "tempo-1": { tipo: "tempo", monete: 150, giorni: 1, nome: "1 giorno senza limiti" },
+  "tempo-7": { tipo: "tempo", monete: 600, giorni: 7, nome: "7 giorni senza limiti" },
+  "tempo-28": { tipo: "tempo", monete: 1800, giorni: 28, nome: "28 giorni senza limiti" },
+};
+export const AETHRA_TETTO_GIORNO = 200; // anche «senza limiti» ha un tetto di sicurezza al giorno

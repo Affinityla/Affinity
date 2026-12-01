@@ -621,3 +621,43 @@ test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non 
   assert.equal((await lp({ parola: giusta, enigma: id })).j.contata, false, "rigiocare non dà punti");
   assert.equal((await lp({ parola: "altra", enigma: id })).j.contata, false, "risposta non dell'enigma");
 });
+
+test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messaggio restituito se non risponde", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("ines", { monete: 2000 });
+  const stato = async () => (await a.chiama("/api/acc/aethra-stato", { token: g.token })).j;
+  const compra = (offerta, chiave) => a.chiama("/api/acc/aethra-acquista", { token: g.token, corpo: { offerta, chiave: chiave || "acq-" + Math.random().toString(36).slice(2) } });
+  const usa = (chiave) => a.chiama("/api/acc/aethra-consuma", { token: g.token, corpo: { chiave } });
+  assert.equal((await stato()).puoParlare, false);
+  assert.equal((await usa("msg-00001")).status, 402, "senza pass non si parla");
+  assert.equal((await compra("pass")).status, 503, "con le monete spente non si compra");
+  await attiva(a, admin);
+  assert.equal((await compra("crediti-20")).status, 409, "prima il pass");
+  const p1 = await compra("pass", "acq-pass-1"); assert.equal(p1.status, 200);
+  await compra("pass", "acq-pass-1");
+  assert.equal((await saldo(a, g)).saldo.monete, 1500, "pass pagato una volta");
+  assert.equal((await compra("pass")).status, 409, "un pass per stagione");
+  let s = await stato(); assert.equal(s.passAttivo, true); assert.equal(s.crediti, 30);
+  await usa("msg-00002"); await usa("msg-00002");
+  assert.equal((await stato()).crediti, 29, "stesso messaggio: un credito");
+  await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
+  await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
+  assert.equal((await stato()).crediti, 30, "restituito una volta");
+  await compra("tempo-1");
+  await usa("msg-00003");
+  assert.equal((await stato()).crediti, 30, "con il tempo senza limiti i messaggi non scendono");
+  // la chat vera: il pod è spento → il messaggio torna indietro
+  const r = await a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-00004", messaggi: [{ role: "user", content: "ciao" }] } });
+  assert.ok(r.status >= 500 && r.j.restituito === true);
+  // nuova stagione: serve un pass nuovo; i messaggi restano
+  a.orologio.ora += 29 * 86400000;
+  s = await stato(); assert.equal(s.passAttivo, false); assert.equal(s.crediti, 30);
+  // regalo dell'admin (anche senza monete)
+  const h = await a.giocatore("olga");
+  assert.equal((await a.chiama("/api/gestione/aethra-regala", { token: g.token, corpo: { nick: "olga", crediti: 10 } })).status, 403);
+  const rg = await a.chiama("/api/gestione/aethra-regala", { token: admin.token, corpo: { nick: "olga", pass: true, crediti: 10, giorni: 3 } });
+  assert.equal(rg.status, 200);
+  const sh = (await a.chiama("/api/acc/aethra-stato", { token: h.token })).j;
+  assert.equal(sh.puoParlare, true); assert.equal(sh.crediti, 10); assert.ok(sh.senzaLimitiFino);
+});

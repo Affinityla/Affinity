@@ -729,3 +729,101 @@ export async function forziereApri(cx) {
     return J({ ok: true, duplicato: false, ...esito, saldo: L.vista(eco) });
   });
 }
+
+// ================= PARLARE CON AETHRA (pass di stagione + messaggi o tempo) =================
+async function statoAethra(rd, uid, ora) {
+  const a = (await rd.get("ae:" + uid)) || { pass: 0, crediti: 0, finoA: 0 };
+  const s = C.stagioneDi(ora);
+  return { a, stagione: s.n, passAttivo: a.pass === s.n, fineStagione: s.fine, tempoAttivo: a.finoA > ora };
+}
+function vistaAethra(x, ora, oggi) {
+  return { stagione: x.stagione, passAttivo: x.passAttivo, fineStagione: new Date(x.fineStagione).toISOString(), crediti: x.a.crediti,
+    senzaLimitiFino: x.tempoAttivo ? new Date(x.a.finoA).toISOString() : null, puoParlare: x.passAttivo && (x.tempoAttivo || x.a.crediti > 0),
+    oggi: oggi || 0, tettoGiorno: C.AETHRA_TETTO_GIORNO };
+}
+export async function aethraStato(cx) {
+  const { st, uid, ora } = cx;
+  const x = await statoAethra(st, uid, ora);
+  const oggi = (await st.get("aeg:" + giornoRoma(ora) + ":" + uid)) || 0;
+  return J({ ...vistaAethra(x, ora, oggi), offerte: C.AETHRA_OFFERTE, scritture: await scrittureAttive(st), saldo: L.vista(await L.leggi(st, uid)) });
+}
+function applicaOfferta(a, o, x, ora) {
+  if (o.tipo === "pass") { a.pass = x.stagione; a.crediti += o.crediti || 0; }
+  if (o.tipo === "crediti") a.crediti += o.crediti;
+  if (o.tipo === "tempo") a.finoA = Math.max(a.finoA || 0, ora) + o.giorni * 86400000;
+}
+export async function aethraAcquista(cx, b) {
+  const { st, uid, ora } = cx;
+  const id = String(b.offerta || ""), o = C.AETHRA_OFFERTE[id];
+  if (!o) return no("Offerta non valida.");
+  if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
+  const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+  if (chiave.length < 8) return no("Acquisto senza identificativo.");
+  return st.transaction(async (txn) => {
+    const x = await statoAethra(txn, uid, ora);
+    if (await txn.get("lk:aeacq:" + uid + ":" + chiave)) return J({ ok: true, duplicato: true, ...vistaAethra(x, ora), saldo: L.vista(await txn.get("eco:" + uid)) });
+    if (o.tipo === "pass" && x.passAttivo) return J({ errore: "Hai già il pass di questa stagione." }, 409);
+    if (o.tipo !== "pass" && !x.passAttivo) return J({ errore: "Prima serve il pass Aethra di questa stagione." }, 409);
+    const m = await L.muoviTxn(txn, uid, { chiave: "aeacq:" + uid + ":" + chiave, tipo: "aethra:" + id, monete: -o.monete, rif: id, nota: o.nome }, ora);
+    if (!m.ok) return J({ errore: m.errore, saldo: m.saldo }, 402);
+    applicaOfferta(x.a, o, x, ora);
+    await txn.put("ae:" + uid, x.a);
+    return J({ ok: true, ...vistaAethra({ ...x, passAttivo: x.a.pass === x.stagione, tempoAttivo: x.a.finoA > ora }, ora), saldo: L.vista(m.eco) });
+  });
+}
+// Prima di ogni messaggio: controlla e prenota (un credito se non c'è il tempo illimitato). Se Aethra non risponde, si restituisce.
+export async function aethraConsuma(cx, b) {
+  const { st, uid, ora } = cx;
+  const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+  if (chiave.length < 8) return no("Messaggio senza identificativo.");
+  return st.transaction(async (txn) => {
+    const x = await statoAethra(txn, uid, ora), gk = "aeg:" + giornoRoma(ora) + ":" + uid, oggi = (await txn.get(gk)) || 0;
+    const ck = "aec:" + uid + ":" + chiave, gia = await txn.get(ck);
+    if (gia) return J({ ok: true, duplicato: true, ...vistaAethra(x, ora, oggi) });
+    if (!x.passAttivo) return J({ errore: "Per parlare con Aethra serve il pass di questa stagione.", codice: "pass" }, 402);
+    if (oggi >= C.AETHRA_TETTO_GIORNO) return J({ errore: "Per oggi hai parlato molto con Aethra: riprova domani.", codice: "tetto" }, 429);
+    let usato = "tempo";
+    if (!x.tempoAttivo) {
+      if (x.a.crediti <= 0) return J({ errore: "Hai finito i messaggi: prendine altri o un periodo senza limiti.", codice: "crediti" }, 402);
+      x.a.crediti--; usato = "credito";
+      await txn.put("ae:" + uid, x.a);
+    }
+    await txn.put(gk, oggi + 1);
+    await txn.put(ck, { usato, t: ora });
+    return J({ ok: true, usato, ...vistaAethra(x, ora, oggi + 1) });
+  });
+}
+export async function aethraRimborsa(cx, b) {
+  const { st, uid, ora } = cx;
+  const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+  return st.transaction(async (txn) => {
+    const ck = "aec:" + uid + ":" + chiave, c = await txn.get(ck);
+    if (!c || c.rimborsato) return J({ ok: true });
+    const a = (await txn.get("ae:" + uid)) || { pass: 0, crediti: 0, finoA: 0 };
+    if (c.usato === "credito") { a.crediti++; await txn.put("ae:" + uid, a); }
+    const gk = "aeg:" + giornoRoma(ora) + ":" + uid; await txn.put(gk, Math.max(0, ((await txn.get(gk)) || 1) - 1));
+    c.rimborsato = true; await txn.put(ck, c);
+    return J({ ok: true });
+  });
+}
+// Regalo dell'admin: pass di questa stagione, messaggi e/o giorni senza limiti (non servono monete)
+export async function adminAethraRegala(cx, b) {
+  const { st, ora } = cx;
+  const id = await st.get("n:" + String(b.nick || "").trim().toLowerCase().replace(/^@/, ""));
+  if (!id) return no("Giocatore non trovato.", 404);
+  const crediti = Math.max(0, Math.min(5000, Math.floor(+b.crediti || 0))), giorni = Math.max(0, Math.min(365, Math.floor(+b.giorni || 0)));
+  if (!b.pass && !crediti && !giorni) return no("Scegli pass, messaggi o giorni.");
+  return st.transaction(async (txn) => {
+    const x = await statoAethra(txn, id, ora);
+    if (b.pass) x.a.pass = x.stagione;
+    x.a.crediti += crediti;
+    if (giorni) x.a.finoA = Math.max(x.a.finoA || 0, ora) + giorni * 86400000;
+    x.a.regali = [...(x.a.regali || []), { t: iso(ora), chi: cx.nick, pass: !!b.pass, crediti, giorni }].slice(-30);
+    await txn.put("ae:" + id, x.a);
+    const l = (await txn.get("r:" + id)) || [];
+    l.push({ id: "ae" + ora.toString(36), monete: 0, gettoni: 0, scudi: 0, oggetto: "", quando: iso(ora),
+      messaggio: "Regalo per parlare con Aethra: " + [b.pass ? "pass di stagione" : "", crediti ? crediti + " messaggi" : "", giorni ? giorni + " giorni senza limiti" : ""].filter(Boolean).join(", ") + "." });
+    await txn.put("r:" + id, l.slice(-50));
+    return J({ ok: true, ...vistaAethra({ ...x, passAttivo: x.a.pass === x.stagione, tempoAttivo: x.a.finoA > ora }, ora) });
+  });
+}

@@ -2610,9 +2610,10 @@ export class Utenti extends DurableObject {
       await st.delete("n:" + v.nick); await st.put("n:" + nuovo, id); v.nick = nuovo; v.nome = nuovo; await st.put("u:" + id, v);
       return J({ ok: true, nick: nuovo });
     }
-    if (p === "admin-economia" || p === "admin-torneo-annulla") {
+    if (p === "admin-economia" || p === "admin-torneo-annulla" || p === "admin-aethra-regala") {
       if (req.headers.get("x-admin") !== TOKEN) return J({ errore: "no" }, 403);
       const cx = this.ecoCx(null); cx.nick = String(b.chi || "admin").slice(0, 30);
+      if (p === "admin-aethra-regala") return EcoU.adminAethraRegala(cx, b);
       if (p === "admin-economia") return EcoU.adminEconomia(cx, b);
       const r = await EcoU.annullaTorneo(cx, String(b.id || ""), cx.nick, String(b.motivo || "annullato dall'admin").slice(0, 200), true);
       return J(r, r.errore ? r.status : 200);
@@ -2742,6 +2743,7 @@ export class Utenti extends DurableObject {
         "torneo-stato": () => EcoU.torneoStato(cx, { ...b, id: b.id || u.searchParams.get("id"), codice: b.codice || u.searchParams.get("codice") }),
         "torneo-mossa": () => EcoU.torneoMossa(cx, b), "torneo-risultato": () => EcoU.torneoRisultato(cx, { ...b, id: b.id || u.searchParams.get("id") }),
         "torneo-esci": () => EcoU.torneoEsci(cx, b), "torneo-annulla": () => EcoU.torneoAnnulla(cx, b),
+        "aethra-stato": () => EcoU.aethraStato(cx), "aethra-acquista": () => EcoU.aethraAcquista(cx, b), "aethra-consuma": () => EcoU.aethraConsuma(cx, b), "aethra-rimborsa": () => EcoU.aethraRimborsa(cx, b),
         "economia-avvia": () => EcoU.economiaAvvia(cx), "movimento": () => EcoU.movimento(cx, b), "ruota-gira": () => EcoU.ruotaGira(cx, b), "forziere-apri": () => EcoU.forziereApri(cx),
         "proposte": async () => J(await cx.rac("proposte-mie?autore=" + encodeURIComponent(s.u.id || s.u.nick))),
         "proposta-ritira": async () => { const r = await cx.rac("proposta-ritira", { id: b.id, autoreId: s.u.id || s.u.nick }); return J(r, r.errore ? r.status || 409 : 200); } };
@@ -4492,7 +4494,7 @@ function estraiJson(t) {
   const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) return null;
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
-export default {
+const Principale = {
   // Controllo periodico (ogni 2 ore, vedi wrangler.jsonc) se il repo
   // Affinityla/Affinity è pubblico (idea "avviso repo pubblico da troppo
   // tempo"): usa l'API pubblica di GitHub senza nessuna chiave, perché la
@@ -5172,6 +5174,31 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/file-da-studiare", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
+    if (u.pathname === "/api/aethra-gioco/parla" && req.method === "POST") {
+      // dicembre 2026: «Parla con Aethra» dalla barra del gioco. Serve il pass di stagione e un messaggio (o un periodo senza limiti).
+      let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+      const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti")), auth = { authorization: req.headers.get("authorization") || "" };
+      const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
+      const messaggi = (Array.isArray(b.messaggi) ? b.messaggi : []).slice(-12)
+        .map((m) => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 1500) }))
+        .filter((m) => m.content.trim());
+      if (!messaggi.length || messaggi[messaggi.length - 1].role !== "user") return J({ errore: "Scrivi qualcosa ad Aethra." }, 400);
+      const pren = await ut.fetch(new Request("https://x/api/acc/aethra-consuma", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+      const pj = await pren.json().catch(() => ({}));
+      if (!pren.ok) return J(pj, pren.status);
+      let r, rj = null;
+      try {
+        r = await Principale.fetch(new Request("https://x/api/aehtra/chat", { method: "POST", headers: { "content-type": "application/json", ...auth },
+          body: JSON.stringify({ gioco: true, messages: messaggi, max_tokens: 400, temperature: 0.7 }) }), env, ctx);
+        rj = await r.json().catch(() => null);
+      } catch (e) { r = null; }
+      const testo = rj && rj.choices && rj.choices[0] && rj.choices[0].message ? String(rj.choices[0].message.content || "") : "";
+      if (!r || !r.ok || !testo.trim()) {
+        await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+        return J({ errore: (rj && rj.errore) || "Aethra ora non risponde: il messaggio non è stato contato.", restituito: true }, r && !r.ok ? r.status : 502);
+      }
+      return J({ risposta: testo.replace(/<think>[\s\S]*?<\/think>/g, "").trim(), accesso: pj });
+    }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       // Manutenzione programmata (vedi /api/aehtra/manutenzione, pannello
@@ -5470,7 +5497,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
-      if ((cosa === "economia" || cosa === "torneo-annulla") && (req.method === "POST" || cosa === "economia")) {
+      if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala") && (req.method === "POST" || cosa === "economia")) {
         let corpo = { chi: chiAdmin };
         if (req.method === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }
         return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } }));
@@ -5562,3 +5589,4 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     return env.ASSETS.fetch(req);
   },
 };
+export default Principale;
