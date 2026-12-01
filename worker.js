@@ -3872,7 +3872,7 @@ const ISTRUZIONI_AZIONI = "AZIONI CHE PUOI PROPORRE ALL'ADMIN (solo a lui). Paus
 // (estratto sul telefono) viene diviso in pezzi con un "vettore di significato"
 // (Workers AI, bge-m3); in chat si passano ad Aehtra i pezzi più vicini alla
 // domanda. I file dell'admin valgono per tutti, quelli di un giocatore solo per lui.
-function testoDi(m) {
+function testoMsg(m) {
   if (!m) return "";
   if (typeof m.content === "string") return m.content;
   if (Array.isArray(m.content)) return m.content.filter((p) => p && p.type === "text").map((p) => String(p.text || "")).join("\n");
@@ -4661,7 +4661,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           let eseguito = [];
           if (adminVero) {
             const ultimo = [...resto].reverse().find((m) => m && m.role === "user");
-            const t = testoDi(ultimo).toLowerCase();
+            const t = testoMsg(ultimo).toLowerCase();
             const statoPausa = await (await stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi"))).json().catch(() => ({}));
             const imposta = (v) => stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi", { method: "POST", body: JSON.stringify({ pausa: v, da: "chat" }) }));
             const parlaDiEnigmi = /enigm/.test(t);
@@ -4676,7 +4676,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // Conferma o annullamento di un'azione proposta prima da Aehtra.
           if (adminVero && !eseguito.length) {
             const ultimoC = [...resto].reverse().find((m) => m && m.role === "user");
-            const tc = testoDi(ultimoC).trim().toLowerCase();
+            const tc = testoMsg(ultimoC).trim().toLowerCase();
             if (tc.length <= 40) {
               const sì = /^(sì|si|ok|okay|confermo|conferma|confermato|vai|procedi|certo|esatto|fallo)(?=$|[\s,.!])/.test(tc);
               const no = /^(no|annulla|lascia stare|non farlo|niente|stop)(?=$|[\s,.!])/.test(tc);
@@ -4702,7 +4702,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           if (adminVero && !eseguito.length) {
             try {
               const ultimoU = [...resto].reverse().find((m) => m && m.role === "user");
-              const cr = await (await stub.fetch(new Request("https://x/api/aehtra/comando-admin", { method: "POST", body: JSON.stringify({ testo: testoDi(ultimoU) }) }))).json();
+              const cr = await (await stub.fetch(new Request("https://x/api/aehtra/comando-admin", { method: "POST", body: JSON.stringify({ testo: testoMsg(ultimoU) }) }))).json();
               if (cr && cr.dati) eseguito = [cr.dati + " Riferisci questi dati all'admin così come sono, senza cambiare i numeri e senza inventare altro."];
             } catch (e) {}
           }
@@ -4714,7 +4714,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           let ricerca = [];
           if (!eseguito.length) {
             const ultimoQ = [...resto].reverse().find((m) => m && m.role === "user");
-            const dq = testoDi(ultimoQ).trim();
+            const dq = testoMsg(ultimoQ).trim();
             if (req.headers.get("x-aehtra-ricerca") !== "0" && !haFoto(ultimoQ) && domandaDaCercare(dq)) {
               const fonti = await ricercaPerChat(stub, dq).catch(() => []);
               if (fonti.length) { ricerca = [testoRicerca(fonti)]; ricercaFatta = { domanda: dq, fonti: fonti.map((f) => ({ titolo: f.titolo, url: f.url })) }; }
@@ -4724,9 +4724,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           const utenteId = String(req.headers.get("x-aehtra-utente") || "").slice(0, 80);
           let daiFile = [];
           const ultimoF = [...resto].reverse().find((m) => m && m.role === "user");
-          fotoChat = haFoto(ultimoF) ? { utente: utenteId, domanda: testoDi(ultimoF) } : null;
+          fotoChat = haFoto(ultimoF) ? { utente: utenteId, domanda: testoMsg(ultimoF) } : null;
           try {
-            const dq = testoDi(ultimoF).trim();
+            const dq = testoMsg(ultimoF).trim();
             if (dq.length >= 6 && !eseguito.length) {
               const quanti = await (await stub.fetch(new Request("https://x/api/aehtra/file-cerca", { method: "POST", body: JSON.stringify({ utente: utenteId, solo_conta: true }) }))).json();
               if (quanti.n > 0) {
