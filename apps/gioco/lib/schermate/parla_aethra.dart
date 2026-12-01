@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import '../servizi/account.dart';
+import '../servizi/dati.dart';
+import '../tema.dart';
+
+/// Parla con Aethra (dicembre 2026): si apre dalla barra in basso. Serve il pass Aethra della stagione,
+/// poi si parla con i messaggi compresi, con pacchetti di messaggi o con periodi senza limiti.
+/// Tutto lo decide il server; l'admin può regalare pass, messaggi e giorni.
+class SchermataParlaAethra extends StatefulWidget {
+  final Gioco gioco;
+  const SchermataParlaAethra({super.key, required this.gioco});
+  @override
+  State<SchermataParlaAethra> createState() => _SchermataParlaAethraState();
+}
+
+class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
+  Map<String, dynamic>? _stato;
+  String? _errore;
+  bool _occupato = false;
+  final _chat = <Map<String, String>>[];
+  final _testo = TextEditingController();
+  final _scorri = ScrollController();
+
+  Account get _account => widget.gioco.account;
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  @override
+  void dispose() {
+    _testo.dispose();
+    _scorri.dispose();
+    super.dispose();
+  }
+
+  Future<void> _carica() async {
+    if (!_account.registrato) {
+      setState(() => _errore = 'Accedi al profilo per parlare con Aethra.');
+      return;
+    }
+    final (j, e) = await _account.acc('aethra-stato');
+    if (!mounted) return;
+    setState(() {
+      _errore = e;
+      if (j != null) _stato = j;
+    });
+    if (j != null) _account.applicaSaldo(j['saldo']);
+  }
+
+  void _avvisa(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _compra(String id, Map o) async {
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF211A45),
+        title: Text(o['nome'].toString(), style: serif(20)),
+        content: Text('Costo: ${o['monete']} monete.', style: const TextStyle(color: kTesto)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
+    setState(() => _occupato = true);
+    final (j, e) = await _account.acc('aethra-acquista', {'offerta': id, 'chiave': Account.nuovaChiave()});
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    if (j != null) _account.applicaSaldo(j['saldo']);
+    _avvisa(e ?? 'Fatto: ${o['nome']}.');
+    _carica();
+  }
+
+  Future<void> _manda() async {
+    final t = _testo.text.trim();
+    if (t.isEmpty || _occupato) return;
+    setState(() {
+      _occupato = true;
+      _chat.add({'role': 'user', 'content': t});
+      _testo.clear();
+    });
+    _giu();
+    final (j, e) = await _account.richiestaLibera('/api/aethra-gioco/parla', {
+      'chiave': Account.nuovaChiave(),
+      'messaggi': _chat.length > 12 ? _chat.sublist(_chat.length - 12) : _chat,
+    });
+    if (!mounted) return;
+    setState(() {
+      _occupato = false;
+      if (j != null && j['risposta'] != null) {
+        _chat.add({'role': 'assistant', 'content': j['risposta'].toString()});
+        final a = j['accesso'];
+        if (a is Map && _stato != null) _stato = {..._stato!, ...Map<String, dynamic>.from(a)};
+      } else {
+        _chat.removeLast();
+        _testo.text = t;
+        _avvisa(e ?? 'Aethra ora non risponde.');
+      }
+    });
+    _giu();
+  }
+
+  void _giu() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scorri.hasClients) _scorri.animateTo(_scorri.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      });
+
+  Widget _offerte() {
+    final s = _stato!;
+    final offerte = Map<String, dynamic>.from(s['offerte'] as Map? ?? const {});
+    final pass = s['passAttivo'] == true;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.auto_awesome, color: kCiano, size: 30),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Parla con Aethra', style: serif(22))),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+            pass
+                ? 'Hai il pass di questa stagione. Messaggi: ${s['crediti']}${s['senzaLimitiFino'] != null ? ' · senza limiti fino al ${s['senzaLimitiFino'].toString().substring(0, 10)}' : ''}.'
+                : 'Per parlare con Aethra serve il pass Aethra di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',
+            style: const TextStyle(color: kTesto, height: 1.4)),
+        if (s['scritture'] == false)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Gli acquisti con le monete si attivano a breve. I regali dell\'admin funzionano già.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+          ),
+      ])),
+      const SizedBox(height: 12),
+      for (final e in offerte.entries)
+        if ((e.value as Map)['tipo'] == 'pass' ? !pass : pass)
+          Card(
+            color: const Color(0xFF1B1538),
+            child: ListTile(
+              leading: Icon((e.value as Map)['tipo'] == 'pass' ? Icons.workspace_premium_outlined : (e.value as Map)['tipo'] == 'tempo' ? Icons.timer_outlined : Icons.chat_bubble_outline,
+                  color: kOro),
+              title: Text((e.value as Map)['nome'].toString(), style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+              trailing: Text('${(e.value as Map)['monete']} 🪙', style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w800)),
+              onTap: _occupato || s['scritture'] == false ? null : () => _compra(e.key, e.value as Map),
+            ),
+          ),
+      if (s['puoParlare'] == true) ...[
+        const SizedBox(height: 10),
+        PulsanteOro('Torna alla chat', onTap: () => setState(() => _vediOfferte = false)),
+      ],
+    ]);
+  }
+
+  bool _vediOfferte = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _stato;
+    final parla = s != null && s['puoParlare'] == true && !_vediOfferte;
+    return Scaffold(
+      backgroundColor: kInchiostro,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text('Aethra', style: serif(22)),
+        actions: [
+          if (parla)
+            TextButton(
+              onPressed: () => setState(() => _vediOfferte = true),
+              child: Text(s['senzaLimitiFino'] != null ? 'Senza limiti' : '${s['crediti']} messaggi', style: const TextStyle(color: kOroChiaro)),
+            ),
+        ],
+      ),
+      body: s == null
+          ? Center(child: _errore != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto))) : const CircularProgressIndicator(color: kOro))
+          : !parla
+              ? _offerte()
+              : Column(children: [
+                  Expanded(
+                    child: ListView(controller: _scorri, padding: const EdgeInsets.all(14), children: [
+                      if (_chat.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text('Chiedi ad Aethra quello che vuoi: parole, curiosità, consigli sul gioco. Non ti dirà le soluzioni degli enigmi.',
+                              textAlign: TextAlign.center, style: TextStyle(color: kSmorto, height: 1.4)),
+                        ),
+                      for (final m in _chat)
+                        Align(
+                          alignment: m['role'] == 'user' ? Alignment.centerRight : Alignment.centerLeft,
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
+                            decoration: BoxDecoration(
+                              color: m['role'] == 'user' ? const Color(0xFF3A2C6E) : const Color(0xFF172A3E),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: m['role'] == 'user' ? kBordoOro : kCiano.withValues(alpha: .5)),
+                            ),
+                            child: Text(m['content'] ?? '', style: const TextStyle(color: kTesto, height: 1.35)),
+                          ),
+                        ),
+                      if (_occupato) const Padding(padding: EdgeInsets.all(8), child: Text('Aethra sta scrivendo…', style: TextStyle(color: kSmorto))),
+                    ]),
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                      child: Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _testo,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: 1500,
+                            style: const TextStyle(color: kTesto),
+                            decoration: const InputDecoration(hintText: 'Scrivi ad Aethra…', hintStyle: TextStyle(color: kSmorto), counterText: ''),
+                          ),
+                        ),
+                        IconButton(onPressed: _occupato ? null : _manda, icon: const Icon(Icons.send_rounded, color: kOro)),
+                      ]),
+                    ),
+                  ),
+                ]),
+    );
+  }
+}

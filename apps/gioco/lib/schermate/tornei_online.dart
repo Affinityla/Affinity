@@ -153,7 +153,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   }
 
   Future<void> _apri(Map<String, dynamic> t) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTorneo(gioco: widget.gioco, id: t['id'].toString())));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTorneoOnline(gioco: widget.gioco, id: t['id'].toString())));
     if (mounted) _carica();
   }
 
@@ -261,15 +261,15 @@ class _TorneiOnlineState extends State<TorneiOnline> {
 }
 
 /// Un torneo online in corso: enigmi, cronometro e risultati arrivano dal server.
-class SchermataTorneo extends StatefulWidget {
+class SchermataTorneoOnline extends StatefulWidget {
   final Gioco gioco;
   final String id;
-  const SchermataTorneo({super.key, required this.gioco, required this.id});
+  const SchermataTorneoOnline({super.key, required this.gioco, required this.id});
   @override
-  State<SchermataTorneo> createState() => _SchermataTorneoState();
+  State<SchermataTorneoOnline> createState() => _SchermataTorneoOnlineState();
 }
 
-class _SchermataTorneoState extends State<SchermataTorneo> {
+class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
   Map<String, dynamic>? _t;
   List<String> _regole = const [];
   String? _errore, _esito;

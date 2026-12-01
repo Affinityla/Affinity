@@ -37,6 +37,7 @@ import 'tutorial.dart';
 import 'bacheca.dart';
 import 'club.dart';
 import 'categorie.dart';
+import 'parla_aethra.dart';
 import 'posta.dart';
 import 'impostazioni.dart';
 import '../servizi/posta.dart';
@@ -660,6 +661,7 @@ class _SchermataHomeState extends State<SchermataHome> {
               onHome: () {},
               onShop: _negozio,
               onClub: () => _apri(SchermataClub(gioco: g)),
+              onAethra: () => _apri(SchermataParlaAethra(gioco: g)),
             ),
           ]),
         ),
@@ -903,8 +905,8 @@ class _SchedaArte extends StatelessWidget {
 
 /// Accessi principali della Home.
 class _Dock extends StatelessWidget {
-  final VoidCallback onHome, onShop, onClub;
-  const _Dock({required this.onHome, required this.onShop, required this.onClub});
+  final VoidCallback onHome, onShop, onClub, onAethra;
+  const _Dock({required this.onHome, required this.onShop, required this.onClub, required this.onAethra});
   @override
   Widget build(BuildContext context) {
     Widget voce(IconData i, String t, VoidCallback f, {bool attiva = false}) => Expanded(
@@ -948,6 +950,7 @@ class _Dock extends StatelessWidget {
       child: Row(children: [
         voce(Icons.home_outlined, 'Home', onHome, attiva: true),
         voce(Icons.shield_outlined, 'Club', onClub),
+        voce(Icons.auto_awesome, 'Aethra', onAethra),
         voce(Icons.shopping_bag_outlined, 'Shop', onShop),
       ]),
     );

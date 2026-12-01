@@ -37,7 +37,7 @@ class SchermataAdmin extends StatefulWidget {
 class _SchermataAdminState extends State<SchermataAdmin> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 10,
+        length: 11,
         initialIndex: widget.schedaIniziale,
         child: Scaffold(
           backgroundColor: kInchiostro,
@@ -61,7 +61,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                   unselectedLabelColor: kSmorto,
                   dividerColor: Color(0x45D5AF6A),
                   labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali'), Tab(text: 'Espansioni'), Tab(text: 'Parole')],
+                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali'), Tab(text: 'Espansioni'), Tab(text: 'Parole'), Tab(text: 'Aethra')],
                 ),
                 Expanded(
                   child: TabBarView(children: [
@@ -75,6 +75,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
                     _Regali(gioco: widget.gioco, prova: widget.utentiProva),
                     _EspansioniAdmin(gioco: widget.gioco),
                     _ParoleSconosciute(gioco: widget.gioco),
+                    _RegaloAethra(gioco: widget.gioco),
                   ]),
                 ),
               ]),
@@ -2645,4 +2646,55 @@ class _ParoleSconosciuteState extends State<_ParoleSconosciute> with AutomaticKe
       ]),
     );
   }
+}
+
+
+// ---------------------------------------------------------------- regalare l'accesso ad Aethra (dicembre 2026)
+
+/// L'admin regala il pass Aethra della stagione, messaggi o giorni senza limiti a un giocatore (non servono monete).
+class _RegaloAethra extends StatefulWidget {
+  final Gioco gioco;
+  const _RegaloAethra({required this.gioco});
+  @override
+  State<_RegaloAethra> createState() => _RegaloAethraState();
+}
+
+class _RegaloAethraState extends State<_RegaloAethra> {
+  final _nick = TextEditingController(), _crediti = TextEditingController(text: '20'), _giorni = TextEditingController(text: '0');
+  bool _pass = true, _occupato = false;
+
+  @override
+  void dispose() {
+    _nick.dispose();
+    _crediti.dispose();
+    _giorni.dispose();
+    super.dispose();
+  }
+
+  Future<void> _manda() async {
+    final nick = _nick.text.trim().replaceAll('@', '');
+    if (nick.isEmpty) return;
+    setState(() => _occupato = true);
+    final (_, e) = await widget.gioco.account.gestione('aethra-regala', {
+      'nick': nick, 'pass': _pass, 'crediti': int.tryParse(_crediti.text.trim()) ?? 0, 'giorni': int.tryParse(_giorni.text.trim()) ?? 0,
+    });
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? 'Regalo inviato a @$nick: lo trova nella Posta.')));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+        Text('Regala l\'accesso ad Aethra', style: serif(21)),
+        const SizedBox(height: 6),
+        const Text('Il pass vale per la stagione in corso. I messaggi restano anche nelle stagioni dopo; i giorni sono senza limiti di messaggi.',
+            style: TextStyle(color: kSmorto, fontSize: 12.5)),
+        const SizedBox(height: 10),
+        TextField(controller: _nick, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Nickname del giocatore')),
+        SwitchListTile(value: _pass, onChanged: (v) => setState(() => _pass = v), title: const Text('Pass Aethra di questa stagione', style: TextStyle(color: kTesto))),
+        TextField(controller: _crediti, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Messaggi')),
+        TextField(controller: _giorni, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Giorni senza limiti')),
+        const SizedBox(height: 14),
+        FilledButton(onPressed: _occupato ? null : _manda, child: const Text('Regala')),
+      ]);
 }
