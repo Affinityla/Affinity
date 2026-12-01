@@ -35,18 +35,30 @@ class CartaPortale extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: accento.withValues(alpha: .72), width: 1.1),
+            border: Border.all(color: accento.withValues(alpha: .88), width: 1.25),
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [accento.withValues(alpha: .32), const Color(0xF32A214D), const Color(0xF010102A)]),
+              colors: [accento.withValues(alpha: .40), const Color(0xF32A214D), const Color(0xF010102A)]),
             image: immagine == null ? null : DecorationImage(
               image: AssetImage(immagine!), fit: BoxFit.cover,
-              colorFilter: const ColorFilter.mode(Color(0x990A0920), BlendMode.darken),
+              colorFilter: const ColorFilter.mode(Color(0xBB0A0920), BlendMode.darken),
             ),
-            boxShadow: [BoxShadow(color: accento.withValues(alpha: .14), blurRadius: 18, offset: const Offset(0, 7))],
+            boxShadow: [
+              BoxShadow(color: accento.withValues(alpha: .22), blurRadius: 20, spreadRadius: 1, offset: const Offset(0, 7)),
+              const BoxShadow(color: Color(0x55000000), blurRadius: 16, offset: Offset(0, 6)),
+            ],
           ),
           child: Stack(children: [
-            Positioned(top: -25, right: -24, child: Container(width: 92, height: 92,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: accento.withValues(alpha: .13)))),
+            Positioned(top: -25, right: -24, child: Container(width: 108, height: 108,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: accento.withValues(alpha: .18),
+                boxShadow: [BoxShadow(color: accento.withValues(alpha: .22), blurRadius: 22)]))),
+            Positioned(right: -12, top: 24, child: IgnorePointer(
+              child: Icon(icona, size: 108, color: accento.withValues(alpha: .105)))),
+            Positioned.fill(child: IgnorePointer(child: Container(
+              margin: const EdgeInsets.all(4),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0x40FFF1C8), width: .8))))),
+            Positioned(top: 9, right: 10, child: IgnorePointer(
+              child: Icon(Icons.auto_awesome_rounded, size: 12, color: accento.withValues(alpha: .85)))),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -112,7 +124,16 @@ class SezionePortale extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(titolo, style: serif(19, color: kOroTitolo)),
+      Row(children: [
+        const Icon(Icons.auto_awesome_rounded, size: 15, color: kOro),
+        const SizedBox(width: 6),
+        Text(titolo, style: serif(19, color: kOroTitolo, spacing: .02).copyWith(
+          shadows: const [Shadow(color: Color(0x7780BFFF), blurRadius: 10)])),
+        const SizedBox(width: 10),
+        const Expanded(child: SizedBox(height: 1, child: DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(
+            colors: [Color(0x88E4C57A), Color(0x00E4C57A)]))))),
+      ]),
       if (descrizione != null) ...[
         const SizedBox(height: 3),
         Text(descrizione!, style: const TextStyle(color: kSmorto, fontSize: 12)),
