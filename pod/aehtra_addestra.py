@@ -69,7 +69,8 @@ tok = getattr(proc, "tokenizer", proc)  # il tokenizer vero, non il processore d
 bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
                          bnb_4bit_use_double_quant=True)
 base = _ClasseModello.from_pretrained(MODELLO, quantization_config=bnb, torch_dtype=torch.bfloat16, device_map="cuda")
-base = prepare_model_for_kbit_training(base, use_gradient_checkpointing=True)
+# GC=0 su GPU grandi (80 GB): niente gradient checkpointing, ~30% più veloce, stesso risultato (1/12/2026)
+base = prepare_model_for_kbit_training(base, use_gradient_checkpointing=os.environ.get("GC", "1") != "0")
 
 if os.path.exists(ADATTATORE + "/adapter_config.json"):
     model = PeftModel.from_pretrained(base, ADATTATORE, is_trainable=True)
