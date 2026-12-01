@@ -47,8 +47,17 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   void _avvisa(String testo) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
 
   Future<void> _crea() async {
-    final costo = _costo;
-    if (_occupato || costo == null) return;
+    if (_occupato || _costo == null) return;
+    final (preventivo, errorePreventivo) = await widget.gioco.account.acc('torneo-preventivo', {
+      'formato': _formato, 'visibilita': _visibilita, 'capienza': _posti,
+    });
+    if (!mounted) return;
+    if (preventivo == null) {
+      _avvisa(errorePreventivo ?? 'Preventivo non disponibile.');
+      return;
+    }
+    final costo = (preventivo['costo'] as num? ?? 0).toInt();
+    final montepremi = (preventivo['montepremi'] as num? ?? 0).toInt();
     final conferma = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -56,7 +65,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
         title: Text('Crea torneo', style: serif(21)),
         content: Text(_visibilita == 'party'
             ? 'Partita privata con amici, senza montepremi. Costo di creazione: ' + costo.toString() + ' monete.'
-            : 'Torneo online con ' + _posti.toString() + ' posti. Costo di creazione: ' + costo.toString() + ' monete. Il server conferma il montepremi.',
+            : 'Torneo online con ' + _posti.toString() + ' posti. Costo di creazione: ' + costo.toString() + ' monete. Montepremi: ' + montepremi.toString() + ' monete.',
             style: const TextStyle(color: kTesto)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
@@ -67,7 +76,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     if (conferma != true || !mounted) return;
     setState(() => _occupato = true);
     final (j, e) = await widget.gioco.account.acc('torneo-crea', {
-      'formato': _formato, 'visibilita': _visibilita, 'capienza': _posti,
+      'preventivo': preventivo['nonce'],
     });
     if (j != null) await widget.gioco.account.aggiorna();
     if (!mounted) return;
@@ -78,7 +87,13 @@ class _TorneiOnlineState extends State<TorneiOnline> {
 
   Future<void> _entra(Map<String, dynamic> torneo) async {
     if (_occupato) return;
-    final quota = (torneo['quota'] as num? ?? 0).toInt();
+    final (preventivo, errorePreventivo) = await widget.gioco.account.acc('torneo-preventivo-iscrizione', {'id': torneo['id']});
+    if (!mounted) return;
+    if (preventivo == null) {
+      _avvisa(errorePreventivo ?? 'Iscrizione non disponibile.');
+      return;
+    }
+    final quota = (preventivo['quota'] as num? ?? 0).toInt();
     final si = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -94,7 +109,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     );
     if (si != true || !mounted) return;
     setState(() => _occupato = true);
-    final (j, e) = await widget.gioco.account.acc('torneo-unisciti', {'id': torneo['id']});
+    final (j, e) = await widget.gioco.account.acc('torneo-unisciti', {'id': torneo['id'], 'preventivo': preventivo['nonce']});
     if (j != null) await widget.gioco.account.aggiorna();
     if (!mounted) return;
     setState(() => _occupato = false);

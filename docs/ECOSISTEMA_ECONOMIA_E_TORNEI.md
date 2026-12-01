@@ -47,7 +47,7 @@ Due formati: **a punteggio** e **a eliminazione**. Tipo `pubblico` oppure `party
 
 Il Party con amici non ha montepremi né quota di ingresso; può avere un costo di creazione solo se annunciato esplicitamente prima della conferma. Nessuna classifica Party influenza il rating.
 
-`GET /api/acc/tornei` restituisce regole di costo versionate e lista paginata di tornei, ciascuno con formato, capienza, posti occupati, stato, quota, montepremi, premiati e iscrizione. `POST /api/acc/torneo-crea` accetta formato, capienza e visibilità; il server ricalcola il costo e richiede una conferma con preventivo/nonce a scadenza breve. `torneo-unisciti`, `torneo-stato`, `torneo-mossa` e `torneo-risultato` gestiscono la partita online. Il server sceglie enigmi, cronometro, turni, tabellone, punteggio e distribuzione dei premi. Riconnessione, timeout, abbandono e pari merito devono avere regole pubbliche e testate.
+`GET /api/acc/tornei` restituisce regole di costo versionate e lista paginata di tornei, ciascuno con formato, capienza, posti occupati, stato, quota, montepremi, premiati e iscrizione. `POST /api/acc/torneo-preventivo` accetta formato, capienza e visibilità e restituisce costo, montepremi e nonce a scadenza breve. `POST /api/acc/torneo-crea` accetta solo il nonce e conferma il costo in una transazione. `POST /api/acc/torneo-preventivo-iscrizione` restituisce quota e nonce per un torneo; `torneo-unisciti` accetta id e nonce. `torneo-unisciti`, `torneo-stato`, `torneo-mossa` e `torneo-risultato` gestiscono la partita online. Il server sceglie enigmi, cronometro, turni, tabellone, punteggio e distribuzione dei premi. Riconnessione, timeout, abbandono e pari merito devono avere regole pubbliche e testate.
 
 ## Migrazione
 

@@ -446,7 +446,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Monete(pr.monete, dimensione: 15),
                       const SizedBox(height: 2),
-                      Text('LV ${pr.livello} · ${pr.punti} PUNTI',
+                      Text('LV ${pr.livello} · ${pr.punti} XP',
                           style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
                     ]),
                   ),

@@ -392,7 +392,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     ),
                     const SizedBox(height: 6),
                     Row(children: [
-                      Text('${pr.punti} punti', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                      Text('${pr.punti} XP', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                       const Spacer(),
                       Text('${pr.puntiAlProssimo} al livello ${pr.livello + 1}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                     ]),
@@ -428,7 +428,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                             const SizedBox(width: 6),
                             Text('${pr.livelloOnesto}', style: serif(18, spacing: 0)),
                           ]),
-                          etichetta: 'livello onesto')),
+                          etichetta: 'abilità enigmi')),
                     ]),
                   ]),
                 ),
