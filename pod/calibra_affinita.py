@@ -27,8 +27,13 @@ for c in coppie:
                f"Soluzione: {c['a']}\nTentativo: {c['b']}\nVicinanza dei vettori: {str(round(v, 2)).replace('.', ',')}")
         r = post("http://127.0.0.1:8000/v1/chat/completions", {"messages": [{"role": "system", "content": SISTEMA}, {"role": "user", "content": dom}], "temperature": 0.1, "max_tokens": 200})
         t = re.sub(r"<think>[\s\S]*?</think>", "", r["choices"][0]["message"]["content"])
-        j = json.loads(t[t.find("{"):t.rfind("}") + 1])
-        comp = {k: float(j[k]) for k in ("semantica", "contestuale", "relazionale", "concettuale", "neurale", "totale")}
+        # lettura tollerante: a volte Aehtra scrive il JSON senza virgolette sulle chiavi
+        comp = {}
+        for k in ("semantica", "contestuale", "relazionale", "concettuale", "neurale", "totale"):
+            m = re.search(r'["\']?' + k + r'["\']?\s*:\s*(-?\d+(?:[.,]\d+)?)', t)
+            if not m:
+                raise ValueError("manca " + k)
+            comp[k] = float(m.group(1).replace(",", "."))
         comp["vicinanza"] = v
         post(S + "/api/aehtra/calibra?" + kq, {"id": c["id"], "componenti": comp}, 60)
         fatti += 1
