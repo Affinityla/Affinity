@@ -2286,7 +2286,12 @@ export class Utenti extends DurableObject {
       let io = sa.giocatori.find((x) => x.id === s.id);
       if (p === "stanza-entra" && !io) {
         if (sa.round >= 0) return J({ errore: "La partita in questa stanza è già iniziata." }, 409);
-        if (sa.giocatori.length >= (sa.modo === "2v2" ? 4 : 10)) return J({ errore: "La stanza è piena." }, 409);
+        if (sa.giocatori.length >= (sa.modo === "2v2" ? 4 : 10)) {
+          // se un posto è occupato da un simulato, lascia il posto a chi arriva davvero
+          const ib = sa.giocatori.findIndex((x) => x.bot);
+          if (ib < 0) return J({ errore: "La stanza è piena." }, 409);
+          sa.giocatori.splice(ib, 1);
+        }
         const a = sa.giocatori.filter((x) => x.squadra === "A").length, bb = sa.giocatori.length - a;
         io = { id: s.id, nick: s.u.nick, squadra: a <= bb ? "A" : "B", punti: 0 };
         sa.giocatori.push(io);
@@ -2305,16 +2310,17 @@ export class Utenti extends DurableObject {
         }
         if (sa.round < 0) {
           sa.giocatori = sa.giocatori.filter((g) => g === io || !g.visto || ora - g.visto <= 60000);
-          if (!sa.giocatori.some((g) => g.id === sa.host)) sa.host = sa.giocatori[0].id;
+          if (!sa.giocatori.some((g) => g.id === sa.host)) sa.host = (sa.giocatori.find((g) => !g.bot) || sa.giocatori[0]).id;
         }
       }
       if (p === "stanza-esci" && sa.round < 0) {
         sa.giocatori = sa.giocatori.filter((x) => x.id !== s.id);
-        if (!sa.giocatori.length) { await st.delete(k); return J({ ok: true }); }
-        if (sa.host === s.id) sa.host = sa.giocatori[0].id;
+        if (!sa.giocatori.some((x) => !x.bot)) { await st.delete(k); return J({ ok: true }); }
+        if (sa.host === s.id) sa.host = sa.giocatori.find((x) => !x.bot).id;
       }
       if (p === "stanza-avvia") {
         if (sa.host !== s.id) return J({ errore: "Solo chi ha creato la stanza può avviarla." }, 403);
+        if (sa.round < 0) await this.botStanza(sa, true);
         if (sa.modo === "2v2" && sa.giocatori.length !== 4) return J({ errore: "Il 2 contro 2 si gioca in 4." }, 400);
         if (sa.modo === "battaglia" && sa.giocatori.length < 3) return J({ errore: "La battaglia si gioca da 3 a 10 giocatori." }, 400);
         if (sa.round < 0) { sa.round = 0; sa.inizio = Date.now() + 3000; }
@@ -2327,6 +2333,7 @@ export class Utenti extends DurableObject {
         if (b.arreso) x.arreso = true;
         m[s.id] = x;
       }
+      await this.botStanza(sa, false);
       await this.avanzaStanza(sa);
       await st.put(k, sa);
       return J({ ok: true, stanza: this.vistaStanza(sa, s.id) });
@@ -2597,6 +2604,7 @@ export class Utenti extends DurableObject {
       avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
+    if (String(id).startsWith("bot:")) return;
     const l = (await this.ctx.storage.get("r:" + id)) || [];
     l.push({ id: hex(crypto.getRandomValues(new Uint8Array(6))), monete: 0, gettoni: 0, scudi: 0, oggetto: "", messaggio: "", ...r, quando: new Date().toISOString() });
     await this.ctx.storage.put("r:" + id, l.slice(-50));
@@ -2650,12 +2658,51 @@ export class Utenti extends DurableObject {
     for (let i = 0; i < Math.min(3, ord.length); i++)
       await this.regalo(ord[i][0], { monete: PREMI_TORNEO[i], oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
   }
+  // ---- Giocatori simulati anche nelle stanze: in sala d'attesa, dopo 20-35 secondi senza che la stanza
+  // si riempia, entrano uno alla volta (2v2 fino a 4, battaglia fino a 4); se chi ha creato la stanza la avvia
+  // prima, i posti mancanti si riempiono subito. Ogni round giocano col tempo come nei duelli; non ricevono premi.
+  async botStanza(sa, subito) {
+    const ora = Date.now(), voluti = 4;
+    if (sa.round < 0) {
+      const umani = sa.giocatori.filter((g) => !g.bot).length;
+      if (!umani) return;
+      if (subito) {
+        while (sa.giocatori.length < (sa.modo === "2v2" ? 4 : 3)) await this.entraBotStanza(sa);
+        return;
+      }
+      if (sa.giocatori.length >= voluti) return;
+      if (!sa.botProssimo) sa.botProssimo = sa.t + 20000 + Math.random() * 15000;
+      if (ora >= sa.botProssimo) { await this.entraBotStanza(sa); sa.botProssimo = ora + 8000 + Math.random() * 14000; }
+      return;
+    }
+    if (sa.finito || ora < sa.inizio) return;
+    const m = (sa.mosse[sa.round] = sa.mosse[sa.round] || {}), piani = (sa.piani = sa.piani || {});
+    const sec = (ora - sa.inizio) / 1000;
+    for (const g of sa.giocatori) {
+      if (!g.bot) continue;
+      const kp = sa.round + ":" + g.id;
+      if (!piani[kp]) {
+        const pb = this.pianoBot(g.elo || 1000);
+        // nelle stanze il tempo è di 2 minuti: il simulato è un po' più svelto
+        piani[kp] = { fine: pb.fine ? Math.min(110, Math.round(pb.fine * 0.7)) : 0, passi: pb.passi.map((x) => [Math.round(x[0] * 0.7), x[1]]) };
+      }
+      const pl = piani[kp], x = m[g.id] || { best: 0, risolta: false, arreso: false, ms: 0 };
+      x.best = Math.max(x.best, pl.passi.filter((q) => q[0] <= sec).reduce((a, q) => Math.max(a, q[1]), 0));
+      if (pl.fine && sec >= pl.fine && !x.risolta) { x.risolta = true; x.best = 100; x.ms = Math.round(pl.fine * 1000); }
+      m[g.id] = x;
+    }
+  }
+  async entraBotStanza(sa) {
+    const a = sa.giocatori.filter((x) => x.squadra === "A").length, bb = sa.giocatori.length - a;
+    sa.giocatori.push({ id: "bot:" + hex(crypto.getRandomValues(new Uint8Array(4))), bot: true, nick: await this.nomeBot(), squadra: a <= bb ? "A" : "B", punti: 0, elo: 800 + Math.round(Math.random() * 600) });
+  }
   async avanzaStanza(sa) {
     // chiude il round quando tutti hanno finito o sono passati 2 minuti, poi 6 secondi di pausa e il round dopo
     if (sa.round < 0 || sa.finito) return;
     // chi è uscito: se resta una squadra sola (2v2) o un giocatore solo (battaglia) la partita finisce e chi resta vince
     const fuori = (g) => g.uscito || g.assente;
     const attivi = sa.giocatori.filter((g) => !fuori(g));
+    if (!attivi.some((g) => !g.bot)) { sa.finito = true; sa.motivo = "ritiro"; sa.vince = "-"; return; }
     const squadreAttive = new Set(attivi.map((g) => g.squadra));
     if ((sa.modo === "2v2" && squadreAttive.size < 2) || (sa.modo !== "2v2" && attivi.length < 2)) {
       sa.finito = true; sa.motivo = "ritiro";
@@ -2669,7 +2716,9 @@ export class Utenti extends DurableObject {
       return;
     }
     if (Date.now() < sa.inizio) return;
-    const m = sa.mosse[sa.round] || {}, tutti = sa.giocatori.every((g) => fuori(g) || (m[g.id] && (m[g.id].risolta || m[g.id].arreso)));
+    const m = sa.mosse[sa.round] || {}, finito = (g) => fuori(g) || (m[g.id] && (m[g.id].risolta || m[g.id].arreso));
+    // i simulati non fanno aspettare: quando le persone vere hanno finito, il round si chiude
+    const tutti = sa.giocatori.every((g) => g.bot || finito(g)) && (sa.giocatori.some((g) => !g.bot && !fuori(g)));
     if (!tutti && Date.now() - sa.inizio < 120000) return;
     const valore = (g) => { const x = m[g.id]; return !x ? 0 : x.risolta ? 100 + Math.max(0, 120 - x.ms / 1000) / 4 : x.best; };
     const esito = { round: sa.round, enigma: sa.enigmi[sa.round], righe: [] };
@@ -2709,6 +2758,7 @@ export class Utenti extends DurableObject {
     };
   }
   async attivita(id, testo) {
+    if (String(id).startsWith("bot:")) return;
     const k = "fe:" + id, l = (await this.ctx.storage.get(k)) || [];
     l.push({ t: new Date().toISOString(), testo });
     await this.ctx.storage.put(k, l.slice(-15));
