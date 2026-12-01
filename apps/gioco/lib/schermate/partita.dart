@@ -977,6 +977,7 @@ class _Nastro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final riduciMovimento = MediaQuery.disableAnimationsOf(context);
+    final isAethra = commento.chi.id == 'aehtra';
     return SizedBox(
       height: compatto ? 57 : 70,
       child: AnimatedSwitcher(
@@ -997,7 +998,18 @@ class _Nastro extends StatelessWidget {
           duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 900),
           child: ExcludeSemantics(
             excluding: spento,
-            child: Row(children: [
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
+                  colors: isAethra
+                    ? const [Color(0xDD46346D), Color(0xEE17152E)]
+                    : const [Color(0xDD26385A), Color(0xEE17152E)]),
+                border: Border.all(color: isAethra ? kOro : kCiano.withValues(alpha: .64), width: isAethra ? 1.2 : .8),
+                boxShadow: [BoxShadow(color: isAethra ? const Color(0x667C57E8) : const Color(0x443D8FC0), blurRadius: 16)],
+              ),
+              child: Row(children: [
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1020,7 +1032,8 @@ class _Nastro extends StatelessWidget {
                 decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
                 child: RitrattoVivo(id: commento.chi.id, cerchio: compatto ? 43 : 54, stato: umore, battuta: chiave + 1),
               ),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),
