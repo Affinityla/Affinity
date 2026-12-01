@@ -23,8 +23,11 @@ grep -q "tok = getattr" aehtra_addestra.py || { dico "ERRORE: script vecchio"; e
 # la coda del pod si mette da parte, così il ciclo automatico non parte insieme
 Q=$B/feedback/esempi_da_imparare.jsonl
 [ -s $Q ] && cat $Q >> $D/coda.jsonl && : > $Q
-cat $D/nuovi.jsonl $D/ripasso.jsonl > $D/dati.jsonl; [ -s $D/coda.jsonl ] && cat $D/coda.jsonl >> $D/dati.jsonl
-dico "esempi: $(wc -l < $D/nuovi.jsonl) verificati + $(wc -l < $D/ripasso.jsonl) di ripasso + $(wc -l < $D/coda.jsonl 2>/dev/null || echo 0) dalla coda"
+cat $D/nuovi.jsonl $D/ripasso.jsonl > $D/dati.jsonl
+# la coda del pod NON si impara senza controllo (regola: dati verificati prima). CODA=1 per includerla.
+if [ "${CODA:-0}" = "1" ]; then [ -s $D/coda.jsonl ] && cat $D/coda.jsonl >> $D/dati.jsonl
+else [ -s $D/coda.jsonl ] && cat $D/coda.jsonl >> $B/coda_da_verificare.jsonl; : > $D/coda.jsonl; fi
+dico "esempi: $(wc -l < $D/nuovi.jsonl) verificati + $(wc -l < $D/ripasso.jsonl) di ripasso + $(wc -l < $D/coda.jsonl 2>/dev/null || echo 0) dalla coda (totale $(wc -l < $D/dati.jsonl))"
 # tiene sveglio il pod (si spegne dopo un'ora senza chat)
 ( while true; do curl -s -m 60 -A "$UA" -X POST "$S/api/aehtra/chat" -H 'content-type: application/json' -d '{"messages":[{"role":"user","content":"ciao"}],"max_tokens":3}' > /dev/null; sleep 900; done ) &
 SVEGLIA=$!
