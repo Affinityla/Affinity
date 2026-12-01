@@ -5663,7 +5663,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi",
-        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
+        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi", "espansioni-pubblica-da-sola"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala" || cosa === "pagamenti") && (req.method === "POST" || cosa === "economia" || cosa === "pagamenti")) {
         let corpo = { chi: chiAdmin };
