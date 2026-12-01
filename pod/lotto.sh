@@ -32,6 +32,9 @@ export MODELLO=${MODELLO:-Qwen/Qwen3.5-9B} ADATTATORE=$A DATI=$D/dati.jsonl EPOC
 # 16 GB liberi non bastano (visto l'1/12): durante l'addestramento Aehtra resta spenta
 riavvia() { pkill -f 'uvicorn aehtra_server:app'; sleep 8; nohup env $ENVS ADATTATORE=$A python3 -m uvicorn aehtra_server:app --host 0.0.0.0 --port 8000 >> $B/server.log 2>&1 &
   for i in $(seq 1 90); do sleep 10; curl -s -m 5 127.0.0.1:8000/salute | grep -q '"pronto":true' && return 0; done; return 1; }
+# copia di sicurezza dell'adattatore attuale: si rimette se il nuovo va peggio o non parte (1/12/2026)
+rm -rf $A.precedente; [ -d $A ] && cp -r $A $A.precedente && dico "copia dell'adattatore attuale fatta"
+rimetti() { rm -rf $A.scartato; mv $A $A.scartato 2>/dev/null; [ -d $A.precedente ] && cp -r $A.precedente $A; }
 pkill -f 'uvicorn aehtra_server:app'; sleep 8; dico "Aehtra spenta per addestrare"
 PROVA=8 python3 aehtra_addestra.py >> $D/log.txt 2>&1 || { dico "ERRORE nella prova a 8 passi: $(tail -3 $D/log.txt | tr '\n' ' ' | cut -c1-300)"; cat $D/coda.jsonl >> $Q 2>/dev/null; rm -f $D/coda.jsonl; riavvia; dico "Aehtra riaccesa senza modifiche"; kill $SVEGLIA; exit 1; }
 dico "prova a 8 passi riuscita, parto"
@@ -41,7 +44,7 @@ dico "addestramento finito: $(grep passo $D/log.txt | tail -1)"
 if riavvia; then
   python3 aehtra_valuta.py $D/prova.jsonl $D/esito_dopo.json >> $D/log.txt 2>&1; dico "dopo: $(tail -1 $D/log.txt)"
   P=$(python3 -c "import json;print(json.load(open('$D/esito_prima.json'))['somma'])"); N2=$(python3 -c "import json;print(json.load(open('$D/esito_dopo.json'))['somma'])")
-  if [ "$N2" -lt "$((P-3))" ]; then dico "PEGGIORATA ($P -> $N2): tolgo l'adattatore"; rm -rf $A.scartato; mv $A $A.scartato; riavvia; dico "tornata alla versione di prima"
+  if [ "$N2" -lt "$((P-3))" ]; then dico "PEGGIORATA ($P -> $N2): rimetto l'adattatore di prima"; rimetti; riavvia; dico "tornata alla versione di prima"
   else dico "TENUTA ($P -> $N2)"; cat $D/coda.jsonl >> $B/feedback/esempi_imparati.jsonl 2>/dev/null; cat $D/nuovi.jsonl >> $B/feedback/esempi_imparati.jsonl; rm -f $D/coda.jsonl; fi
-else dico "ERRORE: Aehtra non riparte con l'adattatore, lo tolgo"; rm -rf $A.scartato; mv $A $A.scartato; riavvia; fi
+else dico "ERRORE: Aehtra non riparte con l'adattatore nuovo, rimetto quello di prima"; rimetti; riavvia; fi
 kill $SVEGLIA; dico "FINE"
