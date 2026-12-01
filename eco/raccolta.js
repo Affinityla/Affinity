@@ -23,7 +23,8 @@ function enigmaValido(v) {
 }
 export async function pool(st) {
   const out = [];
-  for (const [k] of await st.list({ prefix: "ris:" })) {
+  for (const [k, r] of await st.list({ prefix: "ris:" })) {
+    if (r && r.dest === "tornei") continue; // riservati ai tornei, non alle espansioni
     const id = k.slice(4);
     if (await st.get("pa:" + id)) continue; // già in un pacchetto
     const qk = chiaveQ(id), v = qk && (await st.get(qk));
@@ -325,8 +326,31 @@ export async function rotte(rac, pth, req, token, ora) {
     case "espansioni-pubblicate": return R({ pacchetti: await pubblicati(st) });
     case "espansione": { const s = await scheda(st, u.searchParams.get("id") || ""); return R(s ? { vista: s.vista } : { errore: "non trovato", status: 404 }); }
     case "espansione-contenuto": { const c = await contenuto(st, u.searchParams.get("id") || ""); return R(c || { errore: "non trovato", status: 404 }); }
+    case "risposta": {
+      const v = await st.get(chiaveQ(u.searchParams.get("id") || ""));
+      return R(v ? { forme: [v.parola, ...(Array.isArray(v.forme) ? v.forme : [])] } : { forme: [] });
+    }
     case "torneo-enigmi": {
       const n = Math.max(1, Math.min(60, +(u.searchParams.get("n") || 5)));
+      if (u.searchParams.get("pubblico") === "1") {
+        // tornei con monete: solo enigmi riservati ai tornei (mai sui telefoni), ognuno usato in un solo torneo
+        return R(await st.transaction(async (txn) => {
+          const liberi = [];
+          for (const [k, r] of await txn.list({ prefix: "ris:" })) {
+            if (!r || r.dest !== "tornei") continue;
+            const id = k.slice(4);
+            if (await txn.get("tu:" + id)) continue;
+            const v = await txn.get(chiaveQ(id));
+            if (enigmaValido(v)) liberi.push(v);
+          }
+          const min = Math.max(1, Math.min(n, +(u.searchParams.get("min") || n)));
+          if (liberi.length < min) return { enigmi: [], mancano: min - liberi.length };
+          for (let i = liberi.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [liberi[i], liberi[j]] = [liberi[j], liberi[i]]; }
+          const scelti = liberi.slice(0, n);
+          for (const v of scelti) await txn.put("tu:" + v.id, { t: new Date(ora).toISOString() });
+          return { enigmi: scelti.map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) };
+        }));
+      }
       const ris = await idsRiservati(st), escl = new Set([...((await st.get("dyCoda")) || []), (await st.get("dy:" + new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }))) || ""]);
       const tutti = [];
       for (const [, v] of await st.list({ prefix: "q:" })) if (enigmaValido(v) && !ris.has(v.id) && !escl.has(v.id)) tutti.push(v);
@@ -334,6 +358,11 @@ export async function rotte(rac, pth, req, token, ora) {
       return R({ enigmi: tutti.slice(0, n).map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) });
     }
     // ---- admin espansioni
+    case "tornei-pool": {
+      let tot = 0, usati = 0;
+      for (const [k, r] of await st.list({ prefix: "ris:" })) if (r && r.dest === "tornei") { tot++; if (await st.get("tu:" + k.slice(4))) usati++; }
+      return R({ riservati: tot, usati, liberi: tot - usati });
+    }
     case "espansioni-admin": return R({ disponibili: (await disponibili(st)).pacchetti, enigmiLiberi: (await disponibili(st)).enigmiLiberi, pacchetti: await elencoAdmin(st),
       auto: !!((await st.get("cfg:espansioni")) || {}).auto, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));

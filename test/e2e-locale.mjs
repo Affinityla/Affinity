@@ -24,7 +24,8 @@ ok(e.modalita === "lettura" && e.anteprima.monete === 600 && e.saldo === null, "
 const lotto = []; for (let i = 0; i < 35; i++) lotto.push({ parola: "eedue" + suf + "x" + String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26)), indizi: ["uno", "due", "tre", "quattro", "cinque"], difficolta: "normal" });
 await api("/api/enigmi?k=" + K, { corpo: lotto });
 const tutti = (await api("/api/enigmi?da=0&tutti=1&k=" + K)).j.enigmi.filter((x) => x.parola.startsWith("eedue" + suf));
-for (const x of tutti.slice(0, 30)) await api("/api/gestione/enigma", { t: ad.t, corpo: { id: x.id, stato: "ok" } });
+for (const x of tutti.slice(0, 20)) await api("/api/gestione/enigma", { t: ad.t, corpo: { id: x.id, stato: "ok" } });
+for (const x of tutti.slice(20, 30)) await api("/api/gestione/enigma", { t: ad.t, corpo: { id: x.id, stato: "ok", destinazione: "tornei" } });
 for (const x of tutti.slice(30)) await api("/api/gestione/enigma", { t: ad.t, corpo: { id: x.id, stato: "ok", destinazione: "espansioni" } });
 // espansione
 let g = await api("/api/gestione/espansioni-genera", { t: ad.t, corpo: { taglia: "piccolo" } });

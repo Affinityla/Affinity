@@ -66,6 +66,11 @@ export function crea() {
     if (duello != null) await st.put("de:" + id, duello);
     return { nick, id, token: r.j.token };
   }
+  async function riservaTornei(quanti, da = 500) {
+    const ids = await enigmi(quanti, { da, stato: "ok" });
+    for (const id of ids) await R.ctx.storage.put("ris:" + id, { dest: "tornei" });
+    return ids;
+  }
   async function enigmi(quanti, { da = 1, stato = "ok" } = {}) {
     const st = R.ctx.storage; let n0 = (await st.get("qN")) || 0;
     const ids = [];
@@ -77,5 +82,5 @@ export function crea() {
     await st.put("qN", n0);
     return ids;
   }
-  return { env, R, U, orologio, chiama, giocatore, enigmi };
+  return { env, R, U, orologio, chiama, giocatore, enigmi, riservaTornei };
 }

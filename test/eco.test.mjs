@@ -215,7 +215,8 @@ test("proposte: coda admin prima di Aethra, motivazione, cronologia, stato per l
 // ---------------- TORNEI ----------------
 async function preparaTorneo(a, { formato = "punteggio", visibilita = "pubblico", capienza = 8, giocatori = 8, monete = 500 } = {}) {
   const admin = await a.giocatore("admin1", { admin: true });
-  await a.enigmi(40, { da: 100 });
+  await a.enigmi(10, { da: 100 });
+  await a.riservaTornei(60, 200);
   await attiva(a, admin);
   const creatore = await a.giocatore("crea", { monete: 1000 });
   const g = [];
@@ -237,6 +238,7 @@ test("tornei: preventivo e nonce (convalida, manomissione, altro utente, scadenz
   const a = crea();
   const admin = await a.giocatore("admin1", { admin: true });
   await a.enigmi(20, { da: 1 });
+  await a.riservaTornei(20, 300);
   const g = await a.giocatore("luca", { monete: 500 }), h = await a.giocatore("mara", { monete: 500 });
   assert.equal((await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 10 } })).status, 400);
   assert.equal((await a.chiama("/api/acc/torneo-preventivo", { corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).status, 401);
@@ -576,4 +578,46 @@ test("movimenti dell'app: fissi decisi dal server, tetti, una volta, spese, ruot
   assert.equal((await saldo(a, g)).saldo.monete, s + r1.j.monete + r2.j.monete - 50);
   const f1 = (await a.chiama("/api/acc/forziere-apri", { token: g.token })).j, f2 = (await a.chiama("/api/acc/forziere-apri", { token: g.token })).j;
   assert.equal(f2.duplicato, true); assert.equal(f2.indice, f1.indice);
+});
+
+test("tornei pubblici: solo enigmi riservati ai tornei, mai distribuiti, usati una volta", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  await a.enigmi(30, { da: 1 });
+  await attiva(a, admin);
+  const g = await a.giocatore("zeno", { monete: 1000 });
+  const prova = async () => {
+    const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).j;
+    return a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } });
+  };
+  assert.equal((await prova()).status, 503, "senza enigmi riservati ai tornei non si crea");
+  assert.equal((await saldo(a, g)).saldo, null, "e non si paga niente");
+  const nuovi = await a.enigmi(7, { da: 70, stato: "nuovo" });
+  for (const id of nuovi) assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id, stato: "ok", destinazione: "tornei" } })).status, 200);
+  const lista = (await a.chiama("/api/enigmi?approvati=1")).j.enigmi.map((x) => x.id);
+  assert.ok(nuovi.every((id) => !lista.includes(id)), "mai sui telefoni");
+  assert.equal((await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.enigmiLiberi, 0, "non vanno nelle espansioni");
+  const r = await prova(); assert.equal(r.status, 200);
+  const usati = (await a.U.ctx.storage.get("tr:" + r.j.torneo.id)).enigmiRiserva.map((x) => x.id);
+  assert.ok(usati.every((id) => nuovi.includes(id)));
+  assert.equal((await a.chiama("/api/gestione/tornei-pool", { token: admin.token })).j.liberi, 2);
+  assert.equal((await prova()).status, 503, "gli stessi enigmi non servono un secondo torneo");
+});
+
+test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non conta due volte", async () => {
+  const a = crea();
+  const g = await a.giocatore("aldo"), h = await a.giocatore("bea");
+  const RISP = (await import("../eco/risposte.js")).default;
+  const id = Object.keys(RISP)[0], giusta = RISP[id][0];
+  const c = (await a.chiama("/api/acc/duello-crea", { token: g.token, corpo: { enigma: id } })).j;
+  const codice = c.codice || (c.duello && c.duello.codice);
+  await a.chiama("/api/acc/duello-entra", { token: h.token, corpo: { codice } });
+  let r = await a.chiama("/api/acc/duello-mossa", { token: h.token, corpo: { codice, risolta: true, parola: "sbagliata", tentativi: 1 } });
+  assert.ok(!r.j.duello.vincitore, "risposta sbagliata: nessuna vittoria");
+  r = await a.chiama("/api/acc/duello-mossa", { token: h.token, corpo: { codice, risolta: true, parola: giusta.toUpperCase(), tentativi: 2 } });
+  assert.ok(r.j.duello.vincitore, "risposta giusta: vittoria");
+  const lp = (corpo) => a.chiama("/api/acc/lega-partita", { token: g.token, corpo: { risolta: true, indizi: 1, secondi: 30, elo: 1000, ...corpo } });
+  assert.equal((await lp({ parola: giusta, enigma: id })).j.contata, true);
+  assert.equal((await lp({ parola: giusta, enigma: id })).j.contata, false, "rigiocare non dà punti");
+  assert.equal((await lp({ parola: "altra", enigma: id })).j.contata, false, "risposta non dell'enigma");
 });

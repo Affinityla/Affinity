@@ -193,8 +193,10 @@ export async function torneoCrea(cx, b) {
   if (p.costo > 0 && !(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
   // enigmi scelti dal server (tenuti nascosti nel torneo); fuori dalla transazione perché stanno nella Raccolta
   const quanti = p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO : p.capienza + 2 * C.SPAREGGI_MAX + 2;
-  const e = await cx.rac("torneo-enigmi?n=" + quanti);
-  if (!e.enigmi || e.enigmi.length < Math.min(quanti, p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO : p.capienza)) return no("Non ci sono abbastanza enigmi approvati per un torneo ora.", 503);
+  const minimo = p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO : p.capienza;
+  // tornei pubblici (monete in palio): enigmi che i telefoni non hanno; Party: enigmi approvati del gioco
+  const e = await cx.rac("torneo-enigmi?n=" + quanti + "&min=" + minimo + (p.visibilita === "pubblico" ? "&pubblico=1" : ""));
+  if (!e.enigmi || e.enigmi.length < minimo) return no(p.visibilita === "pubblico" ? "Ora non ci sono abbastanza enigmi riservati ai tornei: riprova più tardi." : "Non ci sono abbastanza enigmi approvati per un torneo ora.", 503);
   const r = await st.transaction(async (txn) => {
     const ancora = await txn.get(nk);
     if (ancora) return { gia: true, id: ancora };

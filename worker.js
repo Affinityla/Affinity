@@ -3,6 +3,7 @@ import * as EcoR from "./eco/raccolta.js";
 import * as EcoU from "./eco/utenti.js";
 import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
+import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
 // Se mancano, nessuno entra.
@@ -1206,10 +1207,10 @@ export class Raccolta extends DurableObject {
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
-      if (b.destinazione === "espansioni") {
-        // approvato per le espansioni: mai distribuito gratis. Solo per enigmi non ancora pubblicati.
-        if (v.stato === "ok" || stato !== "ok") return Response.json({ errore: "Si riservano alle espansioni solo enigmi nuovi, al momento dell'approvazione." }, { status: 409 });
-        await st.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30) });
+      if (b.destinazione === "espansioni" || b.destinazione === "tornei") {
+        // approvato per le espansioni o per i tornei: mai distribuito gratis. Solo per enigmi non ancora pubblicati.
+        if (v.stato === "ok" || stato !== "ok") return Response.json({ errore: "Si riservano solo enigmi nuovi, al momento dell'approvazione." }, { status: 409 });
+        await st.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), dest: b.destinazione });
       }
       if (v.propostaId) await EcoR.seguiEnigma(st, v, stato, b.motivo);
       v.stato = stato; v.revisionato = new Date().toISOString(); v.tornato = false;
@@ -2517,6 +2518,18 @@ export class Utenti extends DurableObject {
       } };
   }
   async alarm() { prendiSegreti(this.env); try { await EcoU.sveglia(this.ecoCx(null)); } catch (e) {} }
+  // true/false se il server conosce le risposte di quell'enigma; null se non può controllarlo (enigmi di club, personali…)
+  async rispostaGiusta(enigmaId, parola) {
+    const p = EcoC.normalizza(parola);
+    if (!p) return false;
+    let forme = RISPOSTE[enigmaId];
+    if (!forme && /^aehtra-\d+$/.test(enigmaId)) {
+      const r = await this.ecoCx(null).rac("risposta?id=" + encodeURIComponent(enigmaId));
+      forme = r.forme;
+    }
+    if (!Array.isArray(forme) || !forme.length) return null;
+    return forme.some((f) => EcoC.normalizza(f) === p);
+  }
   // Accredito di un regalo nel saldo del server (solo con le scritture attive e se il giocatore ha già il saldo sul server)
   async accreditaRegalo(id, reg, chiave) {
     if (!reg.monete || !(await EcoU.scrittureAttive(this.ctx.storage)) || !(await this.ctx.storage.get("eco:" + id))) return reg;
@@ -2900,7 +2913,10 @@ export class Utenti extends DurableObject {
       if (p === "duello-mossa" && !d.vincitore) {
         io.best = Math.max(io.best, Math.min(100, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
         if (b.arreso) io.arreso = true;
-        if (b.risolta && !io.risolta) {
+        let verificata = null;
+        if (b.risolta && !io.risolta && b.parola != null) verificata = await this.rispostaGiusta(String(d.enigma), b.parola);
+        if (b.risolta && !io.risolta && verificata !== false) {
+          if (verificata !== true) d.nonVerificata = true; // app vecchia o enigma che il server non conosce: niente rating classificata
           io.risolta = true; d.vincitore = io.nick;
           await this.regalo(io.id, { monete: 25, messaggio: "Hai vinto il duello dal vivo: complimenti!" });
           await this.eloDuello(d, io.id);
@@ -3082,6 +3098,14 @@ export class Utenti extends DurableObject {
       const risolta = !!b.risolta, indizi = Math.floor(+b.indizi || 0), sec = Math.floor(+b.secondi || 0);
       // anti-trucchi: tempi impossibili non contano, al massimo 40 partite al giorno
       if (fatte >= 40 || !(indizi >= 1 && indizi <= 5) || (risolta && sec < 3) || sec > 86400) return J({ ok: true, contata: false });
+      // la stessa parola risolta conta una volta sola alla settimana (niente punti rigiocando lo stesso enigma)
+      if (risolta && b.parola) {
+        const rk = "lgr:" + sett + ":" + s.id + ":" + EcoC.normalizza(b.parola).slice(0, 40);
+        if (await st.get(rk)) return J({ ok: true, contata: false, motivo: "già risolta questa settimana" });
+        await st.put(rk, 1);
+      }
+      // se l'app dice quale enigma era, la parola deve essere la sua risposta
+      if (risolta && b.enigma && (await this.rispostaGiusta(String(b.enigma), b.parola)) === false) return J({ ok: true, contata: false, motivo: "risposta non valida" });
       await st.put(dk, fatte + 1);
       const lk = await this.legaDi(s.id, sett, Math.max(400, Math.min(2600, +b.elo || 1000)));
       const lg = await st.get(lk), m = lg.membri[s.id];
@@ -3429,6 +3453,7 @@ export class Utenti extends DurableObject {
     d.eloFatto = true;
     if (d.a.bot || d.b.bot) return; // contro i giocatori simulati l'Elo non cambia
     if (d.amichevole) return; // duelli interni del club: amichevoli
+    if (d.nonVerificata && (await EcoU.scrittureAttive(this.ctx.storage))) return; // vittoria non verificata: il rating classificato non cambia
     const st = this.ctx.storage, perdenteId = d.a.id === vincitoreId ? d.b.id : d.a.id;
     const rv = (await st.get("de:" + vincitoreId)) || 1000, rp = (await st.get("de:" + perdenteId)) || 1000;
     if (!(await EcoU.scrittureAttive(st))) {
@@ -5440,6 +5465,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return rac.fetch(new Request("https://x/api/eco-int/" + percorso, corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
       };
       if (cosa === "espansioni") return eco("espansioni-admin");
+      if (cosa === "tornei-pool") return eco("tornei-pool");
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
