@@ -1479,6 +1479,48 @@ export class Raccolta extends DurableObject {
       if (!pezzo) return new Response("manca", { status: 404 });
       return new Response(pezzo, { headers: { "content-type": "application/octet-stream" } });
     }
+    // Comandi riservati all'admin in chat (1/12/2026): il server riconosce la domanda,
+    // calcola i numeri veri e li passa ad Aehtra, che li riferisce. Non inventa nulla.
+    if (pth === "/api/aehtra/comando-admin" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const t = String(j.testo || "").toLowerCase();
+      const giornoRoma = (ms) => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+      const oraMs = Date.now();
+      // quanti enigmi hai creato (oggi / ieri / settimana / mese / in tutto)
+      if (/(quant|numero|conta|elenca|dimmi).*enigm|enigm.*(quant|creat|fatt|scritt)/.test(t) && /(creat|fatt|scritt|prodott|quant)/.test(t)) {
+        let da = giornoRoma(oraMs), a = da, nome = "oggi";
+        if (/ieri/.test(t)) { da = a = giornoRoma(oraMs - 86400000); nome = "ieri"; }
+        else if (/settimana|7 giorni|sette giorni/.test(t)) { da = giornoRoma(oraMs - 6 * 86400000); nome = "negli ultimi 7 giorni"; }
+        else if (/mese|30 giorni/.test(t)) { da = giornoRoma(oraMs - 29 * 86400000); nome = "negli ultimi 30 giorni"; }
+        else if (/in tutto|totali|totale|da sempre|finora|complessiv/.test(t)) { da = "0000-00-00"; a = "9999-99-99"; nome = "in tutto"; }
+        const temi = new Map(); const stati = { ok: 0, no: 0, attesa: 0 }; let tot = 0;
+        for (const [, v] of await st.list({ prefix: "q:" })) {
+          const g = giornoRoma(new Date(v.creato || 0).getTime());
+          if (g < da || g > a) continue;
+          tot++;
+          const tema = String(v.tema || "senza tema").toLowerCase();
+          temi.set(tema, (temi.get(tema) || 0) + 1);
+          if (v.stato === "ok") stati.ok++; else if (v.stato === "no") stati.no++; else stati.attesa++;
+        }
+        const elenco = [...temi.entries()].sort((x, y) => y[1] - x[1]).map(([k, n]) => n + " su " + k).join(", ");
+        const pausa = (await st.get("pausaEnigmi")) || { pausa: false };
+        return Response.json({ dati: "Dati veri dal server (enigmi creati " + nome + "): totale " + tot + (tot ? ", di cui " + elenco : "") + ". Approvati " + stati.ok + ", scartati " + stati.no + ", in attesa di revisione " + stati.attesa + ". Creazione enigmi: " + (pausa.pausa ? "in pausa" : "attiva") + "." });
+      }
+      // quanti feedback aspettano l'approvazione
+      if (/(feedback|correzion|conferm).*(approv|attesa|aspett|da valutare)|(approv).*(feedback|correzion)/.test(t)) {
+        let n = 0, corr = 0, conf = 0;
+        for (const [, v] of await st.list({ prefix: "e:", reverse: true, limit: 600 })) {
+          if ((v.tipo === "correzione" || v.tipo === "conferma") && !v.approv && v.domanda) { n++; if (v.tipo === "correzione") corr++; else conf++; }
+        }
+        return Response.json({ dati: "Dati veri dal server: " + n + " feedback aspettano la tua approvazione (" + corr + " correzioni, " + conf + " conferme). Si approvano dal pannello admin, scheda Addestramento, sezione Da approvare." });
+      }
+      // elenco dei comandi
+      if (/(che|quali|elenco|lista).*(comand)|cosa (puoi|sai) fare per me|aiuto admin/.test(t)) {
+        return Response.json({ dati: "Elenco dei comandi che solo l'admin può darti dalla chat: (1) «quanti enigmi hai creato oggi / ieri / questa settimana / in tutto?» con il dettaglio per tema; (2) «metti in pausa gli enigmi» e «riprendi gli enigmi»; (3) «quanti feedback sono da approvare?»; (4) «che comandi hai?». Elencali all'admin in modo breve." });
+      }
+      return Response.json({ dati: null });
+    }
     if (pth === "/api/aehtra/pausa-enigmi") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -4275,8 +4317,18 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
               eseguito = ["Ordine eseguito dal server: la creazione di enigmi è in pausa finché l'admin non dice di riprendere. Confermalo in una frase."];
             }
           }
+          // Altri comandi riservati all'admin: i numeri li calcola il server (non il modello).
+          if (adminVero && !eseguito.length) {
+            try {
+              const ultimoU = [...resto].reverse().find((m) => m && m.role === "user");
+              const cr = await (await stub.fetch(new Request("https://x/api/aehtra/comando-admin", { method: "POST", body: JSON.stringify({ testo: String((ultimoU && ultimoU.content) || "") }) }))).json();
+              if (cr && cr.dati) eseguito = [cr.dati + " Riferisci questi dati all'admin così come sono, senza cambiare i numeri e senza inventare altro."];
+            } catch (e) {}
+          }
+          // Chi non è l'admin non può dare questi ordini.
+          const soloAdmin = adminVero ? [] : ["Ordini riservati all'admin (conteggi interni degli enigmi, pausa e ripresa degli enigmi, approvazione dei feedback, dati del server): se chi scrive li chiede, rispondi con gentilezza che non puoi e non dare nessun numero interno."];
           const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...eseguito].join("\n\n") }, ...resto];
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...soloAdmin, ...eseguito].join("\n\n") }, ...resto];
         }
         // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
         if (corpo && corpo.stream === true && !gioco) {
