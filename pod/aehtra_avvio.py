@@ -501,6 +501,46 @@ def enigma_ok(e, gia):
     return None
 
 
+def studia_file(id_modello):
+    """File mandati ad Aehtra dall'app (1/12/2026): per ogni file nuovo scrive
+    domande e risposte di ripasso dai suoi pezzi e le manda in "Da approvare";
+    diventano esempi di addestramento solo dopo l'OK dell'admin."""
+    r = http("GET", f"{SERVER}/api/aehtra/file-da-studiare?k={TOKEN_URL}")
+    f = r.get("file")
+    if not f:
+        return 0
+    pezzi = r.get("pezzi") or []
+    # al massimo 12 pezzi per file, presi in modo uniforme
+    if len(pezzi) > 12:
+        passo = len(pezzi) / 12
+        pezzi = [pezzi[int(i * passo)] for i in range(12)]
+    eventi = []
+    for p in pezzi:
+        prompt = ("Leggi questo brano del file «" + f["nome"] + "» e scrivi 2 domande in italiano a cui il brano risponde, "
+                  "con la risposta corretta presa SOLO dal brano (una o due frasi, senza inventare nulla). "
+                  "Rispondi SOLO con JSON [{\"domanda\": \"...\", \"risposta\": \"...\"}].\n\nBRANO:\n" + p)
+        try:
+            out = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
+                "model": id_modello, "messages": [{"role": "user", "content": prompt + " /no_think"}],
+                "temperature": 0.3, "max_tokens": 500}, attesa=300)
+            t = re.sub(r"<think>[\s\S]*?</think>", "", out["choices"][0]["message"]["content"]).strip()
+            i, k = t.find("["), t.rfind("]")
+            coppie = json.loads(t[i:k + 1]) if 0 <= i < k else []
+        except Exception as e:
+            log("Studio: pezzo saltato:", e)
+            continue
+        for c in coppie[:2]:
+            d, a = (c or {}).get("domanda"), (c or {}).get("risposta")
+            if isinstance(d, str) and isinstance(a, str) and d.strip() and a.strip():
+                eventi.append({"tipo": "studio", "domanda": d.strip()[:400], "risposta": a.strip()[:800],
+                               "fonti": [{"titolo": "File: " + f["nome"], "url": ""}]})
+    if eventi:
+        http("POST", f"{SERVER}/api/fb/eventi", eventi)
+    http("POST", f"{SERVER}/api/aehtra/file-da-studiare?k={TOKEN_URL}", {"id": f["id"]})
+    log(f"Studiato il file «{f['nome']}»: {len(eventi)} domande in Da approvare")
+    return len(eventi)
+
+
 def chiedi(id_modello, prompt):
     r = http("POST", f"http://127.0.0.1:{PORTA}/v1/chat/completions", {
         "model": id_modello,
@@ -985,6 +1025,10 @@ def main():
                 log("Enigmi creati (ciclo):", n)
             except Exception as e:
                 log("Enigmi non creati (ciclo):", e)
+        try:
+            studia_file(id_modello)
+        except Exception as e:
+            log("Studio dei file non fatto (ciclo):", e)
         # "Avvia riaddestramento ora" dal pannello admin: un interruttore
         # lato server che, se acceso, salta l'attesa di INTERVALLO e la
         # soglia minima di esempi (MIN_ESEMPI). Il server lo consuma da solo
