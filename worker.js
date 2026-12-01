@@ -2809,6 +2809,11 @@ export class Utenti extends DurableObject {
       if (!(quante >= 10 && quante <= 200)) return J({ errore: "Da 10 a 200 monete alla volta." }, 400);
       const gk = "rgm:" + oggiRoma() + ":" + s.id, gia = (await st.get(gk)) || 0;
       if (gia + quante > 300) return J({ errore: "Oggi puoi regalare ancora " + Math.max(0, 300 - gia) + " monete." }, 429);
+      // con l'economia sul server le monete regalate escono davvero dal saldo di chi regala (niente monete create dal nulla)
+      if (await EcoU.scrittureAttive(st)) {
+        const m = await EcoL.muovi(st, s.id, { chiave: "rgm:" + s.id + ":" + oggiRoma() + ":" + (gia + quante), tipo: "regalo-ad-amico", monete: -quante, nota: "a @" + String(b.nick).slice(0, 20) }, this.adesso());
+        if (!m.ok) return J({ errore: m.errore, saldo: m.saldo }, 402);
+      }
       await st.put(gk, gia + quante);
       await this.regalo(id, { monete: quante, messaggio: "@" + s.u.nick + " ti ha regalato " + quante + " monete" + (b.messaggio ? ": " + String(b.messaggio).slice(0, 80) : "!") });
       await this.attivita(s.id, "ha regalato " + quante + " monete a @" + (await st.get("u:" + id)).nick);
@@ -5069,14 +5074,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // ---- dicembre 2026: espansioni, proposte, economia e tornei (ogni azione registra chi l'ha fatta)
       const chiAdmin = chi.profilo.nick;
       const eco = async (percorso, metodo) => {
-        const corpo = metodo === "POST" ? { ...(JSON.parse((await req.text()) || "{}")), chi: chiAdmin } : null;
+        let corpo = null;
+        if (metodo === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }
         return rac.fetch(new Request("https://x/api/eco-int/" + percorso, corpo ? { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } } : { headers: { "x-admin": TOKEN } }));
       };
       if (cosa === "espansioni") return eco("espansioni-admin");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla") && (req.method === "POST" || cosa === "economia")) {
-        const corpo = req.method === "POST" ? { ...(JSON.parse((await req.text()) || "{}")), chi: chiAdmin } : { chi: chiAdmin };
+        let corpo = { chi: chiAdmin };
+        if (req.method === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }
         return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: JSON.stringify(corpo), headers: { "x-admin": TOKEN } }));
       }
       // le decisioni sugli enigmi portano il nome dell'admin (cronologia delle proposte)

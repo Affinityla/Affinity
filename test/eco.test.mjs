@@ -500,3 +500,18 @@ test("tornei: chi esce prima dell'inizio e rientra paga di nuovo; eliminare l'ac
   assert.equal(r.status, 200);
   assert.ok(![...a.U.ctx.storage.mem.keys()].some((k) => k === "eco:" + g[0].id || k.startsWith("mv:" + g[0].id)));
 });
+
+test("regalo ad un amico: con l'economia attiva esce dal saldo di chi regala", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("sara", { monete: 30 }), h = await a.giocatore("tino", { monete: 0 });
+  const ut = a.U.ctx.storage;
+  await ut.put("am:" + g.id, [h.id]); await ut.put("am:" + h.id, [g.id]);
+  await attiva(a, admin);
+  await a.chiama("/api/acc/partita-esito", { token: h.token, corpo: { partita: "p-tino-1", enigma: "aehtra-1", tentativi: 30, indizi: 5, secondi: 30, risolta: true } });
+  assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 50 } })).status, 402);
+  assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 20 } })).status, 200);
+  assert.equal((await saldo(a, g)).saldo.monete, 10);
+  assert.equal((await saldo(a, h)).saldo.monete, 2 + 20);
+  assert.equal((await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, metodo: "POST", intestazioni: { "content-type": "application/json" } })).status, 400);
+});
