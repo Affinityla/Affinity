@@ -7,9 +7,11 @@ mkdir -p $D; cd $B/script
 dico() { echo "$(date +%H:%M:%S) $*" >> $ST; }
 : > $ST; dico "inizio"
 for f in aehtra_addestra.py aehtra_valuta.py aehtra_server.py; do curl -fsSL "$S/pod/$f" -o "$f.nuovo" && mv "$f.nuovo" "$f"; done
-curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/addestramento.jsonl.gz" | gunzip > $D/nuovi.jsonl || { dico "ERRORE: dati non scaricati"; exit 1; }
-curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/prova.jsonl.gz" | gunzip > $D/prova.jsonl
-curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/aethra_01.jsonl.gz" | gunzip > $D/aethra_01.jsonl && cat $D/aethra_01.jsonl >> $D/nuovi.jsonl
+# I dati non stanno più nella repo pubblica: si caricano a mano in /workspace/dati_privati (*.jsonl; prova.jsonl = prova esclusa)
+PRIV=/workspace/dati_privati
+ls $PRIV/*.jsonl > /dev/null 2>&1 || { dico "ERRORE: nessun dato in $PRIV"; exit 1; }
+cp $PRIV/prova.jsonl $D/prova.jsonl 2>/dev/null
+cat $(ls $PRIV/*.jsonl | grep -v '/prova.jsonl$') > $D/nuovi.jsonl
 grep -q "tok = getattr" aehtra_addestra.py || { dico "ERRORE: script vecchio"; exit 1; }
 # la coda del pod si mette da parte, così il ciclo automatico non parte insieme
 Q=$B/feedback/esempi_da_imparare.jsonl
