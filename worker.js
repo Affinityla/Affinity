@@ -4562,7 +4562,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           if (!eseguito.length) {
             const ultimoQ = [...resto].reverse().find((m) => m && m.role === "user");
             const dq = String((ultimoQ && ultimoQ.content) || "").trim();
-            if (domandaDaCercare(dq)) {
+            if (req.headers.get("x-aehtra-ricerca") !== "0" && domandaDaCercare(dq)) {
               const fonti = await ricercaPerChat(stub, dq).catch(() => []);
               if (fonti.length) { ricerca = [testoRicerca(fonti)]; ricercaFatta = { domanda: dq, fonti: fonti.map((f) => ({ titolo: f.titolo, url: f.url })) }; }
             }
