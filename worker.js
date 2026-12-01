@@ -4100,6 +4100,13 @@ function nascondiNomeCreatore(testo) {
   // il proprio nome come "Aethra"/"Aetra" (30/11/2026): lo si corregge qui,
   // insieme alla protezione del nome del creatore.
   testo = String(testo || "").replace(/\b(Aethra|Aetra|Ahetra|Aeithra|Aehthra)\b/g, "Aehtra");
+  // 1/12/2026: se il nome è usato per chiamare qualcuno ("Ciao Andrei!", "..., Andrei.") si toglie e basta,
+  // invece di scrivere "Ciao una persona che preferisce restare anonima!".
+  const NOME = "Andr(?!ea\\b)[\\wìòùé]*";
+  testo = testo
+    .replace(new RegExp("\\b(ciao|salve|buongiorno|buonasera|buonanotte|bentornat[oa]|ben tornat[oa]|ehi|hey|grazie|caro|cara)(\\s*,?\\s*)" + NOME + "\\b", "gi"), "$1")
+    .replace(new RegExp("\\s*,\\s*" + NOME + "\\b(?=\\s*[!?.,;:]|\\s*$)", "g"), "")
+    .replace(new RegExp("(^|[.!?]\\s+)" + NOME + "\\s*[,!]\\s*(\\S)", "g"), (m, p1, c) => p1 + c.toUpperCase());
   return String(testo || "").replace(/\bAndr[\wìòùé'’‘`´]*/g, (m) => {
     const pulito = m.toLowerCase().replace(/['’‘`´]/g, "");
     if (pulito === "andrea") return m;
@@ -4800,7 +4807,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
           const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
           adminChat = adminVero;
-          const sessione = adminVero ? "Sessione: admin verificato (Andrei)." : "Sessione: giocatore.";
+          const sessione = adminVero ? "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente." : "Sessione: giocatore.";
           // Ordini admin eseguiti davvero dal server: pausa e ripresa degli enigmi.
           let eseguito = [];
           if (adminVero) {
