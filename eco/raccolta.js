@@ -469,6 +469,36 @@ export async function rotte(rac, pth, req, token, ora) {
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));
     case "espansione-crea": return R(await crea(st, b, chi, ora));
     case "espansione-chiedi-aethra": return R(await chiediAethra(st, String(b.id || ""), b.quanti, chi));
+    case "crea-ora-chiedi": { // «Crea enigmi ora» dal pannello admin: il pod la prende entro 10 minuti
+      const att = await st.get("cro:richiesta");
+      if (att && att.stato !== "fatta" && (ora - Date.parse(att.t)) < 3 * 3600e3) return R({ errore: "C'è già una richiesta in corso: aspetta che il pod la finisca.", status: 409 });
+      if (!(Math.floor(+b.quanti) >= 1)) return R({ errore: "Indica quanti enigmi.", status: 400 });
+      const quanti = Math.min(60, Math.floor(+b.quanti));
+      const destinazione = ["auto", "gratis", "espansione"].includes(b.destinazione) ? b.destinazione : "auto";
+      let espansione = null;
+      if (destinazione === "espansione") {
+        const p = await st.get("pk:" + String(b.espansione || ""));
+        if (!p || p.stato !== "bozza") return R({ errore: "Scegli un'espansione ancora in preparazione.", status: 400 });
+        espansione = p.id;
+      }
+      const r = { id: "cro-" + ora.toString(36), t: new Date(ora).toISOString(), stato: "in_attesa", quanti, destinazione, chi,
+        ...(b.categoria ? { categoria: String(b.categoria).slice(0, 60) } : {}), ...(b.sottocategoria ? { sottocategoria: String(b.sottocategoria).slice(0, 80) } : {}), ...(espansione ? { espansione } : {}) };
+      await st.put("cro:richiesta", r);
+      return R({ ok: true, richiesta: r });
+    }
+    case "crea-ora-stato": return R({ richiesta: (await st.get("cro:richiesta")) || null });
+    case "crea-ora-prendi": { // il pod: la consegna una volta sola
+      const r = await st.get("cro:richiesta");
+      if (!r || r.stato !== "in_attesa") return R({ richiesta: null });
+      r.stato = "consegnata"; r.consegnata = new Date(ora).toISOString();
+      await st.put("cro:richiesta", r);
+      return R({ richiesta: r });
+    }
+    case "crea-ora-fatto": {
+      const r = await st.get("cro:richiesta");
+      if (r && r.id === String(b.fatto || "")) { r.stato = "fatta"; r.creati = Math.max(0, Math.floor(+b.creati || 0)); r.finita = new Date(ora).toISOString(); await st.put("cro:richiesta", r); }
+      return R({ ok: true });
+    }
     case "espansioni-richieste": return R({ richieste: await richiestePod(st), aperte: await aperte(st) });
     case "espansioni-pubblica-da-sola": { const c = (await st.get("cfg:espansioni")) || {}; c.pubblicaDaSola = !!b.si; await st.put("cfg:espansioni", c); return R({ ok: true, pubblicaDaSola: c.pubblicaDaSola }); }
     case "espansione-aggiungi": { // enigmi già riservati alle espansioni (pool libero) messi in un'espansione

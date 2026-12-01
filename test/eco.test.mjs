@@ -840,3 +840,24 @@ test("accensione una tantum: le scritture si accendono una volta, e se l'admin l
   e = (await a.chiama("/api/gestione/economia", { token: admin.token })).j;
   assert.equal(e.scritture, false);
 });
+
+test("«Crea enigmi ora»: l'admin chiede, il pod la prende una volta sola e la chiude", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("ugo");
+  const chiedi = (corpo, t = admin) => a.chiama("/api/gestione/crea-ora-chiedi", { token: t.token, corpo });
+  assert.equal((await chiedi({ quanti: 5 }, g)).status, 403);
+  assert.equal((await chiedi({ quanti: 0 })).status, 400);
+  assert.equal((await chiedi({ quanti: 4, destinazione: "espansione", espansione: "inesistente" })).status, 400);
+  const r = await chiedi({ quanti: 200, categoria: "Storia", sottocategoria: "Antico Egitto", destinazione: "gratis" });
+  assert.equal(r.status, 200); assert.equal(r.j.richiesta.quanti, 60);
+  assert.equal((await chiedi({ quanti: 3 })).status, 409, "una alla volta");
+  assert.equal((await a.chiama("/api/enigmi-crea-ora")).status, 403);
+  const p1 = (await a.chiama("/api/enigmi-crea-ora?k=segreto-di-prova")).j.richiesta;
+  assert.equal(p1.categoria, "Storia"); assert.equal(p1.destinazione, "gratis");
+  assert.equal((await a.chiama("/api/enigmi-crea-ora?k=segreto-di-prova")).j.richiesta, null, "consegnata una volta sola");
+  await a.chiama("/api/enigmi-crea-ora?k=segreto-di-prova", { corpo: { fatto: p1.id, creati: 7 } });
+  const s = (await a.chiama("/api/gestione/crea-ora-stato", { token: admin.token })).j.richiesta;
+  assert.equal(s.stato, "fatta"); assert.equal(s.creati, 7);
+  assert.equal((await chiedi({ quanti: 3 })).status, 200, "dopo la fine se ne può chiedere un'altra");
+});

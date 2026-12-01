@@ -4792,6 +4792,13 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/espansioni-richieste", { headers: { "x-admin": TOKEN } }));
     }
+    if (u.pathname === "/api/enigmi-crea-ora") {
+      // il pod prende (una volta sola) la richiesta «Crea enigmi ora» e poi dice quanti ne ha creati
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const rac0 = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") return rac0.fetch(new Request("https://x/api/eco-int/crea-ora-fatto", { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
+      return rac0.fetch(new Request("https://x/api/eco-int/crea-ora-prendi", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
+    }
     if (u.pathname === "/api/enigmi-da-rivedere" || u.pathname === "/api/enigmi-rivisto") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -5732,10 +5739,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       };
       if (cosa === "espansioni") return eco("espansioni-admin");
       if (cosa === "tornei-pool") return eco("tornei-pool");
+      if (cosa === "crea-ora-stato") return eco("crea-ora-stato");
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi",
-        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi", "espansioni-pubblica-da-sola"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
+        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi", "espansioni-pubblica-da-sola", "crea-ora-chiedi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala" || cosa === "pagamenti") && (req.method === "POST" || cosa === "economia" || cosa === "pagamenti")) {
         let corpo = { chi: chiAdmin };

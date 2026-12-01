@@ -843,10 +843,13 @@ def classifica_vecchi(id_modello, massimo=120):
     return fatti
 
 
-def crea_enigmi(id_modello):
-    if enigmi_in_pausa():
+def crea_enigmi(id_modello, richiesta=None):
+    """richiesta = «Crea enigmi ora» dal pannello admin: {quanti, categoria?, sottocategoria?, destinazione: auto|gratis|espansione, espansione?}"""
+    if enigmi_in_pausa() and not richiesta:
         log("Creazione di enigmi in pausa (decisa dall'admin): salto.")
         return 0
+    quanti = max(1, min(60, int((richiesta or {}).get("quanti") or N_ENIGMI)))
+    destinazione = (richiesta or {}).get("destinazione") or "auto"
     gia = set()
     try:
         # tutti gli enigmi (anche quelli non ancora approvati o scartati), per non rifarli
@@ -879,16 +882,36 @@ def crea_enigmi(id_modello):
           "con un titolo breve ed evocativo (es. «Dei dell'Olimpo», «Tesori del Nilo»), il tema in una frase e la taglia "
           "(«piccola» 5 enigmi, «media» 10, «grande» 20). Metti enigmi dello stesso tema nella stessa espansione.\n")
     fatti_per = {}
-    while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
+    # espansione scelta dall'admin nella richiesta
+    esp_scelta = None
+    if richiesta and destinazione == "espansione" and richiesta.get("espansione"):
+        esp_scelta = next((a for a in aperte if a["id"] == richiesta["espansione"]), None)
+        if esp_scelta:
+            esp_scelta = {"id": esp_scelta["id"], "titolo": esp_scelta["titolo"], "tema": esp_scelta.get("tema") or esp_scelta["titolo"], "descrizione": ""}
+    while len(buoni) < quanti and tentativi < quanti // 2 + 10:
         tentativi += 1
         tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
-        per_esp = next((r for r in richieste if fatti_per.get(r["id"], 0) < int(r.get("quanti", 0))), None)
+        per_esp = esp_scelta if esp_scelta else (None if richiesta else next((r for r in richieste if fatti_per.get(r["id"], 0) < int(r.get("quanti", 0))), None))
         # dal 1/12/2026 si punta a una sottocategoria tra le più vuote (es. Storia > Antico Egitto)
         obiettivo = obiettivo_categoria() if spiega else None
+        if richiesta and richiesta.get("categoria") and spiega:
+            # categoria scelta dall'admin: la sottocategoria indicata, o una delle più vuote di quella categoria
+            cat = richiesta["categoria"]
+            sub = richiesta.get("sottocategoria") or None
+            if not sub:
+                for _ in range(30):
+                    o = obiettivo_categoria()
+                    if o and o[0] == cat:
+                        sub = o[1]
+                        break
+                if not sub:
+                    import random as _r2
+                    sub = _r2.choice(list((CATEGORIE or {}).get("tassonomia", {}).get(cat) or [cat]))
+            obiettivo = (cat, sub)
         if obiettivo:
             tema = f"{obiettivo[1]} (categoria {obiettivo[0]})"
         # vicino a una festa, un lotto su due è a tema (l'app li mostra in «Speciale …»)
-        festa = festa_vicina() if tentativi % 2 == 1 and not per_esp else None
+        festa = festa_vicina() if tentativi % 2 == 1 and not per_esp and not richiesta else None
         if festa:
             tema = festa[2]
             obiettivo = None
@@ -912,12 +935,12 @@ def crea_enigmi(id_modello):
             + stime
             + amati
             + "Per ogni enigma stima anche la difficoltà per i giocatori: «facile», «normale» o «difficile».\n"
-            + ("" if (festa or per_esp) else regola_esp)
+            + ("" if (festa or per_esp or destinazione == "gratis") else regola_esp)
             + (("Scegli anche la categoria e la sottocategoria di ogni enigma, con le regole qui sotto"
                 + (f" (dovrebbero essere {obiettivo[0]} > {obiettivo[1]}, ma se la parola finisce altrove dillo)" if obiettivo else "")
                 + ".\n" + spiega
                 + "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\", \"categoria\", \"sottocategoria\", \"perche\""
-                + ("" if (festa or per_esp) else ", \"espansione\": {\"titolo\", \"tema\", \"taglia\"}")
+                + ("" if (festa or per_esp or destinazione == "gratis") else ", \"espansione\": {\"titolo\", \"tema\", \"taglia\"}")
                 + "} dove «forme» sono singolare e plurale e «perche» spiega in una frase la categoria scelta.")
                if spiega else
                "Rispondi SOLO con un array JSON di oggetti {\"parola\", \"indizi\", \"forme\", \"difficolta\"} dove «forme» sono singolare e plurale.")
@@ -949,11 +972,12 @@ def crea_enigmi(id_modello):
                           "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra",
                           **({"evento": festa[0], "tema": festa[1]} if festa else {}),
                           **({"perEspansione": per_esp["id"]} if per_esp else {}),
-                          **({"espansione": e["espansione"]} if not festa and not per_esp and isinstance(e.get("espansione"), (dict, str)) and e.get("espansione") else {})})
+                          **({"espansione": e["espansione"]} if not festa and not per_esp and destinazione != "gratis" and isinstance(e.get("espansione"), (dict, str)) and e.get("espansione") else {}),
+                          **({"richiestoDa": "admin"} if richiesta else {})})
             if per_esp:
                 fatti_per[per_esp["id"]] = fatti_per.get(per_esp["id"], 0) + 1
     if buoni:
-        r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:N_ENIGMI])
+        r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:quanti])
         log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")
     log("Scartati:", scarti or "nessuno")
     return len(buoni)
@@ -1177,6 +1201,16 @@ def main():
             rivedi_enigmi(id_modello)
         except Exception as e:
             log("Revisioni non fatte (ciclo):", e)
+        # «Crea enigmi ora» dal pannello admin (1/12/2026): il server la consegna una volta sola
+        try:
+            richiesta = http("GET", f"{SERVER}/api/enigmi-crea-ora?k={TOKEN_URL}").get("richiesta")
+            if richiesta:
+                log("Crea enigmi ora (admin):", richiesta)
+                n = crea_enigmi(id_modello, richiesta)
+                http("POST", f"{SERVER}/api/enigmi-crea-ora?k={TOKEN_URL}", {"fatto": richiesta.get("id"), "creati": n})
+                log("Enigmi creati su richiesta dell'admin:", n)
+        except Exception as e:
+            log("Crea enigmi ora non riuscito:", e)
         try:
             scrivi_diario(id_modello)
         except Exception as e:
