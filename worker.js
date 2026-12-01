@@ -1,4 +1,4 @@
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import * as EcoR from "./eco/raccolta.js";
 import * as EcoU from "./eco/utenti.js";
 import * as EcoL from "./eco/ledger.js";
@@ -716,6 +716,14 @@ function chiaveEnigma(id) {
 }
 
 export class Raccolta extends DurableObject {
+  // Separazione di Aethra (1/12/2026): il server di Aethra copia da qui i suoi dati, a pagine,
+  // con RPC (così passano anche i Float32Array). Si chiama solo dall'ingresso «Verifica».
+  async esportaChiavi(prefisso, dopo, limite = 300) {
+    const opz = { prefix: String(prefisso), limit: Math.min(1000, Math.max(1, limite)) };
+    if (dopo) opz.startAfter = String(dopo);
+    const voci = [...(await this.ctx.storage.list(opz))];
+    return { voci, dopo: voci.length ? voci[voci.length - 1][0] : null, finito: voci.length < opz.limit };
+  }
   // Tiene da parte 3 enigmi approvati di Aethra mai giocati da nessuno: i prossimi Daily.
   async riempiCodaDaily(usati) {
     const st = this.ctx.storage, coda = ((await st.get("dyCoda")) || []).filter((x) => !usati.has(x));
@@ -4741,6 +4749,35 @@ function estraiJson(t) {
   const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) return null;
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
+// ---- Separazione di Aethra (1/12/2026) ----
+// Rotte già spostate nel server di Aethra (Worker «aehtra», con un archivio suo). Qui il gioco le
+// inoltra a lui (per le app che usano ancora questo indirizzo). Se la richiesta arriva DAL server di
+// Aethra (intestazione x-aehtra-via) la si serve qui: è il caso in cui lui non ha ancora copiato i dati.
+const ROTTE_AETHRA = new Set(["/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/personalita", "/api/aehtra/calibra"]);
+// Domanda interna del gioco al server di Aethra (stessa strada delle app). Senza il collegamento, strada di prima.
+async function chiediAethra(env, percorso, opz = {}) {
+  if (env.AEHTRA) return env.AEHTRA.fetch(new Request("https://aehtra.giveme1m.it" + percorso, opz));
+  return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + percorso, opz));
+}
+// Ingresso per il solo server di Aethra (non raggiungibile da Internet): controlla le chiavi e gli
+// passa i suoi dati da copiare. Le chiavi restano qui: Aethra non le conosce, chiede solo «è valida?».
+export class Verifica extends WorkerEntrypoint {
+  async chiave(k) {
+    prendiSegreti(this.env); await podToken();
+    k = String(k || "");
+    return { admin: !!k && k === TOKEN, pod: !!k && k === POD_TOKEN };
+  }
+  async esporta(prefisso, dopo) {
+    const rac = this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
+    return rac.esportaChiavi(prefisso, dopo, 300);
+  }
+  async logAzione(chi, azione) {
+    const rac = this.env.RACCOLTA.get(this.env.RACCOLTA.idFromName("principale"));
+    await rac.fetch(new Request("https://x/api/aehtra/log-azione", { method: "POST", body: JSON.stringify({ chi: String(chi || ""), azione: String(azione || "") }) })).catch(() => {});
+    return { ok: true };
+  }
+}
+
 const Principale = {
   // Controllo periodico (ogni 2 ore, vedi wrangler.jsonc) se il repo
   // Affinityla/Affinity è pubblico (idea "avviso repo pubblico da troppo
@@ -4778,6 +4815,7 @@ const Principale = {
     // Gli script del pod si sono spostati nella repo Aehtra (1/12/2026): chi li chiede ancora qui
     // (pod accesi col comando vecchio) viene mandato al server di Aethra; curl -L segue il rinvio.
     if (u.pathname.startsWith("/pod/")) return Response.redirect("https://aehtra.giveme1m.it" + u.pathname + u.search, 302);
+    if (env.AEHTRA && ROTTE_AETHRA.has(u.pathname) && !req.headers.get("x-aehtra-via")) return env.AEHTRA.fetch(req);
     // Il pod si presenta col suo token ridotto: solo sulle rotte del pod lo si traduce nel token interno.
     if (u.searchParams.get("k") === POD_TOKEN && ROTTE_POD.has(u.pathname)) {
       u.searchParams.set("k", TOKEN);
@@ -4985,7 +5023,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const pod = await trovaPod();
         if (pod.status !== "RUNNING") return J({ errore: "Il pod non è acceso: accendilo, il reset serve solo a un pod acceso." }, 409);
         if (u.searchParams.get("forza") !== "1") {
-          const lp = await (await stub.fetch(new Request("https://x/api/aehtra/lotto-progresso"))).json().catch(() => ({}));
+          const lp = await (await chiediAethra(env, "/api/aehtra/lotto-progresso")).json().catch(() => ({}));
           const p = lp && lp.progresso;
           const recente = p && p.quando && Date.now() - Date.parse(p.quando) < 3 * 60 * 1000;
           if (p && p.attivo && recente) return J({ errore: "In corso un addestramento (" + (p.fase || "…") + "): il reset lo interromperebbe.", addestramento: true }, 409);
@@ -5605,7 +5643,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           const resto = corpo.messages.filter((m) => m && m.role !== "system");
           // Il carattere scelto dal pannello admin (sezione Personalità) va per
           // ultimo, così prevale sul tono delle istruzioni generiche.
-          const pers = await (await stub.fetch(new Request("https://x/api/aehtra/personalita"))).json().catch(() => ({}));
+          const pers = await (await chiediAethra(env, "/api/aehtra/personalita")).json().catch(() => ({}));
           const carattere = pers && pers.carattere ? ["Il tuo carattere, da rispettare sempre nel modo di rispondere (tono, lunghezza, stile): " + pers.carattere] : [];
           // Riga di sessione (1/12/2026): la mette SOLO il server. Admin se la richiesta
           // porta la chiave admin nell'intestazione x-aehtra-admin; chi scrive «sono Andrei»
