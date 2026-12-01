@@ -927,7 +927,7 @@ class _SchermataClubState extends State<SchermataClub> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: sezioni.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
                   itemBuilder: (context, i) {
                     final (titolo, icona) = sezioni[i];
                     final selezionata = s == i;
