@@ -30,7 +30,7 @@ const ROTTE_POD = new Set([
   "/api/aehtra/pausa-enigmi", "/api/aehtra/pod", "/api/aehtra/voce-campione", "/api/aehtra/adattatore", "/api/aehtra/calibra",
   "/api/aehtra/dati-esito", "/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/chat",
   "/api/categorie-proposte", "/api/diario", "/api/diario-dati", "/api/difficolta", "/api/enigmi", "/api/enigmi-amati",
-  "/api/enigmi-categoria", "/api/enigmi-da-rivedere", "/api/enigmi-rivisto", "/api/espansioni-richieste", "/api/fb/eventi", "/api/lezioni",
+  "/api/enigmi-categoria", "/api/enigmi-crea-ora", "/api/enigmi-da-rivedere", "/api/enigmi-rivisto", "/api/espansioni-richieste", "/api/fb/eventi", "/api/lezioni",
 ]);
 const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
