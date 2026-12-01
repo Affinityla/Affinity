@@ -373,13 +373,12 @@ class _SchermataClubState extends State<SchermataClub> {
           ),
         ]),
         const SizedBox(height: 10),
-        Row(children: [
+        Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text('Livello $liv', style: serif(15, color: kOroChiaro)),
-          const SizedBox(width: 10),
-          Expanded(child: _barra((xp - base) / math.max(1, prossimo - base), colore: kCiano, altezza: 6)),
-          const SizedBox(width: 8),
-          Text('$xp/$prossimo xp', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+          Text('$xp/$prossimo xp', style: const TextStyle(color: kTesto, fontSize: 11.5)),
         ]),
+        const SizedBox(height: 6),
+        _barra((xp - base) / math.max(1, prossimo - base), colore: kCiano, altezza: 6),
         if ((c['motto'] ?? '').toString().isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text('«${c['motto']}»', style: const TextStyle(color: kSmorto, fontStyle: FontStyle.italic))),
         if ((c['annuncio'] ?? '').toString().isNotEmpty)
