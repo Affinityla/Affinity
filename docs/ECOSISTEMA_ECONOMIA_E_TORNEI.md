@@ -184,3 +184,20 @@ Regole versionate (`ECO_VERSIONE = 1`):
 - Non tocca gli eventi di addestramento (`e:`), le lezioni (`l:`), `qErrori`, `qEliminati`, export, feedback, adattatore e file del pod.
 - Gli enigmi di Aethra (`q:`) restano identici. Le uniche nuove scritture su `q:` sono le proposte approvate o inviate ad Aethra dall'admin, come succedeva prima.
 - Rotte del pod invariate: `enigmi?tutti=1`, `enigmi-da-rivedere`, `enigmi-rivisto`, `fb/eventi`.
+
+## Aggiornamento 1/12/2026 sera: rotte per la Home nuova e i tornei
+
+| Rotta | Stato | Note |
+| --- | --- | --- |
+| `POST /api/acc/duello-classica-cerca` | **attiva** | Classica online: coda separata da `duello-cerca`, duello salvato con `amichevole: true`. Il rating classificato non cambia (nemmeno con abbandoni e riconnessioni). `duello-annulla` toglie da entrambe le code. |
+| `GET /api/acc/tornei` → `partite_live` | **attiva** | Tornei pubblici in corso: `{id, giocatori: ["@nick"…], formato}`. Nessuna parola né indizio. |
+| `GET\|POST /api/acc/torneo-spettatore {partita}` | **attiva** | `{torneo, turno, eventi: [{giocatore, tentativo}], finita, stato, risultato?}`. Mostra solo eventi già convalidati dal server: enigmi finiti con i punti, sfide decise. Chi gioca nello stesso torneo la vede solo dopo aver finito la propria partita (409 prima). Il campo `affinita` non c'è, perché le percentuali dei tentativi non sono convalidate dal server. |
+| `GET /api/acc/tornei` → `circuito_annuale` | **in preparazione** | Il campo manca finché il server non gestisce le qualificazioni settimanali (una per giocatore a settimana), i ticket, la finale con 4 ticket e i premi senza pubblicità. L'app mostra il formato ma non inventa ticket o premi. |
+
+Per il circuito annuale servono queste rotte, tutte idempotenti e con audit:
+- `circuito-stato`: ticket settimanali e mondiali e stato d'accesso;
+- `circuito-iscrivi {settimana}`: una iscrizione per giocatore a settimana;
+- `circuito-finale-iscrivi`: verifica dei 4 ticket;
+- premi accreditati in un'unica transazione: ticket mondiale, 30, 7 e 3 giorni senza pubblicità come diritto del server (`noads:<id>` con scadenza).
+
+Il montepremi del Mondiale resta da definire.
