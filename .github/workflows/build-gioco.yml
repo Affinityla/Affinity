@@ -158,6 +158,14 @@ jobs:
           mkdir Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qr AFFINITY.ipa Payload
+      - name: Conserva l'IPA di prova
+        if: github.ref != 'refs/heads/app-nativa'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-iOS
+          path: apps/gioco/AFFINITY.ipa
+          if-no-files-found: error
+          compression-level: 0
       - name: Pubblica nelle Release
         if: github.ref == 'refs/heads/app-nativa'
         env: { GH_TOKEN: '${{ github.token }}' }
