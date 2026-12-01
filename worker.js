@@ -5,7 +5,7 @@ import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
 import * as EcoP from "./eco/pagamenti.js";
 import { rispostaPronta } from "./eco/risposte_pronte.js";
-import { runpodFetch, elencoPodCompleto } from "./eco/runpod.js";
+import { runpodFetch, elencoPodCompleto, senzaGpu } from "./eco/runpod.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -193,11 +193,24 @@ async function accendiPrimoDisponibile(stub) {
       method: "POST", body: JSON.stringify({ url: `https://${p.id}-8000.proxy.runpod.net` }),
     })).catch(() => {});
   };
+  const fermaPod = (id) => runpodFetch(`https://api.runpod.io/v2/pods/${id}/action`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${RUNPOD_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "stop" }),
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => {});
+  // Un pod acceso ma senza GPU (x0, solo CPU) non è usabile: lo si spegne (altrimenti costa e non serve) e si riprova con gli altri.
+  const tentativi = [];
+  for (const p of pod.filter((x) => x.status === "RUNNING" && senzaGpu(x))) {
+    await fermaPod(p.id);
+    p.status = "EXITED";
+    tentativi.push({ id: p.id, nome: p.name || null, motivo: "era acceso senza GPU (solo CPU): spento" });
+  }
   const acceso = pod.find((p) => p.status === "RUNNING");
   if (acceso) {
     const sistemato = await assicuraImpostazioniPod(acceso); // se manca la configurazione, la mette e lo riavvia
     await salva(sistemato);
-    return { gia: true, pod: sistemato, tentativi: [] };
+    return { gia: true, pod: sistemato, tentativi };
   }
   const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
   const ultimo = idPodDaUrl(info.url);
@@ -211,7 +224,6 @@ async function accendiPrimoDisponibile(stub) {
     return 1;
   };
   pod.sort((a, b) => velocita(b) - velocita(a) || (b.id === ultimo) - (a.id === ultimo) || quando(b) - quando(a));
-  const tentativi = [];
   for (const p of pod.slice(0, 12)) {
     try {
       const sistemato = await assicuraImpostazioniPod(p);
@@ -222,6 +234,16 @@ async function accendiPrimoDisponibile(stub) {
         signal: AbortSignal.timeout(15000),
       });
       if (a.ok || a.status === 204) {
+        // RunPod a volte avvia il pod «senza GPU» (x0, solo CPU) se la sua GPU non è libera: si controlla.
+        await new Promise((ok) => setTimeout(ok, 6000));
+        const v = await runpodFetch(`https://api.runpod.io/v2/pods/${p.id}`, {
+          headers: { authorization: `Bearer ${RUNPOD_API_KEY}` }, signal: AbortSignal.timeout(15000),
+        }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (v && senzaGpu(v)) {
+          await fermaPod(p.id);
+          tentativi.push({ id: p.id, nome: p.name || null, motivo: "è partito senza GPU (solo CPU): spento, provo il prossimo" });
+          continue;
+        }
         await salva(sistemato);
         return { gia: false, pod: sistemato, tentativi };
       }

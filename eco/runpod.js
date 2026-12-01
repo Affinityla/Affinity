@@ -99,12 +99,20 @@ export async function elencoPodCompleto(chiave, chiama = fetch) {
       vcpu: Number(p.vcpuCount) > 0 ? Number(p.vcpuCount) : null,
       costo: Number(p.costPerHr) > 0 ? Number(p.costPerHr) : null,
       stato: p.desiredStatus || "EXITED", acceso,
-      // «disponibile»: già acceso, oppure con una GPU assegnata (si può accendere subito).
-      // Quelli con GPU a 0 hanno perso la macchina: RunPod li mostra ma di solito non partono.
-      disponibile: acceso || gpuCount >= 1,
+      // «disponibile»: ha una GPU assegnata (acceso o spento). Con GPU a 0 il pod è senza GPU:
+      // se è acceso gira solo con la CPU, se è spento di solito non parte.
+      disponibile: gpuCount >= 1,
+      // acceso ma con 0 GPU: RunPod l'ha riavviato senza GPU (solo CPU, niente AI veloce)
+      senzaGpu: acceso && gpuCount === 0,
     };
   });
   // disponibili per primi; tra loro prima gli accesi, poi quelli con più VRAM
   pods.sort((a, b) => (b.disponibile - a.disponibile) || (b.acceso - a.acceso) || ((b.vramGb || 0) - (a.vramGb || 0)) || a.nome.localeCompare(b.nome));
   return pods;
+}
+
+// Un pod acceso ma con 0 GPU (RunPod lo riavvia «solo CPU» quando la sua GPU non è libera) non serve ad Aethra.
+export function senzaGpu(p) {
+  const n = p && (p.gpuCount != null ? p.gpuCount : p.gpu && p.gpu.count);
+  return n != null && Number(n) === 0;
 }
