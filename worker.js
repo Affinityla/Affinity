@@ -4985,6 +4985,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "catalogo-segnala" && req.method === "POST") return rac.fetch(new Request("https://x/api/catalogo-segnala", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazioni") return rac.fetch(new Request("https://x/api/segnalazioni"));
       if (cosa === "pagella") return rac.fetch(new Request("https://x/api/pagella"));
+      if (cosa === "categorie-proposte") return rac.fetch(new Request("https://x/api/categorie-proposte"));
+      if (cosa === "categorie-esito" && req.method === "POST") return rac.fetch(new Request("https://x/api/categorie-esito", { method: "POST", body: await req.text() }));
       if (cosa === "segnalazione-chiudi" && req.method === "POST") return rac.fetch(new Request("https://x/api/segnalazioni", { method: "POST", body: await req.text() }));
       if ((cosa === "rinomina" || cosa === "blocca") && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-" + cosa, { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
       if (cosa === "cruscotto") {
