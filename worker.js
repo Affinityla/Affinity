@@ -1639,6 +1639,7 @@ export class Raccolta extends DurableObject {
         }
       }
       migliori.sort((a, b) => b.sim - a.sim);
+      if (j.tutti) return Response.json({ visibili: visibili.length, pezzi: migliori.slice(0, 5).map((x) => ({ sim: Math.round(x.sim * 1000) / 1000, nome: x.nome, testo: x.testo.slice(0, 80) })) });
       return Response.json({ pezzi: migliori.filter((x) => x.sim >= 0.45).slice(0, 3) });
     }
     if (pth === "/api/aehtra/file-elenco") {
@@ -4574,6 +4575,14 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const j = await req.json().catch(() => ({}));
       if (admin) registraAzioneAdmin(stub, ctx, "", "file eliminato");
       return stub.fetch(new Request("https://x/api/aehtra/file-elimina", { method: "POST", body: JSON.stringify({ id: String(j.id || ""), utente, admin }) }));
+    }
+    // Prova della ricerca nei file (solo admin): mostra i pezzi più vicini con il punteggio.
+    if (u.pathname === "/api/aehtra/file-prova") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const [v] = await vettori(env, [String(u.searchParams.get("q") || "")]);
+      const r = await stub.fetch(new Request("https://x/api/aehtra/file-cerca", { method: "POST", body: JSON.stringify({ utente: u.searchParams.get("utente") || "", v, tutti: true }) }));
+      return new Response(await r.text(), { headers: { "content-type": "application/json" } });
     }
     if (u.pathname === "/api/aehtra/file-da-studiare") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
