@@ -1436,7 +1436,7 @@ export class Raccolta extends DurableObject {
     // il pod la carica a pezzi da 120 KB (limite dello storage) dopo ogni addestramento riuscito e ogni
     // pod nuovo la scarica all'accensione, così non si perde cambiando pod.
     if (pth === "/api/aehtra/adattatore") {
-      const st = this.ctx.storage;
+      const st = this.ctx.storage, u = new URL(req.url);
       const v = String(u.searchParams.get("v") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
       const i = parseInt(u.searchParams.get("i") || "-1", 10);
       if (req.method === "POST") {
