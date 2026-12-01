@@ -18,11 +18,12 @@ class Pacchetto {
 class Acquisti {
   final bool modalitaProva = true;
 
+  // stessi ID dei prodotti da creare in App Store Connect (e di eco/config.js sul server): circa 1.000 monete = 1 €
   static const pacchetti = [
-    Pacchetto('monete_500', 500, '0,99 €'),
-    Pacchetto('monete_1200', 1200, '1,99 €', bonus: 100, etichetta: 'Popolare'),
-    Pacchetto('monete_3000', 3000, '4,99 €', bonus: 500),
-    Pacchetto('monete_8000', 8000, '9,99 €', bonus: 2000, etichetta: 'Miglior valore'),
+    Pacchetto('monete_1000', 1000, '0,99 €'),
+    Pacchetto('monete_3300', 3000, '2,99 €', bonus: 300, etichetta: 'Popolare'),
+    Pacchetto('monete_6000', 5000, '4,99 €', bonus: 1000),
+    Pacchetto('monete_13000', 10000, '9,99 €', bonus: 3000, etichetta: 'Miglior valore'),
   ];
 
   /// Compra un pacchetto. Restituisce le monete ricevute (0 se annullato).
