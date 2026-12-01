@@ -1429,6 +1429,17 @@ export class Raccolta extends DurableObject {
     // Messaggio di manutenzione: se impostato, la chat risponde con questo
     // messaggio invece di provare a svegliare il pod (vedi /api/aehtra/chat).
     // Vuoto/assente = funzionamento normale.
+    // Pausa della creazione di enigmi (1/12/2026): interruttore vero, letto dal
+    // pod prima di creare enigmi. Si cambia dal pannello admin o con un ordine
+    // in chat da sessione admin verificata.
+    if (pth === "/api/aehtra/pausa-enigmi") {
+      const st = this.ctx.storage;
+      if (req.method === "POST") {
+        let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+        await st.put("pausaEnigmi", { pausa: !!j.pausa, quando: Date.now(), da: String(j.da || "pannello").slice(0, 20) });
+      }
+      return Response.json((await st.get("pausaEnigmi")) || { pausa: false });
+    }
     if (pth === "/api/aehtra/manutenzione") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
@@ -3242,6 +3253,15 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // Attiva/disattiva un messaggio di manutenzione custom (idea "spegni con
     // messaggio custom"): mentre è impostato, la chat risponde con quello
     // invece di provare a svegliare il pod.
+    if (u.pathname === "/api/aehtra/pausa-enigmi") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (req.method === "POST") {
+        if (!TOKEN || req.headers.get("x-aehtra-admin") !== TOKEN) return new Response("no", { status: 403 });
+        registraAzioneAdmin(stub, ctx, "", "pausa enigmi");
+        return stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi", { method: "POST", body: await req.text() }));
+      }
+      return stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi"));
+    }
     if (u.pathname === "/api/aehtra/manutenzione" && req.method === "POST") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -3510,8 +3530,24 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
           const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
           const sessione = adminVero ? "Sessione: admin verificato (Andrei)." : "Sessione: giocatore.";
+          // Ordini admin eseguiti davvero dal server: pausa e ripresa degli enigmi.
+          let eseguito = [];
+          if (adminVero) {
+            const ultimo = [...resto].reverse().find((m) => m && m.role === "user");
+            const t = String((ultimo && ultimo.content) || "").toLowerCase();
+            const statoPausa = await (await stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi"))).json().catch(() => ({}));
+            const imposta = (v) => stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi", { method: "POST", body: JSON.stringify({ pausa: v, da: "chat" }) }));
+            const parlaDiEnigmi = /enigm/.test(t);
+            if (/(riprendi|riattiva|fai ripartire|togli la pausa|ricomincia)/.test(t) && (parlaDiEnigmi || (statoPausa.pausa && t.length < 40))) {
+              await imposta(false);
+              eseguito = ["Ordine eseguito dal server: la creazione di enigmi è ripresa. Confermalo in una frase."];
+            } else if (parlaDiEnigmi && /(pausa|ferma|sospendi|smetti|stop|blocca)/.test(t) && !/\?\s*$/.test(t)) {
+              await imposta(true);
+              eseguito = ["Ordine eseguito dal server: la creazione di enigmi è in pausa finché l'admin non dice di riprendere. Confermalo in una frase."];
+            }
+          }
           const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione].join("\n\n") }, ...resto];
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...eseguito].join("\n\n") }, ...resto];
         }
         // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
         if (corpo && corpo.stream === true && !gioco) {

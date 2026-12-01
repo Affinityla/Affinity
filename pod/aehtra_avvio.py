@@ -613,7 +613,18 @@ def autocontrollo(id_modello, lotto):
     return tenuti
 
 
+def enigmi_in_pausa():
+    """Interruttore vero sul server (pannello admin o ordine in chat da admin)."""
+    try:
+        return bool(http("GET", f"{SERVER}/api/aehtra/pausa-enigmi").get("pausa"))
+    except Exception:
+        return False
+
+
 def crea_enigmi(id_modello):
+    if enigmi_in_pausa():
+        log("Creazione di enigmi in pausa (decisa dall'admin): salto.")
+        return 0
     gia = set()
     try:
         # tutti gli enigmi (anche quelli non ancora approvati o scartati), per non rifarli
@@ -635,7 +646,11 @@ def crea_enigmi(id_modello):
         festa = festa_vicina() if tentativi % 2 == 1 else None
         if festa:
             tema = festa[2]
-        evita = ", ".join(sorted(gia)[-80:])
+        # Un campione a caso di tutte le parole già fatte (1/12/2026): prima si
+        # passavano solo le ultime 80 in ordine alfabetico e le altre tornavano
+        # come doppioni (21 scarti su 60 in un giro).
+        import random as _r
+        evita = ", ".join(_r.sample(sorted(gia), min(len(gia), 200)))
         prompt = (
             "Sei Aethra, l'autrice degli enigmi di AFFINITY. Crea 3 enigmi in italiano sul tema «" + tema + "».\n"
             "Ogni enigma: una parola sola, senza articolo (qualsiasi parola: anche nomi di luoghi, persone, opere, marchi) e 5 indizi. "
