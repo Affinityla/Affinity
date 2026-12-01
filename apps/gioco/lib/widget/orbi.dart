@@ -116,7 +116,7 @@ class _OrbGiocaState extends State<OrbGioca> {
                     child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF24163F), size: 26),
                   ),
                   const SizedBox(height: 6),
-                  Text(widget.titolo, style: serif(d * (widget.titolo.length > 5 ? .155 : .2), spacing: .04)),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(widget.titolo, maxLines: 1, softWrap: false, style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02))),
                   Text(widget.sotto,
                       style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6))),
                 ]),

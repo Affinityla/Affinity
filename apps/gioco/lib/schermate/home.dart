@@ -448,7 +448,6 @@ class _SchermataHomeState extends State<SchermataHome> {
                       children: [
                         Text('AFFINITY', maxLines: 1, overflow: TextOverflow.ellipsis, style: serif(22, color: kOroChiaro, spacing: .2).copyWith(fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0x99D7A7FF), blurRadius: 13)])),
                         const Text('L’UNIVERSO DELLE PAROLE', maxLines: 1, style: TextStyle(color: kCiano, fontSize: 8, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
-                        Text('L’UNIVERSO DELLE PAROLE', maxLines: 1, style: TextStyle(color: kCiano.withValues(alpha: .9), fontSize: 8, letterSpacing: 1.65, fontWeight: FontWeight.w800)),
                         if (numeroAnteprima.isNotEmpty)
                           const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 10, fontWeight: FontWeight.w800)),
                       ],
@@ -519,11 +518,25 @@ class _SchermataHomeState extends State<SchermataHome> {
                   ApparizioneCosmica(
                     child: _Hero(
                       onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
-                      onClassica: () => _gioca(Modo.classic),
+                      onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
+                      onSolo: () => _gioca(Modo.classic),
+                      onTornei: () => _apri(SchermataTorneo(gioco: g)),
+                      onParty: () => _apri(SchermataParty(gioco: g)),
+                      onRuota: () => _apri(SchermataRuota(gioco: g)),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // OGGI: il Daily, una sola cosa in evidenza, i giri del giorno
+                  ExpansionTile(
+                    key: const PageStorageKey('home-altre-modalita'),
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                    collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0x995B4E9A))),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xCC9C79E8))),
+                    backgroundColor: const Color(0xCC1B1738),
+                    collapsedBackgroundColor: const Color(0xDD241D4B),
+                    leading: const Icon(Icons.auto_awesome_motion_rounded, color: kCiano),
+                    title: Text('Altre modalità', style: serif(19, color: kOroTitolo)),
+                    subtitle: const Text('Daily, collezione, minigiochi e progressi', style: TextStyle(color: kSmorto, fontSize: 12)),
+                    children: [
                   _SchedaArte(
                     arte: 'avventura',
                     titolo: 'DAILY',
@@ -663,6 +676,9 @@ class _SchermataHomeState extends State<SchermataHome> {
                     _Tessera(icona: Icons.auto_awesome_outlined, titolo: 'Costellazioni', testo: 'i tuoi temi', onTap: () => _apri(SchermataCostellazioni(gioco: g))),
                     _Tessera(icona: Icons.menu_book_outlined, titolo: 'Diario', testo: 'di Aethra', onTap: () => _apri(SchermataDiario(gioco: g))),
                   ]),
+                    ],
+                  ),
+
                 ],
               ),
             ),
@@ -671,6 +687,7 @@ class _SchermataHomeState extends State<SchermataHome> {
               onShop: _negozio,
               onClub: () => _apri(SchermataClub(gioco: g)),
               onAethra: () => _apri(SchermataParlaAethra(gioco: g)),
+              onProfilo: _profilo,
             ),
           ]),
         ),
@@ -742,97 +759,197 @@ class _Pallino extends StatelessWidget {
       );
 }
 
-/// Il riquadro grande con castello, rete neurale e il pulsante GIOCA.
+/// Hub principale: una sola grande orbe online, con accessi rapidi alle attività.
 class _Hero extends StatefulWidget {
-  final VoidCallback onClassificata, onClassica;
-  const _Hero({required this.onClassificata, required this.onClassica});
+  final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota;
+  const _Hero({
+    required this.onClassificata,
+    required this.onClassica,
+    required this.onSolo,
+    required this.onTornei,
+    required this.onParty,
+    required this.onRuota,
+  });
   @override
   State<_Hero> createState() => _HeroState();
 }
 
-/// Aethra presenta le due modalità dalla stessa sfera. La frase resta centrata.
 class _HeroState extends State<_Hero> {
-  static const _frasi = [
-    'Quale parola vuoi scoprire oggi?',
-    'Segui gli indizi e trova la connessione.',
-    'Una nuova sfida ti aspetta tra le stelle.',
-    'Scegli una modalità e metti alla prova il tuo intuito.',
-  ];
-  int _battuta = 1, _frase = 0;
   bool _classificata = true;
-
-  void _parla() => setState(() {
-        _battuta++;
-        _frase = (_frase + 1) % _frasi.length;
-      });
+  int _battuta = 1;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 292),
-          decoration: const BoxDecoration(image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover)),
-          child: Stack(children: [
-            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x511F184B))))),
-            const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
-              colors: [Color(0xAD0B0D23), Color(0x22202056), Color(0xB0100B2C)], stops: [0, .65, 1],
-            )))),
-            const _Lato(arte: 'castello', sinistra: true),
+          height: 572,
+          decoration: const BoxDecoration(
+            image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
+          ),
+          child: Stack(fit: StackFit.expand, children: [
+            DecoratedBox(decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x663B2875)))),
+            const DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Color(0xA9090B23), Color(0x231A1250), Color(0xE0100A2B)],
+                stops: [0, .52, 1]),
+            )),
+            Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _PolvereCosmicaHome()))),
             Positioned(
-              right: -22, bottom: 0, height: 136,
-              child: GestureDetector(
-                onTap: _parla,
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                    colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .7, 1]).createShader(r),
-                  child: RitrattoVivo(id: 'aehtra', battuta: _battuta, parlaPer: 2.6),
+              top: 8, right: 8,
+              child: _PulsanteRuotaHome(onTap: widget.onRuota),
+            ),
+            Positioned(
+              top: 37, left: 0, right: 0,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('SCEGLI LA TUA SFIDA', style: serif(12, color: kOroChiaro, spacing: 2.2)),
+                const SizedBox(height: 1),
+                OrbGioca(
+                  dimensione: 160,
+                  titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA',
+                  sotto: 'ONLINE · 1 CONTRO 1',
+                  trama: 'assets/grafica/orbe.webp',
+                  onTap: _classificata ? widget.onClassificata : widget.onClassica,
+                ),
+              ]),
+            ),
+            Positioned(
+              top: 246, left: 12, right: 12,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    color: const Color(0xEE100D2B),
+                    border: Border.all(color: const Color(0xCCF2D28E), width: 1.2),
+                    boxShadow: const [BoxShadow(color: Color(0x995E45CE), blurRadius: 22, spreadRadius: 1)],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _ModalitaHomeChip(testo: 'Classificata', icona: Icons.emoji_events_rounded,
+                      selezionata: _classificata, onTap: () => setState(() => _classificata = true)),
+                    _ModalitaHomeChip(testo: 'Classica', icona: Icons.public_rounded,
+                      selezionata: !_classificata, onTap: () => setState(() => _classificata = false)),
+                  ]),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: SizedBox(
-                    key: ValueKey(_frase), width: double.infinity,
-                    child: Text(_frasi[_frase], textAlign: TextAlign.center,
-                      style: const TextStyle(color: kTesto, fontSize: 14.5, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                OrbGioca(
-                  dimensione: 148,
-                  onTap: _classificata ? widget.onClassificata : widget.onClassica,
-                  titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA',
-                  sotto: _classificata ? '1 CONTRO 1 · ONLINE' : 'IN SOLITARIA',
-                ),
+            Positioned(
+              top: 314, left: 10, right: 10, height: 91,
+              child: Column(children: [
+                Text('AETHRA', style: serif(14, color: kOroChiaro, spacing: 2.8)
+                    .copyWith(shadows: const [Shadow(color: Color(0xFFFFC969), blurRadius: 14)])),
                 const SizedBox(height: 3),
-                Semantics(
-                  label: 'Scegli modalità ${_classificata ? 'classificata' : 'classica'}',
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      color: const Color(0xDD15102F),
-                      border: Border.all(color: const Color(0x99E9C88D)),
-                      boxShadow: const [BoxShadow(color: Color(0x556F4BC1), blurRadius: 12)],
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      _ModalitaHomeChip(testo: 'Classificata', icona: Icons.emoji_events_rounded, selezionata: _classificata,
-                        onTap: () => setState(() => _classificata = true)),
-                      _ModalitaHomeChip(testo: 'Classica', icona: Icons.auto_awesome, selezionata: !_classificata,
-                        onTap: () => setState(() => _classificata = false)),
-                    ]),
+                Text('«Ogni indizio è un filo. Vediamo dove ti porta.»',
+                  textAlign: TextAlign.center, maxLines: 2,
+                  style: const TextStyle(color: Color(0xFFF2E9FF), fontSize: 13.5, fontStyle: FontStyle.italic,
+                    shadows: [Shadow(color: Color(0xDD09071D), blurRadius: 8)])),
+              ]),
+            ),
+            Positioned(
+              top: 366, left: 0, right: 0, height: 154,
+              child: IgnorePointer(
+                child: Center(
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .75, 1]).createShader(r),
+                    child: RitrattoVivo(id: 'aehtra', battuta: _battuta, parlaPer: 3.2),
                   ),
                 ),
-              ]),
+              ),
+            ),
+            Positioned(
+              left: 6, bottom: 8,
+              child: _OrbeAccessoHome(
+                titolo: 'TORNEI', sotto: 'ARENA LIVE', icona: Icons.emoji_events_rounded,
+                colore: const Color(0xFFFFD978), onTap: widget.onTornei,
+              ),
+            ),
+            Positioned(
+              right: 6, bottom: 8,
+              child: _OrbeAccessoHome(
+                titolo: 'PARTY', sotto: 'CON GLI AMICI', icona: Icons.groups_rounded,
+                colore: const Color(0xFF9FEAFF), onTap: widget.onParty,
+              ),
+            ),
+            Positioned(
+              left: 0, right: 0, bottom: 17,
+              child: Center(
+                child: TextButton.icon(
+                  onPressed: widget.onSolo,
+                  icon: const Icon(Icons.person_outline_rounded, size: 18),
+                  label: const Text('Modalità Solo'),
+                  style: TextButton.styleFrom(foregroundColor: const Color(0xFFE2D9FF),
+                    backgroundColor: const Color(0xAA17132F), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                ),
+              ),
             ),
           ]),
         ),
       );
+}
+
+class _PulsanteRuotaHome extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PulsanteRuotaHome({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true, label: 'Apri la ruota luminosa',
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 68, height: 68,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          gradient: const RadialGradient(colors: [Color(0xFFFFE9A3), Color(0xFFD58D42), Color(0xFF56296F)]),
+          border: Border.all(color: const Color(0xFFFFE7A8), width: 2),
+          boxShadow: const [BoxShadow(color: Color(0xFFFFC750), blurRadius: 23, spreadRadius: 2),
+            BoxShadow(color: Color(0xFF7E4BDA), blurRadius: 34, spreadRadius: 3)],
+        ),
+        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.casino_rounded, color: Color(0xFF301343), size: 30),
+          Text('RUOTA', style: TextStyle(color: Color(0xFF301343), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _OrbeAccessoHome extends StatelessWidget {
+  final String titolo, sotto;
+  final IconData icona;
+  final Color colore;
+  final VoidCallback onTap;
+  const _OrbeAccessoHome({required this.titolo, required this.sotto, required this.icona, required this.colore, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: SizedBox(width: 124, height: 124, child: Stack(alignment: Alignment.center, children: [
+      Container(width: 92, height: 92, decoration: BoxDecoration(shape: BoxShape.circle,
+        gradient: RadialGradient(colors: [colore.withValues(alpha: .75), const Color(0xFF342051), const Color(0xFF120E2B)]),
+        border: Border.all(color: colore, width: 1.5),
+        boxShadow: [BoxShadow(color: colore.withValues(alpha: .55), blurRadius: 24, spreadRadius: 1)])),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icona, color: colore, size: 27),
+        const SizedBox(height: 2),
+        Text(titolo, style: serif(13, color: Colors.white).copyWith(fontWeight: FontWeight.w900), maxLines: 1),
+        Text(sotto, style: TextStyle(color: colore, fontSize: 7.5, letterSpacing: .6, fontWeight: FontWeight.w800), maxLines: 1),
+      ]),
+    ])),
+  );
+}
+
+class _PolvereCosmicaHome extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < 68; i++) {
+      final x = ((i * 97 + 31) % 997) / 997 * size.width;
+      final y = ((i * 193 + 17) % 991) / 991 * size.height;
+      final radius = i % 11 == 0 ? 1.5 : .65;
+      final color = i % 5 == 0 ? const Color(0xFFFFD894) : const Color(0xFFB9DFFF);
+      canvas.drawCircle(Offset(x, y), radius, Paint()..color = color.withValues(alpha: i % 3 == 0 ? .8 : .38));
+    }
+  }
+  @override
+  bool shouldRepaint(_PolvereCosmicaHome old) => false;
 }
 
 class _ModalitaHomeChip extends StatelessWidget {
@@ -937,8 +1054,8 @@ class _SchedaArte extends StatelessWidget {
 
 /// Accessi principali della Home.
 class _Dock extends StatelessWidget {
-  final VoidCallback onHome, onShop, onClub, onAethra;
-  const _Dock({required this.onHome, required this.onShop, required this.onClub, required this.onAethra});
+  final VoidCallback onHome, onShop, onClub, onAethra, onProfilo;
+  const _Dock({required this.onHome, required this.onShop, required this.onClub, required this.onAethra, required this.onProfilo});
   @override
   Widget build(BuildContext context) {
     Widget voce(IconData i, String t, VoidCallback f, {bool attiva = false}) => Expanded(
@@ -982,8 +1099,38 @@ class _Dock extends StatelessWidget {
       child: Row(children: [
         voce(Icons.home_outlined, 'Home', onHome, attiva: true),
         voce(Icons.shield_outlined, 'Club', onClub),
-        voce(Icons.auto_awesome, 'Aethra', onAethra),
+        // Aethra al centro, ben visibile
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Parla con Aethra',
+            child: GestureDetector(
+              onTap: onAethra,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Transform.translate(
+                  offset: const Offset(0, -10),
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const RadialGradient(colors: [Color(0xFF8FF3FF), Color(0xFF6B4BD8), Color(0xFF241A55)], stops: [0, .55, 1]),
+                      border: Border.all(color: const Color(0xFFF3DFA6), width: 1.6),
+                      boxShadow: const [BoxShadow(color: Color(0x9971E1F4), blurRadius: 18, spreadRadius: 1)],
+                    ),
+                    child: const Icon(Icons.auto_awesome, color: Colors.white, size: 28),
+                  ),
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -8),
+                  child: const Text('Aethra', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF9FEAFF))),
+                ),
+              ]),
+            ),
+          ),
+        ),
         voce(Icons.shopping_bag_outlined, 'Shop', onShop),
+        voce(Icons.person_outline_rounded, 'Profilo', onProfilo),
       ]),
     );
   }

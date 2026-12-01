@@ -56,3 +56,22 @@ Il Party con amici non ha montepremi né quota di ingresso; può avere un costo 
 3. Esporre rotte in modalità lettura e confrontare risposte con i saldi attuali.
 4. Attivare scritture con feature flag e idempotenza, verificare doppi invii e riconnessioni.
 5. Attivare acquisti e tornei solo dopo prove end to end con due account, un admin, annullamenti e saldo insufficiente.
+
+
+## Circuito annuale e dirette pubbliche
+
+La qualificazione ricorrente è una per giocatore per settimana secondo il calendario UTC del server; non sono ammessi ingressi duplicati nella stessa settimana. Il primo classificato riceve un ticket settimanale. Quattro ticket validi sbloccano l'iscrizione alla finale del circuito. Il primo della finale riceve il ticket d'ingresso al Mondiale e 30 giorni senza pubblicità; il secondo riceve 7 giorni senza pubblicità; il terzo 3 giorni. L'eventuale montepremi del Mondiale resta non configurato finché l'amministratore non lo definisce.
+
+I ticket e gli abbonamenti senza pubblicità sono entitlements server, non valori modificabili dal client. Ogni iscrizione, risultato e premio deve essere idempotente, legato a un identificatore stabile e registrato in audit. Il client mostra ticket e stato solo dalla risposta del server.
+
+Il catalogo dei tornei può includere `partite_live`, con ID opaco, partecipanti pubblici e formato. Dopo aver concluso la propria partita, il giocatore può aprire una diretta testuale. `GET /api/acc/torneo-spettatore?partita=<id>` restituisce solo eventi pubblici già confermati: giocatore, tentativo, affinità e turno. Non restituisce parola obiettivo, indizi non ancora svelati, dati privati o mosse non validate. La risposta indica anche quando la partita è terminata. Il client può aggiornare la vista ogni pochi secondi e interrompe la richiesta quando la pagina si chiude.
+
+Per l'annuale, `GET /api/acc/tornei` include `circuito_annuale` (ticket, stato di accesso, turno e premi approvati) e `partite_live`. Il Worker applica una sola iscrizione settimanale, verifica il possesso dei quattro ticket per la finale e accredita le ricompense in una singola transazione. Finché questa API non è attiva, la schermata Flutter spiega il formato ma non inventa saldi, iscrizioni o premi.
+
+
+La modalità Classica online usa `POST /api/acc/duello-classica-cerca`: abbina giocatori come la Classificata ma crea una partita amichevole. La partita non modifica Elo/rating e non assegna punti di classifica. Il Worker deve salvare il tipo di partita nell'oggetto duello; `duello-mossa` si comporta di conseguenza, anche su riconnessioni e abbandoni. La ricerca Classificata continua a usare `duello-cerca`.
+
+
+### Turni di parola dei personaggi
+
+Il Regista del motore decide quando serve una reazione e sceglie un personaggio coerente con tema, tentativo e affinità. Il client consulta Aethra per prima solo se l'ultima sua risposta in sessione è stata positiva; non prova ad accendere il pod da solo. Aethra ha un timeout breve e il testo viene controllato contro la parola obiettivo e le sue forme. Se non risponde o il testo non passa il controllo, il commento locale del Regista va in coda e parla un personaggio alla volta. La coda conserva gli altri commenti; le battute di Aethra possono prendere il turno con priorità.

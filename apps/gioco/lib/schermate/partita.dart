@@ -93,7 +93,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
   /// Idea 16: indizi personali chiesti ad Aethra (30 monete l'uno).
   final List<String> _sussurri = [];
-  bool _chiedendo = false;
+  bool _chiedendo = false, _aehtraCommenta = false;
   Commento? _commento;
 
   /// Dopo qualche secondo la battuta resta nel nastro ma più tenue, finché non arriva la prossima.
@@ -209,16 +209,75 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (t != null) await pr.salva();
   }
 
+  final List<Commento> _codaCommenti = [];
+
+  /// Un solo personaggio parla alla volta. Aethra può prendere il turno e gli altri
+  /// commenti attendono in coda, così le battute non si coprono a vicenda.
+  /// Aethra interviene per prima quando il pod ha già risposto in questa sessione.
+  /// Se non è noto come disponibile, o non risponde rapidamente, parla il bot scelto dal Regista.
+  Future<void> _mostraConPrioritaAethra(Commento fallback, Esito esito) async {
+    final aehtra = widget.gioco.aehtra;
+    if (aehtra.ultimoStato != 200 || _aehtraCommenta) {
+      _mostra(fallback);
+      return;
+    }
+    _aehtraCommenta = true;
+    String? frase;
+    try {
+      final tentativo = esito.tentativo;
+      frase = await aehtra.chiedi(
+        'Sei Aethra, guida del gioco AFFINITY. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
+        'Il giocatore ha provato «${tentativo?.parola ?? ''}» con affinità ${tentativo?.percentuale.toStringAsFixed(0) ?? '0'}%. '
+        'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
+        '${esito.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
+        'Non nominare la soluzione, non rivelare la risposta, non usare frasi generiche ripetute.',
+        massimo: 64,
+        attesa: const Duration(seconds: 2),
+        temperatura: .65,
+      );
+    } finally {
+      _aehtraCommenta = false;
+    }
+    if (!mounted) return;
+    if (frase != null && frase!.isNotEmpty &&
+        AehtraGioco.nonSvela(frase!, widget.enigma.parola, widget.enigma.forme)) {
+      _mostra(Commento(Personaggio.aehtra, frase!));
+    } else {
+      _mostra(fallback);
+    }
+  }
+
   void _mostra(Commento? c) {
     if (c == null) return;
+    final staParlando = _commento != null && !_spento;
+    if (staParlando && c.chi.id != 'aehtra') {
+      _codaCommenti.add(c);
+      return;
+    }
+    if (staParlando && c.chi.id == 'aehtra' && _commento!.chi.id == 'aehtra') {
+      _codaCommenti.insert(0, c);
+      return;
+    }
+    if (staParlando && c.chi.id == 'aehtra') {
+          }
+    _visualizzaCommento(c);
+  }
+
+  void _visualizzaCommento(Commento c) {
     setState(() {
       _commento = c;
       _spento = false;
       _chiaveCommento++;
     });
     final chiave = _chiaveCommento;
-    Future<void>.delayed(const Duration(milliseconds: 6000), () {
-      if (mounted && chiave == _chiaveCommento) setState(() => _spento = true);
+    Future<void>.delayed(const Duration(milliseconds: 5200), () {
+      if (!mounted || chiave != _chiaveCommento) return;
+      if (_codaCommenti.isNotEmpty) {
+        final prossimo = _codaCommenti.removeAt(0);
+        _visualizzaCommento(prossimo);
+      } else {
+        setState(() => _spento = true);
+      }
     });
   }
 
@@ -251,7 +310,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       Effetti.suono(pct >= 60 ? 'vicino' : 'freddo');
     }
     if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
-    _mostra(_regista.dopo(_p, e, risolti: _risolti));
+    final intervento = _regista.dopo(_p, e, risolti: _risolti);
+    if (intervento != null) unawaited(_mostraConPrioritaAethra(intervento, e));
     widget.onMossa?.call(_p);
     if (_p.finita) await _concludi();
   }
@@ -592,7 +652,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         _Nastro(
                           commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
                           spento: _spento, compatto: compatta,
-                          umore: _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
+                          umore: _commento != null && !_spento ? StatoVivo.parla : _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
                         ),
                       for (final t in _sussurri.reversed) _Sussurro(testo: t),
                       for (final (tentato, frase) in _ponti.reversed)
@@ -961,15 +1021,19 @@ class _Nastro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final riduciMovimento = MediaQuery.disableAnimationsOf(context);
+    final isAethra = commento.chi.id == 'aehtra';
     return SizedBox(
       height: compatto ? 57 : 70,
       child: AnimatedSwitcher(
-        duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 260),
+        duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 420),
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
-            position: Tween(begin: Offset(riduciMovimento ? 0 : .08, 0), end: Offset.zero).animate(animation),
-            child: child,
+            position: Tween(begin: Offset(riduciMovimento ? 0 : .22, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: riduciMovimento ? 1 : .96, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)),
+              child: child,
+            ),
           ),
         ),
         child: AnimatedOpacity(
@@ -978,7 +1042,18 @@ class _Nastro extends StatelessWidget {
           duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 900),
           child: ExcludeSemantics(
             excluding: spento,
-            child: Row(children: [
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
+                  colors: isAethra
+                    ? const [Color(0xDD46346D), Color(0xEE17152E)]
+                    : const [Color(0xDD26385A), Color(0xEE17152E)]),
+                border: Border.all(color: isAethra ? kOro : kCiano.withValues(alpha: .64), width: isAethra ? 1.2 : .8),
+                boxShadow: [BoxShadow(color: isAethra ? const Color(0x667C57E8) : const Color(0x443D8FC0), blurRadius: 16)],
+              ),
+              child: Row(children: [
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1001,7 +1076,8 @@ class _Nastro extends StatelessWidget {
                 decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
                 child: RitrattoVivo(id: commento.chi.id, cerchio: compatto ? 43 : 54, stato: umore, battuta: chiave + 1),
               ),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),
