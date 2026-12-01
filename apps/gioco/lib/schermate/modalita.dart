@@ -263,7 +263,13 @@ class SchermataDuello extends StatefulWidget {
 
   /// Dal tasto Gioca della Home: parte subito a cercare un avversario (1v1 classificata).
   final bool cercaSubito;
-  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false});
+
+  /// Invita questo amico a un duello dal vivo e aspetta che accetti.
+  final String? invita;
+
+  /// Entra nel duello di un invito ricevuto (codice).
+  final String? codiceInvito;
+  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito});
   @override
   State<SchermataDuello> createState() => _SchermataDuelloState();
 }
@@ -292,6 +298,11 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   void initState() {
     super.initState();
     if (widget.cercaSubito && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _cercaAvversario());
+    if (widget.invita != null && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _invita(widget.invita!));
+    if (widget.codiceInvito != null && g.account.registrato) {
+      _codice.text = widget.codiceInvito!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _entra());
+    }
   }
 
   /// Secondi passati da quando si cerca (solo per il timer a schermo).
@@ -386,6 +397,38 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     });
   }
 
+  /// Invita un amico: l'invito gli compare nell'app; il duello parte quando accetta (al massimo 3 minuti).
+  Future<void> _invita(String nick) async {
+    setState(() => _occupato = true);
+    final (j, err) = await g.account.acc('duello-invita', {'nick': nick, 'enigma': g.enigmaPerTe().id});
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    if (err != null) {
+      _avviso(context, err, errore: true);
+      return;
+    }
+    _secondi = 0;
+    setState(() => _d = Map<String, dynamic>.from(j!['duello'] as Map));
+    _attesa = Timer.periodic(const Duration(seconds: 2), (t) async {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      setState(() => _secondi += 2);
+      final (s, _) = await g.account.acc('duello-stato', {'codice': _d!['codice']});
+      if (!mounted || s == null) return;
+      final d = Map<String, dynamic>.from(s['duello'] as Map);
+      if (d['iniziato'] == true) {
+        t.cancel();
+        _gioca(d);
+      } else if (d['rifiutato'] == true || _secondi >= 180) {
+        t.cancel();
+        setState(() => _d = null);
+        _avviso(context, d['rifiutato'] == true ? '@$nick ha rifiutato il duello' : '@$nick non ha risposto all\'invito', errore: true);
+      }
+    });
+  }
+
   Future<void> _entra() async {
     final c = _codice.text.trim();
     if (c.length != 4) {
@@ -465,6 +508,28 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                                 _cerca = null;
                                 _d = null;
                               });
+                            },
+                            child: const Text('Annulla', style: TextStyle(color: kOroChiaro))),
+                      ]),
+                    ),
+                  ] else if (_d != null && (_d!['invitato'] ?? '').toString().isNotEmpty) ...[
+                    // invito a un amico: si aspetta che accetti
+                    Pannello(
+                      child: Column(children: [
+                        const SizedBox(height: 6),
+                        const CircularProgressIndicator(color: kOro),
+                        const SizedBox(height: 14),
+                        Text('Ho invitato @${_d!['invitato']}', style: serif(20)),
+                        const SizedBox(height: 4),
+                        const Text('Aspetto che accetti: il duello parte appena entra.', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
+                        const SizedBox(height: 8),
+                        Text('${_secondi ~/ 60}:${(_secondi % 60).toString().padLeft(2, '0')}',
+                            style: const TextStyle(color: kOroChiaro, fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+                        const SizedBox(height: 8),
+                        TextButton(
+                            onPressed: () {
+                              _attesa?.cancel();
+                              setState(() => _d = null);
                             },
                             child: const Text('Annulla', style: TextStyle(color: kOroChiaro))),
                       ]),
@@ -589,7 +654,40 @@ class _BarraDuelloState extends State<_BarraDuello> {
       _d = d;
       if (c != null) _cronaca = c;
     });
-    if ((_d!['vincitore'] ?? '').toString().isNotEmpty) _t?.cancel();
+    final v = (_d!['vincitore'] ?? '').toString();
+    if (v.isNotEmpty) {
+      _t?.cancel();
+      _fine(v, (_d!['motivo'] ?? '').toString());
+    }
+  }
+
+  bool _chiusa = false;
+
+  /// La partita finisce per tutti e due: chi resta vince se l'altro si arrende o esce.
+  Future<void> _fine(String vincitore, String motivo) async {
+    final io = widget.gioco.account.nick;
+    if (_chiusa || vincitore == '-' ) return;
+    final hoVinto = vincitore.toLowerCase() == io.toLowerCase();
+    // se ho trovato io la parola, chiude già la schermata della partita
+    if (hoVinto && motivo.isEmpty) return;
+    _chiusa = true;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1838),
+        title: Text(hoVinto ? 'Hai vinto!' : 'Duello finito', style: serif(22)),
+        content: Text(
+          hoVinto
+              ? (motivo == 'abbandono' ? 'L\'avversario è uscito dalla partita: hai vinto!' : 'L\'avversario si è arreso: hai vinto!') +
+                  '\n\n+25 monete (le trovi nei regali) e punti per la classifica dei duelli.'
+              : '@$vincitore ha trovato la parola prima di te.',
+          style: const TextStyle(color: kTesto, height: 1.4),
+        ),
+        actions: [SizedBox(width: 120, child: PulsanteOro('Esci', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c)))],
+      ),
+    );
+    if (mounted) Navigator.of(context).maybePop();
   }
 
   @override

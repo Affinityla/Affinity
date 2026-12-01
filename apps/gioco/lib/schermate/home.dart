@@ -88,7 +88,45 @@ class _SchermataHomeState extends State<SchermataHome> {
   @override
   void dispose() {
     _link?.cancel();
+    _inviti?.cancel();
     super.dispose();
+  }
+
+  /// Inviti a un duello dal vivo: si controllano ogni 8 secondi mentre la Home è aperta.
+  Timer? _inviti;
+  final _invitiVisti = <String>{};
+  bool _invitoAperto = false;
+
+  Future<void> _controllaInviti() async {
+    if (!g.account.registrato || _invitoAperto || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final (j, _) = await g.account.acc('duello-inviti');
+    if (!mounted || j == null) return;
+    for (final x in (j['inviti'] as List? ?? const [])) {
+      final codice = (x as Map)['codice'].toString(), da = x['da'].toString();
+      if (!_invitiVisti.add(codice)) continue;
+      _invitoAperto = true;
+      final si = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1838),
+          title: Text('Duello dal vivo', style: serif(22)),
+          content: Text('@$da ti sfida a un duello: stesso enigma, vince chi trova prima la parola.',
+              style: const TextStyle(color: kTesto, height: 1.4)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Rifiuta', style: TextStyle(color: kSmorto))),
+            SizedBox(width: 120, child: PulsanteOro('Accetta', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c, true))),
+          ],
+        ),
+      );
+      _invitoAperto = false;
+      if (!mounted) return;
+      if (si == true) {
+        await _apri(SchermataDuello(gioco: g, codiceInvito: codice));
+      } else {
+        g.account.acc('duello-rifiuta', {'codice': codice});
+      }
+      return;
+    }
   }
   int _nuoviArrivati = 0;
   Map<String, dynamic>? _versioneNuova;
@@ -269,6 +307,9 @@ class _SchermataHomeState extends State<SchermataHome> {
     });
     g.scaricaDifficolta();
     g.scaricaModificheCatalogo();
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      _inviti = Timer.periodic(const Duration(seconds: 8), (_) => _controllaInviti());
+    }
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       try {
         _link = AppLinks().uriLinkStream.listen(_apriLink, onError: (_) {});

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'modalita.dart' show SchermataDuello;
 import 'package:flutter/services.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
@@ -92,9 +93,9 @@ class _SchermataAmiciState extends State<SchermataAmici> {
             Text('Sfida @$nick', style: serif(20)),
             ListTile(
               leading: const Icon(Icons.bolt, color: kOro),
-              title: const Text('Stesso enigma', style: TextStyle(color: kTesto)),
-              subtitle: const Text('Vince chi usa meno indizi (poi meno tentativi)', style: TextStyle(color: kSmorto, fontSize: 12.5)),
-              onTap: () => Navigator.pop(c, 'enigma'),
+              title: const Text('Duello dal vivo', style: TextStyle(color: kTesto)),
+              subtitle: const Text('Gli arriva l\'invito: quando accetta giocate lo stesso enigma insieme', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+              onTap: () => Navigator.pop(c, 'vivo'),
             ),
             ListTile(
               leading: const Icon(Icons.linear_scale, color: kCiano),
@@ -107,6 +108,10 @@ class _SchermataAmiciState extends State<SchermataAmici> {
       ),
     );
     if (tipo == null) return;
+    if (tipo == 'vivo') {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataDuello(gioco: g, invita: nick)));
+      return;
+    }
     final e = tipo == 'enigma' ? g.enigmaPerTe() : null;
     final (j, err) = await g.account.acc('sfida-crea', {
       'nick': nick,
