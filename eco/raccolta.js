@@ -92,6 +92,59 @@ export async function autoGenera(st, ora) {
   }
   return fatti;
 }
+// ---- espansioni create dall'admin con nome e tema (es. «Miti e religioni»); gli enigmi ci vanno al momento dell'approvazione
+export async function crea(st, b, chi, ora) {
+  const taglia = String(b.taglia || "piccolo");
+  if (!TAGLIE[taglia]) return { errore: "Taglia non valida: piccolo, medio o grande.", status: 400 };
+  const titolo = pulisci(b.titolo, 60);
+  if (titolo.length < 3) return { errore: "Dai un nome all'espansione.", status: 400 };
+  const pr = b.prezzoMonete == null ? PREZZI_ESPANSIONI[taglia] : Math.floor(+b.prezzoMonete);
+  if (!(pr >= PREZZO_MIN && pr <= PREZZO_MAX)) return { errore: `Prezzo fra ${PREZZO_MIN} e ${PREZZO_MAX} monete.`, status: 400 };
+  return st.transaction(async (txn) => {
+    const num = ((await txn.get("pkN")) || 0) + 1, id = "esp-" + num;
+    const p = { id, taglia, titolo, descrizione: pulisci(b.descrizione, 300), tema: pulisci(b.tema || b.titolo, 200), prezzoMonete: pr, stato: "bozza",
+      enigmi: [], creato: iso(ora), versione: 1, manuale: true };
+    audit(p, chi, "creata", titolo);
+    await txn.put("pk:" + id, p); await txn.put("pkN", num);
+    return { ok: true, id, pacchetto: p };
+  });
+}
+// Mette un enigma (già approvato per le espansioni o in approvazione) in un'espansione in bozza
+export async function aggiungiTxn(txn, id, enigmaId, chi) {
+  const p = await txn.get("pk:" + id);
+  if (!p) return { errore: "Espansione non trovata.", status: 404 };
+  if (p.stato !== "bozza") return { errore: "L'espansione è già pubblicata: creane una nuova o ritirala.", status: 409 };
+  if (p.enigmi.includes(enigmaId)) return { ok: true, gia: true, pacchetto: p };
+  const altro = await txn.get("pa:" + enigmaId);
+  if (altro && altro !== id) return { errore: "Questo enigma è già in un'altra espansione.", status: 409 };
+  if (p.enigmi.length >= TAGLIE[p.taglia]) return { errore: `L'espansione è piena (${TAGLIE[p.taglia]} enigmi): cambiale taglia o creane un'altra.`, status: 409 };
+  p.enigmi.push(enigmaId); p.versione++; audit(p, chi, "aggiunto", enigmaId);
+  await txn.put("pa:" + enigmaId, id); await txn.put("pk:" + id, p);
+  return { ok: true, pacchetto: p };
+}
+// Chiede ad Aethra enigmi apposta per un'espansione (il pod li crea sul tema e li manda all'admin già destinati)
+export async function chiediAethra(st, id, quanti, chi) {
+  return st.transaction(async (txn) => {
+    const p = await txn.get("pk:" + id);
+    if (!p || p.stato !== "bozza") return { errore: "Si chiede solo per un'espansione in bozza.", status: 409 };
+    const n = Math.max(0, Math.min(60, Math.floor(+quanti || 0)));
+    p.richiesta = n ? { quanti: n, t: new Date().toISOString() } : null;
+    audit(p, chi, n ? "chiesti ad Aethra " + n + " enigmi" : "richiesta ad Aethra annullata");
+    await txn.put("pk:" + id, p);
+    return { ok: true, pacchetto: p };
+  });
+}
+export async function richiestePod(st) {
+  const out = [];
+  for (const [, p] of await st.list({ prefix: "pk:" })) if (p.stato === "bozza" && p.richiesta && p.richiesta.quanti > 0)
+    out.push({ id: p.id, titolo: p.titolo, tema: p.tema || p.titolo, descrizione: p.descrizione || "", quanti: p.richiesta.quanti });
+  return out;
+}
+// Il pod ha creato un enigma per l'espansione: la richiesta scende di uno
+export async function ricevutoPerEspansione(st, id) {
+  const p = await st.get("pk:" + id);
+  if (p && p.richiesta && p.richiesta.quanti > 0) { p.richiesta.quanti--; if (!p.richiesta.quanti) p.richiesta = null; await st.put("pk:" + id, p); }
+}
 export async function modifica(st, id, b, chi) {
   return st.transaction(async (txn) => {
     const p = await txn.get("pk:" + id);
@@ -100,6 +153,12 @@ export async function modifica(st, id, b, chi) {
     const note = [];
     if (b.titolo != null) { const t = pulisci(b.titolo, 60); if (t.length < 3) return { errore: "Titolo troppo corto.", status: 400 }; p.titolo = t; note.push("titolo"); }
     if (b.descrizione != null) { p.descrizione = pulisci(b.descrizione, 300); note.push("descrizione"); }
+    if (b.tema != null) { p.tema = pulisci(b.tema, 200); note.push("tema"); }
+    if (b.taglia != null && b.taglia !== p.taglia) {
+      if (!TAGLIE[b.taglia]) return { errore: "Taglia non valida.", status: 400 };
+      if (p.enigmi.length > TAGLIE[b.taglia]) return { errore: "Ci sono più enigmi di quanti ne entrano in quella taglia: togline prima.", status: 409 };
+      p.taglia = b.taglia; note.push("taglia " + b.taglia);
+    }
     if (b.prezzoMonete != null) {
       const pr = Math.floor(+b.prezzoMonete);
       if (!(pr >= PREZZO_MIN && pr <= PREZZO_MAX)) return { errore: `Prezzo fra ${PREZZO_MIN} e ${PREZZO_MAX} monete.`, status: 400 };
@@ -366,6 +425,22 @@ export async function rotte(rac, pth, req, token, ora) {
     case "espansioni-admin": return R({ disponibili: (await disponibili(st)).pacchetti, enigmiLiberi: (await disponibili(st)).enigmiLiberi, pacchetti: await elencoAdmin(st),
       auto: !!((await st.get("cfg:espansioni")) || {}).auto, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));
+    case "espansione-crea": return R(await crea(st, b, chi, ora));
+    case "espansione-chiedi-aethra": return R(await chiediAethra(st, String(b.id || ""), b.quanti, chi));
+    case "espansioni-richieste": return R({ richieste: await richiestePod(st) });
+    case "espansione-aggiungi": { // enigmi già riservati alle espansioni (pool libero) messi in un'espansione
+      const ids = (Array.isArray(b.enigmi) ? b.enigmi : [b.enigma]).map(String).filter(Boolean).slice(0, 20);
+      return R(await st.transaction(async (txn) => {
+        let ult = null;
+        for (const eid of ids) {
+          const k = chiaveQ(eid), v = k && (await txn.get(k)), r = await txn.get("ris:" + eid);
+          if (!v || v.stato !== "ok" || !r || r.dest === "tornei") return { errore: `L'enigma ${eid} non è approvato per le espansioni.`, status: 409 };
+          ult = await aggiungiTxn(txn, String(b.id || ""), eid, chi);
+          if (ult.errore) return ult;
+        }
+        return ult || { errore: "Nessun enigma.", status: 400 };
+      }));
+    }
     case "espansione-modifica": return R(await modifica(st, String(b.id || ""), b, chi));
     case "espansione-pubblica": return R(await pubblica(st, String(b.id || ""), chi));
     case "espansione-ritira": return R(await ritira(st, String(b.id || ""), chi, b.motivo));

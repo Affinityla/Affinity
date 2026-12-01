@@ -863,17 +863,28 @@ def crea_enigmi(id_modello):
     amati = esempi_amati()
     buoni, scarti = [], {}
     tentativi = 0
+    # espansioni per cui l'admin ha chiesto enigmi (es. «Dei moderni e dei antichi»): vengono prima dei temi normali
+    try:
+        richieste = http("GET", f"{SERVER}/api/espansioni-richieste?k={TOKEN_URL}").get("richieste", [])
+    except Exception as e:
+        log("Non riesco a leggere le richieste delle espansioni:", e)
+        richieste = []
+    fatti_per = {}
     while len(buoni) < N_ENIGMI and tentativi < N_ENIGMI // 2 + 10:
         tentativi += 1
         tema = TEMI[(tentativi * 7 + int(time.time())) % len(TEMI)]
+        per_esp = next((r for r in richieste if fatti_per.get(r["id"], 0) < int(r.get("quanti", 0))), None)
         # dal 1/12/2026 si punta a una sottocategoria tra le più vuote (es. Storia > Antico Egitto)
         obiettivo = obiettivo_categoria() if spiega else None
         if obiettivo:
             tema = f"{obiettivo[1]} (categoria {obiettivo[0]})"
         # vicino a una festa, un lotto su due è a tema (l'app li mostra in «Speciale …»)
-        festa = festa_vicina() if tentativi % 2 == 1 else None
+        festa = festa_vicina() if tentativi % 2 == 1 and not per_esp else None
         if festa:
             tema = festa[2]
+            obiettivo = None
+        if per_esp:
+            tema = f"{per_esp['tema']} (per l'espansione «{per_esp['titolo']}»" + (f": {per_esp['descrizione']}" if per_esp.get("descrizione") else "") + ")"
             obiettivo = None
         # Un campione a caso di tutte le parole già fatte (1/12/2026): prima si
         # passavano solo le ultime 80 in ordine alfabetico e le altre tornavano
@@ -925,7 +936,10 @@ def crea_enigmi(id_modello):
                           **({"categoria": cat, "sottocategoria": sub, "catPerche": str(e.get("perche", ""))[:200]} if cat else {}),
                           "tema": tema, "difficolta": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"),
                           "stima": STIME.get(str(e.get("difficolta", "")).strip().lower(), "normal"), "autore": "aehtra",
-                          **({"evento": festa[0], "tema": festa[1]} if festa else {})})
+                          **({"evento": festa[0], "tema": festa[1]} if festa else {}),
+                          **({"perEspansione": per_esp["id"]} if per_esp else {})})
+            if per_esp:
+                fatti_per[per_esp["id"]] = fatti_per.get(per_esp["id"], 0) + 1
     if buoni:
         r = http("POST", f"{SERVER}/api/enigmi?k={TOKEN_URL}", buoni[:N_ENIGMI])
         log(f"Enigmi caricati: {r.get('salvati')} (totale sul server: {r.get('n')})")

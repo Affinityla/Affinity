@@ -744,6 +744,7 @@ export class Raccolta extends DurableObject {
           if (await st.get(dk)) continue;
           await st.put(dk, 1);
           await st.put("q:" + String(++n).padStart(9, "0"), { ...x, id: "aehtra-" + n, creato: x.creato || ora });
+          if (x.perEspansione) await EcoR.ricevutoPerEspansione(st, String(x.perEspansione));
           salvati++;
         }
         await st.put("qN", n);
@@ -1243,7 +1244,19 @@ export class Raccolta extends DurableObject {
       if (b.destinazione === "espansioni" || b.destinazione === "tornei") {
         // approvato per le espansioni o per i tornei: mai distribuito gratis. Solo per enigmi non ancora pubblicati.
         if (v.stato === "ok" || stato !== "ok") return Response.json({ errore: "Si riservano solo enigmi nuovi, al momento dell'approvazione." }, { status: 409 });
-        await st.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), dest: b.destinazione });
+        const espansione = b.destinazione === "espansioni" ? String(b.espansione || v.perEspansione || "") : "";
+        if (espansione) {
+          // nell'espansione scelta dall'admin (es. «Miti e religioni»): controllo e assegnazione insieme
+          const r = await st.transaction(async (txn) => {
+            const a = await EcoR.aggiungiTxn(txn, espansione, v.id, String(b.chi || "admin"));
+            if (a.errore) return a;
+            await txn.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), dest: "espansioni", espansione });
+            return a;
+          });
+          if (r.errore) return Response.json({ errore: r.errore }, { status: r.status || 409 });
+        } else {
+          await st.put("ris:" + v.id, { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), dest: b.destinazione });
+        }
       }
       if (v.propostaId) await EcoR.seguiEnigma(st, v, stato, b.motivo);
       v.stato = stato; v.revisionato = new Date().toISOString(); v.tornato = false;
@@ -4717,6 +4730,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/mappa" || u.pathname === "/api/mappa/parola") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname + u.search));
     }
+    if (u.pathname === "/api/espansioni-richieste") {
+      // il pod legge le espansioni per cui l'admin ha chiesto enigmi ad Aethra
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/espansioni-richieste", { headers: { "x-admin": TOKEN } }));
+    }
     if (u.pathname === "/api/enigmi-da-rivedere" || u.pathname === "/api/enigmi-rivisto") {
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -5632,7 +5650,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "tornei-pool") return eco("tornei-pool");
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
-      if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
+      if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi",
+        "espansione-crea", "espansione-chiedi-aethra", "espansione-aggiungi"].includes(cosa) && req.method === "POST") return eco(cosa, "POST");
       if (cosa === "proposte") return eco("proposte?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "in_attesa_admin"));
       if ((cosa === "economia" || cosa === "torneo-annulla" || cosa === "aethra-regala" || cosa === "pagamenti") && (req.method === "POST" || cosa === "economia" || cosa === "pagamenti")) {
         let corpo = { chi: chiAdmin };
