@@ -2281,6 +2281,22 @@ export class Utenti extends DurableObject {
         sa.giocatori.push(io);
       }
       if (!io) return J({ errore: "Non sei in questa stanza." }, 403);
+      // Presenze (01/12): chi esce a partita iniziata o non dà notizie da 45 secondi (app chiusa) è «uscito»:
+      // i round non lo aspettano più e, se resta una sola squadra o un solo giocatore, la partita finisce subito.
+      // In sala d'attesa chi sparisce da 60 secondi viene tolto dalla stanza.
+      {
+        const ora = Date.now();
+        io.visto = ora; io.assente = false;
+        if (p === "stanza-esci" && sa.round >= 0) io.uscito = true;
+        for (const g of sa.giocatori) {
+          if (g === io || !g.visto) continue;
+          if (sa.round >= 0 && !sa.finito && ora - g.visto > 45000) g.assente = true;
+        }
+        if (sa.round < 0) {
+          sa.giocatori = sa.giocatori.filter((g) => g === io || !g.visto || ora - g.visto <= 60000);
+          if (!sa.giocatori.some((g) => g.id === sa.host)) sa.host = sa.giocatori[0].id;
+        }
+      }
       if (p === "stanza-esci" && sa.round < 0) {
         sa.giocatori = sa.giocatori.filter((x) => x.id !== s.id);
         if (!sa.giocatori.length) { await st.delete(k); return J({ ok: true }); }
@@ -2625,8 +2641,24 @@ export class Utenti extends DurableObject {
   }
   async avanzaStanza(sa) {
     // chiude il round quando tutti hanno finito o sono passati 2 minuti, poi 6 secondi di pausa e il round dopo
-    if (sa.round < 0 || sa.finito || Date.now() < sa.inizio) return;
-    const m = sa.mosse[sa.round] || {}, tutti = sa.giocatori.every((g) => m[g.id] && (m[g.id].risolta || m[g.id].arreso));
+    if (sa.round < 0 || sa.finito) return;
+    // chi è uscito: se resta una squadra sola (2v2) o un giocatore solo (battaglia) la partita finisce e chi resta vince
+    const fuori = (g) => g.uscito || g.assente;
+    const attivi = sa.giocatori.filter((g) => !fuori(g));
+    const squadreAttive = new Set(attivi.map((g) => g.squadra));
+    if ((sa.modo === "2v2" && squadreAttive.size < 2) || (sa.modo !== "2v2" && attivi.length < 2)) {
+      sa.finito = true; sa.motivo = "ritiro";
+      if (sa.modo === "2v2") {
+        sa.vince = attivi.length ? attivi[0].squadra : "-";
+        for (const g of attivi) { await this.regalo(g.id, { monete: 40, messaggio: "Gli avversari hanno lasciato il 2 contro 2: hai vinto! +40 monete" }); await this.attivita(g.id, "ha vinto un 2 contro 2"); }
+      } else {
+        sa.vince = attivi.length ? attivi[0].nick : "-";
+        if (attivi.length) await this.regalo(attivi[0].id, { monete: 60, messaggio: "Gli altri hanno lasciato la battaglia: hai vinto! +60 monete" });
+      }
+      return;
+    }
+    if (Date.now() < sa.inizio) return;
+    const m = sa.mosse[sa.round] || {}, tutti = sa.giocatori.every((g) => fuori(g) || (m[g.id] && (m[g.id].risolta || m[g.id].arreso)));
     if (!tutti && Date.now() - sa.inizio < 120000) return;
     const valore = (g) => { const x = m[g.id]; return !x ? 0 : x.risolta ? 100 + Math.max(0, 120 - x.ms / 1000) / 4 : x.best; };
     const esito = { round: sa.round, enigma: sa.enigmi[sa.round], righe: [] };
@@ -2661,8 +2693,8 @@ export class Utenti extends DurableObject {
       codice: sa.codice, modo: sa.modo, host: sa.giocatori.find((g) => g.id === sa.host)?.nick || "", ioHost: sa.host === mio,
       round: sa.round, totale: sa.enigmi.length, enigma: sa.round >= 0 && !sa.finito ? sa.enigmi[sa.round] : null,
       attesa: Math.max(0, Math.ceil((sa.inizio - Date.now()) / 1000)), resta: sa.round >= 0 ? Math.max(0, Math.ceil((sa.inizio + 120000 - Date.now()) / 1000)) : 0,
-      giocatori: sa.giocatori.map((g) => ({ nick: g.nick, squadra: g.squadra, punti: g.punti, io: g.id === mio, best: m[g.id] ? m[g.id].best : 0, risolta: !!(m[g.id] && m[g.id].risolta) })),
-      esiti: sa.esiti, finito: sa.finito, vince: sa.vince || "",
+      giocatori: sa.giocatori.map((g) => ({ nick: g.nick, squadra: g.squadra, punti: g.punti, io: g.id === mio, best: m[g.id] ? m[g.id].best : 0, risolta: !!(m[g.id] && m[g.id].risolta), uscito: !!(g.uscito || g.assente) })),
+      esiti: sa.esiti, finito: sa.finito, vince: sa.vince || "", motivo: sa.motivo || "",
     };
   }
   async attivita(id, testo) {
