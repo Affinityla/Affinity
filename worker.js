@@ -1761,7 +1761,7 @@ export class Raccolta extends DurableObject {
         const r = String(j.riga || "").slice(0, 400);
         if (/\binizio$/.test(r)) righe.length = 0;
         righe.push(new Date().toISOString().slice(0, 10) + " " + r);
-        await st.put("lottoStato", righe.slice(-60));
+        await st.put("lottoStato", righe.slice(-150));
         return Response.json({ ok: true });
       }
       return Response.json({ righe });
