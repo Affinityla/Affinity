@@ -145,7 +145,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
           Text('Circuito annuale', style: serif(19, color: kOroTitolo)),
         ]),
         const SizedBox(height: 7),
-        const Text('Una qualificazione a settimana: il vincitore guadagna 1 ticket. Con 4 ticket si accede alla finale per il ticket mondiale e i premi premium.',
+        const Text('Il formato previsto è una qualificazione a settimana: il vincitore guadagna 1 ticket. Con 4 ticket si accede alla finale per il ticket mondiale e i premi premium.',
           style: TextStyle(color: kTesto, height: 1.35, fontSize: 13)),
         const SizedBox(height: 5),
         Builder(builder: (_) {
