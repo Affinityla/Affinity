@@ -46,6 +46,7 @@ MAX_ESEMPI_PER_CICLO = int(os.environ.get("MAX_ESEMPI_PER_CICLO", "60"))
 N_ENIGMI = int(os.environ.get("ENIGMI", "30"))
 PORTA = int(os.environ.get("PORTA", "8000"))
 INTERVALLO = float(os.environ.get("INTERVALLO_ORE", "2")) * 3600
+ENIGMI_OGNI = float(os.environ.get("ENIGMI_ORE", "1")) * 3600
 NOME = "aehtra"
 
 
@@ -908,6 +909,7 @@ def main():
     # e riavvia il proprio server — senza bisogno di spegnere e riaccendere.
     log(f"Ciclo di auto-riaddestramento attivo: controllo ogni {INTERVALLO/3600:g} ore.")
     ultimo = time.time()
+    ultimi_enigmi = time.time()
     while True:
         # ogni 10 minuti: gli enigmi rimandati dall'admin vengono rivisti subito
         time.sleep(600)
@@ -919,6 +921,17 @@ def main():
             scrivi_diario(id_modello)
         except Exception as e:
             log("Diario non scritto (ciclo):", e)
+        # Enigmi nuovi anche mentre il pod resta acceso (1/12/2026): prima si
+        # creavano solo all'accensione, quindi con il pod sempre acceso non ne
+        # arrivavano più. Ogni ENIGMI_ORE ore (predefinito 1) ne crea un lotto;
+        # la pausa dal pannello admin o dalla chat viene controllata dentro.
+        if time.time() - ultimi_enigmi >= ENIGMI_OGNI:
+            ultimi_enigmi = time.time()
+            try:
+                n = crea_enigmi(id_modello)
+                log("Enigmi creati (ciclo):", n)
+            except Exception as e:
+                log("Enigmi non creati (ciclo):", e)
         # "Avvia riaddestramento ora" dal pannello admin: un interruttore
         # lato server che, se acceso, salta l'attesa di INTERVALLO e la
         # soglia minima di esempi (MIN_ESEMPI). Il server lo consuma da solo
