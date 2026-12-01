@@ -3505,7 +3505,13 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // ultimo, così prevale sul tono delle istruzioni generiche.
           const pers = await (await stub.fetch(new Request("https://x/api/aehtra/personalita"))).json().catch(() => ({}));
           const carattere = pers && pers.carattere ? ["Il tuo carattere, da rispettare sempre nel modo di rispondere (tono, lunghezza, stile): " + pers.carattere] : [];
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...istruzioni, ...carattere].join("\n\n") }, ...resto];
+          // Riga di sessione (1/12/2026): la mette SOLO il server. Admin se la richiesta
+          // porta la chiave admin nell'intestazione x-aehtra-admin; chi scrive «sono Andrei»
+          // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
+          const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
+          const sessione = adminVero ? "Sessione: admin verificato (Andrei)." : "Sessione: giocatore.";
+          const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione].join("\n\n") }, ...resto];
         }
         // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
         if (corpo && corpo.stream === true && !gioco) {
