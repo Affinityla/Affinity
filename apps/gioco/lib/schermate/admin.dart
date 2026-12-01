@@ -11,8 +11,6 @@ import '../widget/avatar.dart';
 /// revisione degli enigmi creati da Aethra e regali ai giocatori.
 class SchermataAdmin extends StatefulWidget {
   final Gioco gioco;
-
-  /// Solo per le foto di prova: dati già pronti invece del server.
   final List<Map<String, dynamic>>? enigmiProva;
   final List<Map<String, dynamic>>? utentiProva;
   final List<Map<String, dynamic>>? segnalazioniProva;
@@ -20,69 +18,143 @@ class SchermataAdmin extends StatefulWidget {
   final Map<String, dynamic>? pagellaProva;
   final Map<String, Map<String, dynamic>>? catalogoProva;
   final int schedaIniziale;
-  const SchermataAdmin(
-      {super.key,
-      required this.gioco,
-      this.enigmiProva,
-      this.utentiProva,
-      this.segnalazioniProva,
-      this.numeriProva,
-      this.pagellaProva,
-      this.catalogoProva,
-      this.schedaIniziale = 0});
+  final bool dettaglio;
+  const SchermataAdmin({
+    super.key,
+    required this.gioco,
+    this.enigmiProva,
+    this.utentiProva,
+    this.segnalazioniProva,
+    this.numeriProva,
+    this.pagellaProva,
+    this.catalogoProva,
+    this.schedaIniziale = 0,
+    this.dettaglio = false,
+  });
   @override
   State<SchermataAdmin> createState() => _SchermataAdminState();
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 11,
-        initialIndex: widget.schedaIniziale,
-        child: Scaffold(
-          backgroundColor: kInchiostro,
-          body: Cosmo(
-            child: SafeArea(
-              child: Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
-                  child: Row(children: [
-                    IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
-                    const Icon(Icons.admin_panel_settings_outlined, color: kOro),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('Pannello admin', style: serif(22))),
-                  ]),
-                ),
-                const TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  indicatorColor: kOro,
-                  labelColor: kOroChiaro,
-                  unselectedLabelColor: kSmorto,
-                  dividerColor: Color(0x45D5AF6A),
-                  labelStyle: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  tabs: [Tab(text: 'Enigmi'), Tab(text: 'Catalogo'), Tab(text: 'Segnalati'), Tab(text: 'Categorie'), Tab(text: 'Pagella'), Tab(text: 'Numeri'), Tab(text: 'Beta'), Tab(text: 'Giocatori e regali'), Tab(text: 'Espansioni'), Tab(text: 'Parole'), Tab(text: 'Aethra')],
-                ),
-                Expanded(
-                  child: TabBarView(children: [
-                    _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
-                    _Catalogo(gioco: widget.gioco, prova: widget.catalogoProva),
-                    _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
-                    _ProposteCategorie(gioco: widget.gioco),
-                    _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
-                    _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
-                    _Beta(gioco: widget.gioco),
-                    _Regali(gioco: widget.gioco, prova: widget.utentiProva),
-                    _EspansioniAdmin(gioco: widget.gioco),
-                    _ParoleSconosciute(gioco: widget.gioco),
-                    _RegaloAethra(gioco: widget.gioco),
-                  ]),
-                ),
-              ]),
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Beta', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra'];
+
+  List<Widget> get _pagine => [
+    _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
+    _Catalogo(gioco: widget.gioco, prova: widget.catalogoProva),
+    _Segnalati(gioco: widget.gioco, prova: widget.segnalazioniProva),
+    _ProposteCategorie(gioco: widget.gioco),
+    _Pagella(gioco: widget.gioco, prova: widget.pagellaProva),
+    _Numeri(gioco: widget.gioco, prova: widget.numeriProva),
+    _Beta(gioco: widget.gioco),
+    _Regali(gioco: widget.gioco, prova: widget.utentiProva),
+    _EspansioniAdmin(gioco: widget.gioco),
+    _ParoleSconosciute(gioco: widget.gioco),
+    _RegaloAethra(gioco: widget.gioco),
+  ];
+
+  Widget _voce(int indice, String descrizione, IconData icona, Color accento) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Pannello(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
+          leading: Container(
+            width: 42, height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accento.withValues(alpha: .16),
+              border: Border.all(color: accento.withValues(alpha: .65)),
             ),
+            child: Icon(icona, color: accento, size: 22),
           ),
+          title: Text(_nomi[indice], style: const TextStyle(color: kTesto, fontWeight: FontWeight.w800)),
+          subtitle: Text(descrizione, style: const TextStyle(color: kSmorto, fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: kOroChiaro),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => SchermataAdmin(gioco: widget.gioco,
+              enigmiProva: widget.enigmiProva,
+              utentiProva: widget.utentiProva,
+              segnalazioniProva: widget.segnalazioniProva,
+              numeriProva: widget.numeriProva,
+              pagellaProva: widget.pagellaProva,
+              catalogoProva: widget.catalogoProva,
+              schedaIniziale: indice,
+              dettaglio: true),
+          )),
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _gruppo(String titolo, String nota, IconData icona, List<Widget> voci, Color accento) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
+    child: Pannello(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icona, color: accento, size: 22),
+          const SizedBox(width: 9),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titolo, style: serif(17, color: kOroTitolo)),
+            Text(nota, style: const TextStyle(color: kSmorto, fontSize: 11.5)),
+          ])),
+        ]),
+        const SizedBox(height: 12),
+        ...voci,
+      ]),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final indice = widget.schedaIniziale.clamp(0, _nomi.length - 1);
+    return Scaffold(
+      backgroundColor: kInchiostro,
+      body: Cosmo(child: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 3, 16, 6),
+          child: Row(children: [
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
+            const Icon(Icons.admin_panel_settings_rounded, color: kOro, size: 22),
+            const SizedBox(width: 8),
+            Expanded(child: Text(widget.dettaglio ? _nomi[indice] : 'Centro di controllo', style: serif(21, color: kOroTitolo))),
+            if (!widget.dettaglio)
+              const Padding(padding: EdgeInsets.only(right: 4), child: Text('ADMIN', style: TextStyle(color: kCiano, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.w900))),
+          ]),
+        ),
+        if (widget.dettaglio)
+          Expanded(child: _pagine[indice])
+        else
+          Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Text('Le attività sono raccolte per area: apri solo la sezione che ti serve.',
+                style: TextStyle(color: kTesto, fontSize: 13, height: 1.35)),
+            ),
+            _gruppo('Contenuti', 'Revisione e organizzazione degli enigmi', Icons.auto_awesome_rounded, [
+              _voce(0, 'Approva, revisiona o scarta le proposte', Icons.extension_rounded, kOroChiaro),
+              _voce(1, 'Gestisci il catalogo pubblicato', Icons.menu_book_rounded, kCiano),
+              _voce(2, 'Leggi e risolvi le segnalazioni', Icons.flag_rounded, const Color(0xFFFF8FA8)),
+              _voce(3, 'Valuta le nuove categorie proposte', Icons.category_rounded, const Color(0xFFBBA6FF)),
+              _voce(9, 'Decidi le parole sconosciute', Icons.spellcheck_rounded, const Color(0xFF8FE5BE)),
+            ], kCiano),
+            _gruppo('Community', 'Supporto ai giocatori', Icons.groups_rounded, [
+              _voce(7, 'Cerca giocatori e invia regali', Icons.card_giftcard_rounded, const Color(0xFFFFC2E8)),
+            ], const Color(0xFFFFC2E8)),
+            _gruppo('Controllo e qualità', 'Numeri, feedback e aggiornamenti', Icons.insights_rounded, [
+              _voce(4, 'Leggi la pagella dei contenuti', Icons.rate_review_rounded, const Color(0xFFFFA86A)),
+              _voce(5, 'Statistiche e uso dell’app', Icons.bar_chart_rounded, kCiano),
+              _voce(6, 'Gestisci il programma beta', Icons.science_rounded, const Color(0xFFBBA6FF)),
+            ], const Color(0xFFFFA86A)),
+            _gruppo('Aethra e Shop', 'Espansioni e servizio dell’assistente', Icons.auto_awesome, [
+              _voce(8, 'Crea, rivedi e pubblica espansioni', Icons.inventory_2_rounded, kOroChiaro),
+              _voce(10, 'Stato e accessi Aethra', Icons.support_agent_rounded, const Color(0xFF8FE5BE)),
+            ], kOroChiaro),
+          ])),
+      ]))),
+    );
+  }
 }
 
 // ---------------------------------------------------------------- enigmi
