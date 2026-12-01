@@ -4039,14 +4039,14 @@ function togliAzioneStream(t, finale) {
   if (i >= 0 && t.indexOf("]]", i) < 0) t = finale ? t.slice(0, i).trimEnd() : t.slice(0, i);
   return t;
 }
-function streamSenzaNome(corpoPod, suRedazione, allaFine) {
+function streamSenzaNome(corpoPod, suRedazione, allaFine, permesso) {
   const dec = new TextDecoder(), encod = new TextEncoder();
   let buffer = "", grezzo = "", inviato = 0, redatto = false;
   const RISERVA = 24;
   const evento = (testo) => encod.encode("data: " + JSON.stringify({ choices: [{ delta: { content: testo } }] }) + "\n\n");
   let accodati = 0;
   const manda = (ctrl, finale) => {
-    const nascosto = nascondiNomeCreatore(grezzo);
+    const nascosto = nascondiNomeCreatore(grezzo, permesso);
     if (nascosto !== grezzo && !redatto) { redatto = true; suRedazione(); }
     const pulito = togliAzioneStream(nascosto, finale);
     // quanto del testo pulito è "sicuro": tutto, se finale; altrimenti fino a
@@ -4069,7 +4069,7 @@ function streamSenzaNome(corpoPod, suRedazione, allaFine) {
       const { done, value } = await lettore.read();
       if (done) {
         manda(ctrl, true);
-        try { if (allaFine) allaFine(nascondiNomeCreatore(grezzo)); } catch (e) {}
+        try { if (allaFine) allaFine(nascondiNomeCreatore(grezzo, permesso)); } catch (e) {}
         ctrl.enqueue(encod.encode("data: [DONE]\n\n"));
         ctrl.close();
         return;
@@ -4095,7 +4095,22 @@ function streamSenzaNome(corpoPod, suRedazione, allaFine) {
     cancel() { lettore.cancel().catch(() => {}); },
   });
 }
-function nascondiNomeCreatore(testo) {
+function nascondiNomeCreatore(testo, permesso) {
+  // Il nome che chi scrive ha detto lui stesso («mi chiamo…») può tornare a lui (1/12/2026).
+  const P = String(permesso || "").trim();
+  if (P && /^andr/i.test(P)) {
+    const re = new RegExp("(?<![\\wÀ-ÿ])" + P.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\wÀ-ÿ])", "gi");
+    const tenuti = [];
+    const segna = (m) => m.replace(re, (x) => { tenuti.push(x); return "\u0001"; });
+    // solo quando lo si chiama per nome («Ciao Andrei!», «…, Andrei.»): altrove resta nascosto
+    const N = re.source;
+    const t = String(testo || "")
+      .replace(new RegExp("\\b(ciao|salve|buongiorno|buonasera|buonanotte|bentornat[oa]|ben tornat[oa]|ehi|hey|grazie|caro|cara)\\s*,?\\s*" + N, "gi"), segna)
+      .replace(new RegExp(",\\s*" + N + "(?=\\s*[!?.,;:]|\\s*$)", "gi"), segna)
+      .replace(new RegExp("(^|[.!?]\\s+)" + N + "\\s*[,!]", "gi"), segna);
+    let i = 0;
+    return nascondiNomeCreatore(t).replace(/\u0001/g, () => tenuti[i++] || "");
+  }
   // Col motore vLLM (modello base, senza l'affinamento) Aehtra a volte scrive
   // il proprio nome come "Aethra"/"Aetra" (30/11/2026): lo si corregge qui,
   // insieme alla protezione del nome del creatore.
@@ -4772,13 +4787,20 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         let ricercaFatta = null;
         // la risposta a una domanda cercata sul web va in "Da approvare"
         let adminChat = false, fotoChat = null;
+        // Nome detto in chat da chi scrive («mi chiamo…», 1/12/2026): l'app lo tiene solo sul
+        // telefono e lo manda qui a ogni messaggio. Il server non lo salva mai: lo toglie da
+        // tutto ciò che conserva (ricerche, foto) e lo lascia passare solo nella risposta.
+        let nomeDetto = "";
+        try { nomeDetto = decodeURIComponent(req.headers.get("x-aehtra-nome") || "").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ'’ ]/g, "").trim().slice(0, 30); } catch (e) {}
+        const togliNomeDetto = (t, con = "[nome]") => !nomeDetto ? String(t || "") :
+          String(t || "").replace(new RegExp("(?<![\\wÀ-ÿ])" + nomeDetto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\wÀ-ÿ])", "gi"), con);
         const dopoRisposta = (grezza) => {
           const az = adminChat ? leggiAzione(grezza) : null;
           if (az) ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/azione-in-attesa", { method: "POST", body: JSON.stringify(az) })).catch(() => {}));
           salvaRicerca(togliAzione(grezza));
           // Una foto vista resta nella memoria di chi l'ha mandata, come descrizione.
           if (fotoChat && grezza && grezza.trim()) {
-            const testo = "Foto mandata il " + new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome" }) + (fotoChat.domanda ? " con la domanda «" + fotoChat.domanda.slice(0, 200) + "»" : "") + ". Quello che Aehtra ci ha visto: " + togliAzione(grezza).slice(0, 2500);
+            const testo = togliNomeDetto("Foto mandata il " + new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome" }) + (fotoChat.domanda ? " con la domanda «" + fotoChat.domanda.slice(0, 200) + "»" : "") + ". Quello che Aehtra ci ha visto: " + togliAzione(grezza).slice(0, 2500));
             ctx.waitUntil((async () => {
               const pezzi = spezzaTesto(testo);
               const vv = await vettori(env, pezzi);
@@ -4788,7 +4810,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         };
         const salvaRicerca = (risposta) => {
           if (!ricercaFatta || !risposta || !risposta.trim()) return;
-          ctx.waitUntil(stub.fetch(new Request("https://x/api/fb/eventi", { method: "POST", body: JSON.stringify([{ tipo: "ricerca", domanda: ricercaFatta.domanda, risposta: risposta.trim().slice(0, 2000), fonti: ricercaFatta.fonti }]) })).catch(() => {}));
+          ctx.waitUntil(stub.fetch(new Request("https://x/api/fb/eventi", { method: "POST", body: JSON.stringify([{ tipo: "ricerca", domanda: togliNomeDetto(ricercaFatta.domanda), risposta: togliNomeDetto(risposta.trim()).slice(0, 2000), fonti: ricercaFatta.fonti }]) })).catch(() => {}));
         };
         if (corpo && !gioco && Array.isArray(corpo.messages)) {
           const stato = await (await stub.fetch(new Request("https://x/api/stato"))).json();
@@ -4881,7 +4903,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           let ricerca = [];
           if (!eseguito.length) {
             const ultimoQ = [...resto].reverse().find((m) => m && m.role === "user");
-            const dq = testoMsg(ultimoQ).trim();
+            const dq = togliNomeDetto(testoMsg(ultimoQ), "").replace(/\s+/g, " ").trim();
             if (req.headers.get("x-aehtra-ricerca") !== "0" && !haFoto(ultimoQ) && !daiFile.length && domandaDaCercare(dq)) {
               const fonti = await ricercaPerChat(stub, dq).catch(() => []);
               if (fonti.length) { ricerca = [testoRicerca(fonti)]; ricercaFatta = { domanda: dq, fonti: fonti.map((f) => ({ titolo: f.titolo, url: f.url })) }; }
@@ -4901,7 +4923,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           if (!(r.headers.get("content-type") || "").includes("event-stream") || !r.body) {
             return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
           }
-          return new Response(streamSenzaNome(r.body, () => ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/nome-redatto", { method: "POST" })).catch(() => {})), salvaRicerca), {
+          return new Response(streamSenzaNome(r.body, () => ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/nome-redatto", { method: "POST" })).catch(() => {})), salvaRicerca, nomeDetto), {
             headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
           });
         }
@@ -4932,7 +4954,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
             const msg = jj?.choices?.[0]?.message;
             if (msg && typeof msg.content === "string") {
               const prima = msg.content;
-              msg.content = nascondiNomeCreatore(msg.content);
+              msg.content = nascondiNomeCreatore(msg.content, nomeDetto);
               dopoRisposta(msg.content);
               msg.content = togliAzione(msg.content);
               if (msg.content !== prima) {
