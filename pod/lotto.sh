@@ -9,6 +9,7 @@ dico() { echo "$(date +%H:%M:%S) $*" >> $ST; }
 for f in aehtra_addestra.py aehtra_valuta.py aehtra_server.py; do curl -fsSL "$S/pod/$f" -o "$f.nuovo" && mv "$f.nuovo" "$f"; done
 curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/addestramento.jsonl.gz" | gunzip > $D/nuovi.jsonl || { dico "ERRORE: dati non scaricati"; exit 1; }
 curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/prova.jsonl.gz" | gunzip > $D/prova.jsonl
+curl -fsSL "$S/pod/dati-2e0d84e4f5a2ef6b/aethra_01.jsonl.gz" | gunzip > $D/aethra_01.jsonl && cat $D/aethra_01.jsonl >> $D/nuovi.jsonl
 grep -q "tok = getattr" aehtra_addestra.py || { dico "ERRORE: script vecchio"; exit 1; }
 # la coda del pod si mette da parte, così il ciclo automatico non parte insieme
 Q=$B/feedback/esempi_da_imparare.jsonl
@@ -18,9 +19,11 @@ dico "esempi: $(wc -l < $D/nuovi.jsonl) verificati + $(wc -l < $D/coda.jsonl 2>/
 # tiene sveglio il pod (si spegne dopo un'ora senza chat)
 ( while true; do curl -s -m 60 -A "$UA" -X POST "$S/api/aehtra/chat" -H 'content-type: application/json' -d '{"messages":[{"role":"user","content":"ciao"}],"max_tokens":3}' > /dev/null; sleep 900; done ) &
 SVEGLIA=$!
-python3 aehtra_valuta.py $D/prova.jsonl $D/esito_prima.json >> $D/log.txt 2>&1; dico "prima: $(tail -1 $D/log.txt)"
+[ -f $D/esito_prima.json ] || { python3 aehtra_valuta.py $D/prova.jsonl $D/esito_prima.json >> $D/log.txt 2>&1; dico "prima: $(tail -1 $D/log.txt)"; }
 PID=$(pgrep -f 'uvicorn aehtra_server:app' | head -1)
-ENVS=$(tr '\0' '\n' < /proc/$PID/environ | grep -E '^(MODELLO|ADATTATORE|AFFINITY_TOKEN|MODELLO_HF|HF_[A-Z_]*)=' | tr '\n' ' ')
+if [ -n "$PID" ]; then tr '\0' '\n' < /proc/$PID/environ | grep -E '^(MODELLO|ADATTATORE|AFFINITY_TOKEN|MODELLO_HF|HF_[A-Z_]*)=' > $D/envs; fi
+ENVS=$(tr '\n' ' ' < $D/envs)
+echo "$ENVS" | grep -q AFFINITY_TOKEN || { dico "ERRORE: variabili di Aehtra non trovate, non tocco nulla"; kill $SVEGLIA; exit 1; }
 A=$B/adattatore
 export $(echo $ENVS | tr ' ' '\n' | grep -E '^(MODELLO|MODELLO_HF|HF_)' | xargs) 
 export MODELLO=${MODELLO:-Qwen/Qwen3.5-9B} ADATTATORE=$A DATI=$D/dati.jsonl EPOCHE=${EPOCHE:-2}
