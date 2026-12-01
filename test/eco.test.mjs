@@ -1,0 +1,517 @@
+// Prove automatiche di economia, espansioni, proposte e tornei.  Avvio:  node --import ./test/registra.mjs --test test/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { crea } from "./ambiente.mjs";
+import * as C from "../eco/config.js";
+
+const attiva = async (a, admin) => {
+  const r = await a.chiama("/api/gestione/economia", { token: admin.token, corpo: { scritture: true, conferma: "ATTIVA", nota: "prova" } });
+  assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.scritture, true);
+};
+const saldo = async (a, g) => (await a.chiama("/api/acc/economia", { token: g.token })).j;
+const eventiAddestramento = async (a) => [...a.R.ctx.storage.mem.keys()].filter((k) => /^(e:|l:)/.test(k) || k === "qErrori" || k === "qEliminati").length;
+
+// ---------------- MIGRAZIONE ----------------
+test("migrazione: sola lettura finché le scritture sono spente, poi una sola volta e senza toccare il salvataggio", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("anna", { monete: 340, punti: 5200, duello: 1137 });
+  const h = await a.giocatore("bruno", { monete: 12, punti: 90 });
+  const prima = structuredClone(await a.U.ctx.storage.get("d:" + g.id));
+  let e = await saldo(a, g);
+  assert.equal(e.modalita, "lettura"); assert.equal(e.saldo, null);
+  assert.deepEqual(e.anteprima, { monete: 340, xp: 5200, rating: 1137, ratingVerificato: true });
+  assert.equal(await a.U.ctx.storage.get("eco:" + g.id), undefined, "in lettura non si crea niente");
+  assert.equal((await saldo(a, h)).anteprima.rating, 1000, "senza duelli del server: rating neutro");
+  assert.equal((await saldo(a, h)).anteprima.ratingVerificato, false);
+  await attiva(a, admin);
+  // prima scrittura (una partita) => migrazione + partita
+  const p = await a.chiama("/api/acc/partita-esito", { token: g.token, corpo: { partita: "p-000001", enigma: "aehtra-1", tentativi: 1, indizi: 1, secondi: 30, risolta: true } });
+  assert.equal(p.status, 200, JSON.stringify(p.j));
+  e = await saldo(a, g);
+  assert.equal(e.saldo.monete, 340 + 32); assert.equal(e.saldo.xp, 5200 + 100); assert.equal(e.saldo.rating, 1137);
+  const voci = e.cronologia.map((x) => x.tipo);
+  assert.deepEqual(voci.sort(), ["migrazione", "partita"]);
+  // la migrazione non si ripete
+  await a.chiama("/api/acc/partita-esito", { token: g.token, corpo: { partita: "p-000002", enigma: "aehtra-2", tentativi: 3, indizi: 2, secondi: 30, risolta: true } });
+  e = await saldo(a, g);
+  assert.equal(e.cronologia.filter((x) => x.tipo === "migrazione").length, 1);
+  assert.deepEqual(await a.U.ctx.storage.get("d:" + g.id), prima, "il salvataggio originale non cambia");
+});
+
+test("salvataggio dell'app 1.16.0 invariato; l'app nuova riceve monete del server", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("carla", { monete: 100, punti: 400 });
+  await attiva(a, admin);
+  await a.chiama("/api/acc/partita-esito", { token: g.token, corpo: { partita: "p-carla1", enigma: "aehtra-9", tentativi: 1, indizi: 1, secondi: 20, risolta: true } });
+  // 1.16.0: nessuna intestazione => il dato del telefono resta com'è
+  await a.chiama("/api/acc/salva", { token: g.token, corpo: { dati: { nativa: { monete: 99999, punti: 400 } } } });
+  assert.equal((await a.U.ctx.storage.get("d:" + g.id)).dati.nativa.monete, 99999);
+  // app nuova: vale il server
+  await a.chiama("/api/acc/salva", { token: g.token, intestazioni: { "x-economia": "2" }, corpo: { dati: { nativa: { monete: 99999, punti: 400 } } } });
+  assert.equal((await a.U.ctx.storage.get("d:" + g.id)).dati.nativa.monete, 132);
+  const io = await a.chiama("/api/acc/io", { token: g.token });
+  assert.equal(io.j.economia.monete, 132);
+});
+
+// ---------------- PARTITE ----------------
+test("partite: importi calcolati dal server, idempotenti, XP una volta per enigma, tetto giornaliero", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("dario", { monete: 0 });
+  await attiva(a, admin);
+  const gioca = (pid, enigma, extra = {}) => a.chiama("/api/acc/partita-esito", { token: g.token, corpo: { partita: pid, enigma, tentativi: 1, indizi: 1, secondi: 20, risolta: true, monete: 999999, ...extra } });
+  const [r1, r2] = await Promise.all([gioca("p-dup-1", "aehtra-1"), gioca("p-dup-1", "aehtra-1")]);
+  assert.equal([r1.j.duplicato, r2.j.duplicato].filter(Boolean).length, 1, "stessa partita due volte insieme: un solo accredito");
+  assert.equal((await saldo(a, g)).saldo.monete, 32, "il client non sceglie l'importo");
+  const riv = await gioca("p-dup-2", "aehtra-1");
+  assert.equal(riv.j.xp, 0, "la rivincita non riaccredita XP"); assert.equal(riv.j.monete, 32);
+  assert.equal((await gioca("p-bad", "aehtra-2", { indizi: 9 })).status, 400);
+  for (let i = 0; i < 25; i++) await gioca("p-cap-" + i, "aehtra-c" + i);
+  assert.equal((await saldo(a, g)).saldo.monete, C.TETTO_MONETE_PARTITE_GIORNO, "tetto giornaliero delle monete dalle partite");
+});
+
+// ---------------- ESPANSIONI ----------------
+test("espansioni: pool, bozza, revisione, pubblicazione, acquisto sicuro", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("elena", { monete: 1000 });
+  const povero = await a.giocatore("franco", { monete: 20 });
+  const gratis = await a.enigmi(3, { da: 1 });            // già approvati e gratuiti
+  const nuovi = await a.enigmi(7, { da: 50, stato: "nuovo" });
+  // un enigma già gratuito non può diventare di un'espansione
+  let r = await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: gratis[0], stato: "ok", destinazione: "espansioni" } });
+  assert.equal(r.status, 409);
+  const eventiPrima = await eventiAddestramento(a);
+  for (const id of nuovi) assert.equal((await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id, stato: "ok", destinazione: "espansioni" } })).status, 200);
+  // riservati: mai nella lista gratuita (né nuova né vecchia)
+  const lista = (await a.chiama("/api/enigmi?approvati=1")).j.enigmi.map((x) => x.id);
+  for (const id of nuovi) assert.ok(!lista.includes(id));
+  const vecchia = (await a.chiama("/api/enigmi?da=0")).j;
+  for (const id of nuovi) { assert.ok(!vecchia.enigmi.some((x) => x.id === id)); assert.ok(vecchia.scartati.includes(id)); }
+  // non autorizzati
+  assert.equal((await a.chiama("/api/gestione/espansioni", { token: g.token })).status, 403);
+  assert.equal((await a.chiama("/api/gestione/espansioni")).status, 403);
+  r = await a.chiama("/api/gestione/espansioni", { token: admin.token });
+  assert.deepEqual(r.j.disponibili, { piccolo: 1, medio: 0, grande: 0 });
+  // medio: non bastano => niente bozza, niente enigmi bloccati
+  r = await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, corpo: { taglia: "medio" } });
+  assert.equal(r.status, 409);
+  assert.equal((await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.pacchetti.length, 0);
+  r = await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, corpo: { taglia: "piccolo" } });
+  assert.equal(r.status, 200); const id = r.j.id;
+  // gli stessi enigmi non entrano in un secondo pacchetto
+  assert.equal((await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, corpo: { taglia: "piccolo" } })).status, 409);
+  // la bozza non si vede nello Shop
+  assert.equal((await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti.length, 0);
+  r = await a.chiama("/api/gestione/espansione-modifica", { token: admin.token, corpo: { id, titolo: "Le terre lontane", prezzoMonete: 120, descrizione: "Cinque enigmi" } });
+  assert.equal(r.status, 200);
+  r = await a.chiama("/api/gestione/espansione-pubblica", { token: admin.token, corpo: { id } });
+  assert.equal(r.status, 200); assert.equal(r.j.pacchetto.stato, "pronto");
+  assert.ok(r.j.pacchetto.audit.some((x) => x.chi === "admin1" && x.azione === "pubblicato"), "audit con il nome dell'admin");
+  // prima dell'acquisto: nessuna parola né indizio
+  const shop = await a.chiama("/api/acc/espansioni", { token: g.token });
+  const testo = JSON.stringify(shop.j);
+  assert.equal(shop.j.pacchetti[0].numeroEnigmi, 5); assert.equal(shop.j.pacchetti[0].possiede, false);
+  assert.ok(!/paroli|uno|quattro|cinque"/.test(testo.replace(/"descrizione":"[^"]*"/, "")), "niente parole o indizi prima dell'acquisto");
+  // scritture spente: niente acquisti
+  assert.equal((await a.chiama("/api/acc/espansione-acquista", { token: g.token, corpo: { id } })).status, 503);
+  await attiva(a, admin);
+  // saldo insufficiente
+  r = await a.chiama("/api/acc/espansione-acquista", { token: povero.token, corpo: { id } });
+  assert.equal(r.status, 402); assert.equal((await saldo(a, povero)).saldo.monete, 20);
+  // richieste concorrenti e duplicate: un solo addebito
+  const tante = await Promise.all(Array.from({ length: 6 }, () => a.chiama("/api/acc/espansione-acquista", { token: g.token, corpo: { id, prezzoMonete: 1 } })));
+  assert.ok(tante.every((x) => x.status === 200));
+  assert.equal(tante.filter((x) => !x.j.gia).length, 1);
+  const e = await saldo(a, g);
+  assert.equal(e.saldo.monete, 1000 - 120, "prezzo deciso dal server, addebitato una volta");
+  assert.equal(e.cronologia.filter((x) => x.tipo === "espansione").length, 1);
+  const mio = (await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti[0];
+  assert.equal(mio.possiede, true); assert.equal(mio.enigmi.length, 5); assert.equal(mio.enigmi[0].indizi.length, 5);
+  // ritirato dallo Shop: chi l'ha comprato lo tiene
+  await a.chiama("/api/gestione/espansione-ritira", { token: admin.token, corpo: { id, motivo: "prova" } });
+  assert.equal((await a.chiama("/api/acc/espansioni", { token: g.token })).j.pacchetti[0].possiede, true);
+  assert.equal((await a.chiama("/api/acc/espansioni", { token: povero.token })).j.pacchetti.length, 0);
+  assert.equal(await eventiAddestramento(a), eventiPrima, "nessun dato di addestramento toccato");
+});
+
+test("espansioni: la generazione automatica parte solo con abbastanza enigmi", async () => {
+  const { autoGenera } = await import("../eco/raccolta.js");
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  await a.chiama("/api/gestione/espansioni-auto", { token: admin.token, corpo: { auto: true } });
+  const nuovi = await a.enigmi(4, { da: 10, stato: "nuovo" });
+  for (const id of nuovi) await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id, stato: "ok", destinazione: "espansioni" } });
+  assert.deepEqual(await autoGenera(a.R.ctx.storage, Date.now()), [], "4 enigmi: niente bozza");
+  const altri = await a.enigmi(1, { da: 30, stato: "nuovo" });
+  await a.chiama("/api/gestione/enigma", { token: admin.token, corpo: { id: altri[0], stato: "ok", destinazione: "espansioni" } });
+  const fatti = await autoGenera(a.R.ctx.storage, Date.now());
+  assert.equal(fatti.length, 1);
+  const p = (await a.chiama("/api/gestione/espansioni", { token: admin.token })).j.pacchetti[0];
+  assert.equal(p.stato, "bozza", "mai pubblicata da sola"); assert.equal(p.taglia, "piccolo");
+  assert.deepEqual(await autoGenera(a.R.ctx.storage, Date.now()), []);
+});
+
+// ---------------- PROPOSTE ----------------
+test("proposte: coda admin prima di Aethra, motivazione, cronologia, stato per l'autore", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("gaia");
+  const altro = await a.giocatore("ivo");
+  const eventiPrima = await eventiAddestramento(a);
+  const proponi = (parola) => a.chiama("/api/enigma-proponi", { token: g.token, corpo: { parola, indizi: ["animale", "domestico", "miagola", "baffi", "fusa"] } });
+  let r = await proponi("gatto"); assert.equal(r.status, 200); const p1 = r.j.id;
+  assert.ok(p1.startsWith("prop-"));
+  assert.equal((await proponi("gatto")).status, 409, "doppione in attesa");
+  // Aethra (il pod) non la vede
+  const pod = (await a.chiama("/api/enigmi?da=0&tutti=1&k=segreto-di-prova")).j;
+  assert.ok(!pod.enigmi.some((x) => x.parola === "gatto"));
+  assert.equal((await a.chiama("/api/enigmi-da-rivedere?k=segreto-di-prova")).j.enigmi.length, 0);
+  // l'admin la vede nella schermata di sempre
+  const rev = (await a.chiama("/api/gestione/enigmi?filtro=nuovi", { token: admin.token })).j;
+  assert.ok(rev.enigmi.some((x) => x.id === p1 && x.autore === "gaia"));
+  // autorizzazioni
+  assert.equal((await a.chiama("/api/gestione/proposta-decidi", { token: g.token, corpo: { id: p1, azione: "approva" } })).status, 403);
+  // rifiuto senza motivo: no
+  assert.equal((await a.chiama("/api/gestione/elimina", { token: admin.token, corpo: { id: p1, motivo: "" } })).status, 400);
+  r = await a.chiama("/api/gestione/elimina", { token: admin.token, corpo: { id: p1, motivo: "indizi troppo facili", motivoCodice: "progressione" } });
+  assert.equal(r.status, 200);
+  let mie = (await a.chiama("/api/acc/proposte", { token: g.token })).j.proposte;
+  assert.equal(mie[0].stato, "rifiutata"); assert.match(mie[0].motivo, /indizi troppo facili/);
+  assert.ok(!JSON.stringify(mie).includes("admin1"), "l'autore non vede dati dell'admin");
+  const reg = await a.R.ctx.storage.get("pr:000000001");
+  assert.equal(reg.storia.at(-1).chi, "admin1"); assert.deepEqual(reg.originale.parola, "gatto");
+  // decisione ripetuta: già decisa
+  assert.equal((await a.chiama("/api/gestione/proposta-decidi", { token: admin.token, corpo: { id: p1, azione: "approva" } })).status, 409);
+  assert.equal(await eventiAddestramento(a), eventiPrima, "rifiuto: niente arriva ad Aethra");
+  // seconda proposta: inviata ad Aethra (stesso percorso di «Rifai»)
+  const p2 = (await proponi("cane")).j.id;
+  r = await a.chiama("/api/gestione/rifai", { token: admin.token, corpo: { id: p2, motivo: "migliora il terzo indizio" } });
+  assert.equal(r.status, 200);
+  const daRivedere = (await a.chiama("/api/enigmi-da-rivedere?k=segreto-di-prova")).j.enigmi;
+  assert.equal(daRivedere.length, 1); assert.equal(daRivedere[0].parola, "cane");
+  mie = (await a.chiama("/api/acc/proposte", { token: g.token })).j.proposte;
+  assert.equal(mie.find((x) => x.id === p2).stato, "in_revisione_aethra");
+  // terza: approvata direttamente, premio una sola volta
+  const p3 = (await proponi("topo")).j.id;
+  r = await a.chiama("/api/gestione/proposta-decidi", { token: admin.token, corpo: { id: p3, azione: "approva" } });
+  assert.equal(r.status, 200);
+  await a.chiama("/api/gestione/proposta-decidi", { token: admin.token, corpo: { id: p3, azione: "approva" } });
+  const regali = (await a.U.ctx.storage.get("r:" + g.id)) || [];
+  assert.equal(regali.filter((x) => x.monete === 50).length, 1);
+  assert.ok((await a.chiama("/api/enigmi?approvati=1")).j.enigmi.some((x) => x.parola === "topo"));
+  // quarta: cancellata dall'admin; quinta: ritirata dall'autore
+  const p4 = (await proponi("lupo")).j.id;
+  assert.equal((await a.chiama("/api/gestione/proposta-decidi", { token: admin.token, corpo: { id: p4, azione: "cancella", motivo: "spam" } })).status, 200);
+  const p5 = (await proponi("orso")).j.id;
+  assert.equal((await a.chiama("/api/acc/proposta-ritira", { token: altro.token, corpo: { id: p5 } })).status, 404, "solo l'autore ritira");
+  assert.equal((await a.chiama("/api/acc/proposta-ritira", { token: g.token, corpo: { id: p5 } })).status, 200);
+  mie = (await a.chiama("/api/acc/proposte", { token: g.token })).j.proposte;
+  assert.equal(mie.find((x) => x.id === p4).stato, "cancellata"); assert.equal(mie.find((x) => x.id === p5).stato, "cancellata");
+});
+
+// ---------------- TORNEI ----------------
+async function preparaTorneo(a, { formato = "punteggio", visibilita = "pubblico", capienza = 8, giocatori = 8, monete = 500 } = {}) {
+  const admin = await a.giocatore("admin1", { admin: true });
+  await a.enigmi(40, { da: 100 });
+  await attiva(a, admin);
+  const creatore = await a.giocatore("crea", { monete: 1000 });
+  const g = [];
+  for (let i = 0; i < giocatori; i++) g.push(await a.giocatore("gioc" + i, { monete }));
+  const pr = await a.chiama("/api/acc/torneo-preventivo", { token: creatore.token, corpo: { formato, visibilita, capienza } });
+  assert.equal(pr.status, 200, JSON.stringify(pr.j));
+  const c = await a.chiama("/api/acc/torneo-crea", { token: creatore.token, corpo: { preventivo: pr.j.nonce } });
+  assert.equal(c.status, 200, JSON.stringify(c.j));
+  return { admin, creatore, g, pr: pr.j, t: c.j.torneo };
+}
+const iscrivi = async (a, g, t) => {
+  const p = await a.chiama("/api/acc/torneo-preventivo-iscrizione", { token: g.token, corpo: { id: t.id, codice: t.codice } });
+  if (p.status !== 200) return p;
+  return a.chiama("/api/acc/torneo-unisciti", { token: g.token, corpo: { id: t.id, preventivo: p.j.nonce } });
+};
+const somma = (a, b) => a + b;
+
+test("tornei: preventivo e nonce (convalida, manomissione, altro utente, scadenza, doppio invio)", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  await a.enigmi(20, { da: 1 });
+  const g = await a.giocatore("luca", { monete: 500 }), h = await a.giocatore("mara", { monete: 500 });
+  assert.equal((await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 10 } })).status, 400);
+  assert.equal((await a.chiama("/api/acc/torneo-preventivo", { corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).status, 401);
+  const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).j;
+  assert.equal(pr.costo, 50); assert.equal(pr.quota, 20); assert.equal(pr.montepremi, 144); assert.deepEqual(pr.premi, [72, 43, 28].map((x, i) => i === 0 ? 144 - 43 - 28 : x));
+  assert.equal(pr.premi.reduce(somma), pr.montepremi);
+  assert.equal((await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } })).status, 503, "scritture spente");
+  await attiva(a, admin);
+  const falso = pr.nonce.replace(/^(.)/, (c) => (c === "A" ? "B" : "A"));
+  assert.equal((await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: falso } })).status, 400);
+  assert.equal((await a.chiama("/api/acc/torneo-crea", { token: h.token, corpo: { preventivo: pr.nonce } })).status, 400, "nonce di un altro");
+  const due = await Promise.all([1, 2, 3].map(() => a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } })));
+  assert.ok(due.every((x) => x.status === 200));
+  assert.equal(new Set(due.map((x) => x.j.torneo.id)).size, 1);
+  assert.equal((await saldo(a, g)).saldo.monete, 450, "costo di creazione addebitato una volta");
+  const pr2 = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "eliminazione", visibilita: "pubblico", capienza: 8 } })).j;
+  a.orologio.ora += C.NONCE_SCADENZA_MS + 1000;
+  assert.equal((await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr2.nonce } })).status, 409, "preventivo scaduto");
+  assert.equal((await saldo(a, g)).saldo.monete, 450);
+});
+
+test("tornei: iscrizioni concorrenti sull'ultimo posto, saldo insufficiente, uscita prima dell'inizio", async () => {
+  const a = crea();
+  const { g, t, creatore } = await preparaTorneo(a, { capienza: 8, giocatori: 10 });
+  const povero = await a.giocatore("povero", { monete: 5 });
+  assert.equal((await iscrivi(a, povero, t)).status, 402);
+  for (let i = 0; i < 6; i++) assert.equal((await iscrivi(a, g[i], t)).status, 200);
+  // esce e rientra: un solo rimborso, un solo addebito netto
+  await a.chiama("/api/acc/torneo-esci", { token: g[0].token, corpo: { id: t.id } });
+  await a.chiama("/api/acc/torneo-esci", { token: g[0].token, corpo: { id: t.id } });
+  assert.equal((await saldo(a, g[0])).saldo.monete, 500);
+  // 3 posti, 4 richieste insieme
+  const prev = await Promise.all([g[0], g[6], g[7], g[8]].map((x) => a.chiama("/api/acc/torneo-preventivo-iscrizione", { token: x.token, corpo: { id: t.id } })));
+  const ris = await Promise.all([g[0], g[6], g[7], g[8]].map((x, i) => a.chiama("/api/acc/torneo-unisciti", { token: x.token, corpo: { id: t.id, preventivo: prev[i].j.nonce } })));
+  assert.equal(ris.filter((x) => x.status === 200).length, 3);
+  assert.equal(ris.filter((x) => x.status === 409).length, 1);
+  const stato = (await a.chiama("/api/acc/torneo-stato?id=" + t.id, { token: creatore.token })).j.torneo;
+  assert.equal(stato.posti, 8); assert.equal(stato.stato, "in_corso");
+  const pagato = (await Promise.all([g[0], g[6], g[7], g[8]].map((x) => saldo(a, x)))).map((x) => (x.saldo || x.anteprima).monete);
+  assert.equal(pagato.filter((m) => m === 480).length, 3); assert.equal(pagato.filter((m) => m === 500).length, 1, "chi non è entrato non paga");
+  assert.equal((await a.U.ctx.storage.get("tr:" + t.id)).iscritti.length, 8, "mai oltre la capienza");
+});
+
+async function giocaPunteggio(a, g, t, i, { risolvi = true, indizi = 1, attesa = 10 } = {}) {
+  const parola = (await a.U.ctx.storage.get("tr:" + t.id)).enigmi[i].parola;
+  await a.chiama("/api/acc/torneo-mossa", { token: g.token, corpo: { id: t.id, indice: i, azione: "apri" } });
+  for (let k = 1; k < indizi; k++) await a.chiama("/api/acc/torneo-mossa", { token: g.token, corpo: { id: t.id, indice: i, azione: "indizio" } });
+  a.orologio.ora += attesa * 1000;
+  return a.chiama("/api/acc/torneo-mossa", { token: g.token, corpo: { id: t.id, indice: i, azione: risolvi ? "prova" : "arrenditi", parola: risolvi ? parola.toUpperCase() : "" } });
+}
+
+test("tornei a punteggio: soluzione nascosta, timeout, abbandono, pari merito, premi esatti e idempotenti", async () => {
+  const a = crea();
+  const { g, t, creatore, admin } = await preparaTorneo(a, { capienza: 8, giocatori: 8 });
+  for (const x of g) assert.equal((await iscrivi(a, x, t)).status, 200);
+  // prima di aprire l'enigma nessuna soluzione e nessun indizio
+  let st = (await a.chiama("/api/acc/torneo-stato?id=" + t.id, { token: g[0].token })).j.torneo;
+  assert.equal(st.stato, "in_corso"); assert.equal(st.mio.enigmi[0].stato, "da_aprire");
+  const segreto = (await a.U.ctx.storage.get("tr:" + t.id)).enigmi.map((e) => e.parola);
+  assert.ok(segreto.every((p) => !JSON.stringify(st).includes(p)));
+  // non si salta avanti
+  assert.equal((await a.chiama("/api/acc/torneo-mossa", { token: g[0].token, corpo: { id: t.id, indice: 2, azione: "apri" } })).status, 409);
+  // g0 e g1 identici => pari merito; g2 un indizio in più; g3 lento; g4 abbandona; g5 riconnessione oltre il tempo; altri non giocano
+  for (let i = 0; i < 5; i++) {
+    for (const x of [g[0], g[1]]) { const r = await giocaPunteggio(a, x, t, i, { attesa: 10 }); assert.equal(r.j.giusta, true); a.orologio.ora -= 10000; }
+    a.orologio.ora += 10000;
+  }
+  st = (await a.chiama("/api/acc/torneo-stato?id=" + t.id, { token: g[0].token })).j.torneo;
+  assert.equal(st.mio.enigmi[0].soluzione, segreto[0], "la soluzione si vede solo dopo aver finito");
+  for (let i = 0; i < 5; i++) await giocaPunteggio(a, g[2], t, i, { indizi: 2 });
+  for (let i = 0; i < 5; i++) await giocaPunteggio(a, g[3], t, i, { indizi: 2, attesa: 70 });
+  await giocaPunteggio(a, g[4], t, 0);
+  await a.chiama("/api/acc/torneo-esci", { token: g[4].token, corpo: { id: t.id } });
+  await a.chiama("/api/acc/torneo-mossa", { token: g[5].token, corpo: { id: t.id, indice: 0, azione: "apri" } });
+  a.orologio.ora += (C.SECONDI_ENIGMA + 5) * 1000; // «si disconnette» oltre il tempo dell'enigma
+  st = (await a.chiama("/api/acc/torneo-stato?id=" + t.id, { token: g[5].token })).j.torneo;
+  assert.equal(st.mio.enigmi[0].stato, "finito", "al rientro l'enigma è scaduto");
+  // fine del torneo per tempo
+  a.orologio.ora = Date.parse(st.fine) + 1000;
+  const fine = (await a.chiama("/api/acc/torneo-risultato", { token: g[0].token, corpo: { id: t.id } })).j;
+  assert.equal(fine.concluso, true);
+  const cl = fine.risultato.classifica;
+  assert.equal(cl[0].posizione, 1); assert.equal(cl[1].posizione, 1, "pari merito");
+  const mp = fine.risultato.montepremi;
+  assert.equal(mp, C.montepremiDa(8 * 20));
+  assert.equal(cl.map((x) => x.premio).reduce(somma), mp, "i premi sommano esattamente il montepremi");
+  assert.equal(cl[0].premio + cl[1].premio, C.premiEffettivi("punteggio", 8, 8, mp).slice(0, 2).reduce(somma));
+  assert.ok(Math.abs(cl[0].premio - cl[1].premio) <= 1);
+  assert.equal(cl[2].nick, "gioc2");
+  // ripetere avanzamento/risultato non paga due volte
+  const s0 = (await saldo(a, g[0])).saldo.monete;
+  await a.chiama("/api/acc/torneo-risultato", { token: g[0].token, corpo: { id: t.id } });
+  await a.chiama("/api/acc/tornei", { token: g[0].token });
+  assert.equal((await saldo(a, g[0])).saldo.monete, s0);
+  assert.equal((await saldo(a, g[0])).cronologia.filter((x) => x.tipo === "torneo-premio").length, 1);
+  // dopo la fine nessuno annulla
+  assert.equal((await a.chiama("/api/gestione/torneo-annulla", { token: admin.token, corpo: { id: t.id, motivo: "tardi" } })).status, 409);
+  // monete totali conservate: quote entrate = premi + trattenuta
+  assert.equal(8 * 20, mp + fine.risultato.trattenuta);
+  void creatore;
+});
+
+test("tornei: annullamento dell'admin e alla scadenza rimborsano tutto, una volta sola", async () => {
+  const a = crea();
+  const { g, t, creatore, admin } = await preparaTorneo(a, { capienza: 16, giocatori: 5 });
+  for (const x of g.slice(0, 5)) await iscrivi(a, x, t);
+  // il creatore non può annullare con iscritti
+  assert.equal((await a.chiama("/api/acc/torneo-annulla", { token: creatore.token, corpo: { id: t.id } })).status, 409);
+  assert.equal((await a.chiama("/api/acc/torneo-annulla", { token: g[0].token, corpo: { id: t.id } })).status, 403);
+  assert.equal((await a.chiama("/api/gestione/torneo-annulla", { token: g[0].token, corpo: { id: t.id } })).status, 403);
+  const r = await Promise.all([1, 2].map(() => a.chiama("/api/gestione/torneo-annulla", { token: admin.token, corpo: { id: t.id, motivo: "prova" } })));
+  assert.ok(r.every((x) => x.status === 200));
+  for (const x of g.slice(0, 5)) assert.equal((await saldo(a, x)).saldo.monete, 500);
+  assert.equal((await saldo(a, creatore)).saldo.monete, 1000);
+  // scadenza con pochi iscritti
+  const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: creatore.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).j;
+  const t2 = (await a.chiama("/api/acc/torneo-crea", { token: creatore.token, corpo: { preventivo: pr.nonce } })).j.torneo;
+  for (const x of g.slice(0, 3)) await iscrivi(a, x, t2);
+  a.orologio.ora += (C.ISCRIZIONI_ORE * 3600 + 10) * 1000;
+  await a.U.alarm();
+  const fine = (await a.chiama("/api/acc/torneo-risultato", { token: g[0].token, corpo: { id: t2.id } })).j;
+  assert.equal(fine.stato, "annullato");
+  for (const x of g.slice(0, 3)) assert.equal((await saldo(a, x)).saldo.monete, 500);
+  assert.equal((await saldo(a, creatore)).saldo.monete, 1000);
+  await a.U.alarm();
+  assert.equal((await saldo(a, creatore)).cronologia.filter((x) => x.tipo === "torneo-rimborso-creazione").length, 2, "uno per torneo");
+});
+
+test("tornei a eliminazione: tabellone con bye, abbandono, spareggio e premi", async () => {
+  const a = crea();
+  const { g, t } = await preparaTorneo(a, { formato: "eliminazione", capienza: 8, giocatori: 6 });
+  for (const x of g.slice(0, 6)) await iscrivi(a, x, t);
+  a.orologio.ora += (C.ISCRIZIONI_ORE * 3600 + 10) * 1000; // parte con 6 su 8: due bye
+  let tr = null;
+  await a.chiama("/api/acc/tornei", { token: g[0].token });
+  tr = await a.U.ctx.storage.get("tr:" + t.id);
+  assert.equal(tr.stato, "in_corso");
+  assert.equal(tr.tabellone.sfide[0].filter((s) => s.bye).length, 2);
+  // gioca i turni: in ogni sfida "a" risolve con 1 indizio, "b" con 3; nella prima sfida vera "b" abbandona; in un'altra pareggio pieno
+  let giro = 0;
+  while (tr.stato === "in_corso" && giro++ < 10) {
+    const turno = tr.tabellone.sfide.at(-1);
+    let pari = giro === 1;
+    for (const s of turno) {
+      if (s.vincitore || s.bye) continue;
+      const ga = g.find((x) => x.id === s.a), gb = g.find((x) => x.id === s.b);
+      const parola = tr.enigmi[s.enigma].parola;
+      await a.chiama("/api/acc/torneo-mossa", { token: ga.token, corpo: { id: t.id, azione: "apri" } });
+      await a.chiama("/api/acc/torneo-mossa", { token: gb.token, corpo: { id: t.id, azione: "apri" } });
+      if (pari) { // stessi indizi, tentativi e tempo
+        await a.chiama("/api/acc/torneo-mossa", { token: ga.token, corpo: { id: t.id, parola } });
+        await a.chiama("/api/acc/torneo-mossa", { token: gb.token, corpo: { id: t.id, parola } });
+        pari = false; continue;
+      }
+      await a.chiama("/api/acc/torneo-mossa", { token: gb.token, corpo: { id: t.id, azione: "indizio" } });
+      a.orologio.ora += 5000;
+      await a.chiama("/api/acc/torneo-mossa", { token: ga.token, corpo: { id: t.id, parola } });
+      await a.chiama("/api/acc/torneo-esci", { token: gb.token, corpo: { id: t.id } });
+    }
+    a.orologio.ora += (C.SECONDI_ENIGMA + C.SECONDI_RICONNESSIONE + 1) * 1000;
+    await a.U.alarm();
+    tr = await a.U.ctx.storage.get("tr:" + t.id);
+    // risolve gli spareggi aperti (il primo arrivato vince)
+    for (const s of tr.tabellone.sfide.at(-1)) if (s.spareggio && !s.vincitore) {
+      const ga = g.find((x) => x.id === s.a);
+      await a.chiama("/api/acc/torneo-mossa", { token: ga.token, corpo: { id: t.id, parola: tr.enigmi[s.enigma].parola } });
+    }
+    a.orologio.ora += (C.SECONDI_ENIGMA + C.SECONDI_RICONNESSIONE + 1) * 1000;
+    await a.U.alarm();
+    tr = await a.U.ctx.storage.get("tr:" + t.id);
+  }
+  assert.equal(tr.stato, "concluso");
+  assert.ok(tr.tabellone.sfide.flat().some((s) => s.spareggio > 0), "c'è stato uno spareggio");
+  const cl = tr.risultato.classifica;
+  assert.equal(cl.filter((x) => x.posizione === 1).length, 1);
+  assert.equal(cl.filter((x) => x.posizione === 3).length, 2, "semifinalisti a pari merito");
+  const mp = C.montepremiDa(6 * 25);
+  assert.equal(cl.map((x) => x.premio).reduce(somma), mp);
+  // nessuna moneta creata o persa: quote = premi + trattenuta
+  assert.equal(6 * 25, mp + tr.risultato.trattenuta);
+});
+
+test("Party con amici: niente quota, niente montepremi, rating invariato, solo con il codice", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  await a.enigmi(20, { da: 1 });
+  const g = await a.giocatore("nora", { monete: 100, duello: 1200 }), h = await a.giocatore("otto", { monete: 100 }), x = await a.giocatore("pia", { monete: 100 });
+  const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "party", capienza: 4 } })).j;
+  assert.equal(pr.costo, 0); assert.equal(pr.quota, 0); assert.equal(pr.montepremi, 0);
+  const t = (await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } })).j.torneo; // funziona anche a scritture spente
+  assert.ok(t.codice);
+  assert.ok(!(await a.chiama("/api/acc/tornei", { token: x.token })).j.tornei.some((y) => y.id === t.id), "il Party non è pubblico");
+  assert.equal((await a.chiama("/api/acc/torneo-preventivo-iscrizione", { token: h.token, corpo: { id: t.id } })).status, 403);
+  assert.equal((await iscrivi(a, h, t)).status, 200);
+  assert.equal((await a.chiama("/api/acc/torneo-stato?id=" + t.id, { token: x.token })).status, 403);
+  await attiva(a, admin);
+  assert.equal((await saldo(a, h)).anteprima.monete, 100);
+  void x;
+});
+
+test("regole pure: Elo K 32/20, ripartizioni, pari merito, tabellone", () => {
+  const r1 = C.nuovoRating(1000, 1000, 0, 0); assert.equal(r1.deltaVincitore, 16);
+  const r2 = C.nuovoRating(1000, 1000, 25, 25); assert.equal(r2.deltaVincitore, 10);
+  for (const [f, caps] of Object.entries(C.CAPIENZE.pubblico)) for (const c of caps) {
+    const p = C.preventivoTorneo("pubblico", f, c);
+    assert.equal(p.premi.reduce(somma), p.montepremi); assert.equal(p.montepremi + p.commissione, p.quota * c);
+  }
+  const cl = C.classificaPunteggio([{ id: "a", punti: 10, risolti: 1, tempo: 5, ordine: 2 }, { id: "b", punti: 10, risolti: 1, tempo: 5, ordine: 1 }, { id: "c", punti: 5, risolti: 1, tempo: 5, ordine: 3 }]);
+  const q = C.distribuisciPremi(cl, [50, 31, 19]);
+  assert.equal(q.a + q.b + q.c, 100); assert.equal(q.b, 41); assert.equal(q.a, 40);
+  const tb = C.generaTabellone(["1", "2", "3", "4", "5", "6"]);
+  assert.equal(tb.dimensione, 8); assert.ok(tb.turno1.every((s) => s.a || s.b)); assert.ok(!tb.turno1.some((s) => !s.a && !s.b));
+});
+
+test("rating classificata: dal registro, K 32 poi 20, una volta per duello; amichevoli e bot non contano", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const v = await a.giocatore("vale", { duello: 1100 }), p = await a.giocatore("pino");
+  await attiva(a, admin);
+  const d = { codice: "1234", t: 1, a: { id: v.id }, b: { id: p.id } };
+  await a.U.eloDuello(d, v.id);
+  await a.U.eloDuello({ codice: "1234", t: 1, a: { id: v.id }, b: { id: p.id } }, v.id); // stesso duello registrato di nuovo: nessun effetto
+  const ev = (await saldo(a, v)).saldo, ep = (await saldo(a, p)).saldo;
+  const atteso = C.nuovoRating(1100, 1000, 0, 0);
+  assert.equal(ev.rating, atteso.vincitore); assert.equal(ep.rating, atteso.perdente);
+  assert.equal(ev.duelliClassificati, 1);
+  assert.equal(await a.U.ctx.storage.get("de:" + v.id), atteso.vincitore, "classifica duelli allineata");
+  await a.U.eloDuello({ ...d, codice: "9999", amichevole: true }, v.id);
+  await a.U.eloDuello({ codice: "8888", t: 2, a: { id: v.id }, b: { id: "bot:1", bot: true } }, v.id);
+  assert.equal((await saldo(a, v)).saldo.rating, atteso.vincitore);
+  assert.equal((await saldo(a, v)).saldo.monete, 0, "il rating non tocca le monete");
+});
+
+test("regali: accreditati sul server una volta sola (chiave stabile), XP e monete separati", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("rita", { monete: 10 });
+  await attiva(a, admin);
+  await a.chiama("/api/acc/partita-esito", { token: g.token, corpo: { partita: "p-rita-1", enigma: "aehtra-1", tentativi: 2, indizi: 1, secondi: 10, risolta: true } });
+  const corpo = { nick: "rita", monete: 50, chiave: "premio-proposta:aehtra-7", messaggio: "premio" };
+  const ut = a.env.UTENTI.get();
+  for (let i = 0; i < 2; i++) await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": "segreto-di-prova" }, body: JSON.stringify(corpo) }));
+  const e = await saldo(a, g);
+  assert.equal(e.saldo.monete, 10 + 20 + 50);
+  assert.equal(e.cronologia.filter((x) => x.tipo === "regalo").length, 1);
+  const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": "sbagliato" }, body: JSON.stringify(corpo) }));
+  assert.equal(r.status, 403);
+});
+
+test("tornei: chi esce prima dell'inizio e rientra paga di nuovo; eliminare l'account cancella saldo e movimenti", async () => {
+  const a = crea();
+  const { g, t } = await preparaTorneo(a, { capienza: 8, giocatori: 2 });
+  await iscrivi(a, g[0], t);
+  await a.chiama("/api/acc/torneo-esci", { token: g[0].token, corpo: { id: t.id } });
+  await iscrivi(a, g[0], t);
+  assert.equal((await saldo(a, g[0])).saldo.monete, 480);
+  assert.equal((await a.U.ctx.storage.get("tr:" + t.id)).escrow, 20);
+  await a.chiama("/api/acc/torneo-esci", { token: g[1].token, corpo: { id: t.id } }); // non iscritto: niente rimborso
+  assert.equal((await saldo(a, g[1])).saldo, null);
+  const r = await a.chiama("/api/acc/elimina-account", { token: g[0].token, corpo: { conferma: "ELIMINA" } });
+  assert.equal(r.status, 200);
+  assert.ok(![...a.U.ctx.storage.mem.keys()].some((k) => k === "eco:" + g[0].id || k.startsWith("mv:" + g[0].id)));
+});
+
+test("regalo ad un amico: con l'economia attiva esce dal saldo di chi regala", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("sara", { monete: 30 }), h = await a.giocatore("tino", { monete: 0 });
+  const ut = a.U.ctx.storage;
+  await ut.put("am:" + g.id, [h.id]); await ut.put("am:" + h.id, [g.id]);
+  await attiva(a, admin);
+  await a.chiama("/api/acc/partita-esito", { token: h.token, corpo: { partita: "p-tino-1", enigma: "aehtra-1", tentativi: 30, indizi: 5, secondi: 30, risolta: true } });
+  assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 50 } })).status, 402);
+  assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 20 } })).status, 200);
+  assert.equal((await saldo(a, g)).saldo.monete, 10);
+  assert.equal((await saldo(a, h)).saldo.monete, 2 + 20);
+  assert.equal((await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, metodo: "POST", intestazioni: { "content-type": "application/json" } })).status, 400);
+});
