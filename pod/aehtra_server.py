@@ -17,7 +17,7 @@ import urllib.request
 import torch
 from fastapi import FastAPI, Response
 from fastapi.responses import StreamingResponse
-from typing import List, Optional
+from typing import Union, List, Optional
 from pydantic import BaseModel
 
 # Qwen3.5 è nativamente multimodale: la scheda ufficiale (Hugging Face) usa
@@ -154,7 +154,9 @@ threading.Thread(target=_avvio, daemon=True).start()
 
 class Messaggio(BaseModel):
     role: str
-    content: str
+    # Testo semplice oppure (1/12/2026) lista di parti in stile OpenAI:
+    # {"type":"text","text":...} e {"type":"image_url","image_url":{"url":"data:image/jpeg;base64,..."}}
+    content: Union[str, List[dict]]
 
 
 class RichiestaChat(BaseModel):
@@ -340,6 +342,35 @@ def _genera_a_pezzi(tok, model, enc, parametri):
     yield "data: [DONE]\n\n"
 
 
+def _solo_testo(c):
+    if isinstance(c, str):
+        return c
+    return "\n".join(str(p.get("text", "")) for p in c if isinstance(p, dict) and p.get("type") == "text")
+
+
+def _parti(c):
+    if isinstance(c, str):
+        return [{"type": "text", "text": c}]
+    out = []
+    for p in c:
+        if not isinstance(p, dict):
+            continue
+        if p.get("type") == "text":
+            out.append({"type": "text", "text": str(p.get("text", ""))})
+        elif p.get("type") in ("image_url", "image"):
+            url = (p.get("image_url") or {}).get("url") if p.get("type") == "image_url" else p.get("url")
+            if isinstance(url, str) and url.startswith("data:image/") and "," in url:
+                import base64, io
+                from PIL import Image
+                try:
+                    img = Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))).convert("RGB")
+                    img.thumbnail((1024, 1024))
+                    out.append({"type": "image", "image": img})
+                except Exception:
+                    out.append({"type": "text", "text": "[foto non leggibile]"})
+    return out or [{"type": "text", "text": ""}]
+
+
 @app.post("/v1/chat/completions")
 def chat(req: RichiestaChat):
     if not _stato["pronto"]:
@@ -349,13 +380,16 @@ def chat(req: RichiestaChat):
     if not msgs or msgs[0]["role"] != "system":
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + msgs
     if _stato.get("motore") == "vllm":
-        return _chat_vllm(msgs, req)
+        return _chat_vllm([{"role": m["role"], "content": _solo_testo(m["content"])} for m in msgs], req)
     tok, model = _stato["tok"], _stato["model"]
     if MULTIMODALE:
         # Il processore multimodale di Qwen3.5 vuole il content come lista di
         # "parti" anche per il solo testo (vedi esempio ufficiale sulla scheda
-        # del modello), non come stringa semplice.
-        msgs = [{"role": m["role"], "content": [{"type": "text", "text": m["content"]}]} for m in msgs]
+        # del modello), non come stringa semplice. Le foto (1/12/2026) arrivano
+        # come data URL base64 e diventano immagini PIL.
+        msgs = [{"role": m["role"], "content": _parti(m["content"])} for m in msgs]
+    else:
+        msgs = [{"role": m["role"], "content": _solo_testo(m["content"])} for m in msgs]
     try:
         enc = tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)
     except TypeError:
