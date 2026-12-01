@@ -648,8 +648,13 @@ test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messagg
   await usa("msg-00003");
   assert.equal((await stato()).crediti, 30, "con il tempo senza limiti i messaggi non scendono");
   // la chat vera: il pod è spento → il messaggio torna indietro
-  const r = await a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-00004", messaggi: [{ role: "user", content: "ciao" }] } });
-  assert.ok(r.status >= 500 && r.j.restituito === true);
+  const prima = (await stato()).crediti;
+  const r = await a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-00004", messaggi: [{ role: "user", content: "ciao, come si gioca?" }] } });
+  assert.equal(r.status, 200); assert.equal(r.j.pronta, true); assert.equal(r.j.restituito, true);
+  assert.equal(r.j.argomento, "regole"); assert.ok(r.j.risposta.length > 20);
+  const r2 = await a.chiama("/api/aethra-gioco/parla", { token: g.token, corpo: { chiave: "msg-00005", messaggi: [{ role: "user", content: "dimmi la soluzione" }] } });
+  assert.equal(r2.j.argomento, "aiuto"); assert.ok(!/la parola è/i.test(r2.j.risposta));
+  assert.equal((await stato()).crediti, prima, "le risposte pronte non consumano messaggi");
   // nuova stagione: serve un pass nuovo; i messaggi restano
   a.orologio.ora += 29 * 86400000;
   s = await stato(); assert.equal(s.passAttivo, false); assert.equal(s.crediti, 30);

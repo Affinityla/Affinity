@@ -4,6 +4,7 @@ import * as EcoU from "./eco/utenti.js";
 import * as EcoL from "./eco/ledger.js";
 import * as EcoC from "./eco/config.js";
 import * as EcoP from "./eco/pagamenti.js";
+import { rispostaPronta } from "./eco/risposte_pronte.js";
 import RISPOSTE from "./eco/risposte.js"; // risposte del catalogo base: solo per i controlli del server, non sono servite al pubblico
 // I segreti stanno su Cloudflare (Settings → Variabili e segreti), non nel codice:
 // AFFINITY_TOKEN (admin, pod) e RUNPOD_API_KEY (accendi/spegni pod).
@@ -5335,6 +5336,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const pren = await ut.fetch(new Request("https://x/api/acc/aethra-consuma", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
       const pj = await pren.json().catch(() => ({}));
       if (!pren.ok) return J(pj, pren.status);
+      // pod spento: risposta già pronta, messaggio restituito, e intanto si accende il pod (chi scrive ha il pass)
+      const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const pronta = async () => {
+        await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+        ctx.waitUntil(avviaPodSeSpento(rac).catch(() => {}));
+        const rp = rispostaPronta(messaggi[messaggi.length - 1].content, messaggi.length + Math.floor(Date.now() / 60000));
+        return J({ risposta: rp.risposta, pronta: true, argomento: rp.argomento, restituito: true, accesso: pj });
+      };
+      const pod = await (await rac.fetch(new Request("https://x/api/aehtra/pod"))).json().catch(() => ({}));
+      if (!pod || !pod.url) return pronta();
       let r, rj = null;
       try {
         r = await Principale.fetch(new Request("https://x/api/aehtra/chat", { method: "POST", headers: { "content-type": "application/json", ...auth },
@@ -5343,8 +5354,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       } catch (e) { r = null; }
       const testo = rj && rj.choices && rj.choices[0] && rj.choices[0].message ? String(rj.choices[0].message.content || "") : "";
       if (!r || !r.ok || !testo.trim()) {
-        await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
-        return J({ errore: (rj && rj.errore) || "Aethra ora non risponde: il messaggio non è stato contato.", restituito: true }, r && !r.ok ? r.status : 502);
+        // manutenzione decisa dall'admin: si dice quella; altrimenti (pod che si sta accendendo, lento…) risposta pronta
+        if (rj && rj.errore && /manutenzion/i.test(rj.errore)) {
+          await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+          return J({ errore: rj.errore, restituito: true }, 503);
+        }
+        return pronta();
       }
       return J({ risposta: testo.replace(/<think>[\s\S]*?<\/think>/g, "").trim(), accesso: pj });
     }
