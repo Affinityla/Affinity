@@ -203,17 +203,20 @@ class Pannello extends StatelessWidget {
   final EdgeInsets padding;
   final EdgeInsets margin;
   final double raggio;
-  const Pannello({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.margin = EdgeInsets.zero, this.raggio = 16});
+  final bool opaco;
+  const Pannello({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.margin = EdgeInsets.zero, this.raggio = 16, this.opaco = false});
   @override
   Widget build(BuildContext context) => Container(
         margin: margin,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(raggio),
           border: Border.all(color: const Color(0x996E59BB)),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xF0372869), Color(0xF3231B44), Color(0xF323163C)],
+            colors: opaco
+                ? const [Color(0xFF372869), Color(0xFF231B44), Color(0xFF23163C)]
+                : const [Color(0xF0372869), Color(0xF3231B44), Color(0xF323163C)],
             stops: [0, .64, 1],
           ),
           boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 10))],

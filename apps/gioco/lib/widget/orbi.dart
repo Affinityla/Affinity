@@ -41,8 +41,9 @@ class _Orbita extends CustomPainter {
 class OrbGioca extends StatefulWidget {
   final double dimensione;
   final VoidCallback onTap;
-  final String sotto;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.sotto = 'QUICK PLAY'});
+  final String sotto, titolo;
+  final String? trama;
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -93,7 +94,7 @@ class _OrbGiocaState extends State<OrbGioca> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Aspetto.sfera ?? const Color(0xFFEFD29A), width: 2),
-                image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
+                image: DecorationImage(image: AssetImage(widget.trama ?? Aspetto.orbe), fit: BoxFit.cover),
                 boxShadow: [
                   BoxShadow(color: (Aspetto.sfera ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
                   BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
@@ -115,7 +116,7 @@ class _OrbGiocaState extends State<OrbGioca> {
                     child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF24163F), size: 26),
                   ),
                   const SizedBox(height: 6),
-                  Text('GIOCA', style: serif(d * .2, spacing: .04)),
+                  Text(widget.titolo, style: serif(d * (widget.titolo.length > 5 ? .155 : .2), spacing: .04)),
                   Text(widget.sotto,
                       style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6))),
                 ]),

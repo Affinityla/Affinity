@@ -21,6 +21,20 @@ void main() {
   });
 
   Enigma per(String parola) => cat.base.firstWhere((e) => e.parola == parola);
+  test('un tentativo in più non aumenta il premio a parità di indizi', () {
+    final p = Partita(per('candela'), sasd);
+    final senzaTentativi = p.anteprimaPremio();
+    for (var n = 0; n < 25; n++) {
+      final prima = p.anteprimaPremio();
+      p.tentativi.add(Tentativo('parola$n', 60 + n.toDouble(), n + 1));
+      final dopo = p.anteprimaPremio();
+      expect(dopo.punti, lessThanOrEqualTo(prima.punti));
+      expect(dopo.monete, lessThanOrEqualTo(prima.monete));
+    }
+    expect(p.anteprimaPremio(indiziInPiu: 1).punti, lessThan(senzaTentativi.punti));
+    expect(p.anteprimaPremio(extraInPiu: 1).monete, lessThan(p.anteprimaPremio().monete));
+  });
+
   double pct(String parola, String t) => sasd.valuta(per(parola), t).percentuale!;
 
   test('catalogo completo', () {

@@ -107,22 +107,18 @@ class Partita {
 
   static const _base = {'easy': 50, 'normal': 100, 'hard': 200, 'expert': 350, 'legendary': 500, 'mythic': 750, 'impossible': 1000};
 
-  /// Punti della partita (0 se non risolta).
-  int get punti {
-    if (!risolta) return 0;
-    final base = _base[enigma.difficolta] ?? 100;
-    final n = tentativi.length;
-    final perIndizi = const [1.0, .8, .6, .4, .2][(indiziUsati - 1).clamp(0, 4)];
-    final perTentativi = n == 1 ? 2.0 : n <= 3 ? 1.5 : n <= 5 ? 1.25 : n <= 10 ? 1.0 : n <= 20 ? .9 : .8;
-    // percorso: quanto in media i tentativi si sono avvicinati prima della soluzione
-    final altri = tentativi.where((t) => t.percentuale < 100).map((t) => t.percentuale).toList();
-    final percorso = altri.isEmpty ? 1.0 : 1 + (altri.reduce((a, b) => a + b) / altri.length) / 400;
-    final combo = 1 + comboMassima * .05;
-    final extra = const [1.0, .8, .65, .5][extraSvelati.clamp(0, 3)];
-    return (base * perIndizi * perTentativi * percorso * combo * extra).round();
-  }
+  /// Il rendimento cala quando si usano più tentativi o indizi.
+  /// Affinità e combo restano feedback di gioco.
+  ({int base, double indizi, double tentativi, double extra}) _fattori(int n, int i, int e) => (
+        base: _base[enigma.difficolta] ?? 100,
+        indizi: const [1.0, .8, .6, .4, .2][(i - 1).clamp(0, 4)],
+        tentativi: n == 1 ? 2 : n <= 3 ? 1.5 : n <= 5 ? 1.25 : n <= 10 ? 1.0 : n <= 20 ? .9 : .8,
+        extra: const [1.0, .8, .65, .5][e.clamp(0, 3)],
+      );
 
-  /// Monete guadagnate (tabella coinMatrix del gioco web: tentativi × indizi usati).
+  ({int base, double indizi, double tentativi, double extra}) get fattoriPunti =>
+      _fattori(tentativi.length, indiziUsati, extraSvelati);
+
   static const _monete = [
     [32, 16, 12, 8, 4],
     [20, 16, 12, 8, 4],
@@ -131,23 +127,28 @@ class Partita {
     [8, 6, 4, 2, 2],
     [4, 4, 2, 2, 2],
   ];
-  int get monete {
-    if (!risolta) return 0;
-    final n = tentativi.length;
+
+  ({int punti, int monete, int stelle}) _premio(int n, int i, int e) {
+    final f = _fattori(n, i, e);
     final riga = n == 1 ? 0 : n == 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : n <= 20 ? 4 : 5;
-    final m = _monete[riga][(indiziUsati - 1).clamp(0, 4)];
-    return extraSvelati > 0 ? (m / 2).ceil() : m;
+    final monete = _monete[riga][(i - 1).clamp(0, 4)];
+    return (
+      punti: (f.base * f.indizi * f.tentativi * f.extra).round(),
+      monete: e > 0 ? (monete / 2).ceil() : monete,
+      stelle: e > 0 ? 1 : n <= 3 && i <= 2 ? 3 : n <= 10 && i <= 4 ? 2 : 1,
+    );
   }
 
-  /// Da 1 a 3 stelle.
-  int get stelle {
-    if (!risolta) return 0;
-    final n = tentativi.length;
-    if (extraSvelati > 0) return 1;
-    if (n <= 3 && indiziUsati <= 2) return 3;
-    if (n <= 10 && indiziUsati <= 4) return 2;
-    return 1;
-  }
+  /// Stima a indizi e tentativi noti, se la prossima parola è la soluzione.
+  ({int punti, int monete, int stelle}) anteprimaPremio({int indiziInPiu = 0, int extraInPiu = 0}) =>
+      _premio(tentativi.length + 1, indiziUsati + indiziInPiu, extraSvelati + extraInPiu);
+
+  ({int punti, int monete, int stelle}) get _premioFinale =>
+      risolta ? _premio(tentativi.length, indiziUsati, extraSvelati) : (punti: 0, monete: 0, stelle: 0);
+
+  int get punti => _premioFinale.punti;
+  int get monete => _premioFinale.monete;
+  int get stelle => _premioFinale.stelle;
 
   Duration get durata => DateTime.now().difference(inizio);
 }

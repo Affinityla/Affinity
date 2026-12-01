@@ -788,7 +788,7 @@ class _HeroState extends State<_Hero> {
                 ),
                 const SizedBox(height: 18),
                 // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
-                OrbGioca(dimensione: 150, onTap: widget.onGioca, sotto: '1v1 CLASSIFICATA'),
+                OrbGioca(dimensione: 150, onTap: widget.onGioca, titolo: 'DUELLO', sotto: '1 CONTRO 1 · CLASSIFICATA'),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: 176,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/effetti.dart';
 import 'package:flutter/services.dart';
 import '../servizi/dati.dart';
@@ -27,6 +28,10 @@ class _SchermataIntroState extends State<SchermataIntro> {
 
   static const _indizi = ['sabbia', 'ombrellone', 'onde'];
   static const _parola = 'spiaggia';
+  late final _partitaProva = Partita(
+    Enigma(id: 'intro-spiaggia', parola: _parola, indizi: _indizi),
+    widget.gioco.sasd,
+  );
 
   Future<void> _fine() async {
     await widget.gioco.prefs.setBool('affinity-intro', true);
@@ -41,16 +46,21 @@ class _SchermataIntroState extends State<SchermataIntro> {
   void _prova() {
     final t = _risposta.text.trim().toLowerCase();
     if (t.isEmpty) return;
+    final esito = _partitaProva.prova(t);
     setState(() {
-      if (t == _parola || t == 'mare') {
-        _trovata = true;
-        _esito = t == _parola ? 'Esatto! Era «spiaggia».' : '«Mare» è vicinissima… la parola era «spiaggia». Hai capito come funziona!';
-        Effetti.vibra(2);
-      } else {
-        _esito = 'Non è «$t». Pensa a dove trovi tutte e tre le cose insieme.';
-      }
+      _trovata = _partitaProva.risolta;
+      _esito = switch (esito.tipo) {
+        TipoEsito.risolto => 'Esatto! La soluzione è «$_parola».',
+        TipoEsito.valido => '«$t» · ${formattaPct(esito.tentativo!.percentuale)}. Prova a migliorare!',
+        TipoEsito.ripetuto => 'Hai già provato «$t». Scegli un’altra parola.',
+        TipoEsito.sconosciuta => 'Non conosco «$t». Prova un’altra parola.',
+        _ => null,
+      };
+      if (!_trovata) _risposta.clear();
     });
+    if (_trovata) Effetti.vibra(2);
   }
+
 
   @override
   void dispose() {
@@ -105,7 +115,19 @@ class _SchermataIntroState extends State<SchermataIntro> {
               child: Text(i, style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600)),
             ),
         ]),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
+        if (!_trovata)
+          Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
+            for (final esempio in ['montagna', 'mare'])
+              ActionChip(
+                label: Text(esempio),
+                onPressed: () {
+                  _risposta.text = esempio;
+                  _prova();
+                },
+              ),
+          ]),
+        const SizedBox(height: 10),
         TextField(
           controller: _risposta,
           enabled: !_trovata,

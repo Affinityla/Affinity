@@ -887,6 +887,7 @@ class Gioco {
     progressi.segnaGiocato(p.enigma.id);
     progressi.storico = [
       {
+        'id': p.enigma.id,
         'p': p.enigma.parola,
         'r': p.risolta,
         'i': p.indiziUsati,

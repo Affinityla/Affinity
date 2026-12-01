@@ -314,13 +314,27 @@ class _SchermataClubState extends State<SchermataClub> {
   }
 
   // ---------------------------------------------------------------- pezzi grafici
-  Widget _titolo(String t, {Widget? destra}) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text(t, style: serif(20, spacing: .03)),
-          if (destra != null) destra,
-        ]),
-      );
+  Widget _titolo(String t, {Widget? destra}) => _TitoloClub(t, destra: destra);
+
+  List<Widget> _riquadri(List<Widget> elementi) {
+    final sezioni = <Widget>[];
+    var gruppo = <Widget>[];
+    void chiudi() {
+      if (gruppo.isEmpty) return;
+      sezioni.add(Pannello(
+        opaco: true,
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gruppo),
+      ));
+      gruppo = [];
+    }
+    for (final elemento in elementi) {
+      if (elemento is _TitoloClub) chiudi();
+      gruppo.add(elemento);
+    }
+    chiudi();
+    return sezioni;
+  }
 
   Widget _barra(double v, {Color colore = kOro, double altezza = 8}) => ClipRRect(
         borderRadius: BorderRadius.circular(99),
@@ -335,7 +349,7 @@ class _SchermataClubState extends State<SchermataClub> {
             Icon(i, color: colore, size: 21),
             const SizedBox(width: 10),
             Expanded(child: Text(t, style: const TextStyle(color: kTesto, fontSize: 14.5))),
-            if (destra != null) Text(destra, style: const TextStyle(color: kOroChiaro, fontSize: 13.5)),
+            if (destra != null) Flexible(child: Text(destra, textAlign: TextAlign.end, style: const TextStyle(color: kOroChiaro, fontSize: 13.5))),
             if (fine != null) fine,
           ]),
         ),
@@ -350,13 +364,9 @@ class _SchermataClubState extends State<SchermataClub> {
   Widget _intestazioneClub(Map<String, dynamic> c) {
     final acq = (c['acquisti'] as List? ?? const []);
     final liv = (c['livello'] as num).toInt(), xp = (c['xp'] as num).toInt(), prossimo = (c['xpProssimo'] as num).toInt(), base = 4 * (liv - 1) * (liv - 1);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: kViola),
-        image: immagineNebulosa(),
-      ),
+    return Pannello(
+      opaco: true,
+      margin: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Stemma(dati: c['stemma'] as Map?, dimensione: 64, animato: acq.contains('stemma_animato')),
@@ -406,21 +416,16 @@ class _SchermataClubState extends State<SchermataClub> {
   // ---------------------------------------------------------------- sezioni
   List<Widget> _sezioneClub(Map<String, dynamic> c) {
     final punti = (c['punti'] as num).toInt(), obiettivo = (c['obiettivo'] as num).toInt();
-    final g0 = c['guerra'] is Map ? Map<String, dynamic>.from(c['guerra'] as Map) : null;
-    final en = c['enigma'] as Map?, ev = c['evento'] as Map?, riv = c['rivale'] as Map?, stanza = c['stanza'] as Map?;
+    final en = c['enigma'] as Map?;
     final boost = (c['boostFino'] as num? ?? 0).toInt() > DateTime.now().millisecondsSinceEpoch;
     return [
       _titolo('Enigma del club'),
-      Pannello(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        child: _riga(
-          Icons.extension_outlined,
-          en == null ? 'L\'enigma di oggi è uguale per tutto il club' : 'Risolto da ${en['risolti']} su ${en['servono']} necessari',
-          colore: kCiano,
-          destra: en?['fatto'] == true ? 'Completato ✓' : 'Gioca ›',
-          onTap: en?['fatto'] == true ? null : _enigmaDelGiorno,
-        ),
-      ),
+      Text(en == null ? 'Lo stesso enigma per tutti i membri.' : 'Risolto da ${en['risolti']} su ${en['servono']} necessari'),
+      const SizedBox(height: 8),
+      if (en?['fatto'] == true)
+        const Text('Completato ✓', style: TextStyle(color: kCiano))
+      else
+        PulsanteOro('Gioca l’enigma', onTap: _enigmaDelGiorno, altezza: 44, dimensione: 15),
       if (en?['bonus'] == true) const Text('Bonus sbloccato: 20 monete a tutti!', style: TextStyle(color: Color(0xFF7BE0A0), fontSize: 12.5)),
       _titolo('Obiettivo della settimana', destra: c['obiettivoFatto'] == true ? const Icon(Icons.check_circle, color: Color(0xFF7BE0A0)) : null),
       _barra(punti / math.max(1, obiettivo)),
@@ -431,6 +436,14 @@ class _SchermataClubState extends State<SchermataClub> {
       ),
       _titolo('Costellazione del club'),
       _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
+    ];
+  }
+
+  List<Widget> _sezioneAttivita(Map<String, dynamic> c) {
+    final punti = (c['punti'] as num).toInt();
+    final g0 = c['guerra'] is Map ? Map<String, dynamic>.from(c['guerra'] as Map) : null;
+    final ev = c['evento'] as Map?, riv = c['rivale'] as Map?, stanza = c['stanza'] as Map?;
+    return [
       _titolo('Missioni di oggi', destra: (c['serie'] as num) > 0 ? Text('🔥 serie di ${c['serie']} giorni', style: const TextStyle(color: Color(0xFFFFB566))) : null),
       for (final m in c['missioni'] as List? ?? const [])
         Padding(
@@ -903,9 +916,9 @@ class _SchermataClubState extends State<SchermataClub> {
   Widget build(BuildContext context) {
     final c = _c;
     final sezioni = [
-      ('Club', Icons.shield_outlined),
+      ('Oggi', Icons.today_outlined),
       ('Membri', Icons.groups_outlined),
-      ('Insieme', Icons.diversity_3_outlined),
+      ('Attività', Icons.diversity_3_outlined),
       ('Negozio', Icons.storefront_outlined),
       ('Classifica', Icons.leaderboard_outlined),
       if (_staff) ('Gestione', Icons.tune),
@@ -959,15 +972,17 @@ class _SchermataClubState extends State<SchermataClub> {
                           children: [
                             if (c == null)
                               ..._senzaClub()
-                            else
-                              ...switch (sezioni[s].$1) {
+                            else ...[
+                              if (s == 0) _intestazioneClub(c),
+                              ..._riquadri(switch (sezioni[s].$1) {
                                 'Membri' => _sezioneMembri(c),
-                                'Insieme' => _sezioneInsieme(c),
+                                'Attività' => [..._sezioneAttivita(c), ..._sezioneInsieme(c)],
                                 'Negozio' => _sezioneNegozio(c),
                                 'Classifica' => _sezioneClassifica(c),
                                 'Gestione' => _sezioneGestione(c),
-                                _ => [_intestazioneClub(c), ..._sezioneClub(c)],
-                              },
+                                _ => _sezioneClub(c),
+                              }),
+                            ],
                           ],
                         ),
                       ),
@@ -978,6 +993,21 @@ class _SchermataClubState extends State<SchermataClub> {
       ),
     );
   }
+}
+
+class _TitoloClub extends StatelessWidget {
+  final String titolo;
+  final Widget? destra;
+  const _TitoloClub(this.titolo, {this.destra});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 5, bottom: 8),
+    child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(titolo, style: serif(19, spacing: .03)),
+      if (destra != null) destra!,
+    ]),
+  );
 }
 
 /// Le parole trovate dal club questa settimana, come stelle collegate in una costellazione.
@@ -991,19 +1021,73 @@ class _Costellazione extends StatelessWidget {
     }
     final parole = [for (final stella in stelle) stella['p'].toString()];
     final recenti = parole.reversed.take(8).join(', ');
-    return Semantics(
-      label: 'Costellazione del club. Ultime parole trovate: $recenti',
-      child: Container(
-        height: 200,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          image: immagineNebulosa(tinta: const Color(0xAC151230)),
-          border: Border.all(color: kViola.withValues(alpha: .7)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        label: 'Costellazione del club. Ultime parole trovate: $recenti',
+        child: Container(
+          height: 200,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFF17132D),
+            border: Border.all(color: kViola.withValues(alpha: .7)),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: LayoutBuilder(builder: (context, box) {
+              final size = Size(box.maxWidth, box.maxHeight);
+              final punti = _PittoreCostellazione.posizioni(parole, size);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (gesto) {
+                  var distanza = 24.0;
+                  int? scelto;
+                  for (var i = 0; i < punti.length; i++) {
+                    final d = (punti[i] - gesto.localPosition).distance;
+                    if (d <= distanza) { distanza = d; scelto = i; }
+                  }
+                  if (scelto != null) _dettaglio(context, stelle[scelto]);
+                },
+                child: CustomPaint(size: size, painter: _PittoreCostellazione(parole)),
+              );
+            }),
+          ),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: CustomPaint(size: Size.infinite, painter: _PittoreCostellazione(parole)),
+      ),
+      TextButton.icon(
+        icon: const Icon(Icons.list_alt),
+        label: const Text('Contributi dei membri'),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          builder: (context) => FractionallySizedBox(
+            heightFactor: .72,
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Text('Contributi dei membri', style: serif(21)),
+                for (final stella in stelle.reversed)
+                  ListTile(
+                    leading: const Icon(Icons.star, color: kOro),
+                    title: Text(stella['p'].toString()),
+                    subtitle: stella['n'] == null ? null : Text('@${stella['n']}'),
+                    onTap: () => _dettaglio(context, stella),
+                  ),
+              ],
+            ),
+          ),
         ),
+      ),
+    ]);
+  }
+
+  void _dettaglio(BuildContext context, Map<String, dynamic> stella) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(stella['p'].toString(), style: serif(22)),
+        content: Text(stella['n'] == null ? 'Autore non disponibile.' : 'Stella accesa da @${stella['n']}'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Chiudi'))],
       ),
     );
   }
@@ -1012,16 +1096,21 @@ class _Costellazione extends StatelessWidget {
 class _PittoreCostellazione extends CustomPainter {
   final List<String> parole;
   _PittoreCostellazione(this.parole);
-  @override
-  void paint(Canvas canvas, Size size) {
+  static List<Offset> posizioni(List<String> parole, Size size) {
     final punti = <Offset>[];
-    for (final parola in parole) {
-      var h = 0;
+    for (final (indice, parola) in parole.indexed) {
+      var h = indice + 1;
       for (final ch in parola.codeUnits) {
         h = (h * 131 + ch) & 0x7fffffff;
       }
       punti.add(Offset(14 + (h % 1000) / 1000 * (size.width - 28), 14 + ((h ~/ 1000) % 1000) / 1000 * (size.height - 28)));
     }
+    return punti;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final punti = posizioni(parole, size);
     final linea = Paint()
       ..color = const Color(0xA671E1F4)
       ..strokeWidth = 1.2;

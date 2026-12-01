@@ -7,6 +7,8 @@ import '../tema.dart';
 import '../widget/vfx_cosmici.dart' show ApparizioneCosmica;
 import '../widget/collezione.dart';
 import '../widget/avatar.dart';
+import '../widget/orbi.dart';
+import '../widget/tastiera.dart';
 
 /// Il negozio: monete gratis, offerta del giorno, aiuti (gettoni e scudi), pacchetti di monete,
 /// cornici con rarità, ritratti, titoli e AFFINITY Plus.
@@ -73,6 +75,65 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     }
     if (mounted) setState(() => _occupato = false);
   }
+
+  Future<void> _provaCosmetico({
+    required String nome,
+    required Widget scena,
+    required Future<void> Function() usa,
+    int? prezzo,
+    String? requisito,
+  }) async {
+    final scelta = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(nome, style: serif(23)),
+            const Text('Anteprima', style: TextStyle(color: kCiano)),
+            const SizedBox(height: 12),
+            IgnorePointer(child: scena),
+            const SizedBox(height: 12),
+            if (requisito != null) Text(requisito, style: const TextStyle(color: kSmorto))
+            else
+              PulsanteOro(prezzo == null ? 'Usa' : 'Sblocca · $prezzo monete',
+                onTap: prezzo == null || pr.monete >= prezzo ? () => Navigator.pop(context, true) : null,
+                dimensione: 15),
+            if (prezzo != null && pr.monete < prezzo)
+              Text('Ti mancano ${prezzo - pr.monete} monete.', style: const TextStyle(color: kSmorto)),
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Chiudi anteprima')),
+          ]),
+        ),
+      ),
+    );
+    if (mounted && scelta == true) await usa();
+  }
+
+  Widget _provaAvatar({required String cornice, required String ritratto}) => Pannello(
+        opaco: true,
+        child: Row(children: [
+          AvatarCornice(cornice: cornice, ritratto: ritratto, dimensione: 86, vivo: true),
+          const SizedBox(width: 14),
+          Expanded(child: Text(g.account.registrato ? '@${g.account.nick}' : 'Ospite', style: serif(21))),
+        ]),
+      );
+
+  Widget _provaOrbe(SkinOrbe skin) => Pannello(
+        opaco: true,
+        child: Center(child: OrbGioca(dimensione: 125, trama: skin.trama, titolo: 'DUELLO', sotto: '1 CONTRO 1', onTap: () {})),
+      );
+
+  Widget _provaSfondo(SfondoGioco sfondo) => ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(image: DecorationImage(image: AssetImage(sfondo.anteprima), fit: BoxFit.cover)),
+          child: Tastiera(attiva: false, onLettera: (_) {}, onCancella: () {}, onInvio: () {}),
+        ),
+      );
 
   Future<void> _cornice(Cornice c) async {
     if (pr.posseduti.contains(c.id) || c.prezzo == 0) {
@@ -311,7 +372,12 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   _sezione('Offerta del giorno'),
                   ApparizioneCosmica(
                     child: GestureDetector(
-                      onTap: () => _compraOfferta(c, prezzo),
+                      onTap: () => _provaCosmetico(
+                        nome: 'Cornice ${c.nome}',
+                        scena: _provaAvatar(cornice: c.id, ritratto: pr.ritratto),
+                        prezzo: prezzo,
+                        usa: () => _compraOfferta(c, prezzo),
+                      ),
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -444,7 +510,11 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       stato: _stato(k.id, k.prezzo, pr.skin == k.id),
                       prezzo: !pr.posseduti.contains(k.id) && k.prezzo > 0,
                       attivo: pr.skin == k.id,
-                      onTap: () => _aspetto(k.id, k.prezzo, 'Skin ${k.nome}', () => pr.skin = k.id),
+                      onTap: () => _provaCosmetico(
+                        nome: 'Orbe ${k.nome}', scena: _provaOrbe(k),
+                        prezzo: k.prezzo > 0 && !pr.posseduti.contains(k.id) ? k.prezzo : null,
+                        usa: () => _aspetto(k.id, k.prezzo, 'Skin ${k.nome}', () => pr.skin = k.id),
+                      ),
                     ),
                 ]),
                 _sezione('Sfondi'),
@@ -457,7 +527,11 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       stato: _stato(f.id, f.prezzo, pr.sfondo == f.id),
                       prezzo: !pr.posseduti.contains(f.id) && f.prezzo > 0,
                       attivo: pr.sfondo == f.id,
-                      onTap: () => _aspetto(f.id, f.prezzo, 'Sfondo ${f.nome}', () => pr.sfondo = f.id),
+                      onTap: () => _provaCosmetico(
+                        nome: 'Sfondo ${f.nome}', scena: _provaSfondo(f),
+                        prezzo: f.prezzo > 0 && !pr.posseduti.contains(f.id) ? f.prezzo : null,
+                        usa: () => _aspetto(f.id, f.prezzo, 'Sfondo ${f.nome}', () => pr.sfondo = f.id),
+                      ),
                     ),
                 ]),
                 _sezione('Cornici avatar'),
@@ -482,7 +556,11 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                                 : '${c.prezzo}',
                         prezzo: !pr.posseduti.contains(c.id) && c.prezzo > 0,
                         attivo: pr.cornice == c.id,
-                        onTap: () => _cornice(c),
+                        onTap: () => _provaCosmetico(
+                          nome: 'Cornice ${c.nome}', scena: _provaAvatar(cornice: c.id, ritratto: pr.ritratto),
+                          prezzo: c.prezzo > 0 && !pr.posseduti.contains(c.id) ? c.prezzo : null,
+                          usa: () => _cornice(c),
+                        ),
                       ),
                   ],
                 ),
@@ -501,7 +579,12 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                           stato: _statoStudio(x, pr.cornice == x.id),
                           prezzo: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) != null,
                           attivo: pr.cornice == x.id,
-                          onTap: () => _studio(x, cornice: true),
+                          onTap: () => _provaCosmetico(
+                            nome: x.nome, scena: _provaAvatar(cornice: x.id, ritratto: pr.ritratto),
+                            prezzo: premioPosseduto(pr, x) ? null : prezzoStudio(x.rarita),
+                            requisito: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) == null ? 'Si sblocca al livello ${x.soglia}' : null,
+                            usa: () => _studio(x, cornice: true),
+                          ),
                         ),
                       ),
                   ]),
@@ -521,7 +604,12 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                           stato: _statoStudio(x, pr.ritratto == x.id),
                           prezzo: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) != null,
                           attivo: pr.ritratto == x.id,
-                          onTap: () => _studio(x, cornice: false),
+                          onTap: () => _provaCosmetico(
+                            nome: x.nome, scena: _provaAvatar(cornice: pr.cornice, ritratto: x.id),
+                            prezzo: premioPosseduto(pr, x) ? null : prezzoStudio(x.rarita),
+                            requisito: !premioPosseduto(pr, x) && prezzoStudio(x.rarita) == null ? 'Si sblocca al livello ${x.soglia}' : null,
+                            usa: () => _studio(x, cornice: false),
+                          ),
                         ),
                       ),
                   ]),
@@ -543,7 +631,11 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                                   : '${r.prezzo}',
                           prezzo: !pr.posseduti.contains(r.id) && r.prezzo > 0,
                           attivo: pr.ritratto == r.id,
-                          onTap: () => _ritratto(r),
+                          onTap: () => _provaCosmetico(
+                            nome: r.nome, scena: _provaAvatar(cornice: pr.cornice, ritratto: r.id),
+                            prezzo: r.prezzo > 0 && !pr.posseduti.contains(r.id) ? r.prezzo : null,
+                            usa: () => _ritratto(r),
+                          ),
                         ),
                       ),
                   ]),

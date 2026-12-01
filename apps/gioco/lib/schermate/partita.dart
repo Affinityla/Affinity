@@ -8,6 +8,8 @@ import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../tema.dart';
+import '../versione.dart';
+import '../servizi/qualita_vfx.dart';
 import '../widget/ritratto_vivo.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
@@ -53,13 +55,22 @@ class SchermataPartita extends StatefulWidget {
 
 class _SchermataPartitaState extends State<SchermataPartita> {
   late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo);
-  final _scroll = ScrollController();
   final Map<int, bool> _voti = {};
   String _scritto = '';
   EventoVfx? _eventoVfx;
   int _sequenzaVfx = 0;
   void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
-  String? _avviso;
+  String? _avviso, _sconosciuta;
+  int _indiceIndizio = 0;
+  bool _sbloccoInCorso = false;
+  final _segnalate = <String>{};
+
+  int get _numeroIndizi => _p.indiziVisibili + _p.extraSvelati;
+
+  void _ruotaIndizio(int verso) {
+    if (_numeroIndizi < 2) return;
+    setState(() => _indiceIndizio = (_indiceIndizio + verso) % _numeroIndizi);
+  }
   /// Idea 16: indizi personali chiesti ad Aethra (30 monete l'uno).
   final List<String> _sussurri = [];
   bool _chiedendo = false;
@@ -135,7 +146,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   @override
   void dispose() {
     Effetti.vicinanza(0);
-    _scroll.dispose();
     _orologio?.cancel();
     super.dispose();
   }
@@ -191,17 +201,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     });
   }
 
-  void _inCima() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-        }
-      });
-
   Future<void> _prova() async {
     final t = _scritto.trim();
     if (t.isEmpty) return;
     final e = _p.prova(t);
     setState(() {
+      _sconosciuta = e.tipo == TipoEsito.sconosciuta ? t : null;
       _avviso = switch (e.tipo) {
         TipoEsito.ripetuto => '«${e.tentativo!.parola}» l\'hai già provata',
         TipoEsito.sconosciuta => 'Non conosco «$t»: prova un\'altra parola',
@@ -225,7 +230,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
     _mostra(_regista.dopo(_p, e, risolti: _risolti));
     widget.onMossa?.call(_p);
-    _inCima();
     if (_p.finita) await _concludi();
   }
 
@@ -246,12 +250,89 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     await _chiudi(prossimo);
   }
 
-  void _indizio() {
-    if (!_p.altriIndizi || _p.finita) return;
-    setState(() { _p.mostraIndizio(); _impulso(EventoVfx.indizio); });
-    _mostra(_regista.indizio(_p.indiziVisibili));
-    _inCima();
-    _ponteDalTentativo();
+  String _effettoPremio({bool extra = false}) {
+    final prima = _p.anteprimaPremio();
+    final dopo = _p.anteprimaPremio(indiziInPiu: extra ? 0 : 1, extraInPiu: extra ? 1 : 0);
+    return 'Se trovi la parola al prossimo tentativo, il premio base passa da '
+        '${prima.punti} a ${dopo.punti} punti e da ${prima.monete} a ${dopo.monete} monete.';
+  }
+
+  Future<void> _indizio() async {
+    if (!_p.altriIndizi || _p.finita || _sbloccoInCorso) return;
+    _sbloccoInCorso = true;
+    try {
+      final confermato = await _conferma('Sbloccare un indizio?', _effettoPremio(), 'Sblocca');
+      if (!mounted || !confermato || !_p.altriIndizi || _p.finita) return;
+      setState(() {
+        _p.mostraIndizio();
+        _indiceIndizio = _numeroIndizi - 1;
+        _impulso(EventoVfx.indizio);
+      });
+      _mostra(_regista.indizio(_p.indiziVisibili));
+      _ponteDalTentativo();
+    } finally {
+      _sbloccoInCorso = false;
+    }
+  }
+
+  Future<void> _segnalaTentativo(String parola, double? percentuale) async {
+    if (!widget.gioco.account.registrato) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Accedi per inviare una segnalazione.')));
+      return;
+    }
+    final valutazione = percentuale == null ? 'Parola sconosciuta' : formattaPct(percentuale);
+    if (_segnalate.contains(parola)) return;
+    final confermato = await _conferma('Segnala valutazione', '«$parola» · $valutazione', 'Invia');
+    if (!mounted || !confermato || !_segnalate.add(parola)) return;
+    try {
+      final versione = await VersioneApp.installata;
+      final (_, errore) = await widget.gioco.account.acc('segnala-problema', {
+        'testo': 'Valutazione AFFINITY. Enigma ${widget.enigma.id}. Tentativo: «$parola». Esito: $valutazione.',
+        'dove': 'Affinità in partita',
+        'versione': versione?.completa ?? '',
+      });
+      if (errore != null) _segnalate.remove(parola);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errore ?? 'Segnalazione inviata.')));
+    } catch (_) {
+      _segnalate.remove(parola);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invio non riuscito. Riprova.')));
+    }
+  }
+
+  void _mostraTentativi() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => FractionallySizedBox(
+        heightFactor: .78,
+        child: SafeArea(
+          top: false,
+          child: Column(children: [
+            ListTile(
+              title: Text('Tentativi (${_p.tentativi.length})', style: serif(22)),
+              trailing: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                children: [
+                  for (final t in _p.tentativi.reversed)
+                    _RigaTentativo(
+                      t: t,
+                      ultimo: t == _p.tentativi.last,
+                      onSegnala: () {
+                        Navigator.pop(context);
+                        _segnalaTentativo(t.parola, t.percentuale);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   /// Idea 2: Aethra scrive una frase che parte dal tuo ultimo tentativo sbagliato
@@ -272,7 +353,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         ? '«${t.parola}» è vicinissima. Pensa a «$w»: sei a un passo.'
         : 'Da «${t.parola}» passa per «$w»: la strada è quella.';
     setState(() => _ponti.add((t.parola, frase)));
-    _inCima();
   }
 
   void _votaPonte(String tentativo, String frase, bool buono) {
@@ -291,7 +371,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   /// Indizio extra oltre al quinto: con un gettone, un video (mai nel Daily) o con le monete.
   Future<void> _extra() async {
-    if (!_p.altriExtra) return;
+    if (!_p.altriExtra || _sbloccoInCorso) return;
+    _sbloccoInCorso = true;
+    try {
     final pr = widget.gioco.progressi;
     final daily = widget.modo == Modo.daily;
     final scelta = await showModalBottomSheet<String>(
@@ -306,6 +388,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
             const SizedBox(height: 4),
             Text('Hai già tutti e 5 gli indizi. Sblocca un aiuto in più (${_p.extraSvelati + 1} di ${_p.indiziExtra.length}).',
                 style: const TextStyle(color: kSmorto)),
+            const SizedBox(height: 8),
+            Text(_effettoPremio(extra: true), style: const TextStyle(color: kTesto)),
             const SizedBox(height: 14),
             if (!daily) ...[
               PulsanteOro('▶  Guarda un video', onTap: () => Navigator.pop(c, 'video')),
@@ -329,7 +413,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         ),
       ),
     );
-    if (!mounted || scelta == null) return;
+    if (!mounted || scelta == null || !_p.altriExtra) return;
     var ok = false;
     if (scelta == 'video') {
       ok = await widget.gioco.pubblicita.guarda();
@@ -342,9 +426,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     } else {
       ok = await pr.spendi(prezzoExtra);
     }
-    if (ok && mounted) {
-      setState(_p.mostraExtra);
-      _inCima();
+    if (ok && mounted && _p.altriExtra) {
+      setState(() {
+        _p.mostraExtra();
+        _indiceIndizio = _numeroIndizi - 1;
+      });
+    }
+    } finally {
+      _sbloccoInCorso = false;
     }
   }
 
@@ -423,156 +512,109 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   @override
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
-    final classifica = _p.classifica;
     final pr = widget.gioco.progressi;
     final schermo = MediaQuery.sizeOf(context);
     final compatta = schermo.height < 700;
     final diametroOrbe = compatta || schermo.width < 365 ? 82.0 : 112.0;
+    final indizi = [
+      for (var i = 0; i < _p.indiziVisibili; i++)
+        _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _numeroIndizi - 1,
+          voto: _voti[i], onVoto: (b) => _vota(i, b)),
+      for (var i = 0; i < _p.extraSvelati; i++)
+        _Indizio(numero: _p.indiziTotali + i + 1, testo: _p.indiziExtra[i], recente: i == _p.extraSvelati - 1, extra: true),
+    ];
     return PopScope(
       canPop: !_daVotare,
       onPopInvokedWithResult: (fatto, _) {
         if (!fatto) _esci();
       },
       child: Scaffold(
-      backgroundColor: kInchiostro,
-      body: ScieDito(
-        scia: sceltaCosmetica(pr, 'scie'),
-        child: Stack(fit: StackFit.expand, children: [
-      Cosmo(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-            child: Column(children: [
-              // intestazione come nel web
-              Container(
-                padding: const EdgeInsets.only(bottom: 6),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
-                child: Row(children: [
-                  _Indietro(onTap: _esci),
-                  const Spacer(),
-                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Monete(pr.monete, dimensione: 15),
-                    const SizedBox(height: 2),
-                    Text('LV ${pr.livello} · ${pr.grado.toUpperCase()}',
-                        style: const TextStyle(color: Color(0xFFB9B2DF), fontSize: 10, letterSpacing: 1.2)),
-                  ]),
-                ]),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Pannello(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(children: [
-                    Row(children: [
-                      Text(_titolo, style: serif(17, color: kOro)),
-                      const Spacer(),
-                      if (_restano != null)
-                        Text('⚡ ${_restano! ~/ 60}:${(_restano! % 60).toString().padLeft(2, '0')}',
-                            style: TextStyle(
-                                color: _restano! <= 10 ? const Color(0xFFFF7A7A) : kOroChiaro,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: const [FontFeature.tabularFigures()]))
-                      else
-                        Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
-                    ]),
-                    if (widget.sopra != null) widget.sopra!,
-                    RiquadroAffinita(
-                      diametro: diametroOrbe,
-                      tentativi: _p.tentativi,
-                      orbe: OrbAffinita(
-                        percentuale: ultimo?.percentuale ?? 0,
-                        parola: ultimo?.parola,
-                        dimensione: diametroOrbe,
-                        evento: _eventoVfx,
-                        sequenza: _sequenzaVfx,
-                      ),
-                    ),
-                    if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: classifica.first),
-                    _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
-                    const SizedBox(height: 6),
-                    // il nastro dorato: il posto fisso dove parlano i personaggi (non copre niente)
-                    _Nastro(
-                      commento: _commento ?? _benvenuto,
-                      chiave: _chiaveCommento,
-                      spento: _spento,
-                      compatto: compatta,
-                      umore: _p.risolta
-                          ? StatoVivo.felice
-                          : ultimo == null
-                              ? StatoVivo.riposo
-                              : ultimo.percentuale < 20
-                                  ? StatoVivo.errore
-                                  : ultimo.percentuale >= 70
-                                      ? StatoVivo.felice
-                                      : StatoVivo.pensa,
-                    ),
-                    const SizedBox(height: 6),
-                    // indizi e tentativi sempre a vista
-                    Expanded(
-                      child: Stack(children: [
-                        ListView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.only(bottom: 12),
-                          children: [
-                            for (var k = _p.extraSvelati - 1; k >= 0; k--)
-                              _Indizio(numero: 6 + k, testo: _p.indiziExtra[k], recente: k == _p.extraSvelati - 1, extra: true),
-                            for (var i = _p.indiziVisibili - 1; i >= 0; i--)
-                              _Indizio(
-                                numero: i + 1,
-                                testo: widget.enigma.indizi[i],
-                                recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
-                                voto: _voti[i],
-                                onVoto: (b) => _vota(i, b),
-                              ),
-                            for (final t in _sussurri.reversed) _Sussurro(testo: t),
-                            for (final (tentato, frase) in _ponti.reversed)
-                              _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
-                            if (_p.tentativi.isNotEmpty) ...[
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
-                                child: Row(children: [
-                                  Text('TENTATIVI', style: serif(12, color: kOro, spacing: .2)),
-                                  const SizedBox(width: 8),
-                                  const Expanded(child: Divider(color: Color(0x45D5AF6A))),
-                                  const SizedBox(width: 8),
-                                  Text('${_p.tentativi.length}', style: const TextStyle(color: kSmorto, fontSize: 12)),
-                                ]),
-                              ),
-                              for (final t in classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
-                            ],
-                          ],
-                        ),
+        backgroundColor: kInchiostro,
+        body: ScieDito(
+          scia: sceltaCosmetica(pr, 'scie'),
+          child: Stack(fit: StackFit.expand, children: [
+            Cosmo(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: LayoutBuilder(builder: (context, box) {
+                    final campi = [
+                      Row(children: [
+                        _Indietro(onTap: _esci),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(_titolo, style: serif(17, color: kOro), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: 8),
+                        if (_restano != null)
+                          Text('⚡ ${_restano! ~/ 60}:${(_restano! % 60).toString().padLeft(2, '0')}',
+                            style: TextStyle(color: _restano! <= 10 ? const Color(0xFFFF7A7A) : kOroChiaro, fontWeight: FontWeight.w800))
+                        else
+                          Monete(pr.monete, dimensione: 15),
                       ]),
-                    ),
-                    const SizedBox(height: 6),
-                    // campo parola + Invia dorato
-                    Row(children: [
-                      Expanded(
-                        child: Container(
-                          height: 50,
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF110E26),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: _avviso != null ? kArancio : const Color(0xFF6B5638)),
-                          ),
-                          child: Text(
-                            _avviso ?? (_scritto.isEmpty ? 'Inserisci una parola…' : _scritto),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: _avviso != null ? 14 : 19,
-                              color: _avviso != null ? kArancio : (_scritto.isEmpty ? const Color(0xFF8D86AB) : kTesto),
+                      if (widget.sopra != null) widget.sopra!,
+                      const SizedBox(height: 6),
+                      RiquadroAffinita(
+                        diametro: diametroOrbe,
+                        tentativi: _p.tentativi,
+                        orbe: OrbAffinita(
+                          percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
+                          dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx,
+                        ),
+                      ),
+                      if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.first),
+                      const SizedBox(height: 4),
+                      _RulloIndizi(indizi: indizi, indice: _indiceIndizio, onRuota: _ruotaIndizio),
+                      _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
+                      if (!_spento)
+                        _Nastro(
+                          commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
+                          spento: _spento, compatto: compatta,
+                          umore: _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
+                        ),
+                      for (final t in _sussurri.reversed) _Sussurro(testo: t),
+                      for (final (tentato, frase) in _ponti.reversed)
+                        _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
+                      if (!_p.finita && _p.tentativi.length >= 3)
+                        TextButton.icon(
+                          onPressed: _chiedendo ? null : _sussurro,
+                          icon: const Icon(Icons.auto_awesome, color: kCiano, size: 18),
+                          label: Text(_chiedendo ? 'Aethra ci pensa…' : 'Chiedi un indizio ad Aethra · 30 🪙'),
+                        ),
+                    ];
+                    final comandi = [
+                      if (ultimo != null)
+                        Row(children: [
+                          Expanded(child: Text('${ultimo.parola} · ${formattaPct(ultimo.percentuale)}',
+                            maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto))),
+                          TextButton(onPressed: _mostraTentativi, child: Text('Tentativi (${_p.tentativi.length})')),
+                        ]),
+                      Row(children: [
+                        Expanded(
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            alignment: Alignment.centerLeft,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF110E26),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _avviso != null ? kArancio : kBordoOro),
+                            ),
+                            child: Text(
+                              _avviso ?? (_scritto.isEmpty ? 'Inserisci una parola…' : _scritto),
+                              maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: _avviso == null ? 16 : 13, color: _avviso == null ? kTesto : kArancio),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(width: 92, child: PulsanteOro('Invia', onTap: _p.finita ? null : _prova)),
-                    ]),
-                    const SizedBox(height: 8),
+                        if (_avviso != null && _sconosciuta != null)
+                          IconButton(
+                            tooltip: 'Segnala parola sconosciuta',
+                            onPressed: () => _segnalaTentativo(_sconosciuta!, null),
+                            icon: const Icon(Icons.flag_outlined),
+                          ),
+                        const SizedBox(width: 6),
+                        SizedBox(width: 68, child: PulsanteOro('Invia', altezza: 44, dimensione: 15, onTap: _p.finita ? null : _prova)),
+                      ]),
+                      const SizedBox(height: 6),
                     Tastiera(
                       ampia: !compatta,
                       attiva: !_p.finita,
@@ -595,7 +637,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         return !_p.finita;
                       },
                     ),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
                           child: _p.altriIndizi || !_p.altriExtra
@@ -608,7 +650,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   icona: Icons.add_circle_outline,
                                   testo: pr.gettoni > 0 ? 'Extra · 🎟${pr.gettoni}' : 'Extra',
                                   evidenziato: true,
-                                  onTap: _extra)),
+                                  onTap: !_p.finita ? _extra : null)),
                       const SizedBox(width: 8),
                       Expanded(child: PulsanteScuro(icona: Icons.visibility_outlined, testo: 'Rivela', onTap: _p.finita ? null : _rivela)),
                       if (widget.modo != Modo.daily) ...[
@@ -616,25 +658,78 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         Expanded(child: PulsanteScuro(icona: Icons.skip_next_outlined, testo: 'Salta', onTap: _p.finita ? null : _salta)),
                       ],
                     ]),
-                    if (!_p.finita && _p.tentativi.length >= 3)
-                      TextButton.icon(
-                        onPressed: _chiedendo ? null : _sussurro,
-                        icon: _chiedendo
-                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kCiano))
-                            : const Icon(Icons.auto_awesome, color: kCiano, size: 18),
-                        label: Text(_chiedendo ? 'Aethra ci pensa…' : 'Chiedi un indizio ad Aethra · 30 🪙', style: const TextStyle(color: kCiano)),
-                      ),
-                  ]),
+                      const SizedBox(height: 4),
+                    ];
+                    // Su display bassi o con testo molto ingrandito anche i comandi scorrono.
+                    if (box.maxHeight < 460 || MediaQuery.textScalerOf(context).scale(14) > 21) {
+                      return ListView(children: [...campi, ...comandi]);
+                    }
+                    return Column(children: [
+                      Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 6), children: campi)),
+                      ...comandi,
+                    ]);
+                  }),
                 ),
               ),
-            ]),
-          ),
+            ),
+            if (_p.tentativi.isEmpty)
+              IgnorePointer(child: IngressoCosmetico(ingresso: sceltaCosmetica(pr, 'ingressi'))),
+          ]),
         ),
       ),
-      if (_p.tentativi.isEmpty) IgnorePointer(child: Stack(fit: StackFit.expand, children: [IngressoCosmetico(ingresso: sceltaCosmetica(pr, 'ingressi'))])),
+    );
+  }
+}
+
+class _RulloIndizi extends StatelessWidget {
+  final List<Widget> indizi;
+  final int indice;
+  final ValueChanged<int> onRuota;
+
+  const _RulloIndizi({required this.indizi, required this.indice, required this.onRuota});
+
+  @override
+  Widget build(BuildContext context) {
+    if (indizi.isEmpty) return const SizedBox.shrink();
+    final posizione = indice.clamp(0, indizi.length - 1);
+    final attivo = indizi.length > 1;
+    return GestureDetector(
+      onVerticalDragEnd: attivo ? (gesto) {
+        final v = gesto.primaryVelocity ?? 0;
+        if (v.abs() > 30) onRuota(v < 0 ? 1 : -1);
+      } : null,
+      child: Column(children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(tooltip: 'Indizio precedente', onPressed: attivo ? () => onRuota(-1) : null,
+            icon: const Icon(Icons.keyboard_arrow_down)),
+          Text('Indizio ${posizione + 1} di ${indizi.length}', style: const TextStyle(color: kCiano)),
+          IconButton(tooltip: 'Indizio successivo', onPressed: attivo ? () => onRuota(1) : null,
+            icon: const Icon(Icons.keyboard_arrow_up)),
         ]),
-      ),
-    ),
+        ClipRect(child: ValueListenableBuilder<QualitaVfx>(
+          valueListenable: GraficaVfx.qualita,
+          builder: (context, qualita, _) {
+            final riduci = MediaQuery.disableAnimationsOf(context) || qualita == QualitaVfx.eco;
+            return AnimatedSwitcher(
+              duration: riduci ? Duration.zero : const Duration(milliseconds: 280),
+              transitionBuilder: (child, animazione) => AnimatedBuilder(
+                animation: animazione,
+                child: child,
+                builder: (context, contenuto) {
+                  final fase = 1 - animazione.value;
+                  final verso = animazione.status == AnimationStatus.reverse ? -1.0 : 1.0;
+                  final matrice = Matrix4.identity()
+                    ..setEntry(3, 2, .002)
+                    ..translate(0.0, verso * fase * 44)
+                    ..rotateX(verso * fase * .9);
+                  return Opacity(opacity: animazione.value, child: Transform(transform: matrice, alignment: Alignment.center, child: contenuto));
+                },
+              ),
+              child: KeyedSubtree(key: ValueKey(posizione), child: indizi[posizione]),
+            );
+          },
+        )),
+      ]),
     );
   }
 }
@@ -759,7 +854,7 @@ class _Indizio extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           SizedBox(
               width: 30,
-              child: Text(extra ? '+${numero - 5}' : numero.toString().padLeft(2, '0'),
+              child: Text(extra ? '+' : numero.toString().padLeft(2, '0'),
                   style: serif(17, color: extra ? kCiano : const Color(0xFFE8C68B), spacing: 0))),
           Expanded(
             child: Text(testo,
@@ -798,7 +893,8 @@ class _Pollice extends StatelessWidget {
 class _RigaTentativo extends StatelessWidget {
   final Tentativo t;
   final bool ultimo;
-  const _RigaTentativo({required this.t, required this.ultimo});
+  final VoidCallback onSegnala;
+  const _RigaTentativo({required this.t, required this.ultimo, required this.onSegnala});
   @override
   Widget build(BuildContext context) {
     final col = coloreAffinita(t.percentuale);
@@ -812,20 +908,9 @@ class _RigaTentativo extends StatelessWidget {
       ),
       child: Row(children: [
         Expanded(child: Text(t.parola, style: const TextStyle(fontSize: 17, color: kTesto))),
-        SizedBox(
-          width: 70,
-          height: 6,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: LinearProgressIndicator(value: t.percentuale / 100, color: col, backgroundColor: const Color(0x22FFFFFF)),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 74,
-          child: Text(formattaPct(t.percentuale),
-              textAlign: TextAlign.right, style: TextStyle(color: col, fontWeight: FontWeight.w700, fontSize: 16)),
-        ),
+        const SizedBox(width: 8),
+        Text(formattaPct(t.percentuale), style: TextStyle(color: col, fontWeight: FontWeight.w700)),
+        IconButton(tooltip: 'Segnala valutazione', onPressed: onSegnala, icon: const Icon(Icons.flag_outlined, size: 19)),
       ]),
     );
   }

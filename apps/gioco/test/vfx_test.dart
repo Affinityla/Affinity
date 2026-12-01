@@ -82,6 +82,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Il quinto tentativo non sposta le stelle ancora visibili', (tester) async {
+    const iniziali = [
+      Tentativo('a', 90, 1),
+      Tentativo('b', 60, 2),
+      Tentativo('c', 35, 3),
+      Tentativo('d', 75, 4),
+    ];
+    Widget scena(List<Tentativo> tentativi) => MaterialApp(
+      home: Scaffold(body: Center(child: SizedBox(width: 280, child: RiquadroAffinita(
+        diametro: 82, tentativi: tentativi, orbe: const SizedBox(width: 123, height: 86),
+      )))),
+    );
+    await tester.pumpWidget(scena(iniziali));
+    final migliori = [for (final p in ['a', 'c', 'd']) tester.getTopLeft(find.text(p))];
+    await tester.pumpWidget(scena([...iniziali, const Tentativo('e', 70, 5)]));
+    expect(find.text('b'), findsNothing);
+    expect(find.text('e'), findsOneWidget);
+    expect([for (final p in ['a', 'c', 'd']) tester.getTopLeft(find.text(p))], migliori);
+  });
+
   testWidgets('Il Club mantiene accessibili le sezioni su uno schermo stretto', (tester) async {
     tester.view.physicalSize = const Size(320, 680);
     tester.view.devicePixelRatio = 1;
@@ -108,7 +128,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Membri'));
     await tester.pump();
     expect(find.text('Classifica interna'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Club'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Oggi'));
     await tester.pump();
     expect(find.text('Le Sinapsi'), findsOneWidget);
     expect(tester.takeException(), isNull);

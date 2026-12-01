@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 
 import '../tema.dart';
+import '../servizi/qualita_vfx.dart';
 import 'vfx_cosmici.dart' show ApparizioneCosmica;
 
-/// Cielo dei tentativi dietro all'orbe. Le etichette occupano solo le fasce laterali.
-class RiquadroAffinita extends StatelessWidget {
+/// Cielo dei tentativi dietro all'orbe. I nuovi tentativi occupano le posizioni libere.
+class RiquadroAffinita extends StatefulWidget {
   final double diametro;
   final List<Tentativo> tentativi;
   final Widget orbe;
@@ -14,9 +15,29 @@ class RiquadroAffinita extends StatelessWidget {
   const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe});
 
   @override
+  State<RiquadroAffinita> createState() => _RiquadroAffinitaState();
+}
+
+class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepAliveClientMixin<RiquadroAffinita> {
+  final _posti = <int, int>{};
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
-    final recenti = tentativi.reversed.take(4).toList().reversed.toList();
-    final altezza = diametro * 1.05 + 8;
+    super.build(context);
+    final tentativi = widget.tentativi;
+    final migliore = tentativi.isEmpty ? null : tentativi.reduce((a, b) => a.percentuale >= b.percentuale ? a : b);
+    final recenti = [
+      if (migliore != null) migliore,
+      ...tentativi.reversed.where((t) => t != migliore).take(3),
+    ];
+    _posti.removeWhere((ordine, _) => !recenti.any((t) => t.ordine == ordine));
+    for (final t in recenti.reversed) {
+      _posti.putIfAbsent(t.ordine, () => [0, 1, 2, 3].firstWhere((i) => !_posti.containsValue(i)));
+    }
+    final altezza = widget.diametro * 1.05 + 8;
     return SizedBox(
       height: altezza,
       width: double.infinity,
@@ -30,52 +51,50 @@ class RiquadroAffinita extends StatelessWidget {
           ),
           child: LayoutBuilder(builder: (context, box) {
             final larghezza = box.maxWidth;
-            final fascia = (larghezza - diametro * 1.5) / 2;
+            final fascia = (larghezza - widget.diametro * 1.5) / 2;
             final centro = Offset(larghezza / 2, altezza / 2);
             final punti = [
-              for (var i = 0; i < recenti.length; i++)
-                _posizione(i, recenti[i].percentuale, larghezza, fascia, altezza),
+              for (final t in recenti) _posizione(_posti[t.ordine]!, t.percentuale, larghezza, fascia, altezza),
             ];
             return Stack(alignment: Alignment.center, children: [
-              if (fascia > 24 && recenti.isNotEmpty)
+              if (fascia > 24 && recenti.isNotEmpty) ...[
                 Positioned.fill(
-                  child: ApparizioneCosmica(
-                    key: ValueKey(recenti.last.ordine),
-                    child: Stack(children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _StelleTentativi(
-                            punti,
-                            [for (final t in recenti) coloreAffinita(t.percentuale)],
-                            centro,
-                            kViola,
-                            false,
-                          ),
-                        ),
-                      ),
-                      for (var i = 0; i < recenti.length; i++)
-                        Positioned(
-                          left: i.isEven ? 4 : larghezza - fascia + 4,
-                          top: punti[i].dy + 5,
-                          width: fascia - 8,
-                          height: altezza * .34,
-                          child: Text(
-                            recenti[i].parola,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: recenti[i].percentuale >= 75 ? kOroChiaro : kTesto,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              shadows: const [Shadow(color: kInchiostro, blurRadius: 4)],
-                            ),
-                          ),
-                        ),
-                    ]),
+                  child: CustomPaint(
+                    painter: _StelleTentativi(
+                      punti, [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
+                      kViola, false, migliore: 0,
+                    ),
                   ),
                 ),
-              orbe,
+                for (var i = 0; i < recenti.length; i++)
+                  Positioned(
+                    left: _posti[recenti[i].ordine]!.isEven ? 4 : larghezza - fascia + 4,
+                    top: punti[i].dy + 5,
+                    width: fascia - 8,
+                    height: altezza * .34,
+                    child: KeyedSubtree(
+                      key: ValueKey(recenti[i].ordine),
+                      child: Text(
+                        recenti[i].parola,
+                        textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: recenti[i] == migliore ? kOroChiaro : kTesto,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          shadows: const [Shadow(color: kInchiostro, blurRadius: 4)],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (tentativi.isNotEmpty)
+                  for (var i = 0; i < recenti.length; i++)
+                    if (recenti[i].ordine == tentativi.last.ordine)
+                      Positioned(
+                        left: punti[i].dx - 10, top: punti[i].dy - 10,
+                        child: _ImpulsoStella(key: ValueKey(tentativi.last.ordine)),
+                      ),
+              ],
+              widget.orbe,
             ]);
           }),
         ),
@@ -88,6 +107,27 @@ class RiquadroAffinita extends StatelessWidget {
     final x = fascia * (.3 + .4 * vicinanza);
     return Offset(indice.isEven ? x : larghezza - x, altezza * (indice < 2 ? .14 : .55));
   }
+}
+
+class _ImpulsoStella extends StatelessWidget {
+  const _ImpulsoStella({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<QualitaVfx>(
+        valueListenable: GraficaVfx.qualita,
+        builder: (context, qualita, _) {
+          if (qualita == QualitaVfx.eco || MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 430),
+            builder: (context, fase, figlio) => Opacity(
+              opacity: 1 - fase,
+              child: Transform.scale(scale: .45 + fase * .55, child: figlio),
+            ),
+            child: Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kCiano))),
+          );
+        },
+      );
 }
 
 /// I due tentativi più affini, dal più vicino al più lontano.
@@ -188,8 +228,9 @@ class _StelleTentativi extends CustomPainter {
   final Offset destinazione;
   final Color coloreDestinazione;
   final bool rivelata;
+  final int? migliore;
 
-  const _StelleTentativi(this.punti, this.colori, this.destinazione, this.coloreDestinazione, this.rivelata);
+  const _StelleTentativi(this.punti, this.colori, this.destinazione, this.coloreDestinazione, this.rivelata, {this.migliore});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -197,6 +238,9 @@ class _StelleTentativi extends CustomPainter {
       final colore = colori[i];
       canvas.drawLine(punti[i], destinazione, Paint()..color = colore.withValues(alpha: .6)..strokeWidth = 1.2);
       _stella(canvas, punti[i], colore, 3.2);
+      if (i == migliore) {
+        canvas.drawCircle(punti[i], 6, Paint()..color = kOroChiaro..style = PaintingStyle.stroke..strokeWidth = 1.2);
+      }
     }
     if (rivelata) {
       _stella(canvas, destinazione, coloreDestinazione, 4.5);
@@ -224,5 +268,5 @@ class _StelleTentativi extends CustomPainter {
       !listEquals(colori, oldDelegate.colori) ||
       destinazione != oldDelegate.destinazione ||
       coloreDestinazione != oldDelegate.coloreDestinazione ||
-      rivelata != oldDelegate.rivelata;
+      rivelata != oldDelegate.rivelata || migliore != oldDelegate.migliore;
 }

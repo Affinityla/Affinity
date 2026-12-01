@@ -13,6 +13,9 @@ import 'minigiochi.dart' show apriForziere;
 import '../widget/condividi.dart';
 import '../widget/voto_enigma.dart';
 
+String _linkSfida(Enigma enigma) =>
+    'https://affinity.sascau1607.workers.dev/e/${Uri.encodeComponent(enigma.id)}';
+
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
 Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r) async {
@@ -91,7 +94,7 @@ class _Fine extends StatelessWidget {
             builder: (b) => TextButton.icon(
               onPressed: () => condividi(b,
                   'Ti sfido su AFFINITY! Trova la parola nascosta di questo enigma${p.risolta ? ' (io ce l\'ho fatta con ${p.indiziUsati} indizi)' : ''}: '
-                  'https://affinity.sascau1607.workers.dev/e/${Uri.encodeComponent(e.id)}'),
+                  '${_linkSfida(e)}'),
               icon: const Icon(Icons.ios_share, color: kOroChiaro, size: 18),
               label: const Text('Sfida un amico su questo enigma', style: TextStyle(color: kOroChiaro)),
             ),
@@ -106,6 +109,8 @@ class _Fine extends StatelessWidget {
             _Dato('Punti', '+${p.punti}'),
             if (p.comboMassima >= 2) _Dato('Combo', '×${p.comboMassima + 1}'),
           ]),
+          const SizedBox(height: 8),
+          _DettaglioRicompensa(p: p),
           if (r.totale > 0) ...[
             const SizedBox(height: 10),
             Container(
@@ -174,6 +179,36 @@ class _Fine extends StatelessWidget {
         ),
         if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato.di(cosmetico('effetti', g.progressi.effetto))),
       ]),
+    );
+  }
+}
+
+class _DettaglioRicompensa extends StatelessWidget {
+  final Partita p;
+  const _DettaglioRicompensa({required this.p});
+
+  @override
+  Widget build(BuildContext context) {
+    final f = p.fattoriPunti;
+    String fattore(double valore) => '×${valore.toStringAsFixed(2).replaceAll('.', ',')}';
+    return Pannello(
+      opaco: true,
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        title: const Text('Come è calcolato il premio'),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        children: [
+          if (p.risolta) ...[
+            Text('Difficoltà: ${f.base} punti base'),
+            Text('Indizi: ${fattore(f.indizi)} · Tentativi: ${fattore(f.tentativi)} · Extra: ${fattore(f.extra)}'),
+            const SizedBox(height: 6),
+            Text('${p.punti} punti · ${p.monete} monete base · ${p.stelle}/3 stelle', style: const TextStyle(color: kOroChiaro)),
+            const Text('Le monete base dipendono da tentativi e indizi. Con un extra, si dimezzano e il risultato vale una stella.',
+              style: TextStyle(color: kSmorto)),
+          ] else
+            const Text('Il premio della partita si ottiene trovando la soluzione.', style: TextStyle(color: kSmorto)),
+        ],
+      ),
     );
   }
 }
@@ -353,6 +388,24 @@ class _RaccontoState extends State<_Racconto> {
 
   /// Testo da condividere: la parola segreta viene nascosta per non rovinarla agli altri.
   String get _condiviso {
+    if (p.modo == Modo.daily) {
+      final nodi = [
+        for (final t in p.tentativi)
+          if (t.percentuale == 100) '✦'
+          else if (t.percentuale >= 75) '◆'
+          else if (t.percentuale >= 40) '◇'
+          else '·',
+      ];
+      final righe = <String>[
+        for (var i = 0; i < nodi.length; i += 8) nodi.skip(i).take(8).join('─'),
+      ];
+      return [
+        'AFFINITY · Daily ${p.risolta ? 'risolto' : 'non risolto'}',
+        '${p.tentativi.length} tentativi · ${p.indiziUsati} indizi',
+        ...righe,
+        _linkSfida(p.enigma),
+      ].join('\n');
+    }
     final e = p.enigma;
     var t = _testo;
     for (final f in {...e.forme, e.parola}..removeWhere((x) => x.length < 3)) {
