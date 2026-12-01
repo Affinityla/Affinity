@@ -430,10 +430,64 @@ function settimana(d = new Date()) {
 }
 // giorno di calendario italiano (il Daily cambia a mezzanotte in Italia, non con l'orologio del telefono)
 const oggiRoma = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(d);
-// difficoltà vera di una parola dalle partite reali: quante la trovano e con quanti indizi
-function livelloVero(pd) {
-  const s = 0.6 * (1 - pd.v / pd.g) + 0.4 * Math.max(0, pd.i / pd.g - 1) / 4;
-  return s < 0.15 ? "easy" : s < 0.3 ? "normal" : s < 0.5 ? "hard" : "expert";
+// ---- Difficoltà vera (regole di Andrei, 1/12/2026) ----
+// 1. meno di 10 partite: livello di partenza (analisi dell'enigma o stima di Aehtra), altrimenti normal; «provvisorio»
+// 2. easy se più del 50% la risolve al primo indizio
+// 3. altrimenti punteggio dai segnali delle partite, confrontato con tutto il catalogo (percentile):
+//    sotto 50 normal · 50-79 hard · 80-94 expert · da 95 legendary, ma solo se più della metà non la risolve (altrimenti expert)
+// Segnali: non risolte pesate sul livello di chi gioca (chi è forte e sbaglia conta di più, chi è debole e risolve conta di più),
+// indizi usati, errori prima della soluzione, rinunce (rivela, salta, tempo scaduto, uscita), tempo, voto dei giocatori.
+const DV_MIN = 10, DV_PESI = { nonRisolte: 0.40, indizi: 0.15, errori: 0.10, rinunce: 0.15, tempo: 0.10, voto: 0.10 };
+const dvLimita = (x) => Math.max(0, Math.min(1, x));
+// aggiunge una partita (evento «partita» dell'app) ai numeri di una parola
+function dvAggiungi(pd, e) {
+  const ind = Math.max(0, +e.indizi || 0), nt = Array.isArray(e.tentativi) ? e.tentativi.length : 0, sec = +e.secondi || 0;
+  pd.n2 = (pd.n2 || 0) + 1;
+  if (e.risolta && ind <= 1) pd.p1 = (pd.p1 || 0) + 1;
+  pd.e = (pd.e || 0) + Math.max(0, nt - (e.risolta ? 1 : 0));
+  if (!e.risolta && e.arresa !== false) pd.a = (pd.a || 0) + 1; // le app vecchie non mandano «arresa»: una non risolta è una resa
+  if (e.risolta && sec > 0 && sec < 3600) { pd.s = (pd.s || 0) + sec; pd.ns = (pd.ns || 0) + 1; }
+  const f = Math.max(400, Math.min(2600, +e.elo || 1000)) / 1000;
+  if (e.risolta) pd.wv = (pd.wv || 0) + 1 / f; else pd.wn = (pd.wn || 0) + f;
+}
+// punteggio 0 (facilissima) - 1 (difficilissima) di una parola con abbastanza partite
+function dvPunteggio(pd) {
+  const g = pd.g || 1, n2 = pd.n2 || 0, u = pd.u || 0;
+  const w = (pd.wv || 0) + (pd.wn || 0);
+  const parti = {
+    nonRisolte: w > 0 ? pd.wn / w : 1 - pd.v / g,
+    indizi: dvLimita((pd.i / g - 1) / 4),
+    errori: n2 ? dvLimita(pd.e / n2 / 10) : dvLimita((pd.t / g - 1) / 10),
+    rinunce: n2 + u ? dvLimita(((pd.a || 0) + u) / (n2 + u)) : 0,
+    tempo: (pd.ns || 0) >= 3 ? dvLimita(Math.log(pd.s / pd.ns / 20) / Math.log(30)) : 0.5, // 20 s = 0, 10 min = 1
+    voto: ((pd.vf || 0) + (pd.vg || 0) + (pd.vd || 0)) >= 3 ? 0.5 + 0.5 * ((pd.vd || 0) - (pd.vf || 0)) / ((pd.vf || 0) + (pd.vg || 0) + (pd.vd || 0)) : 0.5,
+  };
+  let p = 0; for (const k in DV_PESI) p += DV_PESI[k] * parti[k];
+  return { p, parti };
+}
+// calcola il livello di tutte le parole. analisi = contenuti/difficolta_analisi.json, stime = livelli proposti da Aehtra
+function dvCalcola(pds, analisi, stime) {
+  const out = {}, veri = [];
+  for (const [parola, pd] of Object.entries(pds)) {
+    const r = { g: pd.g, v: pd.v, i: +(pd.i / Math.max(1, pd.g)).toFixed(2) };
+    if (pd.n2) { r.primo = Math.round(100 * (pd.p1 || 0) / pd.n2); r.errori = +((pd.e || 0) / pd.n2).toFixed(1); r.rinunce = Math.round(100 * ((pd.a || 0) + (pd.u || 0)) / (pd.n2 + (pd.u || 0))); }
+    if (pd.ns) r.secondi = Math.round(pd.s / pd.ns);
+    const vt = (pd.vf || 0) + (pd.vg || 0) + (pd.vd || 0); if (vt) r.voti = { facile: pd.vf || 0, giusto: pd.vg || 0, difficile: pd.vd || 0 };
+    if (pd.g < DV_MIN) { r.livello = stime[parola] || (analisi[parola] && analisi[parola].livello) || "normal"; r.provvisorio = true; r.da = stime[parola] ? "aehtra" : analisi[parola] ? "analisi" : "base"; }
+    else if (pd.n2 >= DV_MIN && (pd.p1 || 0) / pd.n2 > 0.5) { r.livello = "easy"; r.da = "primo indizio"; }
+    else { const { p, parti } = dvPunteggio(pd); r.punteggio = +p.toFixed(3); r.parti = Object.fromEntries(Object.entries(parti).map(([k, x]) => [k, +x.toFixed(2)])); veri.push([parola, p, 1 - pd.v / pd.g]); }
+    out[parola] = r;
+  }
+  // confronto con il catalogo: percentile tra tutte le parole con almeno 10 partite (le easy contano come le più facili)
+  const tutte = Object.values(out).filter((r) => !r.provvisorio).length;
+  const facili = tutte - veri.length;
+  veri.sort((a, b) => a[1] - b[1]);
+  veri.forEach(([parola, , nonRisolte], j) => {
+    const pc = tutte > 1 ? 100 * (facili + j) / (tutte - 1) : 50, r = out[parola];
+    r.percentile = +pc.toFixed(1); r.da = "partite";
+    r.livello = pc < 50 ? "normal" : pc < 80 ? "hard" : pc < 95 ? "expert" : nonRisolte > 0.5 ? "legendary" : "expert";
+  });
+  return out;
 }
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -500,6 +554,14 @@ export class Raccolta extends DurableObject {
         await st.put(vk, vv);
         continue;
       }
+      // difficoltà: uscita a metà partita (rinuncia) e voto «troppo facile / giusto / troppo difficile»
+      if (e && (e.tipo === "partita_uscita" || e.tipo === "difficolta_voto") && typeof e.parola === "string") {
+        const pk = "pd:" + e.parola.toLowerCase().trim().slice(0, 40), pd = (await st.get(pk)) || { g: 0, v: 0, i: 0, t: 0 };
+        if (e.tipo === "partita_uscita") pd.u = (pd.u || 0) + 1;
+        else if (+e.voto === -1) pd.vf = (pd.vf || 0) + 1; else if (+e.voto === 1) pd.vd = (pd.vd || 0) + 1; else if (+e.voto === 0) pd.vg = (pd.vg || 0) + 1;
+        await st.put(pk, pd);
+        continue;
+      }
       if (!e || e.tipo !== "partita" || typeof e.parola !== "string") continue;
       const p = e.parola.toLowerCase().trim().slice(0, 40);
       if (!p) continue;
@@ -510,6 +572,7 @@ export class Raccolta extends DurableObject {
       await st.put(sk, s);
       const pk = "pd:" + p, pd = (await st.get(pk)) || { g: 0, v: 0, i: 0, t: 0 };
       pd.g++; if (e.risolta) pd.v++; pd.i += +e.indizi || 0; pd.t += Array.isArray(e.tentativi) ? e.tentativi.length : 0;
+      dvAggiungi(pd, e);
       await st.put(pk, pd);
       const chi = typeof e.giocatore === "string" && /^[a-z0-9_.]{3,16}$/.test(e.giocatore) ? e.giocatore : "";
       const k = "m:" + p, v = (await st.get(k)) || { c: 0, f: 0, t: {} };
@@ -526,6 +589,21 @@ export class Raccolta extends DurableObject {
       await st.put(k, v);
     }
     if (trovateSett) await st.put("mw:" + sett, ((await st.get("mw:" + sett)) || 0) + trovateSett);
+  }
+  // difficoltà di tutte le parole (cache di un'ora nello storage)
+  async difficolta(subito) {
+    const st = this.ctx.storage, c = await st.get("dvCache");
+    if (!subito && c && Date.now() - c.t < 3600000) return c.dati;
+    let analisi = {};
+    try { analisi = (await (await this.env.ASSETS.fetch(new Request("https://x/contenuti/difficolta_analisi.json"))).json()).parole || {}; } catch (e) {}
+    const pds = {}, stime = {};
+    for (const [k, v] of await st.list({ prefix: "pd:" })) pds[k.slice(3)] = v;
+    for (const [, v] of await st.list({ prefix: "q:" })) if (v.stima && v.parola) stime[String(v.parola).toLowerCase()] = String(v.stima);
+    for (const p of Object.keys(analisi)) if (!pds[p]) pds[p] = { g: 0, v: 0, i: 0, t: 0 };
+    for (const p of Object.keys(stime)) if (!pds[p]) pds[p] = { g: 0, v: 0, i: 0, t: 0 };
+    const dati = { quando: new Date().toISOString(), regole: { minimo: DV_MIN, pesi: DV_PESI, soglie: "easy se >50% al primo indizio; poi percentile <50 normal, 50-79 hard, 80-94 expert, >=95 legendary solo se >50% non la risolve" }, parole: dvCalcola(pds, analisi, stime) };
+    await st.put("dvCache", { t: Date.now(), dati });
+    return dati;
   }
   // tutto l'enigma torna ad Aethra: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
   async rifaiEnigma(k, v, motivo) {
@@ -666,10 +744,39 @@ export class Raccolta extends DurableObject {
       return Response.json({ settimana: sett, scritto: !!(await st.get("di:" + sett)), difficili: parole.slice(0, 5), facili: parole.slice(-5), errori: er, accese: accese.slice(0, 15), trovate: (await st.get("mw:" + sett)) || 0 });
     }
     if (pth === "/api/difficolta") {
-      // idea 86: difficoltà vera di ogni parola giocata almeno 3 volte
-      const m = await this.ctx.storage.list({ prefix: "pd:" }), parole = {};
-      for (const [k, v] of m) if (v.g >= 3) parole[k.slice(3)] = { g: v.g, v: v.v, i: +(v.i / v.g).toFixed(2), livello: livelloVero(v) };
-      return Response.json({ parole });
+      // idea 86 rifatta (1/12/2026): regole di Andrei + segnali delle partite; ricalcolata al massimo una volta l'ora
+      const q = new URL(req.url).searchParams, tutto = await this.difficolta(q.get("ricalcola") === "1");
+      const parole = {}, partenza = {};
+      for (const [k, r] of Object.entries(tutto.parole)) {
+        if (r.g >= 3) parole[k] = { g: r.g, v: r.v, i: r.i, livello: r.livello, ...(r.provvisorio ? { provvisorio: true } : {}) }; // forma letta dalle app di oggi
+        else partenza[k] = r.livello;
+      }
+      if (q.get("dettagli") === "1") return Response.json({ quando: tutto.quando, regole: tutto.regole, parole: tutto.parole });
+      return Response.json({ quando: tutto.quando, parole, partenza });
+    }
+    if (pth === "/api/difficolta/ricostruisci" && req.method === "POST") {
+      // una volta sola: rilegge tutte le partite salvate e rifà errori, rinunce, primo indizio, tempo e livello dei giocatori
+      const st = this.ctx.storage, nuovi = {}; let ultimo = "e:", lette = 0;
+      for (;;) {
+        const m = await st.list({ prefix: "e:", start: ultimo, limit: 1000 }); let n = 0;
+        for (const [k, e] of m) {
+          if (k === ultimo) continue; n++; ultimo = k;
+          if (!e || typeof e.parola !== "string") continue;
+          const p = e.parola.toLowerCase().trim().slice(0, 40), x = (nuovi[p] = nuovi[p] || {});
+          if (e.tipo === "partita") { dvAggiungi(x, e); lette++; }
+          else if (e.tipo === "partita_uscita") x.u = (x.u || 0) + 1;
+          else if (e.tipo === "difficolta_voto") { if (+e.voto === -1) x.vf = (x.vf || 0) + 1; else if (+e.voto === 1) x.vd = (x.vd || 0) + 1; else if (+e.voto === 0) x.vg = (x.vg || 0) + 1; }
+        }
+        if (!n) break;
+      }
+      const campi = ["n2", "p1", "e", "a", "s", "ns", "wv", "wn", "u", "vf", "vg", "vd"];
+      for (const [k, pd] of await st.list({ prefix: "pd:" })) {
+        const x = nuovi[k.slice(3)] || {};
+        for (const c of campi) { if (x[c] !== undefined) pd[c] = x[c]; else delete pd[c]; }
+        await st.put(k, pd);
+      }
+      await st.delete("dvCache");
+      return Response.json({ ok: true, partite: lette, parole: Object.keys(nuovi).length });
     }
     if (pth === "/api/daily") {
       // idea 87: il Daily è un enigma di Aethra approvato e mai visto (tenuto da parte e non distribuito prima)
@@ -718,7 +825,7 @@ export class Raccolta extends DurableObject {
     if (pth === "/api/pagella") {
       // idea 84: come sta andando Aethra settimana per settimana (approvati, scartati, errori, stime di difficoltà)
       const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), sett = {}, motivi = {};
-      let giuste = 0, stimate = 0;
+      let giuste = 0, stimate = 0; const dv = await this.difficolta(false);
       const norm = (x) => String(x || "").split(/[:.(]/)[0].trim().toLowerCase().slice(0, 40);
       for (const [, v] of m) {
         const w = settimana(new Date(v.creato || Date.now())), s = (sett[w] = sett[w] || { settimana: w, creati: 0, approvati: 0, scartati: 0, rivisti: 0, attesa: 0, errori: 0 });
@@ -727,7 +834,7 @@ export class Raccolta extends DurableObject {
         if (stato === "ok") s.approvati++; else if (stato === "no") s.scartati++; else s.attesa++;
         if (v.rivisto) s.rivisti++;
         for (const x of [...(v.storia || []), ...(v.segnalati || [])]) { s.errori++; const n = norm(x.motivo); if (n) motivi[n] = (motivi[n] || 0) + 1; }
-        if (v.stima) { const pd = await st.get("pd:" + String(v.parola).toLowerCase()); if (pd && pd.g >= 3) { stimate++; if (livelloVero(pd) === v.stima) giuste++; } }
+        if (v.stima) { const pd = await st.get("pd:" + String(v.parola).toLowerCase()); if (pd && pd.g >= DV_MIN) { const r = dv.parole[String(v.parola).toLowerCase()]; if (r && !r.provvisorio) { stimate++; if (r.livello === v.stima) giuste++; } } }
       }
       const settimane = Object.values(sett).sort((a, b) => a.settimana.localeCompare(b.settimana)).slice(-8);
       return Response.json({ settimane, motivi: Object.entries(motivi).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([motivo, n]) => ({ motivo, n })), stime: { giuste, totale: stimate } });
@@ -4239,7 +4346,18 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
 <body><div class="c"><h1>AFFINITY</h1><p>Un amico ti sfida a trovare la parola nascosta di questo enigma.</p><code>${id}</code><a style="display:block;margin:14px 0;padding:16px;border-radius:14px;background:linear-gradient(#f3dfb0,#c9a46a);color:#21132a;font-weight:800;font-size:18px;text-decoration:none" href="affinity://enigma/${encodeURIComponent(id)}">Gioca in AFFINITY</a><p>Se il tasto non funziona: apri AFFINITY → <b>Amici</b> → <b>Gioca un enigma condiviso</b> e incolla questo codice.</p></div></body></html>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
-    if (u.pathname === "/api/difficolta" || u.pathname === "/api/daily" || u.pathname === "/api/catalogo-modifiche" || u.pathname === "/api/enigma-settimana") {
+    if (u.pathname === "/api/difficolta/ricostruisci" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return J({ errore: "non autorizzato" }, 401);
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/difficolta/ricostruisci", { method: "POST" }));
+    }
+    if (u.pathname === "/api/difficolta") {
+      // ?dettagli=1 (segnali di ogni parola) è pubblico; ?ricalcola=1 solo con il token
+      const q = new URLSearchParams();
+      if (u.searchParams.get("dettagli") === "1") q.set("dettagli", "1");
+      if (u.searchParams.get("ricalcola") === "1" && u.searchParams.get("k") === TOKEN) q.set("ricalcola", "1");
+      return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/difficolta?" + q));
+    }
+    if (u.pathname === "/api/daily" || u.pathname === "/api/catalogo-modifiche" || u.pathname === "/api/enigma-settimana") {
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname));
     }
     if (u.pathname === "/api/daily/esito" && req.method === "POST") {
