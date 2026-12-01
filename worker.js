@@ -1668,6 +1668,54 @@ export class Raccolta extends DurableObject {
       await st.put(chiave, { ...esistente, tag: String(j.tag || "").trim().slice(0, 40) });
       return Response.json({ ok: true });
     }
+    // Approvazione dei feedback (1/12/2026): le correzioni e le conferme della
+    // chat diventano esempi di addestramento solo dopo l'OK dell'admin.
+    // Elenco di quelli ancora da valutare (i più recenti per primi).
+    if (pth === "/api/aehtra/feedback-da-approvare") {
+      const st = this.ctx.storage;
+      const out = [];
+      for (const [k, v] of await st.list({ prefix: "e:", reverse: true, limit: 600 })) {
+        if ((v.tipo === "correzione" || v.tipo === "conferma") && !v.approv && v.domanda) {
+          out.push({ id: +k.slice(2), tipo: v.tipo, domanda: String(v.domanda).slice(0, 600), risposta: String(v.risposta || "").slice(0, 800), risposta_giusta: String(v.risposta_giusta || "").slice(0, 800), ricevuto: v.ricevuto });
+          if (out.length >= 40) break;
+        }
+      }
+      return Response.json({ eventi: out });
+    }
+    if (pth === "/api/aehtra/feedback-approva" && req.method === "POST") {
+      const st = this.ctx.storage;
+      let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
+      const id = Number(j.id);
+      if (!Number.isFinite(id) || id <= 0) return J({ errore: "Id mancante." }, 400);
+      const chiave = "e:" + String(id).padStart(9, "0");
+      const e = await st.get(chiave);
+      if (!e) return J({ errore: "Evento non trovato." }, 404);
+      if (e.approv) return J({ errore: "Già valutato." }, 409);
+      if (j.azione === "scarta") {
+        await st.put(chiave, { ...e, approv: "no" });
+        return Response.json({ ok: true });
+      }
+      const nuovo = { ...e, approv: "si" };
+      if (typeof j.testo === "string" && j.testo.trim()) nuovo.risposta_giusta = j.testo.trim().slice(0, 2000);
+      const n = ((await st.get("apN")) || 0) + 1;
+      await st.put(chiave, nuovo);
+      await st.put("ap:" + String(n).padStart(9, "0"), id);
+      await st.put("apN", n);
+      return Response.json({ ok: true, n });
+    }
+    // Per il pod: gli esempi approvati dopo il numero "da".
+    if (pth === "/api/aehtra/feedback-approvati") {
+      const st = this.ctx.storage;
+      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const m = await st.list({ prefix: "ap:", start: "ap:" + String(da + 1).padStart(9, "0"), limit: 200 });
+      const out = []; let ult = da;
+      for (const [k, id] of m) {
+        ult = +k.slice(3);
+        const e = await st.get("e:" + String(id).padStart(9, "0"));
+        if (e) out.push({ ...e, id });
+      }
+      return Response.json({ n: ult, eventi: out });
+    }
     // Esporta tutti i feedback di Aethra (scambi, conferme, correzioni) come
     // backup in formato JSONL (idea "export dei dati di training").
     if (pth === "/api/aehtra/export-training") {
@@ -3903,6 +3951,20 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "tag su un feedback");
       return stub.fetch(new Request("https://x/api/aehtra/feedback-tag", { method: "POST", body: await req.text() }));
+    }
+    // Approvazione feedback (1/12/2026): elenco, approva/scarta, e lettura per il pod.
+    if (u.pathname === "/api/aehtra/feedback-da-approvare" || u.pathname === "/api/aehtra/feedback-approvati") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      return stub.fetch(new Request("https://x" + u.pathname + "?da=" + encodeURIComponent(u.searchParams.get("da") || "0")));
+    }
+    if (u.pathname === "/api/aehtra/feedback-approva" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const corpo = await req.text();
+      let az = ""; try { az = JSON.parse(corpo).azione; } catch (e) {}
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", az === "scarta" ? "feedback scartato" : "feedback approvato");
+      return stub.fetch(new Request("https://x/api/aehtra/feedback-approva", { method: "POST", body: corpo }));
     }
     // Scarica tutti i feedback di Aethra come JSONL (idea "export dei dati di
     // training"): link diretto aperto nel browser esterno, non una chiamata

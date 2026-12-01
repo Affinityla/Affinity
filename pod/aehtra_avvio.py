@@ -92,7 +92,9 @@ def ritira_feedback():
     esempi = []
     for e in nuovi:
         q, a = e.get("domanda"), e.get("risposta_giusta") or (e.get("risposta") if e.get("tipo") == "conferma" else None)
-        if e.get("tipo") in ("correzione", "conferma") and isinstance(q, str) and isinstance(a, str) and a.strip():
+        # dal 1/12/2026 correzioni e conferme passano dall'approvazione dell'admin
+        # (vedi ritira_approvati): qui non diventano più esempi da sole
+        if False and e.get("tipo") in ("correzione", "conferma") and isinstance(q, str) and isinstance(a, str) and a.strip():
             esempi.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a.strip()}]})
     # indizi corretti da Aethra dopo una segnalazione dell'admin e poi approvati:
     # diventano esempi per riconoscere l'errore e per scrivere l'indizio giusto
@@ -117,6 +119,33 @@ def ritira_feedback():
                 f.write(json.dumps(x, ensure_ascii=False) + "\n")
     log(f"Feedback nuovi: {len(nuovi)} (esempi da imparare: {len(esempi)})")
     return len(nuovi)
+
+
+def ritira_approvati():
+    """Correzioni/conferme approvate dall'admin (pannello Addestramento) -> esempi."""
+    os.makedirs(FB, exist_ok=True)
+    f_cur = FB + "/approvati_cursore.txt"
+    da = int(open(f_cur).read().strip()) if os.path.exists(f_cur) else 0
+    esempi = []
+    while True:
+        r = http("GET", f"{SERVER}/api/aehtra/feedback-approvati?da={da}&k={TOKEN_URL}")
+        ev = r.get("eventi", [])
+        if r.get("n", da) == da:
+            break
+        for e in ev:
+            q = e.get("domanda")
+            a = e.get("risposta_giusta") or (e.get("risposta") if e.get("tipo") == "conferma" else None)
+            if isinstance(q, str) and isinstance(a, str) and a.strip():
+                esempi.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a.strip()}]})
+        da = r["n"]
+    if esempi:
+        with open(FB + "/esempi_da_imparare.jsonl", "a") as f:
+            for x in esempi:
+                f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    open(f_cur, "w").write(str(da))
+    if esempi:
+        log(f"Feedback approvati: {len(esempi)} esempi")
+    return len(esempi)
 
 
 # Le "lezioni insegnate da Andrei tramite Claude" (/api/aehtra/insegna-blocco,
@@ -882,6 +911,7 @@ def main():
     riepilogo = {"inizio": time.strftime("%Y-%m-%d %H:%M")}
     try:
         riepilogo["feedback_nuovi"] = ritira_feedback()
+        ritira_approvati()
     except Exception as e:
         log("Feedback non ritirati:", e)
     try:
@@ -971,6 +1001,7 @@ def main():
         ultimo = time.time()
         try:
             ritira_feedback()
+            ritira_approvati()
         except Exception as e:
             log("Feedback non ritirati (ciclo):", e)
         try:
