@@ -515,7 +515,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                   ApparizioneCosmica(
                     child: _Hero(
                       onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
-                      onClassica: () => _avvisa('La Classica online sarà attivata insieme al matchmaking del server.'),
+                      onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
                       onSolo: () => _gioca(Modo.classic),
                       onTornei: () => _apri(SchermataTorneo(gioco: g)),
                       onParty: () => _apri(SchermataParty(gioco: g)),
