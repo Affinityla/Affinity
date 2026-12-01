@@ -20,7 +20,7 @@ class SchermataClassifica extends StatefulWidget {
 }
 
 class _SchermataClassificaState extends State<SchermataClassifica> {
-  String _tipo = 'livello', _ambito = 'tutti';
+  String _tipo = 'duelli', _ambito = 'tutti';
   Map<String, dynamic>? _d;
   String? _errore;
   bool _carica = true;
@@ -84,10 +84,10 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
             SizedBox(
               height: 46,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                _scelta('livello', 'Livello onesto', _tipo, (v) => _tipo = v),
+                _scelta('livello', 'Abilità enigmi', _tipo, (v) => _tipo = v),
                 _scelta('settimana', 'Settimana', _tipo, (v) => _tipo = v),
                 _scelta('mese', 'Stagione (mese)', _tipo, (v) => _tipo = v),
-                _scelta('duelli', 'Duelli (Elo)', _tipo, (v) => _tipo = v),
+                _scelta('duelli', 'Classificata 1v1', _tipo, (v) => _tipo = v),
               ]),
             ),
             SizedBox(
