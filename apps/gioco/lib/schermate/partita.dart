@@ -425,7 +425,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
     final classifica = _p.classifica;
     final pr = widget.gioco.progressi;
-    final compatta = MediaQuery.sizeOf(context).height < 700;
+    final schermo = MediaQuery.sizeOf(context);
+    final compatta = schermo.height < 700;
+    final diametroOrbe = compatta || schermo.width < 365 ? 82.0 : 112.0;
     return PopScope(
       canPop: !_daVotare,
       onPopInvokedWithResult: (fatto, _) {
@@ -475,7 +477,17 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         Text(widget.enigma.nomeDifficolta, style: const TextStyle(color: kTesto, fontSize: 14)),
                     ]),
                     if (widget.sopra != null) widget.sopra!,
-                    OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola, dimensione: compatta ? 82 : 112, evento: _eventoVfx, sequenza: _sequenzaVfx),
+                    RiquadroAffinita(
+                      diametro: diametroOrbe,
+                      tentativi: _p.tentativi,
+                      orbe: OrbAffinita(
+                        percentuale: ultimo?.percentuale ?? 0,
+                        parola: ultimo?.parola,
+                        dimensione: diametroOrbe,
+                        evento: _eventoVfx,
+                        sequenza: _sequenzaVfx,
+                      ),
+                    ),
                     if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: classifica.first),
                     _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                     const SizedBox(height: 6),
@@ -527,8 +539,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   Text('${_p.tentativi.length}', style: const TextStyle(color: kSmorto, fontSize: 12)),
                                 ]),
                               ),
-                              if (!_p.finita) CostellazioneTentativi(migliori: classifica),
-                              const SizedBox(height: 4),
                               for (final t in classifica) _RigaTentativo(t: t, ultimo: identical(t, ultimo)),
                             ],
                           ],

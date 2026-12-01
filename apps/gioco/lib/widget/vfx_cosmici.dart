@@ -4,6 +4,31 @@ import 'package:flutter/material.dart';
 import '../servizi/ritmo.dart';
 import '../servizi/qualita_vfx.dart';
 
+/// Accende un contenuto una volta quando entra nella schermata.
+class ApparizioneCosmica extends StatelessWidget {
+  final Widget child;
+  const ApparizioneCosmica({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<QualitaVfx>(
+        valueListenable: GraficaVfx.qualita,
+        child: child,
+        builder: (context, qualita, contenuto) {
+          if (qualita == QualitaVfx.eco || MediaQuery.disableAnimationsOf(context)) return contenuto!;
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            child: contenuto,
+            builder: (context, fase, figlio) => Opacity(
+              opacity: .6 + .4 * fase,
+              child: Transform.translate(offset: Offset(0, 7 * (1 - fase)), child: figlio),
+            ),
+          );
+        },
+      );
+}
+
 /// Fondo animato dietro al contenuto. Nessuna intercettazione dei tocchi.
 class NebulosaViva extends StatelessWidget {
   final Color? accento;

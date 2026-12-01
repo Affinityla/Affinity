@@ -77,6 +77,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Cosmo(
+          intensitaNebulosa: .14,
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
               Row(children: [

@@ -9,6 +9,7 @@ import '../servizi/missioni.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
+import '../widget/vfx_cosmici.dart' show ApparizioneCosmica;
 import 'admin.dart';
 import 'filo.dart';
 import 'mappa.dart';
@@ -404,6 +405,8 @@ class _SchermataHomeState extends State<SchermataHome> {
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(
+        intensitaNebulosa: .36,
+        accento: kViola,
         child: SafeArea(
           bottom: false,
           child: Column(children: [
@@ -479,7 +482,12 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  _Hero(onGioca: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)), onSolo: () => _gioca(Modo.classic)),
+                  ApparizioneCosmica(
+                    child: _Hero(
+                      onGioca: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
+                      onSolo: () => _gioca(Modo.classic),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   // OGGI: il Daily, una sola cosa in evidenza, i giri del giorno
                   _SchedaArte(
@@ -616,6 +624,7 @@ class _SchermataHomeState extends State<SchermataHome> {
             _Dock(
               onHome: () {},
               onShop: _negozio,
+              onClub: () => _apri(SchermataClub(gioco: g)),
             ),
           ]),
         ),
@@ -719,22 +728,24 @@ class _HeroState extends State<_Hero> {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          height: 300,
+          constraints: const BoxConstraints(minHeight: 312),
           decoration: const BoxDecoration(
             image: DecorationImage(image: AssetImage(kImgSfondo), fit: BoxFit.cover),
-            boxShadow: [BoxShadow(color: Color(0xAA090719), blurRadius: 45, offset: Offset(0, 12))],
           ),
           child: Stack(children: [
-            Container(
-              decoration: const BoxDecoration(
+            Positioned.fill(child: DecoratedBox(
+              decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x511F184B))),
+            )),
+            const Positioned.fill(child: DecoratedBox(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xA00B0D23), Color(0x90100D25), Color(0x300B0A1C)],
+                  colors: [Color(0xAD0B0D23), Color(0x22202056), Color(0xB0100B2C)],
                   stops: [0, .65, 1],
                 ),
               ),
-            ),
+            )),
             const _Lato(arte: 'castello', sinistra: true),
             Positioned(
               right: -28,
@@ -754,36 +765,24 @@ class _HeroState extends State<_Hero> {
                 ),
               ),
             ),
-            Positioned.fill(
-              child: Column(children: [
-                const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 22),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   child: Text(_frasi[_frase],
                       key: ValueKey(_frase),
-                      style: TextStyle(color: const Color(0xFFC9C0E0).withValues(alpha: .9), fontSize: 14)),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: kTesto, fontSize: 14)),
                 ),
-                const Spacer(),
+                const SizedBox(height: 18),
                 // Gioca = duello 1v1 classificato online; la Classica in solo ha il suo tasto qui sotto
                 OrbGioca(dimensione: 150, onTap: widget.onGioca, sotto: '1v1 CLASSIFICATA'),
                 const SizedBox(height: 8),
-                Material(
-                  color: const Color(0xCC1B1738),
-                  shape: const StadiumBorder(side: BorderSide(color: kBordoOro)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: widget.onSolo,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.person_outline, color: kOro, size: 18),
-                        SizedBox(width: 6),
-                        Text('Classica in solo', style: TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700, fontSize: 14)),
-                      ]),
-                    ),
-                  ),
+                SizedBox(
+                  width: 176,
+                  child: PulsanteOro('Classica in solo', altezza: 48, dimensione: 15, onTap: widget.onSolo),
                 ),
-                const Spacer(),
               ]),
             ),
           ]),
@@ -867,10 +866,10 @@ class _SchedaArte extends StatelessWidget {
       );
 }
 
-/// La barra in basso del web: Home · Gioca · Shop · Profilo.
+/// Accessi principali della Home.
 class _Dock extends StatelessWidget {
-  final VoidCallback onHome, onShop;
-  const _Dock({required this.onHome, required this.onShop});
+  final VoidCallback onHome, onShop, onClub;
+  const _Dock({required this.onHome, required this.onShop, required this.onClub});
   @override
   Widget build(BuildContext context) {
     Widget voce(IconData i, String t, VoidCallback f, {bool attiva = false}) => Expanded(
@@ -913,6 +912,7 @@ class _Dock extends StatelessWidget {
       ),
       child: Row(children: [
         voce(Icons.home_outlined, 'Home', onHome, attiva: true),
+        voce(Icons.shield_outlined, 'Club', onClub),
         voce(Icons.shopping_bag_outlined, 'Shop', onShop),
       ]),
     );
@@ -1055,7 +1055,7 @@ class _Tessera extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2152), Color(0xFF16122E)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A357E), Color(0xFF241A49)]),
             image: banner == null
                 ? null
                 : DecorationImage(image: AssetImage('assets/studio/banner/$banner.webp'), fit: BoxFit.cover, alignment: const Alignment(.7, 0)),
@@ -1089,7 +1089,7 @@ class _Sezione extends StatelessWidget {
           Row(children: [
             Text(titolo, style: serif(19, color: kOroTitolo, spacing: .03)),
             const SizedBox(width: 8),
-            Text('${tessere.length}', style: const TextStyle(color: kSmorto, fontSize: 13)),
+            const Expanded(child: Divider(color: Color(0x889C83DE))),
           ]),
           const SizedBox(height: 8),
           SizedBox(
@@ -1115,8 +1115,8 @@ class _Rapido extends StatelessWidget {
   const _Rapido({required this.icona, required this.titolo, required this.acceso, required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF1B1738),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: acceso ? kCiano : const Color(0xFF3F3578))),
+        color: acceso ? const Color(0xFF254572) : const Color(0xFF35275F),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: acceso ? kCiano : kViola.withValues(alpha: .7))),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,

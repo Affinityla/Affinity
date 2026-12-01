@@ -96,7 +96,7 @@ class _OrbGiocaState extends State<OrbGioca> {
                 image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
                 boxShadow: [
                   BoxShadow(color: (Aspetto.sfera ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
-                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .4), blurRadius: 26 + 10 * _a.value),
+                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
                 ],
               ),
               child: Container(
@@ -108,11 +108,11 @@ class _OrbGiocaState extends State<OrbGioca> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDDE6F5),
+                      color: kOroChiaro,
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
                     ),
-                    child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF3B4A6B), size: 26),
+                    child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF24163F), size: 26),
                   ),
                   const SizedBox(height: 6),
                   Text('GIOCA', style: serif(d * .2, spacing: .04)),

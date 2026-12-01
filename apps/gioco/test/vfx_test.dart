@@ -1,3 +1,6 @@
+import 'package:affinity/schermate/club.dart';
+import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/tema.dart';
 import 'package:affinity/servizi/qualita_vfx.dart';
 import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/widget/vfx_cosmici.dart';
@@ -6,6 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _GiocoClub extends Fake implements Gioco {
+  @override
+  final Progressi progressi;
+
+  _GiocoClub(this.progressi);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +54,66 @@ void main() {
     expect(find.text('?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Le parole ai lati non invadono la percentuale', (tester) async {
+    const simbolo = ValueKey('percentuale');
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 280,
+            child: RiquadroAffinita(
+              diametro: 82,
+              tentativi: [
+                Tentativo('ghiaccio marino', 58, 1),
+                Tentativo('neve', 82, 2),
+                Tentativo('brina', 90, 3),
+                Tentativo('acqua', 48, 4),
+              ],
+              orbe: SizedBox(key: simbolo, width: 123, height: 86, child: Text('48%')),
+            ),
+          ),
+        ),
+      ),
+    ));
+    final centro = tester.getRect(find.byKey(simbolo));
+    for (final parola in ['ghiaccio marino', 'neve', 'brina', 'acqua']) {
+      expect(tester.getRect(find.text(parola)).overlaps(centro), isFalse, reason: parola);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Il Club mantiene accessibili le sezioni su uno schermo stretto', (tester) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final gioco = _GiocoClub(Progressi(await SharedPreferences.getInstance()));
+    await tester.pumpWidget(MaterialApp(
+      theme: temaAffinity,
+      home: MediaQuery(
+        data: const MediaQueryData(size: Size(320, 680), disableAnimations: true),
+        child: SchermataClub(gioco: gioco, prova: const {
+          'club': {
+            'nome': 'Le Sinapsi', 'sigla': 'SIN', 'livello': 4, 'xp': 41,
+            'xpProssimo': 64, 'lega': 1, 'posizione': 3, 'punti': 1530,
+            'obiettivo': 2400, 'serie': 0, 'ruolo': 'membro',
+            'stelle': [{'p': 'luna'}, {'p': 'mare'}],
+          },
+        }),
+      ),
+    ));
+    expect(find.text('Le Sinapsi'), findsOneWidget);
+    expect(find.text('Enigma del club'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Membri'));
+    await tester.pump();
+    expect(find.text('Classifica interna'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Club'));
+    await tester.pump();
+    expect(find.text('Le Sinapsi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Riduci movimento ed Eco rimuovono i nuovi effetti', (tester) async {
     Widget scena(bool riduci) => MaterialApp(home: MediaQuery(
       data: MediaQueryData(disableAnimations: riduci),
@@ -51,11 +121,13 @@ void main() {
         NebulosaViva(), NucleoCosmico(colore: Colors.cyan),
         ImpulsoCosmico(evento: EventoVfx.perfetto),
         PortalePremio(rarita: 'Infinity', colore: Colors.amber),
+        ApparizioneCosmica(child: Text('Stella')),
       ])),
     ));
     GraficaVfx.qualita.value = QualitaVfx.ultra;
     await tester.pumpWidget(scena(true));
     expect(find.descendant(of: find.byType(NebulosaViva), matching: find.byType(CustomPaint)), findsNothing);
+    expect(find.descendant(of: find.byType(ApparizioneCosmica), matching: find.byType(TweenAnimationBuilder<double>)), findsNothing);
     expect(find.descendant(of: find.byType(NucleoCosmico), matching: find.byType(CustomPaint)), findsNothing);
     GraficaVfx.qualita.value = QualitaVfx.eco;
     await tester.pumpWidget(scena(false));

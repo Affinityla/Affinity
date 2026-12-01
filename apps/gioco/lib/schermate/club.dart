@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/stemma.dart';
+import '../widget/vfx_cosmici.dart' show ApparizioneCosmica;
 import 'modalita.dart' show SchermataDuello;
 import 'negozio.dart' show Intestazione;
 import 'partita.dart';
@@ -314,7 +316,10 @@ class _SchermataClubState extends State<SchermataClub> {
   // ---------------------------------------------------------------- pezzi grafici
   Widget _titolo(String t, {Widget? destra}) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Row(children: [Expanded(child: Text(t, style: serif(18))), if (destra != null) destra]),
+        child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(t, style: serif(20, spacing: .03)),
+          if (destra != null) destra,
+        ]),
       );
 
   Widget _barra(double v, {Color colore = kOro, double altezza = 8}) => ClipRRect(
@@ -345,19 +350,24 @@ class _SchermataClubState extends State<SchermataClub> {
   Widget _intestazioneClub(Map<String, dynamic> c) {
     final acq = (c['acquisti'] as List? ?? const []);
     final liv = (c['livello'] as num).toInt(), xp = (c['xp'] as num).toInt(), prossimo = (c['xpProssimo'] as num).toInt(), base = 4 * (liv - 1) * (liv - 1);
-    return Pannello(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kViola),
+        image: immagineNebulosa(),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Stemma(dati: c['stemma'] as Map?, dimensione: 64, animato: acq.contains('stemma_animato')),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c['nome'].toString(), style: serif(21)),
-              Row(children: [
-                Text('[${c['sigla']}]  ', style: TextStyle(color: acq.contains('sigla_oro') ? kOro : kCiano, fontWeight: FontWeight.w800)),
+              Text(c['nome'].toString(), style: serif(25, spacing: .02)),
+              Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text('[${c['sigla']}]', style: TextStyle(color: acq.contains('sigla_oro') ? kOro : kCiano, fontWeight: FontWeight.w800)),
                 _badgeLega((c['lega'] as num).toInt()),
-                const SizedBox(width: 6),
-                Text('${c['posizione']}° tra i club', style: const TextStyle(color: kSmorto, fontSize: 12)),
+                Text('${c['posizione']}° tra i club', style: const TextStyle(color: kTesto, fontSize: 12)),
               ]),
             ]),
           ),
@@ -401,6 +411,18 @@ class _SchermataClubState extends State<SchermataClub> {
     final en = c['enigma'] as Map?, ev = c['evento'] as Map?, riv = c['rivale'] as Map?, stanza = c['stanza'] as Map?;
     final boost = (c['boostFino'] as num? ?? 0).toInt() > DateTime.now().millisecondsSinceEpoch;
     return [
+      _titolo('Enigma del club'),
+      Pannello(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        child: _riga(
+          Icons.extension_outlined,
+          en == null ? 'L\'enigma di oggi è uguale per tutto il club' : 'Risolto da ${en['risolti']} su ${en['servono']} necessari',
+          colore: kCiano,
+          destra: en?['fatto'] == true ? 'Completato ✓' : 'Gioca ›',
+          onTap: en?['fatto'] == true ? null : _enigmaDelGiorno,
+        ),
+      ),
+      if (en?['bonus'] == true) const Text('Bonus sbloccato: 20 monete a tutti!', style: TextStyle(color: Color(0xFF7BE0A0), fontSize: 12.5)),
       _titolo('Obiettivo della settimana', destra: c['obiettivoFatto'] == true ? const Icon(Icons.check_circle, color: Color(0xFF7BE0A0)) : null),
       _barra(punti / math.max(1, obiettivo)),
       Padding(
@@ -408,6 +430,8 @@ class _SchermataClubState extends State<SchermataClub> {
         child: Text('$punti / $obiettivo punti${c['obiettivoFatto'] == true ? ' · raggiunto: +50 monete a tutti!' : ' · premio: 50 monete a tutti'}${boost ? ' · BOOST punti doppi attivo' : ''}',
             style: const TextStyle(color: kSmorto, fontSize: 12.5)),
       ),
+      _titolo('Costellazione del club'),
+      _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
       _titolo('Missioni di oggi', destra: (c['serie'] as num) > 0 ? Text('🔥 serie di ${c['serie']} giorni', style: const TextStyle(color: Color(0xFFFFB566))) : null),
       for (final m in c['missioni'] as List? ?? const [])
         Padding(
@@ -421,10 +445,6 @@ class _SchermataClubState extends State<SchermataClub> {
         ),
       const Text('Ogni missione: +1 xp al club, 15 monete nella cassa e 2 gettoni club a tutti. La serie conta i giorni in cui giocano almeno 5 membri e aumenta i punti.',
           style: TextStyle(color: kSmorto, fontSize: 12)),
-      _titolo('Enigma del club'),
-      _riga(Icons.extension_outlined, en == null ? 'L\'enigma di oggi è uguale per tutto il club' : 'Risolto da ${en['risolti']} su ${en['servono']} necessari',
-          destra: en?['fatto'] == true ? 'fatto ✓' : 'Gioca', onTap: en?['fatto'] == true ? null : _enigmaDelGiorno),
-      if (en?['bonus'] == true) const Text('Bonus sbloccato: 20 monete a tutti!', style: TextStyle(color: Color(0xFF7BE0A0), fontSize: 12.5)),
       _titolo('Guerra tra club'),
       if (g0 == null || g0['chiusa'] == true) ...[
         if (g0 != null)
@@ -481,8 +501,6 @@ class _SchermataClubState extends State<SchermataClub> {
           style: const TextStyle(color: kSmorto, fontSize: 12.5)),
       for (final (i, x) in ((c['torneo'] as Map?)?['classifica'] as List? ?? const []).take(5).indexed)
         _riga(Icons.emoji_events_outlined, '${i + 1}° ${x['nome']}', destra: '${x['punti']}'),
-      _titolo('Costellazione del club'),
-      _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
       if ((c['aethra'] as Map?)?['commento'].toString().isNotEmpty == true) ...[
         _titolo('Il commento di Aethra'),
         Text('«${(c['aethra'] as Map)['commento']}»', style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
@@ -836,9 +854,15 @@ class _SchermataClubState extends State<SchermataClub> {
             TextButton(onPressed: () => _fai('club-inviti-rifiuta', {'nome': x['club']}), child: const Text('No', style: TextStyle(color: kSmorto))),
           ]),
       ],
-      Pannello(
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: kViola),
+          image: immagineNebulosa(),
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Fonda il tuo club', style: serif(19)),
+          Text('Fonda il tuo club', style: serif(24, spacing: .02)),
           const SizedBox(height: 4),
           Text(
               'Fino a 30 giocatori: obiettivi di squadra, missioni, guerre, leghe e premi ogni settimana.${_d?['primoIngresso'] == true ? ' Il primo club che fondi o in cui entri ti regala 50 monete.' : ''}',
@@ -890,50 +914,64 @@ class _SchermataClubState extends State<SchermataClub> {
     final s = _sezione.clamp(0, sezioni.length - 1);
     return Scaffold(
       body: Cosmo(
+        intensitaNebulosa: .43,
+        accento: kCiano,
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Club'),
             if (_occupato) const LinearProgressIndicator(minHeight: 2, color: kOro, backgroundColor: Colors.transparent),
+            if (c != null)
+              SizedBox(
+                height: 52,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: sezioni.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final (titolo, icona) = sezioni[i];
+                    final selezionata = s == i;
+                    return Center(
+                      child: ChoiceChip(
+                        avatar: Icon(icona, size: 18, color: selezionata ? kInchiostro : kCiano),
+                        label: Text(titolo),
+                        selected: selezionata,
+                        showCheckmark: false,
+                        selectedColor: kOro,
+                        labelStyle: TextStyle(color: selezionata ? kInchiostro : kTesto, fontWeight: FontWeight.w700),
+                        backgroundColor: const Color(0xFF362762),
+                        side: BorderSide(color: selezionata ? kOroChiaro : kViola.withValues(alpha: .7)),
+                        onSelected: (_) => setState(() => _sezione = i),
+                      ),
+                    );
+                  },
+                ),
+              ),
             Expanded(
               child: _d == null
                   ? Center(child: _errore != null ? Text(_errore!, style: const TextStyle(color: kSmorto)) : const CircularProgressIndicator(color: kOro))
-                  : RefreshIndicator(
-                      onRefresh: _carica,
-                      child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 30), children: [
-                        if (c == null)
-                          ..._senzaClub()
-                        else ...[
-                          _intestazioneClub(c),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: 40,
-                            child: ListView(scrollDirection: Axis.horizontal, children: [
-                              for (final (i, (t, ic)) in sezioni.indexed)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: ChoiceChip(
-                                    avatar: Icon(ic, size: 17, color: s == i ? kInchiostro : kOroChiaro),
-                                    label: Text(t),
-                                    selected: s == i,
-                                    showCheckmark: false,
-                                    selectedColor: kOro,
-                                    labelStyle: TextStyle(color: s == i ? kInchiostro : kTesto, fontWeight: FontWeight.w600),
-                                    backgroundColor: const Color(0xFF1B1738),
-                                    onSelected: (_) => setState(() => _sezione = i),
-                                  ),
-                                ),
-                            ]),
-                          ),
-                          ...switch (sezioni[s].$1) {
-                            'Membri' => _sezioneMembri(c),
-                            'Insieme' => _sezioneInsieme(c),
-                            'Negozio' => _sezioneNegozio(c),
-                            'Classifica' => _sezioneClassifica(c),
-                            'Gestione' => _sezioneGestione(c),
-                            _ => _sezioneClub(c),
-                          },
-                        ],
-                      ]),
+                  : ApparizioneCosmica(
+                      key: ValueKey((c != null, s)),
+                      child: RefreshIndicator(
+                        onRefresh: _carica,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+                          children: [
+                            if (c == null)
+                              ..._senzaClub()
+                            else
+                              ...switch (sezioni[s].$1) {
+                                'Membri' => _sezioneMembri(c),
+                                'Insieme' => _sezioneInsieme(c),
+                                'Negozio' => _sezioneNegozio(c),
+                                'Classifica' => _sezioneClassifica(c),
+                                'Gestione' => _sezioneGestione(c),
+                                _ => [_intestazioneClub(c), ..._sezioneClub(c)],
+                              },
+                          ],
+                        ),
+                      ),
                     ),
             ),
           ]),
@@ -952,51 +990,76 @@ class _Costellazione extends StatelessWidget {
     if (stelle.isEmpty) {
       return const Text('Ogni parola trovata dai membri questa settimana accende una stella qui.', style: TextStyle(color: kSmorto, fontSize: 12.5));
     }
-    return Container(
-      height: 200,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFF0E0B22), border: Border.all(color: const Color(0xFF3F3578))),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: CustomPaint(size: Size.infinite, painter: _PittoreCostellazione(stelle)),
+    final parole = [for (final stella in stelle) stella['p'].toString()];
+    final recenti = parole.reversed.take(8).join(', ');
+    return Semantics(
+      label: 'Costellazione del club. Ultime parole trovate: $recenti',
+      child: Container(
+        height: 200,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          image: immagineNebulosa(tinta: const Color(0xAC151230)),
+          border: Border.all(color: kViola.withValues(alpha: .7)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: CustomPaint(size: Size.infinite, painter: _PittoreCostellazione(parole)),
+        ),
       ),
     );
   }
 }
 
 class _PittoreCostellazione extends CustomPainter {
-  final List<Map<String, dynamic>> stelle;
-  _PittoreCostellazione(this.stelle);
+  final List<String> parole;
+  _PittoreCostellazione(this.parole);
   @override
   void paint(Canvas canvas, Size size) {
     final punti = <Offset>[];
-    for (final s in stelle) {
+    for (final parola in parole) {
       var h = 0;
-      for (final ch in s['p'].toString().codeUnits) {
+      for (final ch in parola.codeUnits) {
         h = (h * 131 + ch) & 0x7fffffff;
       }
       punti.add(Offset(14 + (h % 1000) / 1000 * (size.width - 28), 14 + ((h ~/ 1000) % 1000) / 1000 * (size.height - 28)));
     }
     final linea = Paint()
-      ..color = const Color(0x5571E1F4)
-      ..strokeWidth = 1;
+      ..color = const Color(0xA671E1F4)
+      ..strokeWidth = 1.2;
     for (var i = 1; i < punti.length; i++) {
       if ((punti[i] - punti[i - 1]).distance < size.width * .45) canvas.drawLine(punti[i - 1], punti[i], linea);
     }
-    final testo = TextPainter(textDirection: TextDirection.ltr);
-    for (var i = 0; i < punti.length; i++) {
+    final testo = TextPainter(textDirection: TextDirection.ltr, maxLines: 1, ellipsis: '…');
+    final etichette = <Rect>[];
+    for (var i = punti.length - 1; i >= 0; i--) {
       final recente = i >= punti.length - 8;
-      canvas.drawCircle(punti[i], recente ? 7 : 5, Paint()..color = const Color(0x33E9C88D));
+      canvas.drawCircle(
+        punti[i],
+        recente ? 7 : 4,
+        Paint()..color = recente ? const Color(0x88E9C88D) : const Color(0x3371E1F4)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
       canvas.drawCircle(punti[i], recente ? 2.6 : 1.8, Paint()..color = recente ? const Color(0xFFF3DFA6) : Colors.white70);
       if (recente) {
-        testo.text = TextSpan(text: stelle[i]['p'].toString(), style: const TextStyle(color: Color(0xFFE3D8F6), fontSize: 10));
-        testo.layout();
-        testo.paint(canvas, punti[i] + const Offset(5, -14));
+        testo.text = TextSpan(text: parole[i], style: const TextStyle(
+          color: kTesto, fontSize: 12, fontWeight: FontWeight.w700,
+          shadows: [Shadow(color: kInchiostro, blurRadius: 5)],
+        ));
+        testo.layout(maxWidth: math.min(100.0, size.width * .42));
+        final posizione = Offset(
+          (punti[i].dx + 5).clamp(0, math.max(0, size.width - testo.width - 4)).toDouble(),
+          (punti[i].dy - testo.height - 2).clamp(0, math.max(0, size.height - testo.height)).toDouble(),
+        );
+        final area = posizione & testo.size;
+        if (etichette.any(area.inflate(2).overlaps)) continue;
+        etichette.add(area);
+        testo.paint(canvas, posizione);
       }
     }
+    testo.dispose();
   }
 
   @override
-  bool shouldRepaint(covariant _PittoreCostellazione o) => o.stelle.length != stelle.length;
+  bool shouldRepaint(covariant _PittoreCostellazione o) => !listEquals(o.parole, parole);
 }
 
 /// Statistiche: i punti del club giorno per giorno della settimana.

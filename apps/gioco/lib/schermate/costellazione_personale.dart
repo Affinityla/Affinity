@@ -22,7 +22,7 @@ class CostellazionePersonale extends StatelessWidget {
     if (mancanti > 0) gruppi['Scoperte archiviate'] = List.filled(mancanti, '');
     final temi = gruppi.keys.toList()..sort();
     for (final parole in gruppi.values) { parole.sort(); }
-    return Scaffold(body: Cosmo(child: SafeArea(child: Column(children: [
+    return Scaffold(body: Cosmo(intensitaNebulosa: .56, accento: kCiano, child: SafeArea(child: Column(children: [
       Row(children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOro)), Expanded(child: Text('La mia costellazione', style: serif(21)))]),
       Text('${pr.risolti.length} stelle · ${temi.length} costellazioni', style: const TextStyle(color: kSmorto)),
       const SizedBox(height: 8),

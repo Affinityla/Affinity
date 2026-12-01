@@ -5,7 +5,7 @@ import 'widget/vfx_cosmici.dart';
 
 /// Stile del gioco web AFFINITY «Costellazione», ripreso tale e quale.
 const kInchiostro = Color(0xFF09091A);
-const kPannello = Color(0xFF16132D);
+const kPannello = Color(0xFF221946);
 const kOro = Color(0xFFE9C88D);
 const kOroChiaro = Color(0xFFFFF0C7);
 const kOroTitolo = Color(0xFFFFEFC9);
@@ -22,6 +22,13 @@ const kAzzurro = kCiano;
 const kArancio = Color(0xFFF6C76C);
 
 const kImgSfondo = 'assets/grafica/arte/orizzonte.webp';
+const kImgNebulosa = 'assets/grafica/sfondi/sfondo_nebulosa.jpg';
+
+DecorationImage immagineNebulosa({Color tinta = const Color(0x921C1542)}) => DecorationImage(
+      image: const AssetImage(kImgNebulosa),
+      fit: BoxFit.cover,
+      colorFilter: ColorFilter.mode(tinta, BlendMode.srcATop),
+    );
 
 /// Idea 10: modalità notte — colori più caldi e più scuri, meno luce blu. «auto» = dalle 22 alle 7.
 class Notte {
@@ -79,6 +86,12 @@ final temaAffinity = ThemeData(
   scaffoldBackgroundColor: kInchiostro,
   colorScheme: const ColorScheme.dark(primary: kOro, secondary: kViola, surface: kPannello),
   useMaterial3: true,
+  dividerTheme: const DividerThemeData(color: Color(0x668D79C8), thickness: 1),
+  textSelectionTheme: const TextSelectionThemeData(cursorColor: kCiano, selectionColor: Color(0x6671E1F4), selectionHandleColor: kCiano),
+  snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF35265C), contentTextStyle: TextStyle(color: kTesto)),
+  dialogTheme: const DialogThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
+  bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
+  listTileTheme: const ListTileThemeData(iconColor: kViola, textColor: kTesto),
   fontFamilyFallback: const ['NotoColorEmoji'],
   textTheme: const TextTheme().apply(bodyColor: kTesto, displayColor: kTesto),
 );
@@ -96,9 +109,9 @@ String formattaPct(double p) => '${p.toStringAsFixed(2).replaceAll('.', ',')}%';
 /// Sfondo: cielo stellato con bagliori viola e l'orizzonte luminoso in basso.
 class Cosmo extends StatelessWidget {
   final Widget child;
-  final double opacita;
+  final double opacita, intensitaNebulosa;
   final Color? accento;
-  const Cosmo({super.key, required this.child, this.opacita = .65, this.accento});
+  const Cosmo({super.key, required this.child, this.opacita = .65, this.intensitaNebulosa = .25, this.accento});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
@@ -106,19 +119,19 @@ class Cosmo extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF0E1028), Color(0xFF17102E), kInchiostro],
+              colors: [Color(0xFF11173C), Color(0xFF231643), kInchiostro],
               stops: [0, .55, 1],
             ),
           ),
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
-            gradient: RadialGradient(center: Alignment(.72, -.6), radius: .9, colors: [Color(0x772D256C), Color(0x002D256C)]),
+            gradient: RadialGradient(center: Alignment(.72, -.6), radius: .9, colors: [Color(0x88473C9C), Color(0x00473C9C)]),
           ),
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
-            gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x6644206B), Color(0x0044206B)]),
+            gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x774C257F), Color(0x004C257F)]),
           ),
         ),
         if (Aspetto.tema != null)
@@ -129,7 +142,9 @@ class Cosmo extends StatelessWidget {
             ),
           ),
         if (Aspetto.sfondo != null)
-          Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter)),
+          Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter))
+        else if (intensitaNebulosa > 0)
+          Opacity(opacity: intensitaNebulosa, child: Image.asset(kImgNebulosa, fit: BoxFit.cover, alignment: Alignment.center)),
         const CustomPaint(painter: _Stelle()),
         if (Aspetto.sfondo == null)
         Positioned(
@@ -194,11 +209,11 @@ class Pannello extends StatelessWidget {
         margin: margin,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(raggio),
-          border: Border.all(color: kBordoOro),
+          border: Border.all(color: const Color(0x996E59BB)),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xEB222041), Color(0xF2100E24), Color(0xE821153C)],
+            colors: [Color(0xF0372869), Color(0xF3231B44), Color(0xF323163C)],
             stops: [0, .64, 1],
           ),
           boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 10))],
@@ -242,7 +257,7 @@ class PulsanteOro extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFFFDF9A)),
                 gradient: const LinearGradient(
-                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9E3B1), Color(0xFFC69755)]),
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF1C0), Color(0xFFE6A548)]),
                 boxShadow: const [BoxShadow(color: Color(0x40D7A663), blurRadius: 13, offset: Offset(0, 4))],
               ),
               child: Center(
@@ -273,7 +288,7 @@ class PulsanteScuro extends StatelessWidget {
             child: Ink(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF2A2260),
+                gradient: const LinearGradient(colors: [Color(0xFF4A378A), Color(0xFF282052)]),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: evidenziato ? kOro : const Color(0xFF4E4392), width: evidenziato ? 1.5 : 1),
               ),

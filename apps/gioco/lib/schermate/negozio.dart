@@ -4,6 +4,7 @@ import '../servizi/acquisti.dart';
 import '../servizi/dati.dart';
 import '../servizi/premi.dart';
 import '../tema.dart';
+import '../widget/vfx_cosmici.dart' show ApparizioneCosmica;
 import '../widget/collezione.dart';
 import '../widget/avatar.dart';
 
@@ -287,7 +288,11 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
 
   Widget _sezione(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-        child: Text(t, style: serif(21, spacing: .03)),
+        child: Row(children: [
+          Flexible(child: Text(t, style: serif(21, spacing: .03))),
+          const SizedBox(width: 12),
+          const Expanded(child: Divider(color: Color(0x668D79C8))),
+        ]),
       );
 
   @override
@@ -295,12 +300,64 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(
+        intensitaNebulosa: .58,
+        accento: kViola,
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Negozio'),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-                // video gratis
+                if (_offertaDelGiorno case (final c, final prezzo)) ...[
+                  _sezione('Offerta del giorno'),
+                  ApparizioneCosmica(
+                    child: GestureDetector(
+                      onTap: () => _compraOfferta(c, prezzo),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: kOroChiaro, width: 1.4),
+                          image: immagineNebulosa(tinta: const Color(0x8A211543)),
+                          boxShadow: const [BoxShadow(color: Color(0x66E9C88D), blurRadius: 19)],
+                        ),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('Cornice ${c.nome}', style: serif(22, spacing: .02)),
+                              const SizedBox(height: 4),
+                              Text('${c.rarita} · 40% di sconto', style: const TextStyle(color: kTesto, fontSize: 13)),
+                              const SizedBox(height: 10),
+                              Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                                Text('${c.prezzo}',
+                                    style: const TextStyle(color: kSmorto, decoration: TextDecoration.lineThrough, fontSize: 14)),
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    gradient: const LinearGradient(colors: [Color(0xAA704B30), Color(0xAA523744)]),
+                                    border: Border.all(color: kOro),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    child: Monete(prezzo, dimensione: 17),
+                                  ),
+                                ),
+                              ]),
+                            ]),
+                          ),
+                          const SizedBox(width: 10),
+                          DecoratedBox(
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: Color(0xA6A28BFF), blurRadius: 22, spreadRadius: 4)],
+                            ),
+                            child: AvatarCornice(cornice: c.id, ritratto: pr.ritratto, dimensione: 88),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ],
+                _sezione('Premi'),
                 Pannello(
                   child: Row(children: [
                     Container(
@@ -326,73 +383,6 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                   ]),
                 ),
-                _sezione('Pacchetti di monete'),
-                if (g.acquisti.modalitaProva)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: const Color(0x2271E1F4),
-                      border: Border.all(color: const Color(0x6671E1F4)),
-                    ),
-                    child: const Row(children: [
-                      Icon(Icons.science_outlined, color: kCiano, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text('Modalità prova: nessun pagamento reale finché AFFINITY non è sull\'App Store.',
-                            style: TextStyle(color: kCiano, fontSize: 12.5)),
-                      ),
-                    ]),
-                  ),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: .92,
-                  children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
-                ),
-                if (_offertaDelGiorno case (final c, final prezzo)) ...[
-                  _sezione('Offerta del giorno'),
-                  GestureDetector(
-                    onTap: () => _compraOfferta(c, prezzo),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: kOro, width: 1.4),
-                        gradient: const LinearGradient(
-                            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A2A12), Color(0xFF1A1433), Color(0xFF2A1640)]),
-                        boxShadow: const [BoxShadow(color: Color(0x40E9C88D), blurRadius: 20)],
-                      ),
-                      child: Row(children: [
-                        AvatarCornice(cornice: c.id, ritratto: pr.ritratto, dimensione: 84),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: const Color(0xFFE0245E), borderRadius: BorderRadius.circular(8)),
-                              child: const Text('-40% SOLO OGGI', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .8)),
-                            ),
-                            const SizedBox(height: 6),
-                            Text('Cornice ${c.nome}', style: serif(19, spacing: .02)),
-                            Text(c.rarita, style: TextStyle(color: c.coloreRarita, fontSize: 13, fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 6),
-                            Row(children: [
-                              Text('${c.prezzo}',
-                                  style: const TextStyle(color: kSmorto, decoration: TextDecoration.lineThrough, fontSize: 14)),
-                              const SizedBox(width: 10),
-                              Monete(prezzo, dimensione: 17),
-                            ]),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ],
                 _sezione('Aiuti'),
                 if (!pr.offerte.contains(_idEsploratore))
                   GestureDetector(
@@ -443,6 +433,33 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   prezzo: 120,
                   onTap: () => _aiuto(scudi: 1, prezzo: 120),
                 ),
+                _sezione('Skin dell\'orbe'),
+                _riga([
+                  for (final k in SkinOrbe.tutte)
+                    _Oggetto(
+                      anteprima: k.id == 'classico'
+                          ? ClipOval(child: Image.asset(k.trama, width: 70, height: 70, fit: BoxFit.cover))
+                          : Image.asset(k.immagine, width: 80, height: 70, fit: BoxFit.contain),
+                      nome: k.nome,
+                      stato: _stato(k.id, k.prezzo, pr.skin == k.id),
+                      prezzo: !pr.posseduti.contains(k.id) && k.prezzo > 0,
+                      attivo: pr.skin == k.id,
+                      onTap: () => _aspetto(k.id, k.prezzo, 'Skin ${k.nome}', () => pr.skin = k.id),
+                    ),
+                ]),
+                _sezione('Sfondi'),
+                _riga([
+                  for (final f in SfondoGioco.tutti)
+                    _Oggetto(
+                      anteprima: ClipRRect(
+                          borderRadius: BorderRadius.circular(10), child: Image.asset(f.anteprima, width: 52, height: 76, fit: BoxFit.cover)),
+                      nome: f.nome,
+                      stato: _stato(f.id, f.prezzo, pr.sfondo == f.id),
+                      prezzo: !pr.posseduti.contains(f.id) && f.prezzo > 0,
+                      attivo: pr.sfondo == f.id,
+                      onTap: () => _aspetto(f.id, f.prezzo, 'Sfondo ${f.nome}', () => pr.sfondo = f.id),
+                    ),
+                ]),
                 _sezione('Cornici avatar'),
                 GridView.count(
                   crossAxisCount: 3,
@@ -531,31 +548,6 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       ),
                   ]),
                 ),
-                _sezione('Skin dell\'orbe'),
-                _riga([
-                  for (final k in SkinOrbe.tutte)
-                    _Oggetto(
-                      anteprima: ClipOval(child: Image.asset(k.trama, width: 70, height: 70, fit: BoxFit.cover)),
-                      nome: k.nome,
-                      stato: _stato(k.id, k.prezzo, pr.skin == k.id),
-                      prezzo: !pr.posseduti.contains(k.id) && k.prezzo > 0,
-                      attivo: pr.skin == k.id,
-                      onTap: () => _aspetto(k.id, k.prezzo, 'Skin ${k.nome}', () => pr.skin = k.id),
-                    ),
-                ]),
-                _sezione('Sfondi'),
-                _riga([
-                  for (final f in SfondoGioco.tutti)
-                    _Oggetto(
-                      anteprima: ClipRRect(
-                          borderRadius: BorderRadius.circular(10), child: Image.asset(f.anteprima, width: 52, height: 76, fit: BoxFit.cover)),
-                      nome: f.nome,
-                      stato: _stato(f.id, f.prezzo, pr.sfondo == f.id),
-                      prezzo: !pr.posseduti.contains(f.id) && f.prezzo > 0,
-                      attivo: pr.sfondo == f.id,
-                      onTap: () => _aspetto(f.id, f.prezzo, 'Sfondo ${f.nome}', () => pr.sfondo = f.id),
-                    ),
-                ]),
                 _sezione('Titoli'),
                 for (final t in [...Titolo.premi.where((t) => pr.posseduti.contains(t.id)), ...Titolo.tutti])
                   Container(
@@ -584,6 +576,34 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       ),
                     ]),
                   ),
+                _sezione('Pacchetti di monete'),
+                if (g.acquisti.modalitaProva)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0x2271E1F4),
+                      border: Border.all(color: const Color(0x6671E1F4)),
+                    ),
+                    child: const Row(children: [
+                      Icon(Icons.science_outlined, color: kCiano, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text('Modalità prova: nessun pagamento reale finché AFFINITY non è sull\'App Store.',
+                            style: TextStyle(color: kCiano, fontSize: 12.5)),
+                      ),
+                    ]),
+                  ),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: .92,
+                  children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
+                ),
                 _sezione('AFFINITY Plus'),
                 Pannello(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -680,12 +700,11 @@ class _Oggetto extends StatelessWidget {
             color: const Color(0xFF1B1738),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: attivo ? kOro : (coloreRarita ?? const Color(0xFF3F3578)).withValues(alpha: attivo ? 1 : .55)),
-            gradient: coloreRarita == null
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [coloreRarita!.withValues(alpha: .16), const Color(0xFF1B1738)]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [(coloreRarita ?? kViola).withValues(alpha: .33), const Color(0xFF231940)],
+            ),
           ),
           child: Column(children: [
             anteprima,
@@ -713,7 +732,7 @@ class Intestazione extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
         child: Container(
           padding: const EdgeInsets.only(bottom: 8),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x888C75D8)))),
           child: Row(children: [
             Material(
               color: Colors.transparent,
@@ -721,16 +740,16 @@ class Intestazione extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => Navigator.of(context).pop(),
                 child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF8A7049)),
-                    color: const Color(0x55241C3A),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xAA8C75D8)),
+                    gradient: const LinearGradient(colors: [Color(0xFF453471), Color(0xFF271C50)]),
                   ),
                   child: const Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.arrow_back, color: kOroChiaro, size: 18),
                     SizedBox(width: 6),
-                    Text('Indietro', style: TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
+                    Text('Indietro', style: TextStyle(color: kOroChiaro, fontSize: 13, fontWeight: FontWeight.w600)),
                   ]),
                 ),
               ),

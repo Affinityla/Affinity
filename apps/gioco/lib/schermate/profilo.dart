@@ -16,6 +16,7 @@ import 'benvenuto.dart';
 import 'negozio.dart';
 import 'prova.dart';
 import 'impostazioni.dart';
+import 'costellazione_personale.dart';
 import 'modalita.dart';
 
 /// Il profilo: avatar con cornice, nome e titolo, livello con barra, statistiche,
@@ -310,6 +311,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(
+        intensitaNebulosa: .38,
+        accento: kViola,
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Profilo'),
@@ -382,7 +385,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       child: LinearProgressIndicator(
                         value: pr.progressoLivello,
                         minHeight: 9,
-                        color: kOro,
+                        color: kCiano,
                         backgroundColor: const Color(0x22FFFFFF),
                       ),
                     ),
@@ -429,6 +432,24 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   ]),
                 ),
                 const SizedBox(height: 10),
+                Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: kViola),
+                      image: immagineNebulosa(),
+                    ),
+                    child: ListTile(
+                      leading: const Icon(Icons.auto_awesome, color: kCiano),
+                      title: Text('Costellazione personale', style: serif(17, spacing: .02)),
+                      subtitle: Text('${pr.risolti.length} stelle accese', style: const TextStyle(color: kTesto)),
+                      trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CostellazionePersonale(gioco: g))),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 ListTile(
                   tileColor: const Color(0xFF1B1738),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF3F3578))),

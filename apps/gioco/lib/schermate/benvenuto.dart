@@ -314,6 +314,8 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         backgroundColor: kInchiostro,
         resizeToAvoidBottomInset: true,
         body: Cosmo(
+          intensitaNebulosa: .56,
+          accento: kViola,
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(

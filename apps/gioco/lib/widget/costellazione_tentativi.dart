@@ -3,6 +3,92 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 
 import '../tema.dart';
+import 'vfx_cosmici.dart' show ApparizioneCosmica;
+
+/// Cielo dei tentativi dietro all'orbe. Le etichette occupano solo le fasce laterali.
+class RiquadroAffinita extends StatelessWidget {
+  final double diametro;
+  final List<Tentativo> tentativi;
+  final Widget orbe;
+
+  const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe});
+
+  @override
+  Widget build(BuildContext context) {
+    final recenti = tentativi.reversed.take(4).toList().reversed.toList();
+    final altezza = diametro * 1.05 + 8;
+    return SizedBox(
+      height: altezza,
+      width: double.infinity,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: kViola.withValues(alpha: .6)),
+            image: immagineNebulosa(tinta: const Color(0x9C201743)),
+          ),
+          child: LayoutBuilder(builder: (context, box) {
+            final larghezza = box.maxWidth;
+            final fascia = (larghezza - diametro * 1.5) / 2;
+            final centro = Offset(larghezza / 2, altezza / 2);
+            final punti = [
+              for (var i = 0; i < recenti.length; i++)
+                _posizione(i, recenti[i].percentuale, larghezza, fascia, altezza),
+            ];
+            return Stack(alignment: Alignment.center, children: [
+              if (fascia > 24 && recenti.isNotEmpty)
+                Positioned.fill(
+                  child: ApparizioneCosmica(
+                    key: ValueKey(recenti.last.ordine),
+                    child: Stack(children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _StelleTentativi(
+                            punti,
+                            [for (final t in recenti) coloreAffinita(t.percentuale)],
+                            centro,
+                            kViola,
+                            false,
+                          ),
+                        ),
+                      ),
+                      for (var i = 0; i < recenti.length; i++)
+                        Positioned(
+                          left: i.isEven ? 4 : larghezza - fascia + 4,
+                          top: punti[i].dy + 5,
+                          width: fascia - 8,
+                          height: altezza * .34,
+                          child: Text(
+                            recenti[i].parola,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: recenti[i].percentuale >= 75 ? kOroChiaro : kTesto,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              shadows: const [Shadow(color: kInchiostro, blurRadius: 4)],
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
+                ),
+              orbe,
+            ]);
+          }),
+        ),
+      ),
+    );
+  }
+
+  Offset _posizione(int indice, double percentuale, double larghezza, double fascia, double altezza) {
+    final vicinanza = (percentuale / 100).clamp(0, 1);
+    final x = fascia * (.3 + .4 * vicinanza);
+    return Offset(indice.isEven ? x : larghezza - x, altezza * (indice < 2 ? .14 : .55));
+  }
+}
 
 /// I due tentativi più affini, dal più vicino al più lontano.
 class CostellazioneTentativi extends StatelessWidget {
@@ -30,7 +116,7 @@ class CostellazioneTentativi extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: kViola.withValues(alpha: .55)),
           image: const DecorationImage(
-            image: AssetImage('assets/grafica/sfondi/sfondo_nebulosa.jpg'),
+            image: AssetImage(kImgNebulosa),
             fit: BoxFit.cover,
           ),
         ),
@@ -75,7 +161,9 @@ class CostellazioneTentativi extends StatelessWidget {
                     ),
                   );
 
-              return Stack(children: [
+              return ApparizioneCosmica(
+                key: ValueKey(Object.hash(soluzione, Object.hashAll(tentativi.map((t) => Object.hash(t.parola, t.percentuale))))),
+                child: Stack(children: [
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _StelleTentativi(punti, colori, destinazione, coloreDestinazione, soluzione != null),
@@ -84,7 +172,8 @@ class CostellazioneTentativi extends StatelessWidget {
                 for (var i = 0; i < tentativi.length; i++)
                   parola('${tentativi[i].parola} · ${tentativi[i].percentuale.round()}%', punti[i], kTesto),
                 parola(soluzione ?? '?', destinazione, soluzione == null ? kTesto : kOroChiaro),
-              ]);
+                ]),
+              );
             }),
           ),
         ),
