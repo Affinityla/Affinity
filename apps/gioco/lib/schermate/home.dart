@@ -438,7 +438,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                     width: 48, height: 48,
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A3278), Color(0xFF171632)]), border: Border.all(color: kOroChiaro, width: 1.2), boxShadow: const [BoxShadow(color: Color(0x776F54BA), blurRadius: 13)]),
                     child: Stack(alignment: Alignment.center, children: [
-                      ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/grafica/icona.png', width: 45, height: 45, fit: BoxFit.cover)),
+                      ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/grafica/icona_app.jpg', width: 45, height: 45, fit: BoxFit.cover)),
                       Positioned(bottom: 1, right: 2, child: Icon(Icons.auto_awesome, size: 12, color: kOroChiaro, shadows: [Shadow(color: kOro, blurRadius: 6)])),
                     ]),
                   ),
