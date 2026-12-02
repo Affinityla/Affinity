@@ -1,3 +1,4 @@
+import '../servizi/segnalibro_storie.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/creazioni.dart';
@@ -48,17 +49,49 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
   @override
   void initState() {
     super.initState();
-    if (widget.casoProva != null) _inizia(widget.casoProva!);
+    if (widget.casoProva != null) { _inizia(widget.casoProva!); } else { _ripristina(); }
+  }
+
+  void _ripristina() {
+    final j = SegnalibroStorie.leggi(g, 'indagine');
+    if (j['caso'] is! Map) return;
+    try {
+      final c = Caso.daJson(j['caso'], g.sasd.conosce);
+      if (c == null) return;
+      final capitolo = j['capitolo'] as int, fase = _Fase.values.byName(j['fase']);
+      if (capitolo < 0 || capitolo >= c.capitoli.length || fase == _Fase.esito) return;
+      _capitolo = capitolo; _fase = fase; _trovata = j['trovata'] == true;
+      _iniziale = j['iniziale'] == true; _indizio = j['indizio'] == true;
+      _scelte.addAll(Map<String,bool>.from(j['scelte'])); _scartati.addAll(List<String>.from(j['scartati']));
+      _aiutato.addAll(List<bool>.from(j['aiutato'])); _accusato = j['accusato'];
+      _moventi = List<String>.from(j['moventi']);
+      for (final t in j['tentativi'] as List) { _tentativi.add((t[0] as String,(t[1] as num).toDouble())); }
+      _caso = c;
+    } catch (_) { _caso = null; }
+  }
+
+  void _aggiornaCaso(VoidCallback cambia) {
+    setState(cambia);
+    if (widget.casoProva != null) return;
+    final c = _caso;
+    if (c == null || _fase == _Fase.esito) {
+      g.prefs.remove(SegnalibroStorie.chiave(g, 'indagine')); return;
+    }
+    SegnalibroStorie.tocca(g, 'detective');
+    SegnalibroStorie.scrivi(g, 'indagine', {'caso': c.toJson(), 'capitolo': _capitolo, 'fase': _fase.name,
+      'trovata': _trovata, 'iniziale': _iniziale, 'indizio': _indizio, 'scelte': _scelte,
+      'scartati': _scartati.toList(), 'aiutato': _aiutato, 'accusato': _accusato, 'moventi': _moventi,
+      'tentativi': [for (final t in _tentativi) [t.$1,t.$2]]});
   }
 
   Future<void> _nuovo(String tema) async {
-    setState(() {
+    _aggiornaCaso(() {
       _carica = true;
       _avviso = null;
     });
     final c = await Creazioni.caso(g, tema);
     if (!mounted) return;
-    setState(() {
+    _aggiornaCaso(() {
       _carica = false;
       if (c == null) {
         _avviso = g.aehtra.ultimoStato == 503 || g.aehtra.ultimoStato == 0
@@ -72,13 +105,13 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
 
   /// Prima scelta: un caso preparato da Aethra e approvato, non ancora giocato.
   Future<void> _pronto() async {
-    setState(() {
+    _aggiornaCaso(() {
       _carica = true;
       _avviso = null;
     });
     final c = await Creazioni.casoPronto(g);
     if (!mounted) return;
-    setState(() {
+    _aggiornaCaso(() {
       _carica = false;
       if (c == null) {
         _nessunoPronto = true;
@@ -128,12 +161,12 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
       return;
     }
     if (a.percentuale == null) {
-      setState(() => _avviso = 'Non conosco «$t»: prova un\'altra parola');
+      _aggiornaCaso(() => _avviso = 'Non conosco «$t»: prova un\'altra parola');
       return;
     }
     Effetti.vibra(a.percentuale! >= 70 ? 2 : 1);
     Effetti.suono(a.percentuale! >= 60 ? 'vicino' : 'freddo');
-    setState(() {
+    _aggiornaCaso(() {
       _avviso = null;
       _tentativi.removeWhere((x) => x.$1 == a.parola);
       _tentativi.add((a.parola, a.percentuale!));
@@ -141,7 +174,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
     });
   }
 
-  void _sblocca({required bool aiutato}) => setState(() {
+  void _sblocca({required bool aiutato}) => _aggiornaCaso(() {
         _aiutato.add(aiutato);
         _trovata = true;
         _avviso = null;
@@ -149,7 +182,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
 
   bool get _capitoloDeciso => [for (var i = 0; i < _c.indizi.length; i++) _scelte.containsKey('$_capitolo-$i')].every((x) => x);
 
-  void _prossimo() => setState(() {
+  void _prossimo() => _aggiornaCaso(() {
         if (_ultimo) {
           _fase = _Fase.grandeIndizio;
         } else {
@@ -177,7 +210,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
       _aiutato.where((x) => !x).length * 4 + _aiutato.where((x) => x).length * 2 + _scelteGiuste * 2 +
       (_colpevoleGiusto ? 20 : 0) + (_moventeGiusto ? 10 : 0);
 
-  void _accusa(String nome) => setState(() {
+  void _accusa(String nome) => _aggiornaCaso(() {
         _accusato = nome;
         if (_moventi.isEmpty) {
           _chiudi();
@@ -186,7 +219,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
         }
       });
 
-  void _scegliMovente(String m) => setState(() {
+  void _scegliMovente(String m) => _aggiornaCaso(() {
         _moventeScelto = m;
         _chiudi();
       });
@@ -215,7 +248,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
       'colpevole': _colpevoleGiusto,
       'movente': _moventeGiusto,
     });
-    if (mounted) setState(() {});
+    if (mounted) _aggiornaCaso(() {});
   }
 
   @override
@@ -332,7 +365,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final s in _caso!.sospettati)
             GestureDetector(
-              onTap: tocco ? () => setState(() => _scartati.contains(s.nome) ? _scartati.remove(s.nome) : _scartati.add(s.nome)) : null,
+              onTap: tocco ? () => _aggiornaCaso(() => _scartati.contains(s.nome) ? _scartati.remove(s.nome) : _scartati.add(s.nome)) : null,
               child: Opacity(
                 opacity: _scartati.contains(s.nome) ? .45 : 1,
                 child: Container(
@@ -408,14 +441,14 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: _indizio ? null : () => setState(() => _indizio = true),
+            onPressed: _indizio ? null : () => _aggiornaCaso(() => _indizio = true),
             icon: const Icon(Icons.lightbulb_outline, color: kCiano, size: 18),
             label: Text(_indizio ? _c.aiuto : 'Aiuto', softWrap: true, style: const TextStyle(color: kCiano)),
           ),
         ),
         Row(children: [
           TextButton(
-            onPressed: _iniziale ? null : () => setState(() => _iniziale = true),
+            onPressed: _iniziale ? null : () => _aggiornaCaso(() => _iniziale = true),
             child: Text(_iniziale ? 'Inizia con «${_c.parola![0].toUpperCase()}», ${_c.parola!.length} lettere' : 'Iniziale',
                 style: const TextStyle(color: kSmorto)),
           ),
@@ -454,7 +487,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
     final scelta = _scelte[k];
     Widget bottone(String testo, bool valore, IconData icona, Color colore) => Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => setState(() => _scelte[k] = valore),
+            onPressed: () => _aggiornaCaso(() => _scelte[k] = valore),
             icon: Icon(icona, size: 17, color: scelta == valore ? kInchiostro : colore),
             label: Text(testo, style: TextStyle(color: scelta == valore ? kInchiostro : colore, fontWeight: FontWeight.w700)),
             style: OutlinedButton.styleFrom(
@@ -528,7 +561,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
           ]),
         ),
         const SizedBox(height: 18),
-        PulsanteOro('Accusa il colpevole', onTap: () => setState(() => _fase = _Fase.accusa)),
+        PulsanteOro('Accusa il colpevole', onTap: () => _aggiornaCaso(() => _fase = _Fase.accusa)),
       ]);
 
   Widget _accusaVista() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -552,7 +585,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
               ),
             ),
           ),
-        TextButton(onPressed: () => setState(() => _fase = _Fase.grandeIndizio), child: const Text('Rivedi gli indizi', style: TextStyle(color: kSmorto))),
+        TextButton(onPressed: () => _aggiornaCaso(() => _fase = _Fase.grandeIndizio), child: const Text('Rivedi gli indizi', style: TextStyle(color: kSmorto))),
       ]);
 
   Widget _moventeVista() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -619,7 +652,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             ]),
           ),
         const SizedBox(height: 14),
-        PulsanteOro('Un altro caso', onTap: () => setState(() {
+        PulsanteOro('Un altro caso', onTap: () => _aggiornaCaso(() {
               _caso = null;
               _nessunoPronto = false;
             })),

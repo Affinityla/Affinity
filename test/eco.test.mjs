@@ -1077,6 +1077,8 @@ test('avventure: importazione atomica e riservata, revisione, demo, acquisto, pr
   assert.equal((await tappa(secondo, { demo: true })).status, 404);
   assert.equal((await tappa(primo)).status, 403);
   assert.equal((await tappa(primo, { demo: true, risolta: true, parola: primo.parola })).status, 200);
+  const dopoDemo = (await acc('espansioni')).j.pacchetti[0];
+  assert.equal(dopoDemo.demoGiocata, true); assert.equal(dopoDemo.progresso, undefined); assert.deepEqual(dopoDemo.enigmi, []);
   await attiva(a, admin);
   const acquisto = await acc('espansione-acquista', { id });
   assert.equal(acquisto.status, 200, JSON.stringify(acquisto.j)); assert.equal(acquisto.j.saldo.monete, 420);

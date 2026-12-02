@@ -41,7 +41,12 @@ export class Utenti extends Account {
       const r = await super.fetch(req);
       if (!r.ok) return r;
       const lista = await r.json();
-      for (const p of lista.pacchetti) if (p.possiede && p.racconto) {
+      for (const p of lista.pacchetti) {
+        if (!p.racconto) continue;
+        if (!p.possiede) {
+          if (p.demo) p.demoGiocata = (await progresso(st, uid, p.id)).esplorate.includes(p.demo.id);
+          continue;
+        }
         const c = await raccolta(this.env, 'espansione-contenuto?id=' + encodeURIComponent(p.id));
         if (!c.ok) return no('Percorso temporaneamente non disponibile.', 503);
         p.avventura = (await c.json()).avventura;

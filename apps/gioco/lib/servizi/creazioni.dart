@@ -69,6 +69,13 @@ class Caso {
     }
   }
 
+  Map<String, dynamic> toJson() => {
+    'id': id, 'titolo': titolo, 'intro': intro, 'colpevole': colpevole, 'movente': movente,
+    'moventiFalsi': moventiFalsi, 'finale': indizioFinale,
+    'sospettati': [for (final s in sospettati) {'nome': s.nome, 'ruolo': s.ruolo}],
+    'capitoli': [for (final c in capitoli) {'testo': c.testo, 'parola': c.parola, 'aiuto': c.aiuto,
+      'indizi': [for (final i in c.indizi) {'testo': i.testo, 'vero': i.vero}]}],
+  };
   int get indiziVeri => capitoli.fold(0, (n, c) => n + c.indizi.where((i) => i.vero).length);
 }
 
