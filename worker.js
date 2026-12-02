@@ -892,7 +892,7 @@ export class Raccolta extends DurableObject {
     if (pth === "/api/casi-da-rivedere") {
       const out = [];
       for (const [, v] of await st.list({ prefix: "gc:" })) if (v.stato === "revisione") out.push(v);
-      return Response.json({ casi: out, errori: ((await st.get("gcErrori")) || []).slice(-20), titoli: [...(await st.list({ prefix: "gcd:" })).keys()].map((k) => k.slice(4)).slice(-80), conta: await conta() });
+      return Response.json({ casi: out, pausa: !!((await st.get("pausaCasi")) || {}).pausa, errori: ((await st.get("gcErrori")) || []).slice(-20), titoli: [...(await st.list({ prefix: "gcd:" })).keys()].map((k) => k.slice(4)).slice(-80), conta: await conta() });
     }
     if (pth === "/api/casi-rivisto" && req.method === "POST") {
       const b = await leggi(); if (!b) return Response.json({ errore: "json" }, { status: 400 });
@@ -909,7 +909,15 @@ export class Raccolta extends DurableObject {
       const f = new URL(req.url).searchParams.get("filtro") || "nuovi", vuole = { nuovi: "nuovo", tenuti: "ok", scartati: "no", revisione: "revisione" }[f];
       const out = [];
       for (const [, v] of await st.list({ prefix: "gc:", reverse: true, limit: 500 })) if (f === "tutti" || v.stato === vuole) out.push(v);
-      return Response.json({ casi: out.slice(0, 100), conta: await conta() });
+      return Response.json({ casi: out.slice(0, 100), conta: await conta(), produzione: (await st.get("pausaCasi")) || { pausa: false } });
+    }
+    // interruttore della produzione di casi nuovi (pannello admin): il pod lo legge in /api/casi-da-rivedere
+    if (pth === "/api/casi-pausa") {
+      if (req.method === "POST") {
+        const b = await leggi(); if (!b) return Response.json({ errore: "json" }, { status: 400 });
+        await st.put("pausaCasi", { pausa: !!b.pausa, quando: new Date().toISOString(), da: String(b.chi || "pannello").slice(0, 30) });
+      }
+      return Response.json((await st.get("pausaCasi")) || { pausa: false });
     }
     if (pth === "/api/casi-stato" && req.method === "POST") {
       const b = await leggi(); const k = b && chiave(b.id), v = k && (await st.get(k));
@@ -6118,6 +6126,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
       // Casi del Detective (2/12/2026): elenco, approva/scarta, segnala qualcosa che non va
       if (cosa === "casi") return rac.fetch(new Request("https://x/api/casi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
+      if (cosa === "casi-produzione" && req.method === "POST") {
+        const corpo = await req.json().catch(() => ({}));
+        registraAzioneAdmin(rac, ctx, chiAdmin, corpo.pausa ? "produzione casi fermata" : "produzione casi avviata");
+        return rac.fetch(new Request("https://x/api/casi-pausa", { method: "POST", body: JSON.stringify({ pausa: !!corpo.pausa, chi: chiAdmin }) }));
+      }
       if ((cosa === "caso" || cosa === "caso-segnala") && req.method === "POST") {
         let corpo = {}; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
         registraAzioneAdmin(rac, ctx, chiAdmin, cosa === "caso" ? "caso " + corpo.id + " → " + corpo.stato : "caso " + corpo.id + " segnalato");

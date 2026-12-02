@@ -951,6 +951,13 @@ test("Casi del Detective: il pod li prepara, l'admin li approva o li rimanda, i 
   assert.equal((await a.chiama("/api/casi")).j.casi.length, 0, "non approvato: i giocatori non lo vedono");
   const lista = await a.chiama("/api/gestione/casi", { token: admin.token });
   assert.equal(lista.j.casi.length, 1); assert.equal(lista.j.conta.nuovo, 1);
+  assert.equal(lista.j.produzione.pausa, false, "produzione attiva di partenza");
+  assert.equal((await a.chiama("/api/gestione/casi-produzione", { token: g.token, corpo: { pausa: true } })).status, 403, "fermarla è solo dell'admin");
+  assert.equal((await a.chiama("/api/gestione/casi-produzione", { token: admin.token, corpo: { pausa: true } })).j.pausa, true);
+  assert.equal((await a.chiama("/api/casi-da-rivedere?k=" + K)).j.pausa, true, "il pod vede lo stop");
+  assert.equal((await a.chiama("/api/gestione/casi", { token: admin.token })).j.produzione.pausa, true);
+  await a.chiama("/api/gestione/casi-produzione", { token: admin.token, corpo: { pausa: false } });
+  assert.equal((await a.chiama("/api/casi-da-rivedere?k=" + K)).j.pausa, false, "ripartita");
   const id = lista.j.casi[0].id;
   assert.equal((await a.chiama("/api/gestione/casi", { token: g.token })).status, 403, "solo l'admin");
   // segnalazione → revisione → il pod lo riscrive → torna da approvare
