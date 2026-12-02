@@ -4,7 +4,7 @@ on:
     branches: ['foto-*']
   workflow_dispatch: {}
 permissions:
-  contents: write
+  contents: read
 jobs:
   foto:
     runs-on: ubuntu-latest
@@ -26,10 +26,10 @@ jobs:
       - name: Foto del gioco
         working-directory: apps/gioco
         run: flutter pub get && flutter test --update-goldens test/foto_test.dart
-      - name: Salva le foto nel ramo
-        run: |
-          git config user.name "foto-bot"
-          git config user.email "foto-bot@users.noreply.github.com"
-          git add -f apps/gioco/test/foto/*.png
-          git commit -m "Foto dell'app" || true
-          git push
+      # Le foto non entrano più nel repo (lo appesantivano): restano allegate all'esecuzione per 14 giorni.
+      - name: Conserva le foto
+        uses: actions/upload-artifact@v4
+        with:
+          name: foto-app-${{ github.run_number }}
+          path: apps/gioco/test/foto/*.png
+          retention-days: 14

@@ -5,3 +5,7 @@ ios/
 .flutter-plugins*
 .packages
 pubspec.lock
+
+# foto di prova generate dal workflow foto-app (allegate all'esecuzione, non nel repo)
+apps/gioco/test/foto/
+apps/lab/test/foto/
