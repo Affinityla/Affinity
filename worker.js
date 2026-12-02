@@ -71,7 +71,7 @@ function prendiSegreti(env) {
 // accensione/spegnimento del pod. Se manca, le notifiche sono semplicemente
 // disattivate: il resto continua a funzionare.
 let FIREBASE_SA = {};
-const GOOGLE_CLIENT_ID = ""; // incolla qui l'ID client OAuth di Google per attivare "Continua con Google"
+const GOOGLE_CLIENT_ID = "35793393749-5t2tdcm9to478h8kn50vk8h9tlpoan8r.apps.googleusercontent.com"; // client web del gioco, verifica l'id_token su /api/acc/google
 // Client ID web di Google dedicato all'app Aethra Lab (progetto Firebase "AFFINITY" /
 // affinity-b564f), indipendente dal GOOGLE_CLIENT_ID del gioco qui sopra: vedi
 // /api/aehtra/account-google più sotto.
