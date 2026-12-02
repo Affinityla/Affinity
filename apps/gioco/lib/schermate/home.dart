@@ -631,15 +631,9 @@ class _Hero extends StatefulWidget {
 class _HeroState extends State<_Hero> {
   bool _classificata = true;
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(26),
-    child: DecoratedBox(
-      decoration: const BoxDecoration(image: DecorationImage(
-        image: AssetImage('assets/grafica/arte/affinity_universo.webp'), fit: BoxFit.cover)),
-      child: Stack(children: [
-        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0x15120B30), Color(0x00120B30), Color(0xB70A0821)])))),
+  // Nessuno sfondo proprio: orbe e accessi stanno direttamente sul cielo della home,
+  // senza il riquadro con immagine che stonava col resto.
+  Widget build(BuildContext context) => Stack(children: [
         Padding(padding: const EdgeInsets.fromLTRB(6, 48, 6, 16), child: Column(children: [
           LayoutBuilder(builder: (_, bounds) => OrbGioca(
             dimensione: (bounds.maxWidth * .66).clamp(155.0, 248.0).toDouble(),
@@ -676,9 +670,7 @@ class _HeroState extends State<_Hero> {
           ]),
         ])),
         Positioned(top: 5, right: 6, child: _PulsanteRuotaHome(onTap: widget.onRuota)),
-      ]),
-    ),
-  );
+      ]);
 }
 
 class _PulsanteRuotaHome extends StatelessWidget {
