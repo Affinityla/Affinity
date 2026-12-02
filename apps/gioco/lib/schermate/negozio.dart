@@ -240,7 +240,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
   }
 
   Widget _riga(List<Widget> figli) => SizedBox(
-        height: 170,
+        height: 90 + MediaQuery.textScalerOf(context).scale(80),
         child: ListView(scrollDirection: Axis.horizontal, children: [
           for (final f in figli) Padding(padding: const EdgeInsets.only(right: 10), child: f),
         ]),
@@ -554,7 +554,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: .68,
+                  mainAxisExtent: 100 + MediaQuery.textScalerOf(context).scale(78),
                   children: [
                     for (final c in Cornice.tutte)
                       _Oggetto(
@@ -579,7 +579,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                 ),
                 _sezione('Cornici Studio'),
                 SizedBox(
-                  height: 170,
+                  height: 90 + MediaQuery.textScalerOf(context).scale(80),
                   child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final x in premiCornici)
                       Padding(
@@ -604,7 +604,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                 ),
                 _sezione('Ritratti dei personaggi'),
                 SizedBox(
-                  height: 170,
+                  height: 90 + MediaQuery.textScalerOf(context).scale(80),
                   child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final x in premiRitratti)
                       Padding(
@@ -629,7 +629,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                 ),
                 _sezione('Ritratti'),
                 SizedBox(
-                  height: 170,
+                  height: 90 + MediaQuery.textScalerOf(context).scale(80),
                   child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final r in Ritratto.tutti)
                       Padding(

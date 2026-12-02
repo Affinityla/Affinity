@@ -1,4 +1,4 @@
-# Economia, espansioni, proposte e tornei: contratto del Worker (versione server 1)
+# Economia, espansioni, proposte e tornei: contratto del Worker (versione server 2)
 
 Questo file aggiorna il contratto del PR #3 (`docs/ECOSISTEMA_ECONOMIA_E_TORNEI.md` nella repo dell'app) con quello che il Worker fa davvero. Dove i nomi dell'app beta e del primo contratto erano diversi, il Worker accetta entrambi. Le differenze sono elencate alla fine, insieme ai cambi da fare nell'app.
 
@@ -59,9 +59,13 @@ L'«abilità enigmi» calcolata sul telefono (`elo` locale) resta un numero tecn
 `POST /api/acc/partita-esito {partita, enigma, tentativi, indizi, secondi, risolta, extraSvelati?}`
 
 - `partita` è un ID stabile generato dall'app, di almeno 6 caratteri. Ogni altro campo d'importo inviato dal client viene ignorato.
-- **Monete**: la stessa tabella tentativi × indizi del motore (da 2 a 32, dimezzata con lettere svelate). Al massimo 60 partite e 600 monete al giorno dalle sole partite.
-- **XP**: 100 − 15 per ogni indizio oltre il primo − 3 per ogni tentativo oltre il primo (al massimo −30 per i tentativi), con un minimo di 10. Si ricevono una sola volta per enigma: la rivincita dà monete ma non XP.
+- **Monete**: la stessa tabella tentativi × indizi del motore (da 20 a 32, dimezzata con lettere svelate). Al massimo 60 partite e 600 monete al giorno dalle sole partite.
+- **XP**: 100 − 15 per ogni indizio oltre il primo − 3 per ogni tentativo oltre il primo (al massimo −30 per i tentativi), con un minimo di 30. Il primo completamento di ciascun enigma accredita sia XP sia monete.
 - Risposta: `{ok, duplicato, monete, xp, saldo}`.
+
+Una Classica tra due persone conclusa con una soluzione verificata accredita 20 monete a ciascuno e altre 15 al vincitore. Il tetto di 600 monete al giorno comprende questi accrediti. Il bonus Daily vale 40 monete, le tre missioni valgono 20 ciascuna e l’obiettivo settimanale del club vale 150 per membro. La Classificata usa il rating del server per gli abbinamenti e applica K=32 nei primi dieci duelli e K=20 nei successivi.
+
+Per simulare trenta giorni di premi con tre frequenze di gioco eseguire `node strumenti/simula-economia.mjs`.
 
 ## Espansioni di Aethra
 
@@ -107,12 +111,12 @@ L'«abilità enigmi» calcolata sul telefono (`elo` locale) resta un numero tecn
 
 ## Tornei online
 
-Regole versionate (`ECO_VERSIONE = 1`):
+Regole versionate (`ECO_VERSIONE = 2`):
 
 | | Capienze | Costo creazione | Quota |
 | --- | --- | --- | --- |
-| Pubblico a punteggio | 8 / 16 / 32 / 64 | 50 / 80 / 120 / 200 | 20 / 20 / 25 / 25 |
-| Pubblico a eliminazione | 8 / 16 / 32 | 60 / 100 / 160 | 25 / 25 / 30 |
+| Pubblico a punteggio | 8 / 16 / 32 / 64 | 200 / 250 / 350 / 500 | 20 / 100 / 25 / 25 |
+| Pubblico a eliminazione | 8 / 16 / 32 | 200 / 250 / 350 | 25 / 100 / 30 |
 | Party a punteggio | 4 / 6 / 8 | 0 | 0 |
 | Party a eliminazione | 4 / 8 | 0 | 0 |
 

@@ -90,7 +90,7 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
           child: Column(children: [
             Intestazione(gioco: widget.gioco, titolo: 'Avventura'),
             SizedBox(
-              height: 92,
+              height: 30 + MediaQuery.textScalerOf(context).scale(62),
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),

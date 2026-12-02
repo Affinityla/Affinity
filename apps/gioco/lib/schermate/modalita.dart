@@ -679,7 +679,7 @@ class _ArenaDuello extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 245,
+        height: 105 + MediaQuery.textScalerOf(context).scale(140),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           gradient: const LinearGradient(
