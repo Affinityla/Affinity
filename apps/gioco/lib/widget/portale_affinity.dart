@@ -17,7 +17,7 @@ class CartaPortale extends StatelessWidget {
     required this.icona,
     required this.onTap,
     required this.larghezza,
-    this.altezza = 146,
+    this.altezza = 156,
     this.accento = kOroChiaro,
     this.immagine,
   });
@@ -30,7 +30,7 @@ class CartaPortale extends StatelessWidget {
     builder: (context, scala, child) => Transform.scale(scale: scala, child: child),
     child: SizedBox(
     width: larghezza,
-    height: altezza,
+    height: altezza + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, double.infinity) * 4,
     child: Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(20),
@@ -55,10 +55,10 @@ class CartaPortale extends StatelessWidget {
             Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                colors: [Color(0x16101428), Color(0x2F101428), Color(0xE5101326), Color(0xFA111325)],
+                colors: [Color(0x00101428), Color(0x25101428), Color(0xEA101B34), Color(0xFF101325)],
                 stops: [0, .35, .72, 1])))),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(width: 35, height: 35,
                   decoration: BoxDecoration(shape: BoxShape.circle,
@@ -66,7 +66,7 @@ class CartaPortale extends StatelessWidget {
                     border: Border.all(color: accento.withValues(alpha: .9))),
                   child: Icon(icona, color: Colors.white, size: 18)),
                 const Spacer(),
-                Text(titolo, maxLines: 1, overflow: TextOverflow.ellipsis,
+                Text(titolo, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: serif(19, color: kOroTitolo, spacing: .01).copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 3),
                 Row(children: [

@@ -312,7 +312,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     ];
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'atlante', 
+      body: Cosmo(scena: 'passaporto',
         intensitaNebulosa: .38,
         accento: kViola,
         child: SafeArea(

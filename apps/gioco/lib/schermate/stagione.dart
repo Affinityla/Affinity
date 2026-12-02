@@ -39,7 +39,7 @@ class _SchermataStagioneState extends State<SchermataStagione> {
     final pr = g.progressi, n = Stagioni.numero(), s = Stagioni.storia(n), sett = Stagioni.settimana();
     final liv = Stagioni.livello(pr.stagionePS), colore = _colore(s?.colore ?? '#E9C88D');
     return Scaffold(
-      body: Cosmo(scena: 'anfiteatro', 
+      body: Cosmo(scena: 'trofei',
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
             TestataScena(arte: 'anfiteatro', child: Row(children: [
@@ -182,7 +182,7 @@ class SchermataArchivio extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = gioco.progressi.archivioStagioni;
     return Scaffold(
-      body: Cosmo(scena: 'anfiteatro', 
+      body: Cosmo(scena: 'trofei',
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
             TestataScena(arte: 'anfiteatro', child: Row(children: [

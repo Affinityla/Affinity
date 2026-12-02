@@ -153,7 +153,7 @@ final temaAffinity = ThemeData(
     filled: true,
     fillColor: const Color(0xAA17132F),
     labelStyle: const TextStyle(color: kSmorto),
-    hintStyle: const TextStyle(color: Color(0xFF8F89AC)),
+    hintStyle: const TextStyle(color: Color(0xFFB7B6CC)),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
@@ -210,6 +210,8 @@ class Cosmo extends StatelessWidget {
             gradient: RadialGradient(center: Alignment(-.76, .06), radius: .8, colors: [Color(0x774C257F), Color(0x004C257F)]),
           ),
         ),
+        Image.asset(Aspetto.sfondo ?? kImgArte(scena), fit: BoxFit.cover,
+          alignment: Alignment.topCenter),
         if (Aspetto.tema != null)
           DecoratedBox(
             decoration: BoxDecoration(
@@ -217,12 +219,10 @@ class Cosmo extends StatelessWidget {
                   center: const Alignment(0, -1.1), radius: 1.25, colors: [Aspetto.tema!.withValues(alpha: .30), Aspetto.tema!.withValues(alpha: 0)]),
             ),
           ),
-        Image.asset(Aspetto.sfondo ?? kImgArte(scena), fit: BoxFit.cover,
-          alignment: Alignment.topCenter),
         DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [const Color(0x5C0D1025), Color.lerp(const Color(0x9E0D1025),
-            const Color(0xDF101023), opacita.clamp(0, 1).toDouble())!, const Color(0xDC090A19)],
+          colors: [const Color(0x200B142A), Color.lerp(const Color(0x7210213B),
+            const Color(0xBB11142E), opacita.clamp(0, 1).toDouble())!, const Color(0xDC090A19)],
           stops: const [0, .56, 1]))),
         if (intensitaNebulosa > 0) Opacity(opacity: intensitaNebulosa.clamp(0, 1).toDouble() * .5,
           child: const CustomPaint(painter: _Stelle())),
@@ -280,13 +280,13 @@ class Pannello extends StatelessWidget {
     margin: margin,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(raggio),
-      border: Border.all(color: const Color(0xB8E3C47C), width: 1.15),
+      border: Border.all(color: const Color(0xA6DBC7A0), width: 1.15),
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: opaco
             ? const [Color(0xFF292940), Color(0xFF17192D), Color(0xFF101124)]
-            : const [Color(0xFF27253F), Color(0xF815162E), Color(0xFE100E22)],
+            : const [Color(0xFF293855), Color(0xF218213D), Color(0xFA130F29)],
         stops: const [0, .56, 1],
       ),
       boxShadow: const [
@@ -299,8 +299,8 @@ class Pannello extends StatelessWidget {
       child: Stack(children: [
         Positioned.fill(
           child: Opacity(
-            opacity: opaco ? .09 : .16,
-            child: Image.asset('assets/grafica/arte/affinity_universo.webp', fit: BoxFit.cover, alignment: Alignment.topCenter),
+            opacity: opaco ? .05 : .22,
+            child: Image.asset(kImgArte(context.findAncestorWidgetOfExactType<Cosmo>()?.scena ?? 'affinity_universo'), fit: BoxFit.cover, alignment: Alignment.topCenter),
           ),
         ),
         Positioned.fill(
@@ -364,11 +364,15 @@ class _Incisione extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.shortestSide < 36) return;
     final pen = Paint()..color = const Color(0xBAF6CF86)..style = PaintingStyle.stroke..strokeWidth = 1;
+    final edge = math.min(size.width * .24, 80.0);
     for (final right in [false, true]) {
       canvas.save();
       if (right) { canvas.translate(size.width, size.height); canvas.rotate(math.pi); }
       canvas.drawPath(Path()..moveTo(6, 25)..lineTo(6, 16)..lineTo(16, 6)..lineTo(37, 6), pen);
       canvas.drawPath(Path()..moveTo(10, 12)..lineTo(13, 9)..lineTo(16, 12)..lineTo(13, 15)..close(), pen);
+      final node = Offset(edge, 6);
+      canvas.drawLine(const Offset(37, 6), node, pen);
+      canvas.drawCircle(node, 2, Paint()..color = kCiano);
       canvas.restore();
     }
   }
@@ -428,7 +432,7 @@ class PulsanteScuro extends StatelessWidget {
             child: Ink(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF25485D), Color(0xFF252347)]),
+                gradient: const LinearGradient(colors: [Color(0xFF236580), Color(0xFF353060)]),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: evidenziato ? kOro : const Color(0xFF4E4392), width: evidenziato ? 1.5 : 1),
               ),

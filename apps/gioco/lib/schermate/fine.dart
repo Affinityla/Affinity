@@ -119,7 +119,7 @@ class _Fine extends StatelessWidget {
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _Dato('Tentativi', '${p.tentativi.length}'),
             _Dato('Indizi', '${p.indiziUsati}/${p.indiziTotali}'),
-            _Dato('XP', '+${p.punti}'),
+            _Dato('XP', '+${r.esperienza}'),
             if (p.comboMassima >= 2) _Dato('Combo', '×${p.comboMassima + 1}'),
           ]),
           const SizedBox(height: 8),
@@ -215,7 +215,7 @@ class _DettaglioRicompensa extends StatelessWidget {
             Text('Difficoltà: ${f.base} punti base'),
             Text('Indizi: ${fattore(f.indizi)} · Tentativi: ${fattore(f.tentativi)} · Extra: ${fattore(f.extra)}'),
             const SizedBox(height: 6),
-            Text('${p.punti} XP · ${p.monete} monete base · ${p.stelle}/3 stelle', style: const TextStyle(color: kOroChiaro)),
+            Text('${p.punti} punti partita · ${p.monete} monete base · ${p.stelle}/3 stelle', style: const TextStyle(color: kOroChiaro)),
             const Text('Le monete base dipendono da tentativi e indizi. Con un extra, si dimezzano e il risultato vale una stella.',
               style: TextStyle(color: kSmorto)),
           ] else

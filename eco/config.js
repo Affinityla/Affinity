@@ -1,7 +1,7 @@
 // Economia, tornei ed espansioni: regole e calcoli PURI (nessuna lettura o scrittura di dati).
 // Tutti i numeri qui sono configurazione versionata: cambiano solo salendo di ECO_VERSIONE,
 // così un preventivo emesso con regole vecchie viene rifiutato e rifatto (mai addebiti a sorpresa).
-export const ECO_VERSIONE = 1;
+export const ECO_VERSIONE = 2;
 
 // ---- tre numeri distinti: monete (spendibili), XP (progressione, non scende mai), rating classificata (duelli)
 export const RATING_INIZIALE = 1000, RATING_MIN = 100, RATING_MAX = 3000;
@@ -14,12 +14,12 @@ export const PREZZO_MIN = 10, PREZZO_MAX = 5000;
 
 // ---- XP e monete di una partita risolta (formula attuale del motore: tentativi × indizi)
 const MONETE = [
-  [32, 16, 12, 8, 4],
-  [20, 16, 12, 8, 4],
-  [16, 12, 8, 4, 2],
-  [12, 8, 6, 4, 2],
-  [8, 6, 4, 2, 2],
-  [4, 4, 2, 2, 2],
+  [32, 28, 26, 24, 20],
+  [30, 27, 25, 23, 20],
+  [28, 26, 24, 22, 20],
+  [26, 24, 23, 21, 20],
+  [24, 23, 22, 21, 20],
+  [22, 22, 21, 20, 20],
 ];
 export function moneteDiPartita(tentativi, indizi, extraSvelati = 0) {
   const n = Math.floor(tentativi), i = Math.floor(indizi);
@@ -33,22 +33,23 @@ export function xpDiPartita(tentativi, indizi) {
   const n = Math.floor(tentativi), i = Math.floor(indizi);
   if (!(n >= 1 && n <= 500) || !(i >= 1 && i <= 5)) return 0;
   const base = 100 - 15 * (i - 1) - Math.min(30, 3 * (n - 1));
-  return Math.max(10, base);
+  return Math.max(30, base);
 }
 // tetto di monete ripetibili al giorno dalle sole partite (le missioni hanno il loro): contro farming
 export const TETTO_MONETE_PARTITE_GIORNO = 600;
 export const TETTO_PARTITE_GIORNO = 60;
 
-// ---- rating classificata: Elo, K=32 nei primi 20 duelli classificati, K=20 dopo
-export function kElo(duelliGiocati) { return duelliGiocati < 20 ? 32 : 20; }
+// ---- rating classificata: Elo, K=32 nei primi 10 duelli classificati, K=20 dopo
+export function kElo(duelliGiocati) { return duelliGiocati < 10 ? 32 : 20; }
 export function nuovoRating(rVincitore, rPerdente, duelliVincitore, duelliPerdente) {
   const atteso = 1 / (1 + Math.pow(10, (rPerdente - rVincitore) / 400));
   const dv = Math.round(kElo(duelliVincitore) * (1 - atteso));
   const dp = Math.round(kElo(duelliPerdente) * (1 - atteso));
+  const vincitore = Math.min(RATING_MAX, rVincitore + dv);
+  const perdente = Math.max(RATING_MIN, rPerdente - dp);
   return {
-    vincitore: Math.min(RATING_MAX, rVincitore + dv),
-    perdente: Math.max(RATING_MIN, rPerdente - dp),
-    deltaVincitore: dv, deltaPerdente: -dp,
+    vincitore, perdente,
+    deltaVincitore: vincitore - rVincitore, deltaPerdente: perdente - rPerdente,
   };
 }
 
@@ -61,11 +62,11 @@ export const CAPIENZE = {
   party: { punteggio: [4, 6, 8], eliminazione: [4, 8] },
 };
 export const COSTO_CREAZIONE = {
-  pubblico: { punteggio: { 8: 50, 16: 80, 32: 120, 64: 200 }, eliminazione: { 8: 60, 16: 100, 32: 160 } },
+  pubblico: { punteggio: { 8: 200, 16: 250, 32: 350, 64: 500 }, eliminazione: { 8: 200, 16: 250, 32: 350 } },
   party: { punteggio: { 4: 0, 6: 0, 8: 0 }, eliminazione: { 4: 0, 8: 0 } },
 };
 export const QUOTA_INGRESSO = {
-  pubblico: { punteggio: { 8: 20, 16: 20, 32: 25, 64: 25 }, eliminazione: { 8: 25, 16: 25, 32: 30 } },
+  pubblico: { punteggio: { 8: 20, 16: 100, 32: 25, 64: 25 }, eliminazione: { 8: 25, 16: 100, 32: 30 } },
   party: { punteggio: { 4: 0, 6: 0, 8: 0 }, eliminazione: { 4: 0, 8: 0 } },
 };
 export const COMMISSIONE_PERCENTUALE = 10; // trattenuta del sistema sulle quote (è un pozzo di monete)
@@ -219,7 +220,7 @@ export const VOCI = {
   "video": { tipo: "fisso", monete: 25, volteGiorno: 5 },
   "enigma-personale": { tipo: "fisso", monete: 40, volteGiorno: 1 },
   "accesso": { tipo: "accesso" }, // calendario dei 7 giorni: lo conta il server
-  "daily-bonus": { tipo: "tetto", max: 50, volteGiorno: 1 },
+  "daily-bonus": { tipo: "fisso", monete: 40, volteGiorno: 1 },
   "livello": { tipo: "tetto", max: 30, perChiave: true, giornoMax: 300 },
   "lampo": { tipo: "tetto", max: 60, giornoMax: 300 },
   "ipotesi": { tipo: "tetto", max: 40, giornoMax: 200 },
@@ -228,7 +229,7 @@ export const VOCI = {
   "prova": { tipo: "tetto", max: 100, volteGiorno: 1 },
   "minigioco": { tipo: "tetto", max: 60, giornoMax: 300 },
   "avventura": { tipo: "tetto", max: 30, giornoMax: 300 },
-  "missione": { tipo: "tetto", max: 150, perChiave: true, giornoMax: 600 },
+  "missione": { tipo: "fisso", monete: 20, perChiave: true, giornoMax: 60 },
   "stagione": { tipo: "tetto", max: 1000, perChiave: true, giornoMax: 3000 },
   "loki": { tipo: "tetto", max: 100, unaVolta: true },
 };

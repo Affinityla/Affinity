@@ -3298,7 +3298,7 @@ export class Utenti extends DurableObject {
         if (!d.vincitore && altro && !altro.bot && !altro.risolta && !altro.arreso && altro.visto && ora - altro.visto > 45000) { altro.arreso = true; altro.abbandonato = true; }
         if (!d.vincitore && altro && altro.arreso && !io.arreso && !io.risolta && p !== "duello-mossa") {
           d.vincitore = io.nick; d.motivo = altro.abbandonato ? "abbandono" : "resa";
-          await this.regalo(io.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          await this.premiaDuello(d, io.id, "L'avversario si è arreso nel duello: hai vinto!");
           await this.eloDuello(d, io.id);
         }
         await st.put("dl:" + d.codice, d);
@@ -3311,7 +3311,7 @@ export class Utenti extends DurableObject {
         if (b.risolta && !io.risolta && verificata !== false) {
           if (verificata !== true) d.nonVerificata = true; // app vecchia o enigma che il server non conosce: niente rating classificata
           io.risolta = true; d.vincitore = io.nick;
-          await this.regalo(io.id, { monete: 25, messaggio: "Hai vinto il duello dal vivo: complimenti!" });
+          await this.premiaDuello(d, io.id, "Hai vinto il duello dal vivo: complimenti!");
           await this.eloDuello(d, io.id);
           await this.attivita(io.id, "ha vinto un duello dal vivo");
         }
@@ -3319,12 +3319,12 @@ export class Utenti extends DurableObject {
         if (!d.vincitore && io.arreso && altro && altro.arreso) d.vincitore = "-";
         if (!d.vincitore && io.arreso && altro && !altro.arreso) {
           d.vincitore = altro.nick; d.motivo = "resa";
-          if (!altro.bot) await this.regalo(altro.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          if (!altro.bot) await this.premiaDuello(d, altro.id, "L'avversario si è arreso nel duello: hai vinto!");
           await this.eloDuello(d, altro.id);
         }
         if (!d.vincitore && altro && altro.arreso && !io.arreso && !io.risolta) {
           d.vincitore = io.nick; d.motivo = altro.abbandonato ? "abbandono" : "resa";
-          await this.regalo(io.id, { monete: 25, messaggio: "L'avversario si è arreso nel duello: hai vinto!" });
+          await this.premiaDuello(d, io.id, "L'avversario si è arreso nel duello: hai vinto!");
           await this.eloDuello(d, io.id);
         }
         await st.put("dl:" + d.codice, d);
@@ -3581,7 +3581,8 @@ export class Utenti extends DurableObject {
     if (p === "duello-cerca" || p === "duello-annulla" || p === "duello-classica-cerca") {
       // dicembre 2026: «Classica» online = stesso abbinamento in una coda separata, partita amichevole (il rating non cambia)
       const classica = p === "duello-classica-cerca", kc = classica ? "dqc" : "dq";
-      const ora = Date.now(), elo = Math.max(400, Math.min(2600, +b.elo || 1000));
+      const ora = Date.now();
+      const elo = (await st.get("de:" + s.id)) || EcoC.RATING_INIZIALE;
       let coda = ((await st.get(kc)) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
       if (p === "duello-annulla") {
         await st.put("dq", coda);
@@ -3846,6 +3847,28 @@ export class Utenti extends DurableObject {
     l.push({ t: new Date().toISOString(), testo });
     await this.ctx.storage.put(k, l.slice(-15));
   }
+  async premiaDuello(d, vincitore, messaggio) {
+    if (!d.classica || !d.b || d.b.bot || d.a.bot || !(await EcoU.scrittureAttive(this.ctx.storage))) {
+      await this.regalo(vincitore, { monete: 25, messaggio, chiave: "duello:" + d.codice + ":" + d.t });
+      return;
+    }
+    if (d.nonVerificata || d.motivo === "resa" || d.motivo === "abbandono") return;
+    const ora = this.adesso();
+    const giorno = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    await this.ctx.storage.transaction(async txn => {
+      for (const giocatore of [d.a, d.b]) {
+        const uid = giocatore.id;
+        const chiave = "classica:" + d.codice + ":" + d.t + ":" + uid;
+        if (await txn.get("lk:" + chiave)) continue;
+        const tk = "tpg:" + giorno + ":" + uid;
+        const oggi = await txn.get(tk) || { monete: 0, partite: 0 };
+        const premio = uid === vincitore ? 35 : 20;
+        const monete = Math.max(0, Math.min(premio, EcoC.TETTO_MONETE_PARTITE_GIORNO - oggi.monete));
+        await EcoL.muoviTxn(txn, uid, { chiave, tipo: "classica", monete, rif: d.codice }, ora);
+        await txn.put(tk, { ...oggi, monete: oggi.monete + monete });
+      }
+    });
+  }
   async eloDuello(d, vincitoreId) {
     // idea 5: Elo dei duelli (K = 32), una volta sola per duello
     if (d.eloFatto || !d.a || !d.b) return;
@@ -3862,7 +3885,7 @@ export class Utenti extends DurableObject {
       d.eloDelta = delta;
       return;
     }
-    // rating classificata nel registro: K = 32 nei primi 20 duelli classificati, poi 20; una sola volta per duello (chiave unica)
+    // rating classificata nel registro: K = 32 nei primi 10 duelli classificati, poi 20; una sola volta per duello (chiave unica)
     const ora = this.adesso(), rif = "duello:" + d.codice + ":" + d.t;
     await st.transaction(async (txn) => {
       const ev = await EcoL.assicuraTxn(txn, vincitoreId, ora), ep = await EcoL.assicuraTxn(txn, perdenteId, ora);
@@ -3999,7 +4022,7 @@ export class Utenti extends DurableObject {
     const punti = await this.clubPunti(c, sett), obiettivo = this.clubObiettivo(c);
     if (!cs.obiettivo && punti >= obiettivo) {
       cs.obiettivo = true; c.xp += 5; c.tot.obiettivi++;
-      await this.clubATutti(c, { monete: 50, messaggio: "Il club «" + c.nome + "» ha raggiunto l'obiettivo della settimana: +50 monete!" });
+      await this.clubATutti(c, { monete: 150, messaggio: "Il club «" + c.nome + "» ha raggiunto l'obiettivo della settimana: +150 monete!" });
       this.clubDiario(c, "Obiettivo della settimana raggiunto (" + obiettivo + " punti)");
     } else if (!cs.obiettivo && !cs.avvisoObiettivo && punti >= obiettivo * .9) {
       cs.avvisoObiettivo = true;

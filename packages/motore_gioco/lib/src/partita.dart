@@ -129,12 +129,12 @@ class Partita {
       _fattori(tentativi.length, indiziUsati, extraSvelati);
 
   static const _monete = [
-    [32, 16, 12, 8, 4],
-    [20, 16, 12, 8, 4],
-    [16, 12, 8, 4, 2],
-    [12, 8, 6, 4, 2],
-    [8, 6, 4, 2, 2],
-    [4, 4, 2, 2, 2],
+    [32, 28, 26, 24, 20],
+    [30, 27, 25, 23, 20],
+    [28, 26, 24, 22, 20],
+    [26, 24, 23, 21, 20],
+    [24, 23, 22, 21, 20],
+    [22, 22, 21, 20, 20],
   ];
 
   ({int punti, int monete, int stelle}) _premio(int n, int i, int e) {
@@ -154,6 +154,13 @@ class Partita {
 
   ({int punti, int monete, int stelle}) get _premioFinale =>
       risolta ? _premio(tentativi.length, indiziUsati, extraSvelati) : (punti: 0, monete: 0, stelle: 0);
+
+  /// Esperienza per il primo completamento, con le soglie del registro economico.
+  int get esperienza {
+    if (!risolta || tentativi.isEmpty) return 0;
+    final costoTentativi = (3 * (tentativi.length - 1)).clamp(0, 30);
+    return (100 - 15 * (indiziUsati - 1) - costoTentativi).clamp(30, 100);
+  }
 
   int get punti => _premioFinale.punti;
   int get monete => _premioFinale.monete;

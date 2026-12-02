@@ -98,7 +98,7 @@ const _trofei = <(Misura, int)>[
 const livelliStudio = [2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 29, 32, 35, 38, 41, 44, 48, 52, 56, 60, 65, 70, 80, 90, 95, 99];
 
 /// Prezzo in negozio per rarità (Leggendaria, Mitica e Infinity solo col livello: null).
-int? prezzoStudio(String r) => switch (r) { 'Comune' => 150, 'Non comune' => 250, 'Rara' => 400, 'Epica' => 650, _ => null };
+int? prezzoStudio(String r) => switch (r) { 'Comune' => 500, 'Non comune' => 750, 'Rara' => 1000, 'Epica' => 1500, _ => null };
 
 String _n(int i) => (i + 1).toString().padLeft(2, '0');
 

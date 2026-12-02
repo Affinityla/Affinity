@@ -24,11 +24,13 @@ class _Orbita extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xBDCBA16F));
+          ..shader = const SweepGradient(colors: [kOro, kCiano, kViola, kOro]).createShader(r));
     final p = Paint()..color = const Color(0xFFBFD7FF);
     for (var i = 0; i < 6; i++) {
       final a = fase + i * math.pi / 3;
-      canvas.drawCircle(Offset(math.cos(a) * s.width / 2, math.sin(a) * s.width / 2), 3, p);
+      final nodo = Offset(math.cos(a) * s.width / 2, math.sin(a) * s.width / 2);
+      canvas.drawCircle(nodo, 5, Paint()..color = kCiano.withValues(alpha: .24));
+      canvas.drawCircle(nodo, 2.4, p);
     }
     canvas.restore();
   }

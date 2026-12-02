@@ -614,7 +614,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                           Text('Aspetto che entri…', style: TextStyle(color: kTesto)),
                         ]),
                         const SizedBox(height: 6),
-                        const Text('Il duello parte da solo. Stesso enigma: vince chi trova per primo la parola (+25 monete).',
+                        Text(widget.classificata ? 'Trova la parola prima del tuo avversario.' : 'Classica tra giocatori: 20 monete a partita risolta e 15 in più a chi vince, entro il limite giornaliero.',
                             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 13)),
                       ]),
                     ),

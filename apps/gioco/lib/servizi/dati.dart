@@ -35,7 +35,7 @@ class ArchivioTelefono implements Archivio {
 
 /// Ricompensa di una partita.
 class Ricompensa {
-  final int monete, bonusDaily, bonusLivello, scudiUsati;
+  final int esperienza, monete, bonusDaily, bonusLivello, scudiUsati;
   final bool nuovoLivello;
 
   /// Quanto è cambiato il livello onesto con questa partita.
@@ -44,7 +44,7 @@ class Ricompensa {
   /// Vero se con questa partita si è sbloccata una prova di grado.
   final bool provaSbloccata;
   const Ricompensa(
-      {this.monete = 0,
+      {this.esperienza = 0, this.monete = 0,
       this.bonusDaily = 0,
       this.bonusLivello = 0,
       this.nuovoLivello = false,
@@ -320,7 +320,7 @@ class Progressi {
     return true;
   }
 
-  Future<Ricompensa> registra(Partita p, {String? tema, String? difficolta, DateTime? oggiDaily}) async {
+  Future<Ricompensa> registra(Partita p, {String? tema, String? difficolta, DateTime? oggiDaily, bool saldoServer = false}) async {
     partite++;
     var scudiUsati = 0;
     final provaPrima = provaDisponibile;
@@ -349,7 +349,7 @@ class Progressi {
       ...ricordi,
     ].take(12).toList();
     final livelloPrima = livello;
-    var m = 0, daily = 0, bonusLiv = 0;
+    var esperienza = 0, m = 0, daily = 0, bonusLiv = 0;
     if (p.risolta) {
       vittorie++;
       tentativiTotali += p.tentativi.length;
@@ -357,18 +357,19 @@ class Progressi {
       if (p.tentativi.length == 1 && p.indiziUsati == 1) perfetti++;
       if (p.indiziUsati <= 2) risoltiConPoco++;
       if (!risolti.contains(p.enigma.id)) {
-        punti += p.punti * moltPunti;
-        m = p.monete * moltMonete;
+        esperienza = p.esperienza * (saldoServer ? 1 : moltPunti);
+        punti += esperienza;
+        m = p.monete * (saldoServer ? 1 : moltMonete);
       }
       risolti.add(p.enigma.id);
       ultime = [p.enigma.parola, ...ultime.where((x) => x != p.enigma.parola)].take(20).toList();
     }
-    if (p.modo == Modo.daily) {
+    if (p.modo == Modo.daily && !dailyFatta(oggiDaily ?? DateTime.now())) {
       // il giorno del Daily lo dà il server: spostare l'orologio del telefono non serve (anti-trucchi)
       final oggi = oggiDaily ?? DateTime.now();
       final ieri = giorno(oggi.subtract(const Duration(days: 1)));
       // giorno di grazia: niente serie punitive; ogni scudo copre un giorno saltato
-      if (ultimaDaily == ieri || ultimaDaily == giorno(oggi)) {
+      if (ultimaDaily == ieri) {
         serieDaily++;
       } else {
         final ultima = ultimaDaily == null ? null : DateTime.tryParse(ultimaDaily!);
@@ -383,7 +384,7 @@ class Progressi {
       }
       if (serieDaily > recordSerie) recordSerie = serieDaily;
       ultimaDaily = giorno(oggi);
-      if (p.risolta) daily = 20 + 5 * (serieDaily.clamp(1, 7) - 1);
+      if (p.risolta) daily = 40;
     }
     for (var l = livelloPrima + 1; l <= livello; l++) {
       bonusLiv += 5 + (l % 10 == 0 ? 25 : 0);
@@ -394,7 +395,7 @@ class Progressi {
     if (daily > 0) movimentoMonete?.call('daily-bonus', daily, null);
     if (bonusLiv > 0) movimentoMonete?.call('livello', bonusLiv, '$livello');
     return Ricompensa(
-        monete: m,
+        esperienza: esperienza, monete: m,
         bonusDaily: daily,
         bonusLivello: bonusLiv,
         nuovoLivello: livello > livelloPrima,
@@ -1012,7 +1013,7 @@ class Gioco {
         'enigma': p.enigma.id,
       });
     }
-    final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily);
+    final r = await progressi.registra(p, tema: temaDi(p.enigma), difficolta: difficoltaDi(p.enigma), oggiDaily: oggiDaily, saldoServer: account.economiaAttiva);
     // economia sul server: le monete della partita le calcola il server, una volta per enigma (ID stabile della partita)
     account.partitaEsito({
       'partita': '${p.enigma.id}-${p.inizio.microsecondsSinceEpoch}',

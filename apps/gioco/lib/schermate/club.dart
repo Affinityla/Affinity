@@ -452,7 +452,7 @@ class _SchermataClubState extends State<SchermataClub> {
       _barra(punti / math.max(1, obiettivo)),
       Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text('$punti / $obiettivo punti${c['obiettivoFatto'] == true ? ' · raggiunto: +50 monete a tutti!' : ' · premio: 50 monete a tutti'}${boost ? ' · BOOST punti doppi attivo' : ''}',
+        child: Text('$punti / $obiettivo punti${c['obiettivoFatto'] == true ? ' · raggiunto: +150 monete a tutti!' : ' · premio: 150 monete a tutti'}${boost ? ' · BOOST punti doppi attivo' : ''}',
             style: const TextStyle(color: kSmorto, fontSize: 12.5)),
       ),
 

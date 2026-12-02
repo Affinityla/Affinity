@@ -10,14 +10,14 @@ class Missione {
   const Missione(this.id, this.testo, this.obiettivo, this.premio);
 
   static const tutte = [
-    Missione('trova3', 'Trova 3 parole', 3, 30),
-    Missione('pochi', 'Trova una parola con al massimo 2 indizi', 1, 25),
-    Missione('veloce', 'Trova una parola in massimo 5 tentativi', 1, 25),
+    Missione('trova3', 'Trova 3 parole', 3, 20),
+    Missione('pochi', 'Trova una parola con al massimo 2 indizi', 1, 20),
+    Missione('veloce', 'Trova una parola in massimo 5 tentativi', 1, 20),
     Missione('daily', 'Gioca il Daily', 1, 20),
-    Missione('filo', 'Finisci un Filo tematico', 1, 40),
-    Missione('combo', 'Fai 3 tentativi di fila sempre più vicini', 1, 30),
-    Missione('mappa', 'Visita la Mappa universale', 1, 10),
-    Missione('gioca5', 'Gioca 5 partite', 5, 25),
+    Missione('filo', 'Finisci un Filo tematico', 1, 20),
+    Missione('combo', 'Fai 3 tentativi di fila sempre più vicini', 1, 20),
+    Missione('mappa', 'Visita la Mappa universale', 1, 20),
+    Missione('gioca5', 'Gioca 5 partite', 5, 20),
   ];
 
   static Missione per(String id) => tutte.firstWhere((m) => m.id == id, orElse: () => tutte.first);

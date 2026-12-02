@@ -243,7 +243,7 @@ test("tornei: preventivo e nonce (convalida, manomissione, altro utente, scadenz
   assert.equal((await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 10 } })).status, 400);
   assert.equal((await a.chiama("/api/acc/torneo-preventivo", { corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).status, 401);
   const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).j;
-  assert.equal(pr.costo, 50); assert.equal(pr.quota, 20); assert.equal(pr.montepremi, 144); assert.deepEqual(pr.premi, [72, 43, 28].map((x, i) => i === 0 ? 144 - 43 - 28 : x));
+  assert.equal(pr.costo, 200); assert.equal(pr.quota, 20); assert.equal(pr.montepremi, 144); assert.deepEqual(pr.premi, [72, 43, 28].map((x, i) => i === 0 ? 144 - 43 - 28 : x));
   assert.equal(pr.premi.reduce(somma), pr.montepremi);
   assert.equal((await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } })).status, 503, "scritture spente");
   await attiva(a, admin);
@@ -253,11 +253,11 @@ test("tornei: preventivo e nonce (convalida, manomissione, altro utente, scadenz
   const due = await Promise.all([1, 2, 3].map(() => a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr.nonce } })));
   assert.ok(due.every((x) => x.status === 200));
   assert.equal(new Set(due.map((x) => x.j.torneo.id)).size, 1);
-  assert.equal((await saldo(a, g)).saldo.monete, 450, "costo di creazione addebitato una volta");
+  assert.equal((await saldo(a, g)).saldo.monete, 300, "costo di creazione addebitato una volta");
   const pr2 = (await a.chiama("/api/acc/torneo-preventivo", { token: g.token, corpo: { formato: "eliminazione", visibilita: "pubblico", capienza: 8 } })).j;
   a.orologio.ora += C.NONCE_SCADENZA_MS + 1000;
   assert.equal((await a.chiama("/api/acc/torneo-crea", { token: g.token, corpo: { preventivo: pr2.nonce } })).status, 409, "preventivo scaduto");
-  assert.equal((await saldo(a, g)).saldo.monete, 450);
+  assert.equal((await saldo(a, g)).saldo.monete, 300);
 });
 
 test("tornei: iscrizioni concorrenti sull'ultimo posto, saldo insufficiente, uscita prima dell'inizio", async () => {
@@ -482,7 +482,7 @@ test("regali: accreditati sul server una volta sola (chiave stabile), XP e monet
   const ut = a.env.UTENTI.get();
   for (let i = 0; i < 2; i++) await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": "segreto-di-prova" }, body: JSON.stringify(corpo) }));
   const e = await saldo(a, g);
-  assert.equal(e.saldo.monete, 10 + 20 + 50);
+  assert.equal(e.saldo.monete, 10 + 30 + 50);
   assert.equal(e.cronologia.filter((x) => x.tipo === "regalo").length, 1);
   const r = await ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", headers: { "x-admin": "sbagliato" }, body: JSON.stringify(corpo) }));
   assert.equal(r.status, 403);
@@ -514,7 +514,7 @@ test("regalo ad un amico: con l'economia attiva esce dal saldo di chi regala", a
   assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 50 } })).status, 402);
   assert.equal((await a.chiama("/api/acc/regala-monete", { token: g.token, corpo: { nick: "tino", monete: 20 } })).status, 200);
   assert.equal((await saldo(a, g)).saldo.monete, 10);
-  assert.equal((await saldo(a, h)).saldo.monete, 2 + 20);
+  assert.equal((await saldo(a, h)).saldo.monete, 20 + 20);
   assert.equal((await a.chiama("/api/gestione/espansioni-genera", { token: admin.token, metodo: "POST", intestazioni: { "content-type": "application/json" } })).status, 400);
 });
 
@@ -557,7 +557,7 @@ test("movimenti dell'app: fissi decisi dal server, tetti, una volta, spese, ruot
   for (let i = 0; i < 6; i++) await mv("minigioco", { monete: 60 });
   assert.equal((await saldo(a, g)).cronologia.filter((x) => x.tipo === "minigioco").reduce((s, x) => s + x.monete, 0), 300, "tetto al giorno");
   assert.equal((await mv("missione", { monete: 50 })).status, 400, "serve il riferimento");
-  assert.equal((await mv("missione", { monete: 50, rif: "m1" })).j.monete, 50);
+  assert.equal((await mv("missione", { monete: 50, rif: "m1" })).j.monete, 20);
   assert.equal((await mv("missione", { monete: 50, rif: "m1" })).j.monete, 0, "stessa missione: niente");
   const stessa = { voce: "video", chiave: "k-video-1" };
   await a.chiama("/api/acc/movimento", { token: g.token, corpo: stessa });
@@ -812,6 +812,9 @@ test("Classica online (rating invariato) e diretta dei tornei senza parole né i
   assert.equal(c2.codice, c1.codice, "abbinati nella coda Classica");
   await a.chiama("/api/acc/duello-mossa", { token: y.token, corpo: { codice: c2.codice, risolta: true, parola: RISP[id0][0], tentativi: 1 } });
   assert.equal(await a.U.ctx.storage.get("de:" + y.id), 1000, "la Classica non cambia il rating");
+  await a.chiama("/api/acc/duello-stato?codice=" + c2.codice, { token: y.token });
+  assert.equal((await saldo(a, y)).cronologia.find(v => v.tipo === "classica").monete, 35);
+  assert.equal((await saldo(a, x)).cronologia.find(v => v.tipo === "classica").monete, 20);
   // diretta (in un ambiente nuovo)
   const b2 = crea();
   const { g, t } = await preparaTorneo(b2, { capienza: 8, giocatori: 8 });

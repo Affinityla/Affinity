@@ -80,12 +80,12 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
   @override
   Widget build(BuildContext context) {
     if (_mondi.isEmpty) {
-      return Scaffold(body: Cosmo(scena: 'atlante', intensitaNebulosa: .43, accento: kCiano,child: SafeArea(child: Column(children: [Intestazione(gioco: widget.gioco, titolo: 'Avventura')]))));
+      return Scaffold(body: Cosmo(scena: 'avventura', intensitaNebulosa: .43, accento: kCiano,child: SafeArea(child: Column(children: [Intestazione(gioco: widget.gioco, titolo: 'Avventura')]))));
     }
     final m = _mondi[_aperto];
     final apertoOk = _sbloccato(_aperto);
     return Scaffold(
-      body: Cosmo(scena: 'atlante', intensitaNebulosa: .43, accento: kCiano,
+      body: Cosmo(scena: 'avventura', intensitaNebulosa: .43, accento: kCiano,
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: widget.gioco, titolo: 'Avventura'),
@@ -232,7 +232,7 @@ class SchermataCostellazioni extends StatelessWidget {
     final ris = gioco.progressi.risolti;
     final accese = temi.where((t) => per[t]!.every((e) => ris.contains(e.id))).length;
     return Scaffold(
-      body: Cosmo(scena: 'atlante', intensitaNebulosa: .43, accento: kCiano,
+      body: Cosmo(scena: 'avventura', intensitaNebulosa: .43, accento: kCiano,
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: gioco, titolo: 'Costellazioni'),
@@ -458,7 +458,7 @@ class _SchermataSvelaState extends State<SchermataSvela> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'atlante', intensitaNebulosa: .43, accento: kCiano,
+        body: Cosmo(scena: 'avventura', intensitaNebulosa: .43, accento: kCiano,
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: 'Svela'),

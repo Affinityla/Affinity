@@ -18,7 +18,7 @@ class SchermataBacheca extends StatelessWidget {
       length: 3,
       initialIndex: scheda,
       child: Scaffold(
-        body: Cosmo(scena: 'cittadella', 
+        body: Cosmo(scena: 'castello',
           child: SafeArea(
             child: Column(children: [
               TestataScena(arte: 'cittadella', child: Row(children: [

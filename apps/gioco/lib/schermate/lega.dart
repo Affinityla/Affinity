@@ -46,7 +46,7 @@ class _SchermataLegaState extends State<SchermataLega> {
     final fine = DateTime.tryParse('${d?['fine']}');
     final giorni = fine == null ? null : fine.difference(DateTime.now()).inDays + 1;
     return Scaffold(
-      body: Cosmo(scena: 'anfiteatro', 
+      body: Cosmo(scena: 'trofei',
         child: SafeArea(
           child: RefreshIndicator(
             color: kOro,

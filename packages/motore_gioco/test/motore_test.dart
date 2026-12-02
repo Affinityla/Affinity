@@ -128,7 +128,7 @@ void main() {
     expect(p.indiziExtra.first, 'La parola ha 7 lettere.');
     expect(p.indiziExtra[1], 'Inizia con «C».');
     p.prova('candela');
-    expect(p.monete, 2); // 1 tentativo, 5 indizi = 4 monete, dimezzate per l'extra
+    expect(p.monete, 10); // 1 tentativo, 5 indizi = 20 monete, dimezzate per l'extra
     expect(p.stelle, 1);
   });
 

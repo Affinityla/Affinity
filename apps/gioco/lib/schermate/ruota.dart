@@ -157,7 +157,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   @override
   Widget build(BuildContext context) => PopScope(canPop: !_gira, child: Scaffold(
         backgroundColor: const Color(0xFF09071C),
-        body: Cosmo(scena: 'osservatorio', 
+        body: Cosmo(scena: 'affinity_universo',
           intensitaNebulosa: .58,
           accento: const Color(0xFF9B64E9),
           child: SafeArea(
@@ -330,7 +330,16 @@ class _Ruota extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.shortestSide / 2;
     final n = premiRuota.length, sp = 2 * math.pi / n;
+    final rim = Paint()..style = PaintingStyle.stroke..strokeWidth = r * .013
+      ..shader = const SweepGradient(colors: [kOro, Colors.white, kCiano, kViola, kOro])
+          .createShader(Rect.fromCircle(center: c, radius: r));
+    canvas.drawCircle(c, r * .94, rim);
     for (var i = 0; i < n; i++) {
+      final edge = i * sp + rotazione;
+      final ray = Offset(math.sin(edge), -math.cos(edge));
+      canvas.drawLine(c + ray * (r * .26), c + ray * (r * .94),
+          Paint()..color = kOro.withValues(alpha: .8)..strokeWidth = 1.2);
+      canvas.drawCircle(c + ray * (r * .94), r * .017, Paint()..color = kOroChiaro);
       final angle = (i + .5) * sp + rotazione;
       if (vinto == i) {
         final arco = Rect.fromCircle(center: c, radius: r * .93);
