@@ -2061,27 +2061,30 @@ export class Raccolta extends DurableObject {
     // pod nuovo la scarica all'accensione, così non si perde cambiando pod.
     if (pth === "/api/aehtra/adattatore") {
       const st = this.ctx.storage, u = new URL(req.url);
+      // 2/12/2026: c=affinity -> adattatore degli enigmi di AFFINITY, in uno spazio suo (non tocca quello della chat)
+      const aff = u.searchParams.get("c") === "affinity";
+      const KM = aff ? "adattatoreMetaAffinity" : "adattatoreMeta", KP = aff ? "adattatoreAff:" : "adattatore:";
       const v = String(u.searchParams.get("v") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
       const i = parseInt(u.searchParams.get("i") || "-1", 10);
       if (req.method === "POST") {
         if (u.searchParams.get("fine") === "1") {
           const j = await req.json().catch(() => ({}));
-          const vecchia = await st.get("adattatoreMeta");
-          await st.put("adattatoreMeta", { v, pezzi: +j.pezzi || 0, byte: +j.byte || 0, sha256: String(j.sha256 || ""), esempi: +j.esempi || 0, nota: String(j.nota || "").slice(0, 200), quando: Date.now() });
+          const vecchia = await st.get(KM);
+          await st.put(KM, { v, pezzi: +j.pezzi || 0, byte: +j.byte || 0, sha256: String(j.sha256 || ""), esempi: +j.esempi || 0, nota: String(j.nota || "").slice(0, 200), quando: Date.now() });
           if (vecchia && vecchia.v && vecchia.v !== v) {
-            for (let k = 0; k < (vecchia.pezzi || 0); k += 100) await st.delete(Array.from({ length: Math.min(100, vecchia.pezzi - k) }, (_, n) => "adattatore:" + vecchia.v + ":" + (k + n)));
+            for (let k = 0; k < (vecchia.pezzi || 0); k += 100) await st.delete(Array.from({ length: Math.min(100, vecchia.pezzi - k) }, (_, n) => KP + vecchia.v + ":" + (k + n)));
           }
           return Response.json({ ok: true });
         }
         if (!v || i < 0 || i > 4000) return new Response("parametri", { status: 400 });
         const dati = await req.arrayBuffer();
         if (dati.byteLength > 130000) return new Response("grande", { status: 413 });
-        await st.put("adattatore:" + v + ":" + i, dati);
+        await st.put(KP + v + ":" + i, dati);
         return Response.json({ ok: true, i });
       }
-      const meta = (await st.get("adattatoreMeta")) || null;
+      const meta = (await st.get(KM)) || null;
       if (i < 0) return Response.json(meta || {});
-      const pezzo = await st.get("adattatore:" + (v || (meta && meta.v)) + ":" + i);
+      const pezzo = await st.get(KP + (v || (meta && meta.v)) + ":" + i);
       if (!pezzo) return new Response("manca", { status: 404 });
       return new Response(pezzo, { headers: { "content-type": "application/octet-stream" } });
     }
