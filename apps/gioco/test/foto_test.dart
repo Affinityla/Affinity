@@ -392,7 +392,7 @@ void main() {
     await foto('11_prova_grado');
 
     Future<void> schermata(Widget w, String nome) async {
-      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: w));
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: temaAffinity, home: w));
       await aspetta();
       await foto(nome);
     }
@@ -609,6 +609,10 @@ void main() {
     await scrivi('torta');
     await scrivi('fiamma');
     await tester.tap(find.byIcon(Icons.lightbulb_outline));
+    await tester.pump();
+    await aspetta(200);
+    await tester.tap(find.text('Sblocca'));
+    await tester.pump();
     await aspetta(200);
     await scrivi('lampada');
     await tester.pump(const Duration(seconds: 1));
@@ -625,11 +629,13 @@ void main() {
       await tester.tap(find.text(l).last);
       await tester.pump();
     }
-    await tester.tap(find.text('Invia').last);
-    for (var i = 0; i < 4; i++) {
-      await aspetta(800);
+    // Il salvataggio della partita scrive la coda di feedback su disco.
+    await tester.runAsync(() => tester.tap(find.text('Invia').last));
+    for (var i = 0; i < 50 && find.text('Hai trovato la parola').evaluate().isEmpty; i++) {
+      await aspetta(100);
     }
     await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Hai trovato la parola'), findsOneWidget);
     await foto('4_trovata');
     await tester.pump(const Duration(seconds: 6));
   });
