@@ -51,7 +51,7 @@ class Tastiera extends StatelessWidget {
                   luminosa: ampia,
                   child: icona != null
                       ? Icon(icona, color: Colors.white, size: h * .45)
-                      : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w800, color: t == 'Invia' ? const Color(0xFF24163F) : Colors.white, shadows: t == 'Invia' ? null : const [Shadow(color: Color(0x998FEAFF), blurRadius: 5)])),
+                      : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w800, color: t == 'Invia' ? const Color(0xFF24163F) : Colors.white, shadows: t == 'Invia' ? null : const [Shadow(color: Color(0x99151931), blurRadius: 2)])),
                 ),
               ),
             );
@@ -136,19 +136,19 @@ class _TastoState extends State<_Tasto> {
         onPointerUp: (_) => _su(),
         onPointerCancel: (_) => _su(),
         child: AnimatedScale(
-        scale: _giu ? .93 : 1,
+        scale: _giu && !MediaQuery.disableAnimationsOf(context) ? .95 : 1,
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOutBack,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
             color: widget.sfondo == null && !widget.luminosa
-                ? (_giu ? const Color(0xFF59498D) : const Color(0xFF292351))
+                ? (_giu ? const Color(0xFF59498D) : const Color(0xFF29354B))
                 : null,
             gradient: widget.sfondo ?? (widget.luminosa
                 ? LinearGradient(colors: _giu
                     ? const [Color(0xFFFFF0C7), Color(0xFFCB8AFF)]
-                    : const [Color(0xFF6655AE), Color(0xFF30245F)])
+                    : const [Color(0xFF445B7D), Color(0xFF282743)])
                 : null),
             border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFFFF0C7) : const Color(0x887D71B7)) : const Color(0xB8FFF0C7), width: _giu ? 1.4 : .8),
             boxShadow: [if (_giu) const BoxShadow(color: Color(0x99FFE9A8), blurRadius: 12, spreadRadius: 1), if (widget.luminosa) const BoxShadow(color: Color(0x552D92D3), blurRadius: 7)],

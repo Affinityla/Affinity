@@ -1,3 +1,4 @@
+import '../widget/marchio.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:app_links/app_links.dart';
@@ -421,7 +422,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'affinity_universo', 
+      body: Cosmo(scena: 'osservatorio', 
         intensitaNebulosa: .36,
         accento: kViola,
         child: SafeArea(
@@ -434,22 +435,14 @@ class _SchermataHomeState extends State<SchermataHome> {
                 padding: const EdgeInsets.only(bottom: 8),
                 decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x45D5AF6A)))),
                 child: Row(children: [
-                  Container(
-                    width: 48, height: 48,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A3278), Color(0xFF171632)]), border: Border.all(color: kOroChiaro, width: 1.2), boxShadow: const [BoxShadow(color: Color(0x776F54BA), blurRadius: 13)]),
-                    child: Stack(alignment: Alignment.center, children: [
-                      ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/grafica/sigillo_affinity.png', width: 45, height: 45, fit: BoxFit.cover)),
-                      Positioned(bottom: 1, right: 2, child: Icon(Icons.auto_awesome, size: 12, color: kOroChiaro, shadows: [Shadow(color: kOro, blurRadius: 6)])),
-                    ]),
-                  ),
+                  const MarchioAffinity(altezza: 43),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('AFFINITY', maxLines: 1, overflow: TextOverflow.ellipsis, style: serif(22, color: kOroChiaro, spacing: .2).copyWith(fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0x99D7A7FF), blurRadius: 13)])),
-                        const Text('L’UNIVERSO DELLE PAROLE', maxLines: 1, style: TextStyle(color: kCiano, fontSize: 8, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                        const MarchioAffinity(altezza: 21, scritta: true),
                         if (numeroAnteprima.isNotEmpty)
                           const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 10, fontWeight: FontWeight.w800)),
                       ],
@@ -651,7 +644,7 @@ class _HeroState extends State<_Hero> {
           LayoutBuilder(builder: (_, bounds) => OrbGioca(
             dimensione: (bounds.maxWidth * .66).clamp(155.0, 248.0).toDouble(),
             titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA', sotto: 'ONLINE · 1 CONTRO 1',
-            trama: 'assets/grafica/orbe.webp',
+            trama: Aspetto.orbe == kImgSfondo ? kImgArte('osservatorio') : Aspetto.orbe,
             onTap: _classificata ? widget.onClassificata : widget.onClassica)),
           Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(
             color: const Color(0xEB110D25), borderRadius: BorderRadius.circular(28),
@@ -706,18 +699,20 @@ class _OrbeAccessoHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
-    child: SizedBox(width: 112, height: 112, child: Stack(alignment: Alignment.center, children: [
-      Container(width: 86, height: 86, decoration: BoxDecoration(shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [colore.withValues(alpha: .75), const Color(0xFF342051), const Color(0xFF120E2B)]),
-        border: Border.all(color: colore, width: 1.5),
-        boxShadow: [BoxShadow(color: colore.withValues(alpha: .55), blurRadius: 24, spreadRadius: 1)])),
-      Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icona, color: colore, size: 27),
-        const SizedBox(height: 2),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(12, color: Colors.white).copyWith(fontWeight: FontWeight.w900), maxLines: 1)),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(sotto, style: TextStyle(color: colore, fontSize: 7, letterSpacing: .35, fontWeight: FontWeight.w800), maxLines: 1)),
-      ]),
-    ])),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 67, height: 67, alignment: Alignment.bottomRight,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colore, width: 1.6),
+          image: DecorationImage(image: AssetImage(kImgArte(switch (icona) {
+            Icons.groups_rounded => 'lanterne', Icons.emoji_events_rounded => 'anfiteatro', _ => 'atlante',
+          })), fit: BoxFit.cover),
+          boxShadow: [BoxShadow(color: colore.withValues(alpha: .28), blurRadius: 13)]),
+        child: DecoratedBox(decoration: BoxDecoration(color: kInchiostro, shape: BoxShape.circle,
+          border: Border.all(color: colore)), child: Padding(padding: const EdgeInsets.all(4),
+            child: Icon(icona, color: colore, size: 15)))),
+      const SizedBox(height: 4),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(17, spacing: .01))),
+      Text(sotto, style: const TextStyle(fontSize: 10, color: kSmorto)),
+    ]),
   );
 }
 

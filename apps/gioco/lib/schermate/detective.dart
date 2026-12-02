@@ -119,15 +119,15 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'neurale', 
+        body: Cosmo(scena: 'cittadella', 
           accento: const Color(0xFFDC385E),
           child: SafeArea(
             child: Column(children: [
-              Row(children: [
+              TestataScena(arte: 'cittadella', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text(_caso?.titolo ?? 'Detective', style: serif(22), overflow: TextOverflow.ellipsis)),
                 if (_caso != null && !_finito) Text('${_capitolo + 1}/${_caso!.capitoli.length}  ', style: const TextStyle(color: kSmorto)),
-              ]),
+              ])),
               Expanded(child: _caso == null ? _scelta() : _lettura()),
               if (_caso != null && !_finito) ...[
                 Padding(

@@ -8,6 +8,7 @@ class SchermataCrediti extends StatelessWidget {
   const SchermataCrediti({super.key});
 
   static const voci = <(String, String)>[
+    ('Caratteri tipografici', 'DM Sans e Cormorant Garamond. SIL Open Font License 1.1.'),
     ('Vettori delle parole', 'Derivati da fastText cc.it.300 (Facebook AI Research), licenza CC BY-SA 3.0. I vettori del gioco sono un\'opera derivata distribuita con la stessa licenza.'),
     ('Dizionario, definizioni e sinonimi', 'Wikizionario italiano (it.wiktionary.org) tramite wiktextract e kaikki.org, licenza CC BY-SA 4.0. Le equivalenze tra parole e il dizionario sono opere derivate con la stessa licenza.'),
     ('Frasi enciclopediche', 'SQuAD-it (Università di Roma Tor Vergata), licenza CC BY-SA 4.0; frasi di Wikipedia in italiano dal dataset «dialettometro», CC BY-SA 4.0.'),
@@ -22,7 +23,7 @@ class SchermataCrediti extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kInchiostro,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text('Crediti e licenze', style: serif(21))),
-        body: Cosmo(scena: 'affinity_universo', child: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Cosmo(scena: 'atlante', child: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('AFFINITY usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
               style: TextStyle(color: kSmorto, height: 1.4)),
           const SizedBox(height: 12),

@@ -55,7 +55,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
   Widget _scelta(String valore, String testo, String attuale, void Function(String) cambia) => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: ChoiceChip(
-          label: Text(testo),
+          label: Text(testo, style: const TextStyle(fontFamily: 'AffinitySans')),
           selected: attuale == valore,
           selectedColor: kOro,
           showCheckmark: false,
@@ -77,7 +77,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
     final lista = [for (final x in _d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     final mia = _d?['mia'] as Map?;
     return Scaffold(
-      body: Cosmo(scena: 'arena', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Classifica'),
@@ -118,7 +118,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                 child: _carica
                     ? const Center(child: CircularProgressIndicator(color: kOro))
                     : _errore != null
-                        ? Center(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
+                        ? MessaggioScena(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
                         : lista.isEmpty
                             ? const Center(
                                 child: Text('Ancora nessuno qui: gioca una partita!', style: TextStyle(color: kSmorto)))
@@ -238,7 +238,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     final enigmi = d == null ? const <Enigma>[] : g.enigmiTorneo(d['weekend'].toString());
     final lista = [for (final x in d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     return Scaffold(
-      body: Cosmo(scena: 'arena', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Tornei'),

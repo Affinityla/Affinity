@@ -39,10 +39,10 @@ class _SchermataStagioneState extends State<SchermataStagione> {
     final pr = g.progressi, n = Stagioni.numero(), s = Stagioni.storia(n), sett = Stagioni.settimana();
     final liv = Stagioni.livello(pr.stagionePS), colore = _colore(s?.colore ?? '#E9C88D');
     return Scaffold(
-      body: Cosmo(scena: 'passaporto', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
-            Row(children: [
+            TestataScena(arte: 'anfiteatro', child: Row(children: [
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
               Expanded(child: Text('Stagione $n', style: serif(24))),
               TextButton.icon(
@@ -50,7 +50,7 @@ class _SchermataStagioneState extends State<SchermataStagione> {
                 icon: const Icon(Icons.inventory_2_outlined, color: kOroChiaro, size: 18),
                 label: const Text('Archivio', style: TextStyle(color: kOroChiaro)),
               ),
-            ]),
+            ])),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -182,13 +182,13 @@ class SchermataArchivio extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = gioco.progressi.archivioStagioni;
     return Scaffold(
-      body: Cosmo(scena: 'passaporto', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
-            Row(children: [
+            TestataScena(arte: 'anfiteatro', child: Row(children: [
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
               Expanded(child: Text('Archivio delle stagioni', style: serif(22))),
-            ]),
+            ])),
             if (l.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(30),

@@ -27,7 +27,7 @@ class SchermataModalita extends StatefulWidget {
 
 class _SchermataModalitaState extends State<SchermataModalita> {
   Gioco get g => widget.gioco;
-  double get _w => (MediaQuery.sizeOf(context).width - 54).clamp(128, 210).toDouble();
+  double get _w => ((MediaQuery.sizeOf(context).width - 48) / 2).clamp(95, 310).toDouble();
 
   Future<void> _partita(Enigma enigma, {Modo modo = Modo.classic, String? titolo}) async {
     await Navigator.of(context).push(MaterialPageRoute(
@@ -66,19 +66,14 @@ class _SchermataModalitaState extends State<SchermataModalita> {
     final dailyFatta = g.progressi.dailyFatta(g.oggiDaily);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'carte', child: SafeArea(child: Column(children: [
-        Row(children: [
+      body: Cosmo(scena: 'atlante', child: SafeArea(child: Column(children: [
+        TestataScena(arte: 'atlante', child: Row(children: [
           IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
           Expanded(child: Text(widget.soloFocus ? 'Solo Mode' : 'Modalità', style: serif(23, color: kOroTitolo))),
           Padding(padding: const EdgeInsets.only(right: 16), child: Text('${g.catalogo.totale} enigmi',
             style: const TextStyle(color: kCiano, fontSize: 11.5, fontWeight: FontWeight.w700))),
-        ]),
+        ])),
         Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-          TestataPortale(
-            titolo: widget.soloFocus ? 'Il tuo spazio di gioco' : 'Scegli come giocare',
-            sottotitolo: 'Partite, sfide rapide e percorsi personali raccolti in un unico catalogo.',
-            icona: widget.soloFocus ? Icons.person_rounded : Icons.auto_awesome_motion_rounded,
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
             child: GestureDetector(
@@ -111,7 +106,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
               ),
             ),
           ),
-          SezionePortale(titolo: 'Solo Mode', descrizione: 'Gioca al tuo ritmo e scegli il tuo percorso.', figli: [
+          SezionePortale(titolo: 'Solo Mode', figli: [
             CartaPortale(titolo: 'Classica', descrizione: 'Indovina la parola', icona: Icons.blur_circular_rounded, accento: kOroChiaro, larghezza: _w,
               immagine: 'assets/studio/banner/classica.webp', onTap: () => _partita(g.enigmaPerTe())),
             CartaPortale(titolo: 'Categorie', descrizione: '${g.categorie.tassonomia.length} argomenti', icona: Icons.category_rounded, accento: kCiano, larghezza: _w,
@@ -140,7 +135,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Costellazione personale', descrizione: 'Il tuo universo di parole', icona: Icons.auto_awesome, accento: const Color(0xFF8DDCF2), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CostellazionePersonale(gioco: g)))),
           ]),
-          SezionePortale(titolo: 'Minigiochi', descrizione: 'Partite brevi, ritmo diverso, stessi collegamenti.', figli: [
+          SezionePortale(titolo: 'Minigiochi', figli: [
             CartaPortale(titolo: 'Catena', descrizione: '60 secondi', icona: Icons.link_rounded, accento: kCiano, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCatena(gioco: g)))),
             CartaPortale(titolo: 'Intruso', descrizione: 'Trova chi non c’entra', icona: Icons.person_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
@@ -152,7 +147,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Svela', descrizione: 'Scopri l’immagine nascosta', icona: Icons.grid_view_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataSvela(gioco: g)))),
           ]),
-          SezionePortale(titolo: 'La tua collezione', descrizione: 'Ritrova ciò che hai conquistato.', figli: [
+          SezionePortale(titolo: 'La tua collezione', figli: [
             CartaPortale(titolo: 'Bacheca', descrizione: 'Premi e traguardi', icona: Icons.workspace_premium_rounded, accento: kOroChiaro, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataBacheca(gioco: g)))),
             CartaPortale(titolo: 'Parole', descrizione: 'La tua raccolta personale', icona: Icons.collections_bookmark_rounded, accento: kCiano, larghezza: _w,

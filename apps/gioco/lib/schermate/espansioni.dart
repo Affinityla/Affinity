@@ -100,7 +100,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
         if (_pacchetti.isEmpty)
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), image: immagineNebulosa(tinta: const Color(0xAA28143F)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), image: DecorationImage(image: AssetImage(kImgArte('emporio')), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0xA515142A), BlendMode.srcATop)),
                 border: Border.all(color: const Color(0xFF815CB6))),
             child: Row(children: [
               const Icon(Icons.auto_awesome, color: kCiano, size: 38),
@@ -146,7 +146,7 @@ class _CartaEspansione extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(colors: [colore.withValues(alpha: .5), const Color(0xFF261445), const Color(0xFF132D50)]),
+          image: DecorationImage(image: AssetImage(kImgArte('emporio')), fit: BoxFit.cover, alignment: taglia == 'piccolo' ? Alignment.centerLeft : taglia == 'medio' ? Alignment.center : Alignment.centerRight, colorFilter: const ColorFilter.mode(Color(0x8B121027), BlendMode.srcATop)),
           border: Border.all(color: colore, width: 1.3),
           boxShadow: [BoxShadow(color: colore.withValues(alpha: .3), blurRadius: 16)],
         ),
@@ -184,11 +184,11 @@ class _AlbumEspansione extends StatefulWidget {
 class _AlbumEspansioneState extends State<_AlbumEspansione> {
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'carte', child: SafeArea(child: Column(children: [
-          Row(children: [
+        body: Cosmo(scena: 'emporio', child: SafeArea(child: Column(children: [
+          TestataScena(arte: 'emporio', child: Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
             Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
-          ]),
+          ])),
           Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
             Pannello(child: Column(children: [
               const Icon(Icons.auto_awesome, color: kCiano, size: 52),

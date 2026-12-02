@@ -103,7 +103,7 @@ class _OrbGiocaState extends State<OrbGioca> {
               child: Container(
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [Color(0x7518102B), Color(0xC817112C)]),
+                  gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Container(

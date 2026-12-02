@@ -107,13 +107,13 @@ class _SchermataFiloState extends State<SchermataFilo> {
     final f = _f;
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'neurale', 
+      body: Cosmo(scena: 'osservatorio', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Filo tematico'),
             Expanded(
               child: f == null
-                  ? const Center(child: Text('Non ci sono abbastanza enigmi per un filo.', style: TextStyle(color: kSmorto)))
+                  ? const MessaggioScena(child: Text('Non ci sono abbastanza enigmi per un filo.', style: TextStyle(color: kSmorto)))
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                       Pannello(
                         padding: const EdgeInsets.all(16),

@@ -18,17 +18,17 @@ class SchermataBacheca extends StatelessWidget {
       length: 3,
       initialIndex: scheda,
       child: Scaffold(
-        body: Cosmo(scena: 'trofei', 
+        body: Cosmo(scena: 'cittadella', 
           child: SafeArea(
             child: Column(children: [
-              Row(children: [
+              TestataScena(arte: 'cittadella', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Bacheca', style: serif(24))),
                 Padding(
                   padding: const EdgeInsets.only(right: 16),
                   child: Text('$vinti/${premiBacheca.length}', style: const TextStyle(color: kOro, fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
-              ]),
+              ])),
               const TabBar(
                 indicatorColor: kOro,
                 labelColor: kOroChiaro,

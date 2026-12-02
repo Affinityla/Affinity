@@ -812,9 +812,9 @@ class _SchermataClubState extends State<SchermataClub> {
         IconButton(onPressed: _cercaClub, icon: const Icon(Icons.search, color: kOro)),
       ]),
       Wrap(spacing: 6, children: [
-        FilterChip(label: const Text('Aperti'), selected: _filtri.contains('aperti'), onSelected: (v) => _filtro('aperti', v)),
-        FilterChip(label: const Text('Con posti liberi'), selected: _filtri.contains('posti'), onSelected: (v) => _filtro('posti', v)),
-        FilterChip(label: const Text('Livello 5+'), selected: _filtri.contains('livello'), onSelected: (v) => _filtro('livello', v)),
+        FilterChip(label: const Text('Aperti', style: const TextStyle(fontFamily: 'AffinitySans')), selected: _filtri.contains('aperti'), onSelected: (v) => _filtro('aperti', v)),
+        FilterChip(label: const Text('Con posti liberi', style: const TextStyle(fontFamily: 'AffinitySans')), selected: _filtri.contains('posti'), onSelected: (v) => _filtro('posti', v)),
+        FilterChip(label: const Text('Livello 5+', style: const TextStyle(fontFamily: 'AffinitySans')), selected: _filtri.contains('livello'), onSelected: (v) => _filtro('livello', v)),
       ]),
       _titolo(_risultati == null ? 'Classifica dei club' : 'Risultati'),
       for (final (i, x) in lista.take(50).indexed)
@@ -929,7 +929,7 @@ class _SchermataClubState extends State<SchermataClub> {
     ];
     final s = _sezione.clamp(0, sezioni.length - 1);
     return Scaffold(
-      body: Cosmo(scena: 'castello', 
+      body: Cosmo(scena: 'cittadella', 
         intensitaNebulosa: .43,
         accento: kCiano,
         child: SafeArea(
@@ -950,7 +950,7 @@ class _SchermataClubState extends State<SchermataClub> {
                     return Center(
                       child: ChoiceChip(
                         avatar: Icon(icona, size: 18, color: selezionata ? kInchiostro : kCiano),
-                        label: Text(titolo),
+                        label: Text(titolo, style: const TextStyle(fontFamily: 'AffinitySans')),
                         selected: selezionata,
                         showCheckmark: false,
                         selectedColor: kOro,
@@ -978,6 +978,7 @@ class _SchermataClubState extends State<SchermataClub> {
                               ..._riquadri(_senzaClub())
                             else ...[
                               if (s == 0) _intestazioneClub(c),
+                              if (s != 0) TitoloIllustrato(sezioni[s].$1, arte: 'cittadella'),
                               ..._riquadri(switch (sezioni[s].$1) {
                                 'Membri' => _sezioneMembri(c),
                                 'Attività' => [..._sezioneAttivita(c), ..._sezioneInsieme(c)],

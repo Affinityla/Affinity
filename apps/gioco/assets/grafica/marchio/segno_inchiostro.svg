@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 92" fill="none">
+  <defs><linearGradient id="metallo" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#58401b"/><stop offset=".52" stop-color="#785019"/><stop offset="1" stop-color="#47311e"/></linearGradient></defs>
+  <g fill="url(#metallo)">
+    <path d="M47 13 54 26 20 80 7 84 19 70Z"/>
+    <path d="M55 29 89 83 70 77 48 41Z"/>
+    <path d="M21 63 64 48 69 57 17 70Z"/>
+    <path d="m47 2 2.2 6.8L56 11l-6.8 2.2L47 20l-2.2-6.8L38 11l6.8-2.2Z"/>
+  </g>
+  <g fill="#185767"><path d="m14 65 4 4-4 4-4-4Z"/><circle cx="65" cy="51" r="2.7"/></g>
+</svg>

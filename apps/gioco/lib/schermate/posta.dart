@@ -29,6 +29,7 @@ class _SchermataPostaState extends State<SchermataPosta> {
     final (monete, oggetto) = await Obiettivi.ritiraAccesso(g.progressi, giorno);
     if (!mounted) return;
     setState(() {});
+    if (monete == 0) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('+$monete monete${oggetto != null ? ' · $oggetto' : ''}')));
   }
 
@@ -61,16 +62,16 @@ class _SchermataPostaState extends State<SchermataPosta> {
   Widget build(BuildContext context) {
     final giorno = Obiettivi.accessoDiOggi(g.progressi);
     return Scaffold(
-      body: Cosmo(scena: 'passaporto', 
+      body: Cosmo(scena: 'atlante', 
         child: SafeArea(
           child: Column(children: [
-            Row(children: [
+            TestataScena(arte: 'atlante', child: Row(children: [
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
               Expanded(child: Text('Posta', style: serif(24))),
-            ]),
+            ])),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Text('Messaggi e aggiornamenti. I premi sono accreditati direttamente.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+              child: Text('Inviti, regali e avvisi', style: TextStyle(color: kSmorto, fontSize: 12.5)),
             ),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
@@ -87,7 +88,7 @@ class _SchermataPostaState extends State<SchermataPosta> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      color: const Color(0xFF1B1738),
+                      gradient: LinearGradient(colors: _nuove.contains(x.id) ? const [Color(0xFF36334F), Color(0xFF1C2038)] : const [Color(0xFF22263B), Color(0xFF191B31)]),
                       border: Border.all(color: _nuove.contains(x.id) ? kOro : const Color(0xFF3F3578)),
                     ),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

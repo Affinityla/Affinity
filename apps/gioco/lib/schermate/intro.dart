@@ -120,7 +120,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
           Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
             for (final esempio in ['montagna', 'mare'])
               ActionChip(
-                label: Text(esempio),
+                label: Text(esempio, style: const TextStyle(fontFamily: 'AffinitySans')),
                 onPressed: () {
                   _risposta.text = esempio;
                   _prova();
@@ -154,7 +154,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
     final ultima = _pagina == pagine.length - 1;
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      body: Cosmo(scena: 'affinity_universo', 
+      body: Cosmo(scena: 'osservatorio', 
         child: SafeArea(
           child: Column(children: [
             Align(

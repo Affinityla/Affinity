@@ -66,14 +66,14 @@ class _SchermataInfinitoState extends State<SchermataInfinito> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'neurale', 
+        body: Cosmo(scena: 'osservatorio', 
           accento: kViola,
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-              Row(children: [
+              TestataScena(arte: 'osservatorio', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Enigma infinito', style: serif(24))),
-              ]),
+              ])),
               Pannello(
                 raggio: 20,
                 child: Row(children: [
@@ -104,7 +104,7 @@ class _SchermataInfinitoState extends State<SchermataInfinito> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final i in _idee)
                   ActionChip(
-                    label: Text(i),
+                    label: Text(i, style: const TextStyle(fontFamily: 'AffinitySans')),
                     labelStyle: const TextStyle(color: kTesto),
                     backgroundColor: const Color(0xFF1B1738),
                     side: const BorderSide(color: Color(0xFF4E4392)),

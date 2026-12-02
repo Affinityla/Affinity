@@ -1,3 +1,4 @@
+import '../widget/marchio.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
@@ -176,15 +177,14 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       );
 
   Widget _logo() => Column(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/grafica/sigillo_affinity.png', width: 96, height: 96)),
+        const MarchioAffinity(altezza: 86),
         const SizedBox(height: 16),
-        Text('AFFINITY', style: serif(40, spacing: .22)),
+        const MarchioAffinity(altezza: 34, scritta: true),
         if (numeroAnteprima.isNotEmpty) ...[
           const SizedBox(height: 6),
           const Text(etichettaAnteprima, style: TextStyle(color: kCiano, fontSize: 13, fontWeight: FontWeight.w800)),
         ],
         const SizedBox(height: 6),
-        const Text('Ogni parola ha una connessione', style: TextStyle(color: kSmorto, fontSize: 15)),
       ]);
 
   Widget _scelta() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -318,7 +318,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kInchiostro,
         resizeToAvoidBottomInset: true,
-        body: Cosmo(scena: 'avatar', 
+        body: Cosmo(scena: 'osservatorio', 
           intensitaNebulosa: .56,
           accento: kViola,
           child: SafeArea(

@@ -66,7 +66,8 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   }
 
   Future<void> _giro({required bool gratis}) async {
-    if (_gira) return;
+    if (_gira || (gratis ? !_gratisOggi : _p.monete < 50)) return;
+    setState(() { _gira = true; _errore = false; _esito = null; });
     final account = widget.gioco.account;
     Map<String, dynamic>? server;
     if (gratis) {
@@ -76,18 +77,11 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
         visto = await widget.gioco.pubblicita.guarda();
       } catch (_) {}
       if (!visto) {
-        if (mounted) setState(() { _errore = true; _esito = 'Video non disponibile ora. Riprova tra poco.'; });
+        if (mounted) setState(() { _gira = false; _errore = true; _esito = 'Video non disponibile ora. Riprova tra poco.'; });
         return;
       }
       if (!mounted) return;
-    } else if (_p.monete < 50) {
-      return;
     }
-    setState(() {
-      _gira = true;
-      _errore = false;
-      _esito = null;
-    });
     if (account.economiaAttiva) {
       // economia sul server: costo e premio li decide il server (lo stesso giro inviato due volte vale una volta)
       Map<String, dynamic>? j;
@@ -154,9 +148,9 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(canPop: !_gira, child: Scaffold(
         backgroundColor: const Color(0xFF09071C),
-        body: Cosmo(scena: 'affinity_universo', 
+        body: Cosmo(scena: 'osservatorio', 
           intensitaNebulosa: .58,
           accento: const Color(0xFF9B64E9),
           child: SafeArea(
@@ -166,16 +160,15 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 16, 0),
                   child: Row(children: [
-                    IconButton(onPressed: () => Navigator.pop(context),
+                    IconButton(onPressed: _gira ? null : () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('RUOTA DELLE STELLE', style: serif(20, color: kOroChiaro, spacing: .5)),
-                      Text(_gratisOggi ? 'Il giro con video è disponibile' : 'Hai usato il giro con video di oggi', style: TextStyle(color: kCiano, fontSize: 11.5)),
-                    ])),
+                    const Spacer(),
                     Monete(_p.monete, dimensione: 16),
                   ]),
                 ),
-                const SizedBox(height: 4),
+                Text('Ruota delle stelle', textAlign: TextAlign.center, style: serif(38, spacing: .015)),
+                Text(_gratisOggi ? 'Giro con video disponibile' : 'Prossimo giro con video domani',
+                  textAlign: TextAlign.center, style: const TextStyle(color: kCiano, fontSize: 13)),
                 Expanded(
                   child: Center(
                     child: SizedBox(
@@ -185,9 +178,11 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                           top: 20,
                           child: AnimatedBuilder(
                             animation: _c,
+                            child: SizedBox(width: lato, height: lato, child: CustomPaint(foregroundPainter: const _Ruota(),
+                              child: Image.asset('assets/grafica/arte/ruota_astrale.webp'))),
                             builder: (context, child) => Transform.rotate(
                               angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
-                              child: SizedBox(width: lato, height: lato, child: CustomPaint(foregroundPainter: const _Ruota(), child: Image.asset('assets/grafica/arte/ruota_astrale.webp'))),
+                              child: child,
                             ),
                           ),
                         ),
@@ -199,7 +194,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                             ),
                           ),
                         ),
-                        const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFFFFF1BE), size: 46,
+                        const Icon(Icons.arrow_drop_down, color: Color(0xFFFFE6A3), size: 54,
                           shadows: [Shadow(color: Color(0xFFFFC45B), blurRadius: 22), Shadow(color: Color(0xFFB36CFF), blurRadius: 30)]),
                       ]),
                     ),
@@ -253,7 +248,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
             }),
           ),
         ),
-      );
+      ));
 }
 
 class _AzioneRuota extends StatelessWidget {
@@ -266,7 +261,7 @@ class _AzioneRuota extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
     opacity: onTap == null ? .5 : 1,
     child: Material(
-      color: const Color(0xDD241939),
+      color: evidenza ? const Color(0xFF49386F) : const Color(0xFF242139),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -274,6 +269,8 @@ class _AzioneRuota extends StatelessWidget {
         child: Container(
           height: 68, padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: evidenza ? const [Color(0xFF55428D), Color(0xFF2A2455), Color(0xFF352249)] : const [Color(0xFF303049), Color(0xFF202037)]),
             border: Border.all(color: evidenza ? const Color(0xFFFFD978) : const Color(0xFF5C4E8B)),
             boxShadow: evidenza && onTap != null ? const [BoxShadow(color: Color(0x55FFC95D), blurRadius: 15)] : null),
           child: Row(children: [
@@ -302,6 +299,24 @@ class _Ruota extends CustomPainter {
     final n = premiRuota.length, sp = 2 * math.pi / n;
     for (var i = 0; i < n; i++) {
       final angle = (i + .5) * sp;
+      final glyph = switch (i) {
+        1 || 5 => Icons.confirmation_number, 3 => Icons.shield,
+        7 => Icons.filter_frames, _ => Icons.paid,
+      };
+      final simbolo = TextPainter(textDirection: TextDirection.ltr,
+        text: TextSpan(text: String.fromCharCode(glyph.codePoint), style: TextStyle(
+          fontFamily: glyph.fontFamily, fontSize: r * .19, color: kOroChiaro,
+          shadows: const [Shadow(color: Color(0xFF321636), blurRadius: 6)])))..layout();
+      final centro = c + Offset(math.sin(angle), -math.cos(angle)) * (r * .54);
+      if (premiRuota[i].nome.endsWith('monete')) {
+        final lato = r * .19;
+        canvas.save();
+        canvas.translate(centro.dx - lato / 2, centro.dy - lato / 2);
+        const MonetaCosmica().paint(canvas, Size.square(lato));
+        canvas.restore();
+      } else {
+        simbolo.paint(canvas, centro - Offset(simbolo.width / 2, simbolo.height / 2));
+      }
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(angle);
@@ -310,7 +325,7 @@ class _Ruota extends CustomPainter {
       final label = TextPainter(
         textDirection: TextDirection.ltr, textAlign: TextAlign.center, maxLines: 2,
         text: TextSpan(text: premiRuota[i].nome, style: TextStyle(
-          fontFamily: 'Georgia', fontWeight: FontWeight.bold, fontSize: r * .073,
+          fontFamily: 'AffinitySerif', fontWeight: FontWeight.bold, fontSize: r * .087,
           color: kOroChiaro, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
       )..layout(maxWidth: r * .53);
       final rect = Rect.fromCenter(center: Offset.zero, width: label.width + 10, height: label.height + 4);

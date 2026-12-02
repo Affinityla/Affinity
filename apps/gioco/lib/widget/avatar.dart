@@ -391,7 +391,7 @@ class Monete extends StatelessWidget {
         SizedBox(
           width: dimensione * 1.35,
           height: dimensione * 1.35,
-          child: const CustomPaint(painter: _MonetaCosmica()),
+          child: const CustomPaint(painter: MonetaCosmica()),
         ),
         SizedBox(width: dimensione * .35),
         Text('$quante', style: TextStyle(color: kOro, fontWeight: FontWeight.w800, fontSize: dimensione)),
@@ -399,8 +399,8 @@ class Monete extends StatelessWidget {
 }
 
 /// Conio AFFINITY: bordo dorato, nucleo di nebulosa e tre stelle collegate.
-class _MonetaCosmica extends CustomPainter {
-  const _MonetaCosmica();
+class MonetaCosmica extends CustomPainter {
+  const MonetaCosmica();
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.width / 2;
@@ -420,5 +420,5 @@ class _MonetaCosmica extends CustomPainter {
     }
   }
   @override
-  bool shouldRepaint(_MonetaCosmica old) => false;
+  bool shouldRepaint(MonetaCosmica old) => false;
 }

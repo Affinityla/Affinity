@@ -52,7 +52,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
             Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
               for (final h in [8, 9, 10, 12, 13, 15, 18, 19, 20, 21, 22])
                 ChoiceChip(
-                  label: Text('$h:00'),
+                  label: Text('$h:00', style: const TextStyle(fontFamily: 'AffinitySans')),
                   selected: _ora == h,
                   selectedColor: kOro,
                   backgroundColor: const Color(0xFF1B1738),
@@ -77,14 +77,14 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'affinity_universo', 
+        body: Cosmo(scena: 'osservatorio', 
           intensitaNebulosa: .14,
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
-              Row(children: [
+              TestataScena(arte: 'osservatorio', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Impostazioni', style: serif(24))),
-              ]),
+              ])),
               const SizedBox(height: 6),
               Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Qualità grafica', style: serif(18)),
@@ -95,7 +95,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                   valueListenable: GraficaVfx.qualita,
                   builder: (context, q, _) => Wrap(spacing: 8, runSpacing: 4, children: [
                     for (final (valore, titolo) in const [(QualitaVfx.eco, 'Eco'), (QualitaVfx.standard, 'Standard'), (QualitaVfx.ultra, 'Ultra'), (QualitaVfx.cinematic, 'Cinematic')])
-                      ChoiceChip(label: Text(titolo), selected: q == valore, onSelected: (_) => GraficaVfx.imposta(valore)),
+                      ChoiceChip(label: Text(titolo, style: const TextStyle(fontFamily: 'AffinitySans')), selected: q == valore, onSelected: (_) => GraficaVfx.imposta(valore)),
                   ]),
                 ),
               ])),
@@ -136,7 +136,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                     child: Wrap(spacing: 8, children: [
                       for (final (v, t) in const [('spenta', 'Spenta'), ('auto', 'Dalle 22 alle 7'), ('accesa', 'Sempre')])
                         ChoiceChip(
-                          label: Text(t),
+                          label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')),
                           selected: Notte.modo.value == v,
                           selectedColor: kOro,
                           showCheckmark: false,

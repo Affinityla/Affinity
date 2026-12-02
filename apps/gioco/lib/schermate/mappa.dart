@@ -262,7 +262,7 @@ class _SchermataMappaState extends State<SchermataMappa> {
     final calde = _stelle.where(_calda).length;
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'avventura', 
+      body: Cosmo(scena: 'atlante', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Mappa universale'),

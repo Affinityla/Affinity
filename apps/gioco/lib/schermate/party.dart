@@ -125,13 +125,13 @@ class _SchermataPartyState extends State<SchermataParty> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avatar', 
+        body: Cosmo(scena: 'lanterne', 
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-              Row(children: [
+              TestataScena(arte: 'lanterne', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Party', style: serif(26))),
-              ]),
+              ])),
               const Text('Un telefono, fino a 6 giocatori: passatevelo a turno. Aethra conduce la serata.',
                   style: TextStyle(color: kSmorto, height: 1.35)),
               const SizedBox(height: 14),
@@ -216,7 +216,7 @@ class _SchermataPartyState extends State<SchermataParty> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final r in _tuttiRound)
                   FilterChip(
-                    label: Text(r.$2),
+                    label: Text(r.$2, style: const TextStyle(fontFamily: 'AffinitySans')),
                     selected: _imp.round.contains(r.$1),
                     showCheckmark: false,
                     selectedColor: kOro,
@@ -268,7 +268,7 @@ class _SchermataPartyState extends State<SchermataParty> {
                         Wrap(spacing: 8, children: [
                           for (final (v, t) in const [(1, 'Light'), (2, 'Hot'), (3, 'Extreme')])
                             ChoiceChip(
-                              label: Text(t),
+                              label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')),
                               selected: _imp.intensita == v,
                               showCheckmark: false,
                               selectedColor: const Color(0xFFFF6FA8),
@@ -287,7 +287,7 @@ class _SchermataPartyState extends State<SchermataParty> {
                             ('contatto', 'Contatto fisico'),
                           ])
                             FilterChip(
-                              label: Text(t),
+                              label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')),
                               selected: _imp.categorie.contains(v),
                               showCheckmark: false,
                               selectedColor: const Color(0x66FF6FA8),
@@ -397,7 +397,7 @@ class _SerataState extends State<_Serata> {
         );
         if (esci == true && context.mounted) Navigator.of(context).pop();
       },
-      child: Scaffold(body: Cosmo(scena: 'avatar', 
+      child: Scaffold(body: Cosmo(scena: 'lanterne', 
         accento: switch (_tipo) {
           'telepatia' => const Color(0xFF9562FF), 'bomba' => const Color(0xFFFF7438),
           'impostore' => const Color(0xFFDC385E), 'caos' => const Color(0xFFB660EA),
@@ -1265,7 +1265,7 @@ class _Podio extends StatelessWidget {
     final bombarolo = [...imp.giocatori]..sort((a, b) => b.bombe.compareTo(a.bombe));
     Effetti.suono('trovata');
     return Scaffold(
-      body: Cosmo(scena: 'avatar', 
+      body: Cosmo(scena: 'lanterne', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.all(18), children: [
             Text('🏆', textAlign: TextAlign.center, style: const TextStyle(fontSize: 60)),

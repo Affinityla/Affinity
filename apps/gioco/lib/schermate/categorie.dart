@@ -46,14 +46,14 @@ class _SchermataCategorieState extends State<SchermataCategorie> {
   Widget build(BuildContext context) {
     final cat = g.categorie.tassonomia;
     return Scaffold(
-      body: Cosmo(scena: 'carte', 
+      body: Cosmo(scena: 'atlante', 
         accento: kCiano,
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
-            Row(children: [
+            TestataScena(arte: 'atlante', child: Row(children: [
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
               Expanded(child: Text('Categorie', style: serif(24))),
-            ]),
+            ])),
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text('Scegli un argomento: gli enigmi arrivano solo da lì, sempre al tuo livello.', style: TextStyle(color: kSmorto, fontSize: 13.5)),

@@ -65,6 +65,8 @@ Future<void> _font(String famiglia, List<String> file) async {
 void main() {
   setUpAll(() async {
     final d = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    await _font('AffinitySans', ['assets/caratteri/DMSans.ttf']);
+    await _font('AffinitySerif', ['assets/caratteri/CormorantGaramond.ttf']);
     await _font('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Italic.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf'].map((f) => '$d/$f').toList());
     await _font('MaterialIcons', ['$d/MaterialIcons-Regular.otf']);
     await _font('Georgia', ['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf']);
@@ -157,6 +159,7 @@ void main() {
     await aspetta();
     await foto('1_home');
     await tester.tap(find.byKey(const ValueKey('menu-home')));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await foto('1a_menu');
     await tester.tap(find.text('Posta').last);
@@ -179,24 +182,29 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 1400));
     await aspetta();
 
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Shop'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await immagini();
     await aspetta();
     await foto('5_negozio');
-    await tester.scrollUntilVisible(find.text('Cornici avatar'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Aspetto'));
+    await aspetta();
+    await tester.scrollUntilVisible(find.text('Cornici avatar'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
     await aspetta();
     await foto('5b_cornici');
-    await tester.scrollUntilVisible(find.text('Cornici Studio'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Cornici Studio'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
     await aspetta();
     await foto('5c_cornici_studio');
-    await tester.tap(find.text('Indietro'));
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byKey(const ValueKey('menu-home')));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Profilo').last);
     await tester.pump(const Duration(seconds: 1));
@@ -209,11 +217,14 @@ void main() {
     });
     await aspetta();
     await foto('6_profilo');
-    await tester.scrollUntilVisible(find.text('Personalizza profilo'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Collezione'));
+    await tester.tap(find.text('Collezione'));
+    await aspetta();
+    await tester.scrollUntilVisible(find.text('Personalizza profilo'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
     await aspetta();
     await foto('6b_personalizza');
-    await tester.scrollUntilVisible(find.text('badge, medaglie e trofei'), -200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('badge, medaglie e trofei'), -200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
     await tester.pump();
     await tester.tap(find.text('badge, medaglie e trofei'));
     await tester.pump(const Duration(seconds: 1));
@@ -235,7 +246,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back).last);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Indietro'));
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
@@ -337,31 +348,39 @@ void main() {
       ),
     ));
     await aspetta();
+    Future<void> apriAdmin(String nome, {String? gruppo}) async {
+      final indietro = find.byIcon(Icons.arrow_back_rounded);
+      if (Navigator.of(tester.element(indietro.first)).canPop()) {
+        await tester.tap(indietro.first);
+        await tester.pump();
+        await aspetta();
+      }
+      if (gruppo != null && find.text(nome).hitTestable().evaluate().isEmpty) {
+        final titolo = find.text(gruppo);
+        await tester.ensureVisible(titolo);
+        if (find.text(nome).evaluate().isEmpty) {
+          await tester.tap(titolo);
+          await tester.pump();
+          await aspetta();
+        }
+      }
+      final voce = find.text(nome);
+      await tester.ensureVisible(voce);
+      await tester.tap(voce);
+      await tester.pump();
+      await aspetta();
+    }
+    await apriAdmin('Enigmi');
     await foto('7_admin_enigmi');
-    await tester.tap(find.text('Catalogo'));
-    await tester.pump(const Duration(seconds: 1));
-    await aspetta();
+    await apriAdmin('Catalogo');
     await foto('7a_admin_catalogo');
-    await tester.tap(find.text('Segnalati'));
-    await tester.pump(const Duration(seconds: 1));
-    await aspetta();
+    await apriAdmin('Segnalati');
     await foto('7b_admin_segnalati');
-    await tester.tap(find.text('Pagella'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(() async {
-      await precacheImage(AssetImage(kImgPersonaggio('aehtra', 'base')), tester.element(find.byType(Scaffold).first));
-    });
-    await aspetta();
+    await apriAdmin('Pagella', gruppo: 'Controllo e qualità');
     await foto('7d_admin_pagella');
-    await tester.tap(find.text('Numeri'));
-    await tester.pump(const Duration(seconds: 1));
-    await aspetta();
+    await apriAdmin('Numeri', gruppo: 'Controllo e qualità');
     await foto('7c_admin_numeri');
-    await tester.ensureVisible(find.text('Giocatori e regali'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Giocatori e regali'));
-    await tester.pump(const Duration(seconds: 1));
-    await aspetta();
+    await apriAdmin('Giocatori e regali', gruppo: 'Community');
     await foto('8_admin_regali');
 
     await tester.pumpWidget(MaterialApp(

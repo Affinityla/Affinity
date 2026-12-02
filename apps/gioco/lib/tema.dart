@@ -73,7 +73,7 @@ String kImgPersonaggio(String id, String posa) => 'assets/grafica/personaggi/${i
 
 /// Titoli in Georgia, come nel web (su Android ripiega su un serif).
 TextStyle serif(double size, {Color color = kOroTitolo, double spacing = .06, FontWeight weight = FontWeight.w600}) => TextStyle(
-      fontFamily: 'Georgia',
+      fontFamily: 'AffinitySerif',
       fontFamilyFallback: const ['Times New Roman', 'serif'],
       fontSize: size,
       fontWeight: weight,
@@ -99,7 +99,13 @@ final temaAffinity = ThemeData(
   ),
   textSelectionTheme: const TextSelectionThemeData(cursorColor: kCiano, selectionColor: Color(0x6671E1F4), selectionHandleColor: kCiano),
   snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF35265C), contentTextStyle: TextStyle(color: kTesto)),
-  dialogTheme: const DialogThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
+  dialogTheme: DialogThemeData(
+    backgroundColor: const Color(0xFF181B30), surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordoOro)),
+    titleTextStyle: serif(25), contentTextStyle: const TextStyle(fontFamily: 'AffinitySans', color: kTesto, height: 1.4)),
+  tooltipTheme: TooltipThemeData(decoration: BoxDecoration(color: const Color(0xFF22263D),
+    borderRadius: BorderRadius.circular(8), border: Border.all(color: kBordoOro)),
+    textStyle: const TextStyle(fontFamily: 'AffinitySans', color: kTesto, fontSize: 13)),
   bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   listTileTheme: const ListTileThemeData(iconColor: kViola, textColor: kTesto),
   appBarTheme: const AppBarTheme(
@@ -156,9 +162,10 @@ final temaAffinity = ThemeData(
   chipTheme: const ChipThemeData(
     backgroundColor: Color(0xFF201A3D),
     selectedColor: Color(0xFF58427E),
-    labelStyle: TextStyle(color: kTesto, fontWeight: FontWeight.w700),
+    labelStyle: TextStyle(fontFamily: 'AffinitySans', color: kTesto, fontWeight: FontWeight.w700),
     side: BorderSide(color: kBordoTasto),
   ),
+  fontFamily: 'AffinitySans',
   fontFamilyFallback: const ['NotoColorEmoji'],
   textTheme: const TextTheme().apply(bodyColor: kTesto, displayColor: kTesto),
 );
@@ -385,12 +392,12 @@ class PulsanteOro extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFFFDF9A)),
                 gradient: const LinearGradient(
-                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF53448F), Color(0xFF30265A), Color(0xFF4F3270)]),
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE6A6), Color(0xFFF4C376), Color(0xFFDAA065)]),
                 boxShadow: const [BoxShadow(color: Color(0x40D7A663), blurRadius: 13, offset: Offset(0, 4))],
               ),
               child: Center(
                 child: Text(testo,
-                    style: TextStyle(color: kOroChiaro, fontFamily: 'Georgia', letterSpacing: .5, fontWeight: FontWeight.w800, fontSize: dimensione)),
+                    style: TextStyle(color: const Color(0xFF23172A), fontFamily: 'AffinitySans', letterSpacing: .2, fontWeight: FontWeight.w800, fontSize: dimensione)),
               ),
             ),
           ),
@@ -453,4 +460,43 @@ class TitoloIllustrato extends StatelessWidget {
         child: Text(titolo, style: serif(20, spacing: .025))),
     ]),
   );
+}
+
+/// Fascia illustrata con una zona di contrasto costante sotto i comandi.
+class TestataScena extends StatelessWidget {
+  final String arte;
+  final Widget child;
+  const TestataScena({super.key, required this.arte, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 65),
+    alignment: Alignment.centerLeft,
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: const Color(0xAAAC8C61)),
+      image: DecorationImage(image: AssetImage(kImgArte(arte)), fit: BoxFit.cover,
+        alignment: const Alignment(.55, -.2))),
+    child: DecoratedBox(decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(11),
+      gradient: const LinearGradient(colors: [Color(0xF3111225), Color(0xD014172A), Color(0xA5181428)])),
+      child: child),
+  );
+}
+
+/// Un messaggio unico per accesso, attesa o raccolte ancora vuote.
+class MessaggioScena extends StatelessWidget {
+  final Widget child;
+  final IconData icona;
+  const MessaggioScena({super.key, required this.child, this.icona = Icons.auto_stories_outlined});
+  @override
+  Widget build(BuildContext context) => Center(child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 450),
+    child: Pannello(opaco: true, margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(children: [
+        ExcludeSemantics(child: Icon(icona, color: kOroChiaro, size: 25)),
+        const SizedBox(width: 14), Expanded(child: child),
+      ]))));
 }

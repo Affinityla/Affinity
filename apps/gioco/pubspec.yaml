@@ -7,6 +7,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.2.0
   shared_preferences: ^2.2.0
   path_provider: ^2.1.0
   package_info_plus: ^8.1.4
@@ -38,8 +39,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/caratteri/DMSans-OFL.txt
+    - assets/caratteri/CormorantGaramond-OFL.txt
     - assets/dati/
     - assets/grafica/
+    - assets/grafica/marchio/
     - assets/grafica/personaggi/
     - assets/grafica/medaglie/
     - assets/grafica/arte/
@@ -58,6 +62,13 @@ flutter:
     - assets/studio/banner/
     - assets/studio/profilo/
     - assets/studio/vivo/
+  fonts:
+    - family: AffinitySans
+      fonts:
+        - asset: assets/caratteri/DMSans.ttf
+    - family: AffinitySerif
+      fonts:
+        - asset: assets/caratteri/CormorantGaramond.ttf
   shaders:
     - shaders/ritratto_vivo.frag
     - shaders/nucleo_cosmico.frag

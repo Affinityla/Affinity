@@ -235,6 +235,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         attesa: const Duration(seconds: 2),
         temperatura: .65,
       );
+    } catch (_) {
+      frase = null;
     } finally {
       _aehtraCommenta = false;
     }
@@ -249,17 +251,16 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   void _mostra(Commento? c) {
     if (c == null) return;
-    final staParlando = _commento != null && !_spento;
-    if (staParlando && c.chi.id != 'aehtra') {
-      _codaCommenti.add(c);
+    if (_commento != null && !_spento) {
+      // Finisci la frase corrente. Le risposte di Aethra precedono gli altri bot.
+      if (c.chi.id == 'aehtra') {
+        final primoBot = _codaCommenti.indexWhere((m) => m.chi.id != 'aehtra');
+        _codaCommenti.insert(primoBot < 0 ? _codaCommenti.length : primoBot, c);
+      } else {
+        _codaCommenti.add(c);
+      }
       return;
     }
-    if (staParlando && c.chi.id == 'aehtra' && _commento!.chi.id == 'aehtra') {
-      _codaCommenti.insert(0, c);
-      return;
-    }
-    if (staParlando && c.chi.id == 'aehtra') {
-          }
     _visualizzaCommento(c);
   }
 
@@ -617,10 +618,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         body: ScieDito(
           scia: sceltaCosmetica(pr, 'scie'),
           child: Stack(fit: StackFit.expand, children: [
-            Cosmo(scena: 'neurale', 
+            Cosmo(scena: 'osservatorio', 
               child: SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: LayoutBuilder(builder: (context, box) {
                     final campi = [
                       Row(children: [
@@ -710,8 +711,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                             onPressed: () => _segnalaTentativo(_sconosciuta!, null),
                             icon: const Icon(Icons.flag_outlined),
                           ),
-                        const SizedBox(width: 6),
-                        SizedBox(width: 68, child: PulsanteOro('Invia', altezza: 44, dimensione: 15, onTap: _p.finita ? null : _prova)),
+
                       ]),
                       const SizedBox(height: 6),
                     Tastiera(
@@ -803,7 +803,7 @@ class _RulloIndizi extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Indizio precedente', onPressed: attivo ? () => onRuota(-1) : null,
             icon: const Icon(Icons.keyboard_arrow_down)),
-          Text('Indizio ${posizione + 1} di ${indizi.length}', style: const TextStyle(color: kCiano)),
+          Semantics(liveRegion: true, child: Text('Indizio ${posizione + 1} di ${indizi.length}', style: const TextStyle(color: kCiano))),
           IconButton(tooltip: 'Indizio successivo', onPressed: attivo ? () => onRuota(1) : null,
             icon: const Icon(Icons.keyboard_arrow_up)),
         ]),
@@ -1035,9 +1035,10 @@ class _Nastro extends StatelessWidget {
   Widget build(BuildContext context) {
     final riduciMovimento = MediaQuery.disableAnimationsOf(context);
     final isAethra = commento.chi.id == 'aehtra';
-    return SizedBox(
-      height: compatto ? 57 : 70,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: compatto ? 57 : 70),
       child: AnimatedSwitcher(
+        layoutBuilder: (corrente, _) => corrente ?? const SizedBox.shrink(),
         duration: riduciMovimento ? Duration.zero : const Duration(milliseconds: 420),
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,

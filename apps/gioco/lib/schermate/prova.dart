@@ -65,13 +65,13 @@ class _SchermataProvaState extends State<SchermataProva> {
   Widget build(BuildContext context) {
     final finita = _superata || _fallita;
     return Scaffold(
-      body: Cosmo(scena: 'avventura', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-            Row(children: [
+            TestataScena(arte: 'anfiteatro', child: Row(children: [
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
               Expanded(child: Text('Prova di grado', style: serif(24))),
-            ]),
+            ])),
             const SizedBox(height: 8),
             Pannello(
               raggio: 20,

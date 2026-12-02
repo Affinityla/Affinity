@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../servizi/account.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../widget/ritratto_vivo.dart';
+import 'benvenuto.dart';
 
 /// Parla con Aethra (dicembre 2026): si apre dalla barra in basso. Serve il pass Aethra della stagione,
 /// poi si parla con i messaggi compresi, con pacchetti di messaggi o con periodi senza limiti.
@@ -164,6 +166,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       backgroundColor: kInchiostro,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        flexibleSpace: Image.asset(kImgArte('osservatorio'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
         title: Text('Aethra', style: serif(22)),
         actions: [
           if (parla)
@@ -173,8 +176,27 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
             ),
         ],
       ),
-      body: Cosmo(scena: 'neurale', child: s == null
-          ? Center(child: _errore != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto))) : const CircularProgressIndicator(color: kOro))
+      body: Cosmo(scena: 'osservatorio', child: s == null
+          ? Center(child: SingleChildScrollView(padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(height: 180, child: RitrattoVivo(id: 'aehtra')),
+                Pannello(opaco: true, child: Column(children: [
+                  Text('Parla con Aethra', textAlign: TextAlign.center, style: serif(27)),
+                  const SizedBox(height: 8),
+                  if (_errore == null) const CircularProgressIndicator(color: kOro)
+                  else ...[
+                    Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
+                    const SizedBox(height: 14),
+                    if (_account.registrato)
+                      PulsanteOro('Riprova', onTap: _carica)
+                    else
+                      PulsanteOro('Accedi o crea un account', onTap: () async {
+                        await Navigator.of(context).push(rottaBenvenuto(widget.gioco));
+                        if (mounted) await _carica();
+                      }),
+                  ],
+                ])),
+              ])))
           : !parla
               ? _offerte()
               : Column(children: [
@@ -188,7 +210,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                         ),
                       for (final m in _chat)
                         Align(
-                          alignment: m['role'] == 'user' ? Alignment.centerRight : Alignment.centerLeft,
+                          alignment: m['role'] == 'user' ? Alignment.centerLeft : Alignment.centerRight,
                           child: Container(
                             margin: const EdgeInsets.symmetric(vertical: 4),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -202,7 +224,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                                 style: TextStyle(color: m['pronta'] != null ? kSmorto : kTesto, height: 1.35, fontStyle: m['pronta'] != null ? FontStyle.italic : FontStyle.normal)),
                           ),
                         ),
-                      if (_occupato) const Padding(padding: EdgeInsets.all(8), child: Text('Aethra sta scrivendo…', style: TextStyle(color: kSmorto))),
+                      if (_occupato) const Align(alignment: Alignment.centerRight, child: Text('Aethra sta scrivendo…', style: TextStyle(color: kSmorto))),
                     ]),
                   ),
                   SafeArea(

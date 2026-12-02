@@ -81,3 +81,38 @@ jobs:
           path: apps/gioco/AFFINITY-Grafica-${{ github.run_number }}.ipa
           if-no-files-found: error
           compression-level: 0
+
+  schermate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/gioco
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env:
+          CHIAVE: ${{ secrets.AEHTRA_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test --no-pub test/schermo_test.dart test/vfx_test.dart test/premio_accesso_test.dart
+      - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
+      - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
+        env:
+          AFFINITY_SCHERMO: compatto
+      - name: Impagina le schermate verificate
+        run: |
+          python -m pip install --target "$RUNNER_TEMP/affinity-gallery-python" Pillow==11.3.0
+          PYTHONPATH="$RUNNER_TEMP/affinity-gallery-python" python tool/impagina_galleria.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-Schermate-${{ github.run_number }}
+          path: apps/gioco/tool/galleria/
+          if-no-files-found: error

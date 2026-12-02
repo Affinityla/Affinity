@@ -296,7 +296,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
 
   SfondoProfilo get _sfondoProfilo => sfondiProfilo.firstWhere((x) => x.id == pr.sfondoProfilo, orElse: () => sfondiProfilo.first);
 
-  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'passaporto');
+  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'atlante');
 
 
   @override
@@ -312,7 +312,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
     ];
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'passaporto', 
+      body: Cosmo(scena: 'atlante', 
         intensitaNebulosa: .38,
         accento: kViola,
         child: SafeArea(
@@ -326,7 +326,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: kBordoOro),
                     color: kPannello,
-                    image: DecorationImage(image: AssetImage(_sfondoProfilo.immagine), fit: BoxFit.cover),
+                    image: DecorationImage(image: AssetImage(_sfondoProfilo.immagine), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0xA3091226), BlendMode.srcATop)),
                   ),
                   child: Column(children: [
                     Row(children: [
@@ -395,8 +395,9 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     Row(children: [
                       Text('${pr.punti} XP', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                       const Spacer(),
-                      Text('${pr.puntiAlProssimo} al livello ${pr.livello + 1}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+                      Text('${pr.puntiAlProssimo} XP al livello ${pr.livello + 1}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                     ]),
+                    if (_scheda == 1) ...[
                     const SizedBox(height: 12),
                     Row(children: [
                       Expanded(child: _Capsula(figlio: Monete(pr.monete, dimensione: 16), etichetta: 'monete')),
@@ -431,6 +432,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                           ]),
                           etichetta: 'abilità enigmi')),
                     ]),
+                    ],
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -446,7 +448,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Text(titolo),
+                          label: Text(titolo, style: const TextStyle(fontFamily: 'AffinitySans')),
                           avatar: Icon(icona, size: 17, color: _scheda == i ? const Color(0xFF21132A) : kCiano),
                           selected: _scheda == i,
                           showCheckmark: false,
@@ -509,7 +511,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 2.3,
+                  mainAxisExtent: 82 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
                   children: [
                     for (final s in statistiche)
                       Container(

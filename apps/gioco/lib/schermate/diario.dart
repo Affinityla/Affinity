@@ -45,13 +45,13 @@ class _SchermataDiarioState extends State<SchermataDiario> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'passaporto', 
+        body: Cosmo(scena: 'atlante', 
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
-              Row(children: [
+              TestataScena(arte: 'atlante', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Il diario di Aethra', style: serif(24))),
-              ]),
+              ])),
               Center(child: Image.asset(kImgPersonaggio('aehtra', 'posa2'), height: 150)),
               const SizedBox(height: 8),
               if (_pagine == null)

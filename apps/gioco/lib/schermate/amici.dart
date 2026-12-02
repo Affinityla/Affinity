@@ -173,13 +173,13 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   Widget build(BuildContext context) => DefaultTabController(
         length: 3,
         child: Scaffold(
-          body: Cosmo(scena: 'avatar', 
+          body: Cosmo(scena: 'lanterne', 
             child: SafeArea(
               child: Column(children: [
-                Row(children: [
+                TestataScena(arte: 'lanterne', child: Row(children: [
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                   Expanded(child: Text('Amici e sfide', style: serif(24))),
-                ]),
+                ])),
                 if (!g.account.registrato && !_prova)
                   const Expanded(
                     child: Center(
@@ -260,7 +260,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   Widget _schedaAmici() {
     if (_amici == null) {
       return _errore != null
-          ? Center(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
+          ? MessaggioScena(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
           : const Center(child: CircularProgressIndicator(color: kOro));
     }
     final l = [for (final x in _amici!['amici'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];

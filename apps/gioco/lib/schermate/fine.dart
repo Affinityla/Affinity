@@ -48,11 +48,15 @@ class _Fine extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         raggio: 22,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(p.risolta ? Icons.auto_awesome : Icons.menu_book_rounded, color: kOroChiaro, size: 31),
-          const SizedBox(height: 8),
-          Text(p.risolta ? 'HAI TROVATO LA PAROLA' : 'LA PAROLA ERA',
-              style: const TextStyle(letterSpacing: 3, fontSize: 11, color: Color(0xFFD9C5ED))),
-          const SizedBox(height: 6),
+          TestataScena(arte: p.risolta ? 'anfiteatro' : 'atlante',
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(p.risolta ? Icons.auto_awesome : Icons.menu_book_rounded, color: kOroChiaro),
+                const SizedBox(width: 8),
+                Flexible(child: Text(p.risolta ? 'Hai trovato la parola' : 'La parola era',
+                  style: serif(21, spacing: 0))),
+              ]))),
+          const SizedBox(height: 10),
           if (p.risolta)
             TitoloVittoria(testo: e.parola.toUpperCase(), stile: serif(34), vittoria: sceltaCosmetica(g.progressi, 'vittorie'))
           else

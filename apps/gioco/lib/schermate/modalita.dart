@@ -161,7 +161,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'carte', 
+        body: Cosmo(scena: 'osservatorio', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: 'Al contrario'),
@@ -485,16 +485,19 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'arena', 
+        body: Cosmo(scena: 'anfiteatro', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: widget.classificata ? 'Duello classificato' : 'Duello classico online'),
               Expanded(
                 child: ListView(padding: const EdgeInsets.all(16), children: [
-                  if (!g.account.registrato)
+                  if (!g.account.registrato) ...[
+                    _ArenaDuello(amichevole: widget.amichevole, classificata: widget.classificata, abilita: g.progressi.livelloOnesto),
+                    const SizedBox(height: 12),
                     const Pannello(
                         child: Text('Per giocare un duello dal vivo serve un account: crealo dal profilo.',
-                            style: TextStyle(color: kTesto, fontSize: 15)))
+                            style: TextStyle(color: kTesto, fontSize: 15))),
+                  ]
                   else if (_cerca != null) ...[
                     Pannello(
                       child: Column(children: [
@@ -558,13 +561,13 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                       ]),
                     ),
                   ] else ...[
-                    _ArenaDuello(amichevole: widget.amichevole, abilita: g.progressi.livelloOnesto),
+                    _ArenaDuello(amichevole: widget.amichevole, classificata: widget.classificata, abilita: g.progressi.livelloOnesto),
                     const SizedBox(height: 18),
                     Pannello(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Sfida classificata', style: serif(21)),
+                        Text(widget.classificata ? 'Sfida classificata' : 'Sfida classica', style: serif(21)),
                         const SizedBox(height: 6),
-                        const Text('Ti abbino a qualcuno del tuo livello che sta cercando adesso. Il duello è classificato.',
+                        Text(widget.classificata ? 'Cerca un avversario per la classifica.' : 'Gioca online senza modificare il tuo punteggio in classifica.',
                             style: TextStyle(color: kSmorto, height: 1.35)),
                         const SizedBox(height: 12),
                         _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
@@ -612,9 +615,9 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
 /// Arena centrale: la scelta del duello resta leggibile anche prima del matchmaking.
 class _ArenaDuello extends StatelessWidget {
-  final bool amichevole;
+  final bool amichevole, classificata;
   final int abilita;
-  const _ArenaDuello({required this.amichevole, required this.abilita});
+  const _ArenaDuello({required this.classificata, required this.amichevole, required this.abilita});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -632,7 +635,7 @@ class _ArenaDuello extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(25),
           child: Stack(children: [
-            Positioned.fill(child: Image.asset(kImgArte('arena'), fit: BoxFit.cover)),
+            Positioned.fill(child: Image.asset(kImgArte('anfiteatro'), fit: BoxFit.cover)),
             const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
                 colors: [Color(0xBD101225), Color(0x42161A35), Color(0xDE101225)])))),
@@ -641,7 +644,7 @@ class _ArenaDuello extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(18),
               child: Column(children: [
-                Text(amichevole ? 'ARENA AMICHEVOLE' : 'ARENA CLASSIFICATA',
+                Text(amichevole ? 'ARENA AMICHEVOLE' : classificata ? 'ARENA CLASSIFICATA' : 'ARENA CLASSICA',
                     style: const TextStyle(color: kCiano, letterSpacing: 2.4, fontSize: 11, fontWeight: FontWeight.w900)),
                 const Spacer(),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -918,7 +921,7 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'neurale', 
+        body: Cosmo(scena: 'osservatorio', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Crea un enigma'),
@@ -1006,7 +1009,7 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'passaporto', 
+        body: Cosmo(scena: 'osservatorio', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Le mie proposte'),
@@ -1076,7 +1079,7 @@ class SchermataParole extends StatelessWidget {
     }
     final medaglie = [for (final t in temi) medaglia(t)];
     return Scaffold(
-      body: Cosmo(scena: 'carte', 
+      body: Cosmo(scena: 'osservatorio', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Le tue parole'),
@@ -1163,13 +1166,13 @@ class SchermataStorico extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = gioco.progressi.storico;
     return Scaffold(
-      body: Cosmo(scena: 'passaporto', 
+      body: Cosmo(scena: 'osservatorio', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: gioco, titolo: 'Storico partite'),
             Expanded(
               child: l.isEmpty
-                  ? const Center(child: Text('Ancora nessuna partita registrata.', style: TextStyle(color: kSmorto)))
+                  ? const MessaggioScena(child: Text('Ancora nessuna partita registrata.', style: TextStyle(color: kSmorto)))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                       itemCount: l.length,

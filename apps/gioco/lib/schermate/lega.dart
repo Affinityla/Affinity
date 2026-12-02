@@ -46,16 +46,16 @@ class _SchermataLegaState extends State<SchermataLega> {
     final fine = DateTime.tryParse('${d?['fine']}');
     final giorni = fine == null ? null : fine.difference(DateTime.now()).inDays + 1;
     return Scaffold(
-      body: Cosmo(scena: 'arena', 
+      body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: RefreshIndicator(
             color: kOro,
             onRefresh: _aggiorna,
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
-              Row(children: [
+              TestataScena(arte: 'anfiteatro', child: Row(children: [
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
                 Expanded(child: Text('Lega della settimana', style: serif(24))),
-              ]),
+              ])),
               if (!g.account.registrato && widget.prova == null)
                 const Padding(
                   padding: EdgeInsets.all(30),

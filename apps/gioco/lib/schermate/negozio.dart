@@ -354,19 +354,28 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
         ]),
       );
 
-  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'carte');
+  int _reparto = 0;
+
+  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'emporio');
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'carte', 
+      body: Cosmo(scena: 'emporio', 
         intensitaNebulosa: .58,
         accento: kViola,
         child: SafeArea(
           child: Column(children: [
-            Intestazione(gioco: g, titolo: 'Negozio'),
+            Intestazione(gioco: g, titolo: 'Shop'),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [
+                for (final (i, nome) in const ['Vetrina', 'Aiuti', 'Aspetto', 'Monete e Plus'].indexed)
+                  Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(
+                    selected: _reparto == i, label: Text(nome, style: const TextStyle(fontFamily: 'AffinitySans')), onSelected: (_) => setState(() => _reparto = i))),
+              ])),
             Expanded(
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+              child: ListView(key: PageStorageKey(_reparto), padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+                if (_reparto == 0) ...[
                 if (_offertaDelGiorno case (final c, final prezzo)) ...[
                   _sezione('Offerta del giorno'),
                   ApparizioneCosmica(
@@ -449,6 +458,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                   ]),
                 ),
+                ],
+                if (_reparto == 1) ...[
                 _sezione('Aiuti'),
                 if (!pr.offerte.contains(_idEsploratore))
                   GestureDetector(
@@ -499,6 +510,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   prezzo: 120,
                   onTap: () => _aiuto(scudi: 1, prezzo: 120),
                 ),
+                ],
+                if (_reparto == 2) ...[
                 _sezione('Skin dell\'orbe'),
                 _riga([
                   for (final k in SkinOrbe.tutte)
@@ -668,6 +681,8 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       ),
                     ]),
                   ),
+                ],
+                if (_reparto == 3) ...[
                 _sezione('Pacchetti di monete'),
                 if (g.acquisti.modalitaProva)
                   Container(
@@ -693,7 +708,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: .92,
+                  mainAxisExtent: 195 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
                   children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
                 ),
                 _sezione('AFFINITY Plus'),
@@ -723,6 +738,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     const PulsanteOro('Disponibile con l\'uscita sugli store', dimensione: 14),
                   ]),
                 ),
+                ],
               ]),
             ),
           ]),
@@ -755,7 +771,7 @@ class _CartaPacchetto extends StatelessWidget {
                   : Text(p.etichetta!.toUpperCase(), style: const TextStyle(color: kCiano, fontSize: 10.5, letterSpacing: 1.5, fontWeight: FontWeight.w700)),
             ),
             const Spacer(),
-            const Icon(Icons.stars_rounded, color: kOro, size: 40),
+            const SizedBox.square(dimension: 40, child: CustomPaint(painter: MonetaCosmica())),
             const SizedBox(height: 4),
             Text('${p.monete}', style: serif(24, spacing: 0)),
             Text(p.bonus > 0 ? '+${p.bonus} in regalo' : 'monete', style: const TextStyle(color: kSmorto, fontSize: 12)),
@@ -822,10 +838,7 @@ class Intestazione extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-    child: DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(colors: [Color(0xFA22243C), Color(0xEE151428)]),
-        border: Border.all(color: kBordoOro)),
+    child: TestataScena(arte: context.findAncestorWidgetOfExactType<Cosmo>()?.scena ?? 'osservatorio',
       child: Row(children: [
         IconButton(tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => Navigator.of(context).pop(),

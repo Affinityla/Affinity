@@ -1,3 +1,4 @@
+import 'marchio.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../tema.dart';
@@ -33,7 +34,7 @@ class _IntroAnimataState extends State<IntroAnimata> with SingleTickerProviderSt
               height: 170,
               child: Stack(fit: StackFit.expand, children: [
                 Opacity(opacity: 1 - testo, child: CustomPaint(painter: _NodiA(t))),
-                Opacity(opacity: testo, child: Transform.scale(scale: 1.25, child: Image.asset('assets/grafica/sigillo_affinity.png'))),
+                Opacity(opacity: testo, child: Transform.scale(scale: 1.25, child: const MarchioAffinity(altezza: 100))),
               ]),
             ),
             const SizedBox(height: 18),
@@ -41,7 +42,7 @@ class _IntroAnimataState extends State<IntroAnimata> with SingleTickerProviderSt
               opacity: testo,
               child: Transform.translate(
                 offset: Offset(0, 12 * (1 - testo)),
-                child: Text('AFFINITY', style: TextStyle(fontSize: 40, letterSpacing: 4 + 6 * testo, color: kOro, fontFamily: 'Georgia', fontWeight: FontWeight.w600)),
+                child: const MarchioAffinity(altezza: 30, scritta: true),
               ),
             ),
             const SizedBox(height: 8),

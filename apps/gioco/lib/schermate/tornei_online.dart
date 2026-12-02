@@ -261,14 +261,14 @@ class _TorneiOnlineState extends State<TorneiOnline> {
           const SizedBox(height: 8),
           Wrap(spacing: 6, children: [
             for (final (v, t) in const [('punteggio', 'A punteggio'), ('eliminazione', 'A eliminazione')])
-              ChoiceChip(label: Text(t), selected: _formato == v, onSelected: (_) => setState(() {
+              ChoiceChip(label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')), selected: _formato == v, onSelected: (_) => setState(() {
                     _formato = v;
                     _sistemaPosti();
                   })),
           ]),
           Wrap(spacing: 6, children: [
             for (final (v, t) in const [('pubblico', 'Pubblico'), ('party', 'Party amici')])
-              ChoiceChip(label: Text(t), selected: _visibilita == v, onSelected: (_) => setState(() {
+              ChoiceChip(label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')), selected: _visibilita == v, onSelected: (_) => setState(() {
                     _visibilita = v;
                     _sistemaPosti();
                   })),
@@ -466,11 +466,12 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
       backgroundColor: kInchiostro,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        flexibleSpace: Image.asset(kImgArte('anfiteatro'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
         title: Text('Torneo', style: serif(21)),
         actions: [if (t != null && t['iscritto'] == true && (t['stato'] == 'iscrizioni' || t['stato'] == 'in_corso')) TextButton(onPressed: _esci, child: const Text('Esci'))],
       ),
-      body: Cosmo(scena: 'arena', child: t == null
-          ? Center(child: Text(_errore ?? 'Caricamento…', style: const TextStyle(color: kSmorto)))
+      body: Cosmo(scena: 'anfiteatro', child: t == null
+          ? MessaggioScena(child: Text(_errore ?? 'Caricamento…', style: const TextStyle(color: kSmorto)))
           : ListView(padding: const EdgeInsets.all(14), children: [
               Text('${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Punteggio'} · ${t['posti']}/${t['capienza']} · ${t['stato']}',
                   style: const TextStyle(color: kSmorto)),
@@ -562,15 +563,15 @@ class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> 
     final eventi = _dati?['eventi'] as List? ?? const [];
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'arena', child: SafeArea(child: Column(children: [
-        Row(children: [
+      body: Cosmo(scena: 'anfiteatro', child: SafeArea(child: Column(children: [
+        TestataScena(arte: 'anfiteatro', child: Row(children: [
           IconButton(onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
           Expanded(child: Text('Partita in diretta', style: serif(22, color: kOroTitolo))),
           const Padding(padding: EdgeInsets.only(right: 16), child: _IndicatoreLive()),
-        ]),
+        ])),
         Expanded(child: _dati == null
-          ? Center(child: Text(_errore ?? 'Collegamento alla diretta…',
+          ? MessaggioScena(child: Text(_errore ?? 'Collegamento alla diretta…',
               textAlign: TextAlign.center, style: const TextStyle(color: kSmorto)))
           : ListView(padding: const EdgeInsets.all(16), children: [
               Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

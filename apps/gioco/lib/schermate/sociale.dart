@@ -93,7 +93,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      body: Cosmo(scena: 'avatar', 
+      body: Cosmo(scena: 'lanterne', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: widget.gioco, titolo: '@${widget.nick}'),
@@ -185,7 +185,7 @@ class _SchermataAttivitaState extends State<SchermataAttivita> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avatar', 
+        body: Cosmo(scena: 'lanterne', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Cosa fanno gli amici'),

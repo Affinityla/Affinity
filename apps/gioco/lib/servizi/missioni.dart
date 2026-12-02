@@ -83,20 +83,21 @@ class Obiettivi {
   // ---------------------------------------------------------------- premio di accesso (idea 92)
   static const premiAccesso = [10, 15, 20, 25, 30, 40, 50];
 
-  /// Se oggi è il primo accesso, avanza il calendario e restituisce il giorno (1-7), altrimenti null.
+  /// Consulta il prossimo premio senza consumarlo durante la costruzione della Home.
   static int? accessoDiOggi(Progressi pr) {
     final oggi = DateTime.now();
     final g = Progressi.giorno(oggi);
     if (pr.accessoUltimo == g) return null;
     final ieri = Progressi.giorno(oggi.subtract(const Duration(days: 1)));
-    pr.accessoSerie = pr.accessoUltimo == ieri ? pr.accessoSerie % 7 + 1 : 1;
-    pr.accessoUltimo = g;
-    return pr.accessoSerie;
+    return pr.accessoUltimo == ieri ? pr.accessoSerie % 7 + 1 : 1;
   }
 
   /// Dà il premio del giorno. Il 7° giorno c'è il forziere: una cornice rara che non hai (o 3 gettoni).
   static Future<(int, String?)> ritiraAccesso(Progressi pr, int giorno) async {
-    final monete = premiAccesso[(giorno - 1).clamp(0, 6)];
+    if (accessoDiOggi(pr) != giorno) return (0, null);
+    pr.accessoUltimo = Progressi.giorno(DateTime.now());
+    pr.accessoSerie = giorno;
+    final monete = premiAccesso[giorno - 1];
     String? oggetto;
     if (giorno == 7) {
       final rare = [for (final c in Cornice.tutte) if (c.prezzo > 0 && c.prezzo <= 500 && !pr.posseduti.contains(c.id)) c]..shuffle();
@@ -108,7 +109,6 @@ class Obiettivi {
         oggetto = '3 gettoni indizio';
       }
     }
-    await pr.salva();
     await pr.guadagna('accesso', monete, rif: '$giorno');
     return (monete, oggetto);
   }

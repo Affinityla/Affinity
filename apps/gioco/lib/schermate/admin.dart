@@ -109,17 +109,17 @@ class _SchermataAdminState extends State<SchermataAdmin> {
     final indice = widget.schedaIniziale.clamp(0, _nomi.length - 1);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(scena: 'castello', child: SafeArea(child: Column(children: [
+      body: Cosmo(scena: 'osservatorio', child: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 3, 16, 6),
-          child: Row(children: [
+          child: TestataScena(arte: 'osservatorio', child: Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
             const Icon(Icons.admin_panel_settings_rounded, color: kOro, size: 22),
             const SizedBox(width: 8),
             Expanded(child: Text(widget.dettaglio ? _nomi[indice] : 'Centro di controllo', style: serif(21, color: kOroTitolo))),
             if (!widget.dettaglio)
               const Padding(padding: EdgeInsets.only(right: 4), child: Text('ADMIN', style: TextStyle(color: kCiano, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.w900))),
-          ]),
+          ])),
         ),
         if (widget.dettaglio)
           Expanded(child: _pagine[indice])
@@ -1039,7 +1039,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
               child: ChoiceChip(
                 selected: _filtro == f.$1,
                 onSelected: (_) => setState(() => _filtro = f.$1),
-                label: Text(f.$1 == 'tutti' ? f.$2 : '${f.$2} · ${conta[f.$1] ?? 0}'),
+                label: Text(f.$1 == 'tutti' ? f.$2 : '${f.$2} · ${conta[f.$1] ?? 0}', style: const TextStyle(fontFamily: 'AffinitySans')),
                 labelStyle: TextStyle(color: _filtro == f.$1 ? const Color(0xFF21132A) : kTesto, fontWeight: FontWeight.w600),
                 selectedColor: kOro,
                 backgroundColor: const Color(0xFF1B1738),
@@ -1179,7 +1179,7 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
                   ChoiceChip(
                     selected: scelto == m,
                     onSelected: (_) => aggiorna(() => scelto = scelto == m ? null : m),
-                    label: Text(m),
+                    label: Text(m, style: const TextStyle(fontFamily: 'AffinitySans')),
                     labelStyle: TextStyle(color: scelto == m ? const Color(0xFF21132A) : kTesto, fontSize: 13),
                     selectedColor: kOro,
                     backgroundColor: const Color(0xFF1B1738),
@@ -2994,7 +2994,7 @@ Future<String?> nuovaEspansione(BuildContext context, Gioco gioco) async {
             const SizedBox(height: 10),
             Wrap(spacing: 6, children: [
               for (final (v, t) in const [('piccolo', 'Piccola · 5'), ('medio', 'Media · 10'), ('grande', 'Grande · 20')])
-                ChoiceChip(label: Text(t), selected: taglia == v, onSelected: (_) => aggiorna(() => taglia = v)),
+                ChoiceChip(label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')), selected: taglia == v, onSelected: (_) => aggiorna(() => taglia = v)),
             ]),
           ]),
         ),
