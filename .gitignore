@@ -5,3 +5,4 @@ ios/
 .flutter-plugins*
 .packages
 pubspec.lock
+pod/
