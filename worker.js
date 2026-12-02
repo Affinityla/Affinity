@@ -1,3 +1,5 @@
+import { accendiGiorno, atlanteClub } from "./eco/cielo_club.js";
+import { rivincita } from "./eco/rivincita.js";
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import * as EcoR from "./eco/raccolta.js";
 import * as EcoU from "./eco/utenti.js";
@@ -3230,6 +3232,10 @@ export class Utenti extends DurableObject {
       return J({ ok: true, duello: this.vistaDuello(d, s.id) });
     }
     // Duello dal vivo con un amico: l'invito gli compare nell'app; si gioca solo quando accetta
+    if (p === "duello-rivincita") {
+      const r = await rivincita(st, s.id, String(b.codice || "").slice(0, 4), String(b.enigma || "").trim().slice(0,80), Date.now());
+      return r.errore ? J({errore:r.errore}, r.status) : J({ok:true, duello:this.vistaDuello(r.match,s.id), ricevuto:r.ricevuto});
+    }
     if (p === "duello-invita") {
       const id = await st.get("n:" + String(b.nick || "").toLowerCase());
       const amico = id && ((await st.get("am:" + s.id)) || []).includes(id);
@@ -3668,7 +3674,7 @@ export class Utenti extends DurableObject {
   }
   vistaDuello(d, mio) {
     const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
-    return { codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
+    return { rivincitaDisponibile: !!(lui && !lui.bot), codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
       avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
@@ -4168,6 +4174,7 @@ export class Utenti extends DurableObject {
       livello, xp: c.xp, xpProssimo: 4 * Math.pow(livello, 2), lega: c.lega, cassa: c.cassa, boostFino: c.boostFino || 0,
       ruolo: mio === c.capo ? "capo" : c.vice.includes(mio) ? "vice" : "membro", membri, punti, obiettivo: this.clubObiettivo(c), obiettivoFatto: !!cs.obiettivo,
       posizione: classifica.findIndex((x) => x.nome === c.nome) + 1, missioni, serie: c.serie.ultimo >= oggiRoma(new Date(ora - 86400000)) ? c.serie.n : 0,
+      atlante: await atlanteClub(st, c, settimana(new Date(oggi + "T12:00:00Z"))),
       giorni: cs.giorni, stelle: cs.stelle, diario: [...c.diario].reverse(), onori: c.onori, trofei, richieste, indovinelli: c.indovinelli.filter((x) => ora - x.t < 7 * 86400000).map((x) => ({
         id: x.id, autore: x.nick, indizi: x.indizi, lettere: x.parola.length, risolto: x.risolti.includes(mio), mio: x.autore === mio, risolti: x.risolti.length, tentativi: (x.tent || {})[mio] || 0 })),
       donazioni: c.donaz.filter((x) => ora - x.t < 86400000).map((x) => ({ nick: x.nick, ricevuti: x.ricevuti, io: x.id === mio })),
@@ -4344,6 +4351,9 @@ export class Utenti extends DurableObject {
       cs.enigma = cs.enigma || {};
       if (!cs.enigma[oggi] && b.enigma) cs.enigma[oggi] = { id: String(b.enigma).slice(0, 80), risolti: [] };
       const e = cs.enigma[oggi];
+      if (b.risolta && b.id && e?.id !== b.id) return no("L’enigma del giorno è cambiato.", 409);
+      const verificata = !!(b.risolta && e && b.id === e.id && b.parola && await this.rispostaGiusta(e.id, b.parola) === true);
+      if (b.risolta && b.parola && !verificata) return no("Soluzione del club non confermata.", 409);
       if (e && b.risolta && !e.risolti.includes(s.id)) {
         e.risolti.push(s.id);
         if (!e.bonus && e.risolti.length >= Math.ceil(c.membri.length / 2)) {
@@ -4351,7 +4361,11 @@ export class Utenti extends DurableObject {
           this.clubDiario(c, "Enigma del club risolto da metà dei membri");
         }
       }
-      await st.put(ck, cs); return await fine();
+      await st.put(ck, cs);
+      if (verificata && e.risolti.includes(s.id)) {
+        await accendiGiorno(st, c, settimana(new Date(oggi + "T12:00:00Z")), oggi, s.id, s.u.nick);
+      }
+      return await fine();
     }
     if (p === "club-chiedi") {
       c.donaz = c.donaz.filter((x) => Date.now() - x.t < 86400000 && x.id !== s.id);

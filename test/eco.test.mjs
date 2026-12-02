@@ -965,3 +965,54 @@ test("Casi del Detective: il pod li prepara, l'admin li approva o li rimanda, i 
   const pub = (await a.chiama("/api/casi")).j.casi;
   assert.equal(pub.length, 1); assert.equal(pub[0].colpevole, "Bruno"); assert.equal(pub[0].storia, undefined); assert.equal(pub[0].verifica, undefined);
 });
+
+test("Rivincita consensuale tra due avversari e richieste contemporanee", async () => {
+  const a=crea(), x=await a.giocatore("orione"), y=await a.giocatore("perseo"), z=await a.giocatore("andromeda");
+  const risposte=(await import("../eco/risposte.js")).default;
+  const [primo,secondo]=Object.keys(risposte);
+  const api=(utente,azione,corpo)=>a.chiama("/api/acc/"+azione,{token:utente.token,corpo});
+  const codice=(await api(x,"duello-classica-cerca",{enigma:primo})).j.duello.codice;
+  await api(y,"duello-classica-cerca",{enigma:primo});
+  const richiesta={codice,enigma:secondo};
+  assert.equal((await api(x,"duello-rivincita",richiesta)).status,409);
+  await api(x,"duello-mossa",{codice,risolta:true,parola:risposte[primo][0],tentativi:1});
+  assert.equal((await api(z,"duello-rivincita",richiesta)).status,403);
+  const esiti=await Promise.all([api(x,"duello-rivincita",richiesta),api(y,"duello-rivincita",richiesta)]);
+  assert.ok(esiti.every(r=>r.status===200),JSON.stringify(esiti));
+  const nuovo=esiti[0].j.duello.codice;
+  assert.equal(nuovo,esiti[1].j.duello.codice);
+  const ricevente=esiti[0].j.ricevuto?x:y;
+  assert.equal((await api(z,"duello-entra",{codice:nuovo})).status,403);
+  const inviti=(await api(ricevente,"duello-inviti",{})).j.inviti;
+  assert.equal(inviti.filter(i=>i.codice===nuovo).length,1);
+  assert.equal((await api(ricevente,"duello-entra",{codice:nuovo})).j.duello.iniziato,true);
+});
+
+test("Atlante condiviso: una stella al giorno, autori unici e archivio dopo cinque giorni", async () => {
+  const {accendiGiorno,atlanteClub}=await import("../eco/cielo_club.js");
+  const a=crea(),st=a.U.ctx.storage, club={nome:"Orione",creato:"2026-01-03"};
+  const sett="2026-49", giorno="2026-12-01";
+  await Promise.all([["1","Nova"],["2","Atlas"],["1","Nova"]].map(([id,n])=>accendiGiorno(st,club,sett,giorno,id,n)));
+  let vista=await atlanteClub(st,club,sett);
+  assert.deepEqual(vista.corrente.giorni[giorno],["Nova","Atlas"]);
+  for(let i=2;i<=5;i++) await accendiGiorno(st,club,sett,"2026-12-0"+i,"1","Nova");
+  vista=await atlanteClub(st,club,"2026-50");
+  assert.deepEqual(vista.corrente.giorni,{});
+  assert.equal(vista.archivio.length,1);
+  assert.equal(Object.keys(vista.archivio[0].giorni).length,5);
+  assert.equal((await atlanteClub(st,{...club,creato:"2026-12-09"},"2026-50")).archivio.length,0);
+});
+
+test("Enigma giornaliero del club: una soluzione verificata accende il cielo comune",async()=>{
+  const a=crea(),x=await a.giocatore("altair"),y=await a.giocatore("vega");
+  const api=(u,rotta,corpo)=>a.chiama("/api/acc/"+rotta,{token:u.token,corpo});
+  const risposte=(await import("../eco/risposte.js")).default, id=Object.keys(risposte)[0];
+  assert.equal((await api(x,"club-crea",{nome:"Astrolabio"})).status,200);
+  assert.equal((await api(y,"club-entra",{nome:"Astrolabio"})).status,200);
+  await api(x,"club-enigma",{enigma:id});
+  assert.equal((await api(x,"club-enigma",{id,risolta:true,parola:"errata"})).status,409);
+  const r=await api(x,"club-enigma",{id,risolta:true,parola:risposte[id][0]});
+  assert.equal(r.status,200,JSON.stringify(r.j));
+  const vista=(await api(y,"club",{})).j.club.atlante;
+  assert.deepEqual(Object.values(vista.corrente.giorni).flat(),["altair"]);
+});
