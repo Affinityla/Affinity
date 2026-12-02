@@ -104,10 +104,7 @@ class NucleoCosmico extends StatelessWidget {
     valueListenable: GraficaVfx.qualita,
     builder: (context, q, _) => q == QualitaVfx.eco || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
       ? const SizedBox.shrink()
-      // ClipOval: lo shader disegna un rettangolo pieno (drawRect) che sfuma verso i bordi,
-      // ma ai device reali l'alpha residuo ai quattro angoli resta visibile come un riquadro
-      // scuro dietro l'orbe. Tagliandolo a ellisse si eliminano quegli angoli.
-      : IgnorePointer(child: ClipOval(child: RepaintBoundary(child: _Nucleo(colore: colore, potenza: potenza)))),
+      : IgnorePointer(child: RepaintBoundary(child: _Nucleo(colore: colore, potenza: potenza))),
   );
 }
 class _Nucleo extends StatefulWidget {
