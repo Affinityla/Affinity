@@ -66,11 +66,14 @@ jobs:
           if [[ "$GITHUB_REF" != "refs/heads/app-nativa" ]]; then
             argomenti+=(--build-number="$GITHUB_RUN_NUMBER" --dart-define="AFFINITY_ANTEPRIMA=$GITHUB_RUN_NUMBER")
           fi
-          flutter build ios --release --no-codesign "${argomenti[@]}"
+          flutter build ios --release --config-only --no-codesign "${argomenti[@]}"
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/xcode \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
       - name: Prepara l'IPA non firmato
         run: |
           mkdir Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/
+          cp -R build/xcode/Build/Products/Release-iphoneos/Runner.app Payload/
           zip -qr "AFFINITY-Grafica-${GITHUB_RUN_NUMBER}.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
