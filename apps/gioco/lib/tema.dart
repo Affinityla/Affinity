@@ -278,7 +278,7 @@ class Pannello extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: .965, end: 1),
-    duration: const Duration(milliseconds: 420),
+    duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : const Duration(milliseconds: 420),
     curve: Curves.easeOutBack,
     builder: (context, scala, child) => Transform.scale(scale: scala, child: child),
     child: Container(
