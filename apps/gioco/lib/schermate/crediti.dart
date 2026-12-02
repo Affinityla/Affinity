@@ -22,18 +22,25 @@ class SchermataCrediti extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kInchiostro,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text('Crediti e licenze', style: serif(21))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Cosmo(child: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('AFFINITY usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
               style: TextStyle(color: kSmorto, height: 1.4)),
           const SizedBox(height: 12),
           for (final (titolo, testo) in voci)
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(titolo, style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
-                Text(testo, style: const TextStyle(color: kTesto, height: 1.4)),
-              ]),
+              child: Pannello(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Icon(Icons.auto_awesome_rounded, color: kOro, size: 15),
+                    const SizedBox(width: 7),
+                    Expanded(child: Text(titolo, style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w800))),
+                  ]),
+                  const SizedBox(height: 5),
+                  Text(testo, style: const TextStyle(color: kTesto, height: 1.4)),
+                ]),
+              ),
             ),
           const SizedBox(height: 6),
           OutlinedButton(
@@ -44,6 +51,6 @@ class SchermataCrediti extends StatelessWidget {
             },
             child: const Text('Licenze dei componenti dell\'app'),
           ),
-        ]),
+        ])),
       );
 }

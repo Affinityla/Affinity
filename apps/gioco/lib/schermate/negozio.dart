@@ -355,11 +355,26 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
       );
 
   Widget _sezione(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+        padding: const EdgeInsets.fromLTRB(2, 18, 2, 9),
         child: Row(children: [
-          Flexible(child: Text(t, style: serif(21, spacing: .03))),
-          const SizedBox(width: 12),
-          const Expanded(child: Divider(color: Color(0x668D79C8))),
+          Container(
+            width: 25,
+            height: 25,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(colors: [Color(0xFFFFF0C7), Color(0xFFB77EEB), Color(0xFF362762)]),
+              border: Border.all(color: kOroChiaro, width: .8),
+              boxShadow: const [BoxShadow(color: Color(0x668FEAFF), blurRadius: 9)],
+            ),
+            child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF2A1D48), size: 14),
+          ),
+          const SizedBox(width: 8),
+          Flexible(child: Text(t, style: serif(20, spacing: .02).copyWith(
+            shadows: const [Shadow(color: Color(0x887B5BD1), blurRadius: 10)]))),
+          const SizedBox(width: 10),
+          const Expanded(child: SizedBox(height: 1, child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(
+              colors: [Color(0xB8E9C88D), Color(0x006FE1F4)]))))),
         ]),
       );
 

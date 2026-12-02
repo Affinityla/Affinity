@@ -514,12 +514,14 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1B1738),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFF3F3578)),
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                            colors: [Color(0xC9342A64), Color(0xF01B1738), Color(0xF20F102A)]),
+                          border: Border.all(color: const Color(0x88D8B978), width: .9),
+                          boxShadow: const [BoxShadow(color: Color(0x333C9CC8), blurRadius: 12, offset: Offset(0, 4))],
                         ),
                         child: Row(children: [
-                          Icon(s[2] as IconData, color: kViola, size: 22),
+                          Icon(s[2] as IconData, color: kCiano, size: 22, shadows: const [Shadow(color: Color(0xAA70E8FF), blurRadius: 10)]),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
