@@ -5778,7 +5778,8 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const avvia = u.pathname === "/api/aehtra/salva-adesso";
       if (avvia && req.method !== "POST") return new Response("no", { status: 405 });
-      const c = u.searchParams.get("c") === "affinity" ? "affinity" : "aethra";
+      // c=tutti (predefinito): Aethra e AFFINITY, ognuno nel suo posto sul server
+      const c = ["affinity", "aethra"].includes(u.searchParams.get("c")) ? u.searchParams.get("c") : "tutti";
       if (avvia) registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "salva adattatore " + c);
       const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
       if (!url) return J({ ok: false, errore: "Il pod è spento: accendilo prima." });
