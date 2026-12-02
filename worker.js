@@ -5722,6 +5722,24 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ ok: true, ...el.approvati });
       } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
+    // 2/12/2026: solo l'esame di Aethra (tasto «Fai solo l'esame»), l'adattatore non si tocca
+    if (u.pathname === "/api/aehtra/esame-adesso" && req.method === "POST") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "solo esame");
+      const el = await (await stub.fetch(new Request("https://x/api/aehtra/dati-elenco"))).json();
+      const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
+      if (!url) return J({ ok: false, errore: "Il pod è spento: accendilo prima." });
+      try {
+        const avvia = (tok) => fetch(url.replace(/\/$/, "") + "/lotto/esame", { method: "POST", headers: { "x-token": tok }, signal: AbortSignal.timeout(20000) });
+        let r = await avvia(await podToken());
+        if (r.status === 401 || r.status === 403) r = await avvia(TOKEN); // pod acceso col vecchio token
+
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) return J({ ok: false, errore: j.errore || (r.status === 404 ? "Il pod non conosce ancora l'esame da solo: riavvialo una volta." : "Il pod non ha accettato la richiesta (" + r.status + ").") });
+        return J({ ok: true });
+      } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
+    }
     if (u.pathname === "/api/aehtra/lotto-stato") {
       if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
