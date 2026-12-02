@@ -821,35 +821,21 @@ class Intestazione extends StatelessWidget {
   const Intestazione({super.key, required this.gioco, required this.titolo});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-        child: Container(
-          padding: const EdgeInsets.only(bottom: 8),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x888C75D8)))),
-          child: Row(children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => Navigator.of(context).pop(),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xAA8C75D8)),
-                    gradient: const LinearGradient(colors: [Color(0xFF453471), Color(0xFF271C50)]),
-                  ),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.arrow_back, color: kOroChiaro, size: 18),
-                    SizedBox(width: 6),
-                    Text('Indietro', style: TextStyle(color: kOroChiaro, fontSize: 13, fontWeight: FontWeight.w600)),
-                  ]),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(titolo, style: serif(22), overflow: TextOverflow.ellipsis)),
-            Monete(gioco.progressi.monete, dimensione: 16),
-          ]),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    child: DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(colors: [Color(0xFA22243C), Color(0xEE151428)]),
+        border: Border.all(color: kBordoOro)),
+      child: Row(children: [
+        IconButton(tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kOroChiaro, size: 19)),
+        Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(titolo, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: serif(21, spacing: .025)))),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Monete(gioco.progressi.monete, dimensione: 15)),
+      ]),
+    ),
+  );
 }

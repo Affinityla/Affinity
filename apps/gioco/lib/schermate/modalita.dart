@@ -161,7 +161,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avventura', 
+        body: Cosmo(scena: 'carte', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: 'Al contrario'),
@@ -485,7 +485,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avventura', 
+        body: Cosmo(scena: 'arena', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: widget.classificata ? 'Duello classificato' : 'Duello classico online'),
@@ -632,7 +632,10 @@ class _ArenaDuello extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(25),
           child: Stack(children: [
-            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(image: immagineNebulosa(tinta: const Color(0x44201859))))),
+            Positioned.fill(child: Image.asset(kImgArte('arena'), fit: BoxFit.cover)),
+            const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Color(0xBD101225), Color(0x42161A35), Color(0xDE101225)])))),
             const Positioned(top: -55, right: -25, child: _DuelloAnello(dimensione: 210)),
             const Positioned(bottom: -80, left: -45, child: _DuelloAnello(dimensione: 220)),
             Padding(
@@ -915,7 +918,7 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avventura', 
+        body: Cosmo(scena: 'neurale', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Crea un enigma'),
@@ -1003,7 +1006,7 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(scena: 'avventura', 
+        body: Cosmo(scena: 'passaporto', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Le mie proposte'),
@@ -1073,7 +1076,7 @@ class SchermataParole extends StatelessWidget {
     }
     final medaglie = [for (final t in temi) medaglia(t)];
     return Scaffold(
-      body: Cosmo(scena: 'avventura', 
+      body: Cosmo(scena: 'carte', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Le tue parole'),
@@ -1160,7 +1163,7 @@ class SchermataStorico extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = gioco.progressi.storico;
     return Scaffold(
-      body: Cosmo(scena: 'avventura', 
+      body: Cosmo(scena: 'passaporto', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: gioco, titolo: 'Storico partite'),

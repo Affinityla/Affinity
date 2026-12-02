@@ -170,7 +170,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                       icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('RUOTA DELLE STELLE', style: serif(20, color: kOroChiaro, spacing: .5)),
-                      const Text('Un giro. Un destino. Un premio.', style: TextStyle(color: kCiano, fontSize: 11.5)),
+                      Text(_gratisOggi ? 'Il giro con video è disponibile' : 'Hai usato il giro con video di oggi', style: TextStyle(color: kCiano, fontSize: 11.5)),
                     ])),
                     Monete(_p.monete, dimensione: 16),
                   ]),
@@ -211,7 +211,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                     ? Container(
                         key: const ValueKey('invito'),
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        child: const Text('La fortuna ama chi osa girare.',
+                        child: Text(_gira ? 'Ruota in movimento…' : 'Scegli come girare la ruota',
                           style: TextStyle(color: Color(0xFFC9BDEB), fontSize: 14, fontStyle: FontStyle.italic)),
                       )
                     : Container(

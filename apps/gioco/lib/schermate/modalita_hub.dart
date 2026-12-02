@@ -160,10 +160,10 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Costellazioni', descrizione: 'Temi e connessioni', icona: Icons.auto_awesome_rounded, accento: const Color(0xFFC9AEFF), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCostellazioni(gioco: g)))),
             CartaPortale(titolo: 'Diario di Aethra', descrizione: 'Ricordi di gioco', icona: Icons.menu_book_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g)))),
           ]),
         ])),
-      ]),
+      ]))),
     );
   }
 }

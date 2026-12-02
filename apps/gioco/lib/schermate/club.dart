@@ -975,7 +975,7 @@ class _SchermataClubState extends State<SchermataClub> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
                           children: [
                             if (c == null)
-                              ..._senzaClub()
+                              ..._riquadri(_senzaClub())
                             else ...[
                               if (s == 0) _intestazioneClub(c),
                               ..._riquadri(switch (sezioni[s].$1) {
