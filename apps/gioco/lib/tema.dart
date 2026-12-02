@@ -79,6 +79,7 @@ TextStyle serif(double size, {Color color = kOroTitolo, double spacing = .06, Fo
       fontWeight: weight,
       color: color,
       letterSpacing: size * spacing,
+      shadows: const [Shadow(color: Color(0x885B46A4), blurRadius: 8, offset: Offset(0, 2))],
     );
 
 final temaAffinity = ThemeData(
@@ -87,6 +88,15 @@ final temaAffinity = ThemeData(
   colorScheme: const ColorScheme.dark(primary: kOro, secondary: kViola, surface: kPannello),
   useMaterial3: true,
   dividerTheme: const DividerThemeData(color: Color(0x668D79C8), thickness: 1),
+  pageTransitionsTheme: const PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+    },
+  ),
   textSelectionTheme: const TextSelectionThemeData(cursorColor: kCiano, selectionColor: Color(0x6671E1F4), selectionHandleColor: kCiano),
   snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF35265C), contentTextStyle: TextStyle(color: kTesto)),
   dialogTheme: const DialogThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
@@ -266,7 +276,12 @@ class Pannello extends StatelessWidget {
   const Pannello({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.margin = EdgeInsets.zero, this.raggio = 16, this.opaco = false});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .965, end: 1),
+    duration: const Duration(milliseconds: 420),
+    curve: Curves.easeOutBack,
+    builder: (context, scala, child) => Transform.scale(scale: scala, child: child),
+    child: Container(
     margin: margin,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(raggio),
@@ -342,6 +357,7 @@ class Pannello extends StatelessWidget {
         ),
         Padding(padding: padding, child: child),
       ]),
+    ),
     ),
   );
 }
