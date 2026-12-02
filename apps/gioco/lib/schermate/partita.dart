@@ -133,12 +133,15 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final spec = _regista.inizia(widget.gioco.temaDi(widget.enigma), _risolti);
     if (spec != null) {
       Future<void>.delayed(const Duration(milliseconds: 1400), () {
-        if (mounted && _p.tentativi.isEmpty) _mostra(spec);
+        if (mounted && _p.tentativi.isEmpty) unawaited(_mostraConPrioritaAethra(spec));
       });
     } else if (_partiteAperte % 3 == 1) {
       // i personaggi ricordano le partite passate (idea 7): un saluto ogni tanto, non sempre
       Future<void>.delayed(const Duration(milliseconds: 1400), () {
-        if (mounted && _p.tentativi.isEmpty) _mostra(_saluto());
+        if (mounted && _p.tentativi.isEmpty) {
+          final saluto = _saluto();
+          if (saluto != null) unawaited(_mostraConPrioritaAethra(saluto));
+        }
       });
     }
   }
@@ -171,6 +174,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     widget.duelloConcluso?.removeListener(_esitoRemoto);
     Effetti.vicinanza(0);
     _orologio?.cancel();
+    _timerCommento?.cancel();
     super.dispose();
   }
 
@@ -210,30 +214,35 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _impulso(EventoVfx.indizio);
       }
     });
-    if (t != null) await pr.salva();
+    if (t != null) {
+      _mostra(Commento(Personaggio.aehtra, t));
+      await pr.salva();
+    }
   }
 
   final List<Commento> _codaCommenti = [];
+  Timer? _timerCommento;
 
   /// Un solo personaggio parla alla volta. Aethra può prendere il turno e gli altri
   /// commenti attendono in coda, così le battute non si coprono a vicenda.
-  /// Aethra interviene per prima quando il pod ha già risposto in questa sessione.
-  /// Se non è noto come disponibile, o non risponde rapidamente, parla il bot scelto dal Regista.
-  Future<void> _mostraConPrioritaAethra(Commento fallback, Esito esito) async {
+  /// Aethra ha due secondi per rispondere, con il backoff già gestito dal servizio.
+  /// Le risposte relative a un tentativo o a indizi superati vengono scartate.
+  Future<void> _mostraConPrioritaAethra(Commento fallback, [Esito? esito]) async {
     final aehtra = widget.gioco.aehtra;
-    if (aehtra.ultimoStato != 200 || _aehtraCommenta) {
+    if (!aehtra.forseAccesa || _aehtraCommenta) {
       _mostra(fallback);
       return;
     }
     _aehtraCommenta = true;
+    final turno = _p.tentativi.length, indizi = _p.indiziVisibili;
     String? frase;
     try {
-      final tentativo = esito.tentativo;
+      final tentativo = esito?.tentativo;
       frase = await aehtra.chiedi(
         'Sei Aethra, guida del gioco AFFINITY. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
-        'Il giocatore ha provato «${tentativo?.parola ?? ''}» con affinità ${tentativo?.percentuale.toStringAsFixed(0) ?? '0'}%. '
+        '${tentativo == null ? "La partita sta iniziando: invitalo a leggere gli indizi." : "Ha provato «${tentativo.parola}» con affinità ${tentativo.percentuale.toStringAsFixed(0)}%."} '
         'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
-        '${esito.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
+        '${esito?.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
         'Non nominare la soluzione, non rivelare la risposta, non usare frasi generiche ripetute.',
         massimo: 64,
         attesa: const Duration(seconds: 2),
@@ -244,7 +253,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     } finally {
       _aehtraCommenta = false;
     }
-    if (!mounted) return;
+    if (!mounted || _uscendo || turno != _p.tentativi.length || indizi != _p.indiziVisibili) return;
     if (frase != null && frase.isNotEmpty &&
         AehtraGioco.nonSvela(frase, widget.enigma.parola, widget.enigma.forme)) {
       _mostra(Commento(Personaggio.aehtra, frase));
@@ -254,7 +263,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
 
   void _mostra(Commento? c) {
-    if (c == null) return;
+    if (c == null || !mounted || _uscendo) return;
+    _codaCommenti.removeWhere((m) => m.chi.id == c.chi.id);
     if (_commento != null && !_spento) {
       // Finisci la frase corrente. Le risposte di Aethra precedono gli altri bot.
       if (c.chi.id == 'aehtra') {
@@ -275,8 +285,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       _chiaveCommento++;
     });
     final chiave = _chiaveCommento;
-    Future<void>.delayed(const Duration(milliseconds: 5200), () {
-      if (!mounted || chiave != _chiaveCommento) return;
+    _timerCommento?.cancel();
+    final lettura = (2400 + c.frase.length * 38).clamp(3800, 8500);
+    _timerCommento = Timer(Duration(milliseconds: lettura), () {
+      if (!mounted || _uscendo || chiave != _chiaveCommento) return;
       if (_codaCommenti.isNotEmpty) {
         final prossimo = _codaCommenti.removeAt(0);
         _visualizzaCommento(prossimo);
@@ -290,6 +302,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final t = _scritto.trim();
     if (t.isEmpty) return;
     final e = _p.prova(t);
+    if (e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) _codaCommenti.clear();
     if (e.tipo == TipoEsito.sconosciuta) widget.gioco.segnaSconosciuta(t);
     setState(() {
       _corretta = e.correttaDa != null && e.tentativo != null ? '«${e.correttaDa}» → ${e.tentativo!.parola}' : null;
@@ -322,6 +335,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
 
   Future<void> _concludi({bool mostraFine = true}) async {
+    _timerCommento?.cancel();
+    _codaCommenti.clear();
     final r = await widget.gioco.fine(_p);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');
@@ -600,6 +615,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Widget build(BuildContext context) {
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
     final pr = widget.gioco.progressi;
+    final migliore = _p.tentativi.isEmpty ? null : _p.classifica.first;
+    final tentativiInVista = [
+      if (migliore != null) migliore,
+      ..._p.tentativi.reversed.where((t) => t != migliore),
+    ];
     final schermo = MediaQuery.sizeOf(context);
     final compatta = schermo.height < 700;
     final misure = SchermataPartita.misurePartita(schermo.height - MediaQuery.paddingOf(context).vertical, ultimo != null);
@@ -661,9 +681,15 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           spento: _spento, compatto: compatta,
                           umore: _commento != null && !_spento ? StatoVivo.parla : _p.risolta ? StatoVivo.felice : ultimo == null ? StatoVivo.riposo : StatoVivo.pensa,
                         ),
-                      for (final t in _sussurri.reversed) _Sussurro(testo: t),
-                      for (final (tentato, frase) in _ponti.reversed)
-                        _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
+                      if (_sussurri.isNotEmpty || _ponti.isNotEmpty)
+                        ExpansionTile(
+                          title: const Text('Suggerimenti raccolti', style: TextStyle(color: kCiano, fontSize: 13)),
+                          children: [
+                            for (final t in _sussurri.reversed) _Sussurro(testo: t),
+                            for (final (tentato, frase) in _ponti.reversed)
+                              _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
+                          ],
+                        ),
                       if (!_p.finita && _p.tentativi.length >= 3)
                         TextButton.icon(
                           onPressed: _chiedendo ? null : _sussurro,
@@ -675,17 +701,33 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       if (ultimo != null)
                         Row(children: [
                           Expanded(child: SizedBox(height: 40, child: ListView.separated(
-                            scrollDirection: Axis.horizontal, reverse: true,
+                            scrollDirection: Axis.horizontal,
                             itemCount: _p.tentativi.length,
                             separatorBuilder: (_, __) => const SizedBox(width: 6),
                             itemBuilder: (_, index) {
-                              final t = _p.tentativi[_p.tentativi.length - 1 - index];
-                              return Center(child: DecoratedBox(decoration: BoxDecoration(
-                                color: const Color(0xF41B1932), borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: coloreAffinita(t.percentuale))),
-                                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                  child: Text('${t.parola} · ${formattaPct(t.percentuale)}',
-                                    style: const TextStyle(color: kTesto, fontSize: 13)))));
+                              final t = tentativiInVista[index];
+                              return Center(child: Tooltip(
+                                message: t == migliore ? 'Migliore parola' : t == ultimo ? 'Ultima parola' : 'Tentativo ${t.ordine}',
+                                child: Material(
+                                  color: t == migliore ? const Color(0xFF3B3046) : const Color(0xFF1B1932),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(color: t == migliore ? kOro : coloreAffinita(t.percentuale),
+                                      width: t == ultimo ? 1.5 : .8)),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () => _mostraTentativi(evidenzia: t),
+                                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                        if (t == migliore) ...[
+                                          const Icon(Icons.star_rounded, color: kOro, size: 15),
+                                          const SizedBox(width: 4),
+                                        ],
+                                        Text('${t.parola} · ${formattaPct(t.percentuale)}',
+                                          style: const TextStyle(color: kTesto, fontSize: 13)),
+                                      ])),
+                                  ),
+                                ),
+                              ));
                             },
                           ))),
                           IconButton(onPressed: _mostraTentativi, tooltip: 'Tutte le parole usate',
@@ -1025,9 +1067,17 @@ class _Nastro extends StatelessWidget {
       'nova' => const Offset(.12, .20),
       'loki' => const Offset(.30, -.08),
       'aehtra' => const Offset(.06, 0),
+      'atlas' => const Offset(.10, 0),
+      'nyx' => const Offset(.08, .12),
+      'echo' => const Offset(.20, .06),
       _ => const Offset(.16, 0),
     };
     final isAethra = commento.chi.id == 'aehtra';
+    final accento = switch (commento.chi.id) {
+      'nova' => const Color(0xFFFFC97E), 'atlas' => kCiano,
+      'loki' => const Color(0xFFFF9DBB), 'nyx' => kViola,
+      'echo' => const Color(0xFF91E0BB), _ => kOro,
+    };
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: compatto ? 57 : 70),
       child: AnimatedSwitcher(
@@ -1057,7 +1107,7 @@ class _Nastro extends StatelessWidget {
                   colors: isAethra
                     ? const [Color(0xDD46346D), Color(0xEE17152E)]
                     : const [Color(0xDD26385A), Color(0xEE17152E)]),
-                border: Border.all(color: isAethra ? kOro : kCiano.withValues(alpha: .64), width: isAethra ? 1.2 : .8),
+                border: Border.all(color: accento.withValues(alpha: .8), width: isAethra ? 1.2 : .8),
                 boxShadow: [BoxShadow(color: isAethra ? const Color(0x667C57E8) : const Color(0x443D8FC0), blurRadius: 16)],
               ),
               child: Row(children: [
@@ -1066,13 +1116,13 @@ class _Nastro extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(commento.chi.nome, style: const TextStyle(fontSize: 12, color: kOro, fontWeight: FontWeight.w800)),
+                    Text('${commento.chi.nome} · ${commento.chi.campo}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 11, color: accento, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 3),
                     Text(
                       '«${commento.frase}»',
                       textAlign: TextAlign.right,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: compatto ? 14 : 16, height: 1.2, color: kTesto, fontStyle: FontStyle.italic),
                     ),
                   ],
@@ -1081,7 +1131,9 @@ class _Nastro extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBordoOro, width: 1.2)),
-                child: RitrattoVivo(id: commento.chi.id, cerchio: compatto ? 43 : 54, stato: umore, battuta: chiave + 1),
+                child: RitrattoVivo(id: commento.chi.id, cerchio: compatto ? 43 : 54, stato: umore,
+                  parlaPer: (2400 + commento.frase.length * 38).clamp(3800, 8500) / 1000,
+                  battuta: chiave + 1),
               ),
               ]),
             ),

@@ -52,7 +52,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos --no-fatal-warnings
-          flutter test test/vfx_test.dart test/schermo_test.dart test/premio_accesso_test.dart
+          flutter test test/vfx_test.dart test/schermo_test.dart test/premio_accesso_test.dart test/tastiera_interazione_test.dart
   android:
     # Andrei: di solito solo il file per iPhone; l'apk si costruisce lanciando a mano con «android» acceso
     if: ${{ inputs.android == true }}
@@ -219,7 +219,7 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter test --no-pub test/schermo_test.dart test/vfx_test.dart test/premio_accesso_test.dart
+      - run: flutter test --no-pub test/schermo_test.dart test/vfx_test.dart test/premio_accesso_test.dart test/tastiera_interazione_test.dart
       - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
       - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
         env:

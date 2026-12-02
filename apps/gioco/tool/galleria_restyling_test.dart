@@ -194,6 +194,7 @@ void main() {
   }
   viste['ProfiloAccount'] = viste['SchermataProfilo']!;
   viste['TuttiGliIndizi'] = viste['ParoleInPartita']!;
+  viste['PartitaAvanzata'] = viste['ParoleInPartita']!;
   for (final voce in viste.entries) {
     testWidgets(voce.key, (tester) async {
       final compatta = Platform.environment['AFFINITY_SCHERMO'] == 'compatto';
@@ -242,7 +243,7 @@ void main() {
         await Scrollable.ensureVisible(tester.element(album), alignment: .08);
         await tester.pump(const Duration(milliseconds: 350));
       }
-      if (voce.key == 'TuttiGliIndizi') {
+      if (voce.key == 'TuttiGliIndizi' || voce.key == 'PartitaAvanzata') {
         for (var n = 1; n < g.catalogo.base.first.indizi.length; n++) {
           await tester.tap(find.text('Indizio'));
           await tester.pump(const Duration(milliseconds: 350));
@@ -253,9 +254,13 @@ void main() {
           expect(find.text(indizio), findsOneWidget);
         }
         expect(find.byTooltip('Indizio successivo'), findsNothing);
+
       }
-      if (voce.key == 'ParoleInPartita' || voce.key == 'StoricoPistaMigliore' || voce.key == 'TuttiGliIndizi') {
-        for (final parola in ['luce', 'fuoco']) {
+      if (voce.key == 'ParoleInPartita' || voce.key == 'StoricoPistaMigliore' || voce.key == 'TuttiGliIndizi' || voce.key == 'PartitaAvanzata') {
+        final parole = voce.key == 'PartitaAvanzata'
+          ? ['luce', 'fuoco', 'mare', 'vento', 'sole', 'notte']
+          : ['luce', 'fuoco'];
+        for (final parola in parole) {
           for (final lettera in parola.split('')) {
             await tester.tap(find.text(lettera).last);
             await tester.pump();
@@ -274,6 +279,11 @@ void main() {
           expect(find.text('Tentativi (2)'), findsOneWidget);
         }
       }
+      if (voce.key == 'Esito') {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Prossimo enigma').hitTestable(), findsOneWidget);
+        expect(find.text('Home').hitTestable(), findsOneWidget);
+      }
       if (voce.key == 'TuttiGliIndizi') {
         final tastiera = find.text('Inserisci una parola…');
         final posizione = tester.getTopLeft(tastiera);
@@ -284,6 +294,11 @@ void main() {
           reason: 'Leggere tutti gli indizi mantiene ferma la tastiera');
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
+      if (voce.key == 'Esito') {
+        await tester.tap(find.text('Prossimo enigma'));
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Mostra esito'), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 2));
     });

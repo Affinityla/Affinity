@@ -41,22 +41,38 @@ class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepA
     return SizedBox(
       height: altezza,
       width: double.infinity,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: kViola.withValues(alpha: .6)),
-            image: immagineNebulosa(tinta: const Color(0x9C201743)),
-          ),
-          child: LayoutBuilder(builder: (context, box) {
+      child: LayoutBuilder(builder: (context, box) {
             final larghezza = box.maxWidth;
             final fascia = (larghezza - widget.diametro * 1.5) / 2;
             final centro = Offset(larghezza / 2, altezza / 2);
             final punti = [
               for (final t in recenti) _posizione(_posti[t.ordine]!, t.percentuale, larghezza, fascia, altezza),
             ];
+            final archivio = tentativi.where((t) => !recenti.contains(t)).toList();
+            final stelleArchivio = [
+              for (final t in archivio)
+                Offset(
+                  t.ordine.isEven
+                    ? fascia * (.2 + .65 * t.percentuale / 100)
+                    : larghezza - fascia * (.2 + .65 * t.percentuale / 100),
+                  altezza * (.1 + .75 * ((t.ordine * .61803398875) % 1)),
+                ),
+            ];
             return Stack(alignment: Alignment.center, children: [
+              if (fascia > 24 && archivio.isNotEmpty)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: Opacity(
+                        opacity: .22,
+                        child: CustomPaint(painter: _StelleTentativi(
+                          stelleArchivio,
+                          [for (final t in archivio) coloreAffinita(t.percentuale)],
+                          centro, kViola, false)),
+                      ),
+                    ),
+                  ),
+                ),
               if (fascia > 24 && recenti.isNotEmpty) ...[
                 Positioned.fill(
                   child: CustomPaint(
@@ -96,9 +112,7 @@ class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepA
               ],
               widget.orbe,
             ]);
-          }),
-        ),
-      ),
+      }),
     );
   }
 

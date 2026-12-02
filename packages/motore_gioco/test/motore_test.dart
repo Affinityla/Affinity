@@ -156,6 +156,14 @@ void main() {
     expect(f.bonus, Filo.bonusIpotesi[2]! + Filo.bonusCompleto);
   });
 
+  test('il commento mantiene la personalità del personaggio anche con uno specialista', () {
+    final regista = Regista(rnd: math.Random(4));
+    regista.inizia('Sport', 0);
+    final partita = Partita(per('candela'), sasd);
+    final commento = regista.dopo(partita, partita.prova('candela'));
+    expect(commento?.chi.id, 'atlas');
+  });
+
   test('specialità dei personaggi', () {
     expect(Personaggio.specialista('Grandi città', 0)?.id, 'atlas');
     expect(Personaggio.specialista('Musica e strumenti', 3), isNull); // ECHO non ancora sbloccato

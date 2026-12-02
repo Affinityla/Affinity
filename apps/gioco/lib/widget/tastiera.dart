@@ -42,7 +42,7 @@ class Tastiera extends StatelessWidget {
               width: u * flex,
               height: h,
               child: Padding(
-                padding: EdgeInsets.all(ampia ? 1.5 : 2.5),
+                padding: const EdgeInsets.all(1.5),
                 child: Semantics(button: true, enabled: attiva, excludeSemantics: true,
                   label: icona == Icons.backspace_outlined ? "Cancella" : icona == Icons.mic_none_rounded ? "Detta una parola" : t,
                   onTap: attiva ? f : null, child: _Tasto(
@@ -105,6 +105,7 @@ class _TastoState extends State<_Tasto> {
   Timer? _attesa, _ripeti;
 
   void _premi() {
+    if (!mounted || !widget.attiva) return;
     Effetti.vibra(0);
     widget.onPremi();
   }
@@ -113,6 +114,16 @@ class _TastoState extends State<_Tasto> {
     _attesa?.cancel();
     _ripeti?.cancel();
     if (_giu && mounted) setState(() => _giu = false);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Tasto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.attiva && !widget.attiva) {
+      _attesa?.cancel();
+      _ripeti?.cancel();
+      _giu = false;
+    }
   }
 
   @override

@@ -42,9 +42,46 @@ class _Fine extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = p.enigma;
     final percorso = [for (final t in p.tentativi) t.percentuale.toDouble()];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.of(context).padding.bottom),
-      child: Stack(children: [
+    Tentativo? svolta;
+    var migliorSalto = 0.0, record = 0.0;
+    for (final t in p.tentativi) {
+      final salto = t.percentuale - record;
+      if (t.percentuale < 100 && salto > migliorSalto) {
+        svolta = t;
+        migliorSalto = salto;
+      }
+      if (t.percentuale > record) record = t.percentuale;
+    }
+    final azioni = Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kOroChiaro,
+                  side: const BorderSide(color: Color(0xFF8A7049)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Home', style: TextStyle(fontSize: 16)),
+              ),
+            ),
+            if (p.modo != Modo.daily) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                  flex: 2,
+                  child: PulsanteOro(p.modo == Modo.filo ? 'Continua il filo' : 'Prossimo enigma',
+                      onTap: () => Navigator.pop(context, true), dimensione: 16)),
+            ],
+          ]);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * .94,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        bottomNavigationBar: SafeArea(top: false,
+          child: Padding(padding: const EdgeInsets.all(10), child: azioni)),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Stack(children: [
         SingleChildScrollView(
           child: Pannello(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -71,6 +108,24 @@ class _Fine extends StatelessWidget {
                 Icon(i < p.stelle ? Icons.star_rounded : Icons.star_outline_rounded, color: kOro, size: 34),
             ]),
           ],
+          if (r.totale > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                color: const Color(0x33E9C88D),
+                border: Border.all(color: kBordoOro),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Monete(r.totale, dimensione: 17),
+                Text(
+                    '  monete${r.bonusDaily > 0 ? ' · bonus Daily ${r.bonusDaily}' : ''}${r.bonusLivello > 0 ? ' · nuovo livello!' : ''}',
+                    style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+              ]),
+            ),
+          ],
+          if (p.risolta) _ForzierePartita(gioco: g),
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
@@ -89,6 +144,18 @@ class _Fine extends StatelessWidget {
                 'in media con ${(dv['i'] as num).toStringAsFixed(1).replaceAll('.', ',')} indizi',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+          ],
+          if (svolta != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFF18283D),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: kCiano.withValues(alpha: .5))),
+              child: Text('La svolta · «${svolta.parola}»\n+${migliorSalto.toStringAsFixed(1).replaceAll(".", ",")} punti di affinità al tentativo ${svolta.ordine}',
+                textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, height: 1.4)),
+            ),
           ],
           if (p.tentativi.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -124,23 +191,7 @@ class _Fine extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           _DettaglioRicompensa(p: p),
-          if (r.totale > 0) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(99),
-                color: const Color(0x33E9C88D),
-                border: Border.all(color: kBordoOro),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Monete(r.totale, dimensione: 17),
-                Text(
-                    '  monete${r.bonusDaily > 0 ? ' · bonus Daily ${r.bonusDaily}' : ''}${r.bonusLivello > 0 ? ' · nuovo livello!' : ''}',
-                    style: const TextStyle(color: kOroChiaro, fontSize: 13)),
-              ]),
-            ),
-          ],
+
           if (r.scudiUsati > 0) ...[
             const SizedBox(height: 8),
             Text('🛡 ${r.scudiUsati == 1 ? 'Uno scudo ha salvato' : '${r.scudiUsati} scudi hanno salvato'} la tua serie Daily: ${g.progressi.serieDaily} giorni!',
@@ -165,33 +216,45 @@ class _Fine extends StatelessWidget {
               child: Text('Hai sbloccato la prova per diventare ${g.progressi.prossimoGrado}: la trovi in Home.',
                   textAlign: TextAlign.center, style: const TextStyle(color: kOro, fontSize: 13.5, fontWeight: FontWeight.w700)),
             ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: kOroChiaro,
-                  side: const BorderSide(color: Color(0xFF8A7049)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Home', style: TextStyle(fontSize: 16)),
-              ),
-            ),
-            if (p.modo != Modo.daily) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                  flex: 2,
-                  child: PulsanteOro(p.modo == Modo.filo ? 'Continua il filo' : 'Prossimo enigma',
-                      onTap: () => Navigator.pop(context, true), dimensione: 16)),
-            ],
-          ]),
+
         ]),
           ),
         ),
         if (p.risolta) Positioned.fill(child: EffettoVittoriaAnimato.di(cosmetico('effetti', g.progressi.effetto))),
-      ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ForzierePartita extends StatefulWidget {
+  final Gioco gioco;
+  const _ForzierePartita({required this.gioco});
+  @override
+  State<_ForzierePartita> createState() => _ForzierePartitaState();
+}
+
+class _ForzierePartitaState extends State<_ForzierePartita> {
+  bool _occupato = false;
+  @override
+  Widget build(BuildContext context) {
+    final oggi = Progressi.giorno(DateTime.now());
+    if (widget.gioco.progressi.forziereGiorno == oggi) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: OutlinedButton.icon(
+        onPressed: _occupato ? null : () async {
+          setState(() => _occupato = true);
+          try {
+            await apriForziere(context, widget.gioco);
+          } finally {
+            if (mounted) setState(() => _occupato = false);
+          }
+        },
+        icon: const Icon(Icons.card_giftcard_rounded),
+        label: Text(_occupato ? 'Apertura…' : 'Apri il forziere del giorno'),
+      ),
     );
   }
 }
@@ -367,7 +430,7 @@ class _RaccontoState extends State<_Racconto> {
     if (_partite % 3 == 0) _chiediAehtra();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) annunciaTrofei(context, widget.g.progressi);
-      if (mounted && widget.p.risolta) apriForziere(context, widget.g);
+
     });
   }
 
