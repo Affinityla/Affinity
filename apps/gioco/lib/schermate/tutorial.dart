@@ -72,8 +72,10 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
   }
 
   Future<void> _fine() async {
-    await SchermataTutorial.fatto(g);
-    await g.progressi.guadagna('tutorial', 20);
+    if (SchermataTutorial.daMostrare(g)) {
+      await SchermataTutorial.fatto(g);
+      await g.progressi.guadagna('tutorial', 20);
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -160,7 +162,7 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
                       ? 'Proviamo!'
                       : _passo == 4
                           ? 'Avanti'
-                          : 'Inizia a giocare (+20 monete)',
+                          : SchermataTutorial.daMostrare(g) ? 'Inizia a giocare (+20 monete)' : 'Torna al gioco',
                   onTap: () => _passo >= 5 ? _fine() : setState(() => _passo++),
                 ),
               ),

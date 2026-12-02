@@ -44,6 +44,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   double _da = 0, _a = 0;
   bool _gira = false;
   String? _esito;
+  int? _vinto;
   bool _errore = false;
   final _rnd = math.Random();
 
@@ -68,7 +69,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
 
   Future<void> _giro({required bool gratis}) async {
     if (_gira || (gratis ? !_gratisOggi : _p.monete < 50)) return;
-    setState(() { _gira = true; _errore = false; _esito = null; });
+    setState(() { _gira = true; _errore = false; _esito = null; _vinto = null; });
     final account = widget.gioco.account;
     Map<String, dynamic>? server;
     if (gratis) {
@@ -128,6 +129,10 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
     Effetti.vibra(1);
     await _c.forward(from: 0);
     final premio = premiRuota[i];
+    final compensazione = i == 7 ? (server == null
+        ? (_p.posseduti.contains('galassia') ? 500 : 0)
+        : (server['monete'] as num? ?? 0).toInt()) : 0;
+    final descrizione = compensazione > 0 ? '$compensazione monete · cornice già posseduta' : premio.nome;
     if (server == null) {
       premio.dai(_p);
     } else {
@@ -143,9 +148,10 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
     if (!mounted) return;
     setState(() {
       _gira = false;
-      _esito = premio.nome;
+      _esito = descrizione;
+      _vinto = i;
     });
-    if (premio.raro) PremioLaterale.mostra(context, titolo: 'Premio raro!', testo: premio.nome, icona: Icons.auto_awesome);
+    if (premio.raro) PremioLaterale.mostra(context, titolo: 'Premio raro!', testo: descrizione, icona: Icons.auto_awesome);
   }
 
   @override
@@ -179,7 +185,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                           top: 20,
                           child: AnimatedBuilder(
                             animation: _c,
-                            child: SizedBox(width: lato, height: lato, child: CustomPaint(foregroundPainter: const _Ruota(),
+                            child: SizedBox(width: lato, height: lato, child: CustomPaint(foregroundPainter: _Ruota(_vinto),
                               child: Image.asset('assets/grafica/arte/ruota_astrale.webp'))),
                             builder: (context, child) => Transform.rotate(
                               angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
@@ -316,7 +322,8 @@ class _PuntaRuota extends CustomPainter {
 }
 
 class _Ruota extends CustomPainter {
-  const _Ruota();
+  final int? vinto;
+  const _Ruota(this.vinto);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -324,8 +331,14 @@ class _Ruota extends CustomPainter {
     final n = premiRuota.length, sp = 2 * math.pi / n;
     for (var i = 0; i < n; i++) {
       final angle = (i + .5) * sp;
+      if (vinto == i) {
+        final arco = Rect.fromCircle(center: c, radius: r * .93);
+        final fetta = Path()..moveTo(c.dx,c.dy)..arcTo(arco,i*sp-math.pi/2,sp,false)..close();
+        canvas.drawPath(fetta, Paint()..color = const Color(0x55FFD663));
+        canvas.drawPath(fetta, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = kOroChiaro);
+      }
       final centro = c + Offset(math.sin(angle), -math.cos(angle)) * (r * .54);
-      final lato = r * .24;
+      final lato = r * .30;
       canvas.save();
       canvas.translate(centro.dx - lato / 2, centro.dy - lato / 2);
       final sigillo = switch (i) {
@@ -347,8 +360,8 @@ class _Ruota extends CustomPainter {
       if (angle > math.pi / 2 && angle < 3 * math.pi / 2) canvas.rotate(math.pi);
       final label = TextPainter(
         textDirection: TextDirection.ltr, textAlign: TextAlign.center, maxLines: 2,
-        text: TextSpan(text: premiRuota[i].nome, style: TextStyle(
-          fontFamily: 'AffinitySerif', fontWeight: FontWeight.bold, fontSize: r * .087,
+        text: TextSpan(text: i == 7 ? '★' : premiRuota[i].nome.split(' ').first, style: TextStyle(
+          fontFamily: 'AffinitySerif', fontWeight: FontWeight.bold, fontSize: r * .13,
           color: kOroChiaro, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
       )..layout(maxWidth: r * .53);
       final rect = Rect.fromCenter(center: Offset.zero, width: label.width + 10, height: label.height + 4);
@@ -360,7 +373,7 @@ class _Ruota extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Ruota old) => false;
+  bool shouldRepaint(_Ruota old) => old.vinto != vinto;
 }
 
 /// Scintille che seguono il giro e si spengono all'atterraggio.

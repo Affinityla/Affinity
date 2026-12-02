@@ -56,6 +56,7 @@ class SchermataPartita extends StatefulWidget {
 
   /// Riquadro in più sotto il titolo (es. l'avversario del duello che gioca in diretta).
   final Widget? sopra;
+  final ValueNotifier<bool>? duelloConcluso;
   const SchermataPartita(
       {super.key,
       required this.gioco,
@@ -65,7 +66,7 @@ class SchermataPartita extends StatefulWidget {
       this.onFine,
       this.limite,
       this.onMossa,
-      this.sopra});
+      this.duelloConcluso, this.sopra});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -115,6 +116,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   @override
   void initState() {
     super.initState();
+    widget.duelloConcluso?.addListener(_esitoRemoto);
     if (widget.limite != null) {
       _restano = widget.limite!.inSeconds;
       _orologio = Timer.periodic(const Duration(seconds: 1), (t) async {
@@ -148,6 +150,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
   }
 
+  void _esitoRemoto() {
+    if (!mounted || _uscendo || _p.finita || widget.duelloConcluso?.value != true) return;
+    final rotta = ModalRoute.of(context);
+    if (rotta == null || !rotta.isActive) return;
+    Navigator.of(context).popUntil((r) => r == rotta);
+    _chiudi();
+  }
+
   Commento? _saluto() {
     final pr = widget.gioco.progressi;
     final r = pr.ricordi.where((x) => x['parola'] != widget.enigma.parola).firstOrNull;
@@ -165,6 +175,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   @override
   void dispose() {
+    widget.duelloConcluso?.removeListener(_esitoRemoto);
     Effetti.vicinanza(0);
     _orologio?.cancel();
     super.dispose();
@@ -323,7 +334,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!_p.risolta) Effetti.suono('persa');
     Effetti.vicinanza(0);
     if (!mounted) return;
-    if (!mostraFine) {
+    if (!mostraFine || widget.duelloConcluso != null) {
       await _chiudi(true);
       return;
     }
@@ -383,7 +394,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
   }
 
-  void _mostraTentativi() {
+  void _mostraTentativi({Tentativo? evidenzia}) {
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -401,8 +412,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 children: [
-                  for (final t in _p.tentativi.reversed)
+                  for (final t in [if (evidenzia != null) evidenzia, ..._p.tentativi.reversed.where((t) => t != evidenzia)])
                     _RigaTentativo(
+                      pista: evidenzia == t,
                       t: t,
                       ultimo: t == _p.tentativi.last,
                       onSegnala: () {
@@ -556,7 +568,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   /// Esce dalla schermata: prima ricostruisce, così il blocco dell'uscita (PopScope) sa che si può.
   Future<void> _chiudi([Object? risultato]) async {
-    if (!mounted) return;
+    if (!mounted || _uscendo) return;
     _uscendo = true;
     setState(() {});
     await WidgetsBinding.instance.endOfFrame;
@@ -640,12 +652,15 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       RiquadroAffinita(
                         diametro: diametroOrbe,
                         tentativi: _p.tentativi,
-                        orbe: OrbAffinita(
-                          percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
-                          dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx,
-                        ),
+                        orbe: Stack(alignment:Alignment.center,children:[
+                          OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
+                            dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx),
+                          if (_p.tentativi.length >= 2 && ultimo != null)
+                            Positioned(bottom:1,child:_Variazione(key:ValueKey(ultimo.ordine),
+                              delta:ultimo.percentuale-_p.tentativi[_p.tentativi.length-2].percentuale)),
+                        ]),
                       ),
-                      if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.first),
+                      if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.first, apri: () => _mostraTentativi(evidenzia: _p.classifica.first)),
                       const SizedBox(height: 4),
                       _RulloIndizi(indizi: indizi, indice: _indiceIndizio, onRuota: _ruotaIndizio),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
@@ -993,9 +1008,9 @@ class _Pollice extends StatelessWidget {
 
 class _RigaTentativo extends StatelessWidget {
   final Tentativo t;
-  final bool ultimo;
+  final bool ultimo, pista;
   final VoidCallback onSegnala;
-  const _RigaTentativo({required this.t, required this.ultimo, required this.onSegnala});
+  const _RigaTentativo({required this.t, required this.ultimo, this.pista = false, required this.onSegnala});
   @override
   Widget build(BuildContext context) {
     final col = coloreAffinita(t.percentuale);
@@ -1003,11 +1018,12 @@ class _RigaTentativo extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 2.5),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: ultimo ? const Color(0x553B2E7A) : const Color(0x33161230),
+        color: pista ? const Color(0x885B4930) : ultimo ? const Color(0x553B2E7A) : const Color(0x33161230),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: ultimo ? col.withValues(alpha: .8) : const Color(0x403F3578)),
       ),
       child: Row(children: [
+        if (pista) const Icon(Icons.star_rounded, color: kOro),
         Expanded(child: Text(t.parola, style: const TextStyle(fontSize: 17, color: kTesto))),
         const SizedBox(width: 8),
         Text(formattaPct(t.percentuale), style: TextStyle(color: col, fontWeight: FontWeight.w700)),
@@ -1108,8 +1124,9 @@ class _Nastro extends StatelessWidget {
 /// Sotto la percentuale: quanto si scotta (freddo → bollente) e il miglior tentativo finora.
 class _CaldoFreddo extends StatelessWidget {
   final double pct;
-  final Tentativo? migliore;
-  const _CaldoFreddo({required this.pct, this.migliore});
+  final Tentativo migliore;
+  final VoidCallback apri;
+  const _CaldoFreddo({required this.pct, required this.migliore, required this.apri});
   static (String, Color) etichetta(double p) => switch (p) {
         >= 90 => ('🔥 Bollente!', const Color(0xFFFF5A3C)),
         >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
@@ -1121,13 +1138,26 @@ class _CaldoFreddo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (t, c) = etichetta(pct);
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 14)),
-        if (migliore != null && migliore!.percentuale > pct)
-          Text('  ·  migliore: ${migliore!.parola} ${formattaPct(migliore!.percentuale)}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
-      ]),
-    );
+    return Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+      Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
+      TextButton(style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap, minimumSize: const Size(44,30)),
+        onPressed: apri, child: Text('Pista migliore · ${migliore.parola} ${formattaPct(migliore.percentuale)}',
+          textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, fontSize: 13))),
+    ]);
   }
+}
+
+class _Variazione extends StatelessWidget {
+  final double delta;
+  const _Variazione({super.key,required this.delta});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween:Tween(begin:1.0,end:0.0),duration:const Duration(seconds:3),
+    builder:(_,v,child)=>v==0?const SizedBox.shrink():Opacity(
+      opacity:MediaQuery.disableAnimationsOf(context)?1:(v*6).clamp(0,1).toDouble(),child:child),
+    child:DecoratedBox(decoration:BoxDecoration(color:kInchiostro,borderRadius:BorderRadius.circular(10)),
+      child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),
+        child:Text('${delta>=0?"+":"−"}${delta.abs().toStringAsFixed(1).replaceAll(".",",")} pt',
+          style:const TextStyle(color:kOroChiaro,fontWeight:FontWeight.bold,fontSize:11)))));
 }

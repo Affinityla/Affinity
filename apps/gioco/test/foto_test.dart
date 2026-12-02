@@ -126,17 +126,14 @@ void main() {
     await immagini();
     await aspetta();
     await foto('00_intro');
-    for (var k = 0; k < 2; k++) {
-      await tester.tap(find.text('Avanti'));
-      for (var f = 0; f < 6; f++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+    for (final l in 'spiaggia'.split('')) {
+      await tester.tap(find.text(l).last);
+      await tester.pump();
     }
-    await tester.enterText(find.byType(TextField).first, 'spiaggia');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.text('Invia'));
     await tester.pump(const Duration(seconds: 1));
     await foto('00b_intro_prova');
-    await tester.tap(find.text('Inizia a giocare'));
+    await tester.tap(find.text('Sfida qualcuno'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();

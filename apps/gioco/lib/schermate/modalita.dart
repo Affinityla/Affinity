@@ -281,6 +281,8 @@ class SchermataDuello extends StatefulWidget {
 
 class _SchermataDuelloState extends State<SchermataDuello> {
   final _mioBest = ValueNotifier<double>(0);
+  final _duelloConcluso = ValueNotifier(false);
+  bool _inArena = false;
   final _codice = TextEditingController();
   Map<String, dynamic>? _d;
   Timer? _attesa;
@@ -293,6 +295,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   @override
   void dispose() {
+    _duelloConcluso.dispose();
     _mioBest.dispose();
     _attesa?.cancel();
     _orologio?.cancel();
@@ -405,25 +408,40 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   }
 
   /// Invita un amico: l'invito gli compare nell'app; il duello parte quando accetta (al massimo 3 minuti).
-  Future<void> _invita(String nick) async {
+  Future<void> _invita(String nick, {String? ritorno, String? precedente}) async {
     setState(() => _occupato = true);
-    final (j, err) = await g.account.acc('duello-invita', {'nick': nick, 'enigma': g.enigmaPerTe().id, if (widget.amichevole) 'amichevole': true});
+    var enigma = g.enigmaPerTe().id;
+    if (enigma == precedente) enigma = g.catalogo.base.firstWhere((e) => e.id != precedente).id;
+    final (j, err) = await g.account.acc(ritorno == null ? 'duello-invita' : 'duello-rivincita', {
+      'nick': nick, 'enigma': enigma, if (ritorno != null) 'codice': ritorno, if (widget.amichevole) 'amichevole': true});
+
     if (!mounted) return;
     setState(() => _occupato = false);
     if (err != null) {
       _avviso(context, err, errore: true);
       return;
     }
+    if (j?['ricevuto'] == true) {
+      _codice.text = j!['duello']['codice'].toString();
+      await _entra();
+      return;
+    }
+    if (j?['duello']?['iniziato'] == true) {
+      await _gioca(Map<String,dynamic>.from(j!['duello'] as Map));
+      return;
+    }
     _secondi = 0;
     setState(() => _d = Map<String, dynamic>.from(j!['duello'] as Map));
+    final codiceInvitato = _d!['codice'];
+    _attesa?.cancel();
     _attesa = Timer.periodic(const Duration(seconds: 2), (t) async {
-      if (!mounted) {
+      if (!mounted || !t.isActive) {
         t.cancel();
         return;
       }
       setState(() => _secondi += 2);
-      final (s, _) = await g.account.acc('duello-stato', {'codice': _d!['codice']});
-      if (!mounted || s == null) return;
+      final (s, _) = await g.account.acc('duello-stato', {'codice': codiceInvitato});
+      if (!mounted || !t.isActive || s == null) return;
       final d = Map<String, dynamic>.from(s['duello'] as Map);
       if (d['iniziato'] == true) {
         t.cancel();
@@ -460,7 +478,16 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       return;
     }
     final codice = d['codice'].toString();
-    var finita = false;
+    if (_inArena) return;
+    _inArena = true;
+    _attesa?.cancel();
+    String? vincitore;
+    var risolta = false;
+    var massimoSalto = 0.0, da = 0.0, a = 0.0;
+    var ordine = 0;
+    Map<String,dynamic> stato = d;
+    Future<void> invii = Future.value();
+    _duelloConcluso.value = false;
     _mioBest.value = 0;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SchermataPartita(
@@ -468,26 +495,50 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         enigma: e,
         modo: Modo.classic,
         titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
-        sopra: _BarraDuello(gioco: g, codice: codice, mio: _mioBest),
+        duelloConcluso: _duelloConcluso,
+        sopra: _BarraDuello(gioco: g, codice: codice, mio: _mioBest, onEsito: (ultimo) {
+          stato = ultimo; vincitore = ultimo['vincitore']?.toString();
+          _duelloConcluso.value = true;
+        }),
         onMossa: (p) {
-          _mioBest.value = p.tentativi.isEmpty ? 0 : p.classifica.first.percentuale.toDouble();
-          g.account.acc('duello-mossa', {
-            'codice': codice,
-            'best': _mioBest.value,
-            'tentativi': p.tentativi.length,
-            'risolta': p.risolta,
-            // il server controlla che la risposta sia quella giusta prima di dare la vittoria
-            if (p.risolta) 'parola': p.enigma.parola,
+          final t = p.tentativi.lastOrNull;
+          if (t == null) return;
+          final prima = p.tentativi.length >= 2 ? p.tentativi[p.tentativi.length-2].percentuale : 0.0;
+          if (p.tentativi.length > 1 && t.percentuale - prima > massimoSalto) {
+            massimoSalto = t.percentuale-prima; da = prima; a = t.percentuale; ordine = p.tentativi.length;
+          }
+          _mioBest.value = p.classifica.first.percentuale;
+          final dati = {'codice':codice,'best':_mioBest.value,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':e.parola};
+          invii = invii.then((_) async {
+            final (j, _) = await g.account.acc('duello-mossa', dati);
+            if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
           });
         },
-        onFine: (p) {
-          finita = true;
-          if (!p.risolta) g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
-        },
+        onFine: (p) => risolta = p.risolta,
       ),
     ));
-    if (!finita) g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
-    if (mounted) setState(() => _d = null);
+    await invii;
+    if (!risolta && vincitore == null) {
+      final (j, _) = await g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
+      if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
+    }
+    _inArena = false;
+    if (!mounted) return;
+    setState(() => _d = null);
+    final nome = (stato['avversario'] as Map?)?['nick']?.toString();
+    final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
+    final ancora = await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      icon: const SigilloStellare(Emblema.arena,kOroChiaro,52),
+      title: Text(esito.isEmpty ? 'Risultato in attesa di conferma' : esito=='-' ? 'Nessun vincitore' :
+        esito.toLowerCase()==g.account.nick.toLowerCase() ? 'Hai vinto il duello' : 'Vince @$esito',style:serif(21)),
+      content: Text(ordine>0 ? 'Al tentativo $ordine sei passato da ${formattaPct(da)} a ${formattaPct(a)}. È stato il tuo salto maggiore.'
+        : 'La tua migliore affinità: ${formattaPct(_mioBest.value)}.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Esci')),
+        if (nome!=null && esito.isNotEmpty && stato['rivincitaDisponibile']==true)
+          TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Rivincita amichevole')),
+      ]));
+    if (ancora==true && mounted && nome!=null) await _invita(nome,ritorno:codice,precedente:e.id);
   }
 
   @override
@@ -721,7 +772,8 @@ class _BarraDuello extends StatefulWidget {
   final Gioco gioco;
   final String codice;
   final ValueNotifier<double> mio;
-  const _BarraDuello({required this.gioco, required this.codice, required this.mio});
+  final ValueChanged<Map<String,dynamic>> onEsito;
+  const _BarraDuello({required this.gioco, required this.codice, required this.mio, required this.onEsito});
   @override
   State<_BarraDuello> createState() => _BarraDuelloState();
 }
@@ -736,45 +788,19 @@ class _BarraDuelloState extends State<_BarraDuello> {
     _t = Timer.periodic(const Duration(seconds: 2), (_) => _leggi());
   }
 
+  bool _legge = false;
   Future<void> _leggi() async {
-    final (j, _) = await widget.gioco.account.acc('duello-stato', {'codice': widget.codice});
-    if (!mounted || j == null) return;
-    final d = Map<String, dynamic>.from(j['duello'] as Map);
-    setState(() => _d = d);
-    final v = (_d!['vincitore'] ?? '').toString();
-    if (v.isNotEmpty) {
-      _t?.cancel();
-      _fine(v, (_d!['motivo'] ?? '').toString());
-    }
-  }
-
-  bool _chiusa = false;
-
-  /// La partita finisce per tutti e due: chi resta vince se l'altro si arrende o esce.
-  Future<void> _fine(String vincitore, String motivo) async {
-    final io = widget.gioco.account.nick;
-    if (_chiusa || vincitore == '-' ) return;
-    final hoVinto = vincitore.toLowerCase() == io.toLowerCase();
-    // se ho trovato io la parola, chiude già la schermata della partita
-    if (hoVinto && motivo.isEmpty) return;
-    _chiusa = true;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1838),
-        icon: SigilloStellare(hoVinto ? Emblema.arena : Emblema.scudo, hoVinto ? kOroChiaro : kCiano, 60),
-        title: Text(hoVinto ? 'Hai vinto!' : 'Duello finito', style: serif(22)),
-        content: Text(
-          hoVinto
-              ? (motivo == 'abbandono' ? 'L\'avversario è uscito dalla partita: hai vinto!' : 'L\'avversario si è arreso: hai vinto!')
-              : '@$vincitore ha trovato la parola prima di te.',
-          style: const TextStyle(color: kTesto, height: 1.4),
-        ),
-        actions: [SizedBox(width: 120, child: PulsanteOro('Esci', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c)))],
-      ),
-    );
-    if (mounted) Navigator.of(context).maybePop();
+    if (_legge) return;
+    _legge = true;
+    try {
+      final (j, _) = await widget.gioco.account.acc('duello-stato', {'codice':widget.codice});
+      if (!mounted || j?['duello'] is! Map) return;
+      final d = Map<String,dynamic>.from(j!['duello'] as Map);
+      setState(() => _d = d);
+      if ((d['vincitore'] ?? '').toString().isNotEmpty) {
+        _t?.cancel(); widget.onEsito(d);
+      }
+    } finally { _legge = false; }
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:affinity/schermate/revisione_cieca.dart';
 import 'package:affinity/schermate/fine.dart';
 import 'dart:io';
 import 'dart:typed_data';
@@ -87,6 +88,8 @@ void main() {
 
 
   final viste = <String, Widget Function(Gioco)>{
+    'ProvaAllaCieca': (g) => const RevisioneCieca(enigma: {'parola':'bussola','indizi':['Mi consulti quando perdi la strada.','Il mio ago punta a nord.']}),
+    'StoricoPistaMigliore': (g) => SchermataPartita(gioco:g,enigma:g.catalogo.base.first,modo:Modo.classic),
     'SchermataAdmin': (g) => SchermataAdmin(gioco: g ,enigmiProva: const []),
     'SchermataAltreModalita': (g) => SchermataAltreModalita(gioco: g),
     'SchermataAmici': (g) => SchermataAmici(gioco: g),
@@ -98,6 +101,7 @@ void main() {
     'SchermataCategorie': (g) => SchermataCategorie(gioco: g),
     'SchermataClub': (g) => SchermataClub(gioco: g, prova: const {
           'club': {
+            'atlante': {'corrente':{'nome':'Lira','settimana':'2026-49','obiettivo':5,'giorni':{'2026-12-01':['giulia.b','andrei'],'2026-12-02':['marco_92']}},'archivio':[]},
             'nome': 'Le Sinapsi', 'sigla': 'SIN', 'stemma': {'f': 0, 's': 6, 'c1': 1, 'c2': 0}, 'motto': 'Una parola tira l\'altra',
             'annuncio': 'Stasera guerra contro Via Lattea: tutti dentro!', 'aperto': true, 'req': {'livello': 5, 'duelli': 0},
             'livello': 4, 'xp': 41, 'xpProssimo': 64, 'lega': 1, 'cassa': 420, 'boostFino': 0, 'ruolo': 'capo', 'posizione': 3,
@@ -218,7 +222,7 @@ void main() {
         await Scrollable.ensureVisible(tester.element(album), alignment: .08);
         await tester.pump(const Duration(milliseconds: 350));
       }
-      if (voce.key == 'ParoleInPartita') {
+      if (voce.key == 'ParoleInPartita' || voce.key == 'StoricoPistaMigliore') {
         for (final parola in ['luce', 'fuoco']) {
           for (final lettera in parola.split('')) {
             await tester.tap(find.text(lettera).last);
@@ -228,6 +232,14 @@ void main() {
           await tester.pump(const Duration(milliseconds: 600));
         }
         expect(find.byTooltip('Tutte le parole usate'), findsOneWidget);
+        if (voce.key == 'StoricoPistaMigliore') {
+          final pista = find.textContaining('Pista migliore ·');
+          await tester.ensureVisible(pista);
+          await tester.tap(pista);
+          await tester.pump(const Duration(milliseconds: 650));
+          await tester.pump();
+          expect(find.text('Tentativi (2)'), findsOneWidget);
+        }
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
       await tester.pumpWidget(const SizedBox());

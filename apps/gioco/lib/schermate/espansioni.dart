@@ -1,3 +1,5 @@
+import '../widget/figura_atlante.dart';
+import 'allenamento.dart';
 import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -12,19 +14,40 @@ import 'partita.dart';
   _ => ('atlante', Emblema.atlante, kCiano),
 };
 
+String _temaAlbum(Map dati) {
+  final tema = (dati['tema'] ?? '').toString().trim();
+  if (tema.isNotEmpty) return tema;
+  final categorie = (dati['categorie'] as Map? ?? {}).entries.toList()
+    ..sort((a,b) => (b.value as num).compareTo(a.value as num));
+  return categorie.isEmpty ? (dati['titolo'] ?? 'Atlante delle parole').toString() : categorie.first.key.toString();
+}
+String _arteAlbum(Map dati) {
+  final tema = _temaAlbum(dati).toLowerCase();
+  if(RegExp('geograf|viagg|città|paes').hasMatch(tema)) return 'atlante';
+  if(RegExp('stori|regni|castell').hasMatch(tema)) return 'castello';
+  if(RegExp('musica|arte|teatro').hasMatch(tema)) return 'anfiteatro';
+  if(RegExp('scienz|spazio|cielo').hasMatch(tema)) return 'osservatorio';
+  const scene=['lanterne','orizzonte','cittadella','avventura','atlante'];
+  return scene[FiguraAtlante.seme(tema)%scene.length];
+}
+String _identitaAlbum(Map dati) => "${dati['id']} · ${_temaAlbum(dati)}";
+
 class _Frontespizio extends StatelessWidget {
   final String taglia;
   final double altezza;
-  const _Frontespizio(this.taglia, {this.altezza = 96});
+  final Map? dati;
+  final List<bool>? progressi;
+  const _Frontespizio(this.taglia, {this.altezza = 96,this.dati,this.progressi});
   @override
   Widget build(BuildContext context) {
     final (scena, segno, colore) = _copertina(taglia);
     return Container(height: altezza, alignment: Alignment.center,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-        image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover,
+        image: DecorationImage(image: AssetImage(kImgArte(dati==null ? scena : _arteAlbum(dati!))), fit: BoxFit.cover,
           colorFilter: const ColorFilter.mode(Color(0x44160D2E), BlendMode.srcATop)),
         border: Border.all(color: colore)),
-      child: SigilloStellare(segno, colore, altezza * .63));
+      child: dati==null ? SigilloStellare(segno, colore, altezza * .63) :
+        FiguraAtlante(identita:_identitaAlbum(dati!), accese:progressi ?? List.filled(7,true),altezza:altezza));
   }
 }
 
@@ -59,11 +82,22 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     if (!mounted || e != null || j == null) return;
     setState(() => _pacchetti = [
       for (final x in j['pacchetti'] as List? ?? const [])
-        if (x is Map && x['stato'] == 'pronto') Map<String, dynamic>.from(x),
+        if (x is Map && (x['stato'] == 'pronto' || x['possiede']==true)) Map<String, dynamic>.from(x),
     ]);
   }
 
   void _avvisa(String testo) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
+
+  Enigma? _demo(Map dati) {
+    final g=widget.gioco;
+    final categorie=(dati['categorie'] as Map? ?? {}).keys.map((v)=>v.toString().toLowerCase()).toSet();
+    final tema=_temaAlbum(dati).toLowerCase();
+    final base=g.catalogo.base.where((e)=>e.indizi.isNotEmpty && !g.catalogoFermi.contains(e.id)).toList();
+    final affini=base.where((e)=>g.temaDi(e)?.toLowerCase()==tema ||
+      categorie.contains(e.categoria?.toLowerCase()) || categorie.contains(g.categorie.di(e)?.$1.toLowerCase())).toList();
+    final lista=affini.isEmpty ? base : affini;
+    return lista.isEmpty ? null : lista[FiguraAtlante.seme(_identitaAlbum(dati))%lista.length];
+  }
 
   Future<void> _acquista(Map<String, dynamic> pacchetto) async {
     if (_occupato || !widget.gioco.account.registrato) {
@@ -72,6 +106,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     }
     final costo = (pacchetto['prezzoMonete'] as num? ?? 0).toInt();
     if (costo <= 0) return;
+    final demo = _demo(pacchetto);
     final si = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -79,7 +114,8 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
         scrollable: true,
         title: Text((pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(21)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _Frontespizio((pacchetto['taglia'] ?? 'piccolo').toString()),
+          _Frontespizio((pacchetto['taglia'] ?? 'piccolo').toString(), dati:pacchetto),
+          Text(_temaAlbum(pacchetto),style:serif(18)),
           const SizedBox(height: 12),
           if ((pacchetto['descrizione'] ?? '').toString().isNotEmpty)
             Text(pacchetto['descrizione'].toString(), style: const TextStyle(color: kTesto)),
@@ -87,6 +123,9 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
           Text('$costo monete · Gli enigmi resteranno nella tua collezione.', style: const TextStyle(color: kOroChiaro)),
         ]),
         actions: [
+          if(demo!=null) TextButton(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(pagina)=>Allenamento(
+            gioco:widget.gioco,enigma:demo,titolo:'Enigma dimostrativo',esci:()=>Navigator.pop(pagina),
+            azioni:(_)=>PulsanteOro('Torna all’album',onTap:()=>Navigator.pop(pagina))))),child:const Text('Prova un enigma gratuito')),
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
         ],
@@ -194,7 +233,8 @@ class _CartaEspansione extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taglia = (dati['taglia'] ?? 'piccolo').toString();
-    final (scena, segno, colore) = _copertina(taglia);
+    final (_, segno, colore) = _copertina(taglia);
+    final scena=_arteAlbum(dati);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -212,7 +252,7 @@ class _CartaEspansione extends StatelessWidget {
             const Spacer(),
             Text(taglia.toUpperCase(), style: TextStyle(color: colore, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
           ]),
-          const Spacer(),
+          Expanded(child: FiguraAtlante(identita:_identitaAlbum(dati), accese:List.filled(7,true), altezza:34)),
           Text((dati['titolo'] ?? 'Nuova costellazione').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
               style: serif(19, color: kTesto)),
           const SizedBox(height: 4),
@@ -241,13 +281,16 @@ class _AlbumEspansioneState extends State<_AlbumEspansione> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Cosmo(scena: 'emporio', child: SafeArea(child: Column(children: [
-          TestataScena(arte: _copertina(widget.pacchetto['taglia']).$1, child: Row(children: [
+          TestataScena(arte: _arteAlbum(widget.pacchetto), child: Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
             Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
           ])),
           Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
             Pannello(child: Column(children: [
-              _Frontespizio((widget.pacchetto['taglia'] ?? 'piccolo').toString()),
+              _Frontespizio((widget.pacchetto['taglia'] ?? 'piccolo').toString(),dati:widget.pacchetto,
+                progressi:[for(final enigma in widget.enigmi) widget.gioco.progressi.risolti.contains(enigma.id)]),
+              Text(_temaAlbum(widget.pacchetto),style:serif(19)),
+              Text('${widget.enigmi.where((e)=>widget.gioco.progressi.risolti.contains(e.id)).length} di ${widget.enigmi.length} stelle accese'),
               const SizedBox(height: 8),
               Text((widget.pacchetto['descrizione'] ?? 'Una nuova costellazione di parole.').toString(), textAlign: TextAlign.center,
                   style: const TextStyle(color: kTesto, height: 1.4)),

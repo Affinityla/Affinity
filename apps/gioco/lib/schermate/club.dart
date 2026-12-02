@@ -1,3 +1,4 @@
+import '../widget/figura_atlante.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
@@ -135,12 +136,14 @@ class _SchermataClubState extends State<SchermataClub> {
         h = (h * 31 + ch) & 0x7fffffff;
       }
       id = base[h % base.length].id;
-      await _fai('club-enigma', {'enigma': id});
+      final risposta = await _fai('club-enigma', {'enigma': id});
+      if (risposta == null) return;
+      id = (_c?['enigma'] as Map?)?['id']?.toString() ?? id;
     }
     final e = _enigma(id);
     if (e == null || !mounted) return;
     final p = await _gioca(e, 'ENIGMA DEL CLUB');
-    if (p != null) await _fai('club-enigma', {'risolta': p.risolta});
+    if (p != null) await _fai('club-enigma', {'risolta': p.risolta, 'id': e.id, if(p.risolta) 'parola':e.parola});
   }
 
   Future<void> _giocaGuerra(int i, String id) async {
@@ -434,6 +437,15 @@ class _SchermataClubState extends State<SchermataClub> {
       else
         PulsanteOro('Gioca l’enigma', onTap: _enigmaDelGiorno, altezza: 44, dimensione: 15),
       if (en?['bonus'] == true) const Text('Bonus sbloccato: 20 monete a tutti!', style: TextStyle(color: Color(0xFF7BE0A0), fontSize: 12.5)),
+      if (c['atlante'] case final Map atlante) ...[
+        _titolo('Atlante settimanale'),
+        if (atlante['corrente'] case final Map figura) _SettimanaClub(figura),
+        if ((atlante['archivio'] as List? ?? []).isNotEmpty) ExpansionTile(
+          title: const Text('Figure completate'), children: [
+            for(final figura in atlante['archivio'] as List)
+              if(figura is Map) _SettimanaClub(figura),
+          ]),
+      ],
       _titolo('Costellazione del club'),
       _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
       _titolo('Obiettivo della settimana', destra: c['obiettivoFatto'] == true ? const Icon(Icons.check_circle, color: Color(0xFF7BE0A0)) : null),
@@ -1195,5 +1207,22 @@ class _Grafico extends StatelessWidget {
           ),
       ]),
     );
+  }
+}
+
+class _SettimanaClub extends StatelessWidget {
+  final Map figura;
+  const _SettimanaClub(this.figura);
+  @override
+  Widget build(BuildContext context) {
+    final giorni=figura['giorni'] as Map? ?? {};
+    final obiettivo=(figura['obiettivo'] as num?)?.toInt() ?? 5;
+    final membri={for(final lista in giorni.values.whereType<List>()) ...lista.map((n)=>'@$n')};
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text('${figura['nome']} · settimana ${figura['settimana']}',style:serif(20)),
+      FiguraAtlante(identita:figura['nome'].toString(),accese:List.generate(obiettivo,(i)=>i<giorni.length)),
+      Text(giorni.length>=obiettivo?'Figura completata':'${giorni.length} di $obiettivo giorni. Risolvete l’enigma del club in cinque giorni diversi.'),
+      if(membri.isNotEmpty) Text(membri.join(' · '),style:const TextStyle(color:kOroChiaro)),
+    ]);
   }
 }

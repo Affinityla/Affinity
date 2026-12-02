@@ -1,3 +1,4 @@
+import 'package:affinity/schermate/revisione_cieca.dart';
 import 'package:affinity/widget/atlante_partita.dart';
 import 'package:affinity/widget/pista_duello.dart';
 import 'package:affinity/schermate/club.dart';
@@ -21,6 +22,23 @@ class _GiocoClub extends Fake implements Gioco {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('La revisione nasconde la risposta fino al confronto e restituisce la motivazione', (tester) async {
+    String? motivo;
+    await tester.pumpWidget(MaterialApp(home:Builder(builder:(c)=>TextButton(
+      onPressed:() async { motivo = await Navigator.push<String>(c,MaterialPageRoute(builder:(_)=>
+        const RevisioneCieca(enigma:{'parola':'faro','indizi':['Brillo sul mare.','Guido le navi.']}))); },
+      child:const Text('Apri')))));
+    await tester.tap(find.text('Apri')); await tester.pumpAndSettle();
+    expect(find.textContaining('faro'), findsNothing);
+    expect(find.text('Guido le navi.'),findsNothing);
+    await tester.enterText(find.byType(TextField),'fanale');
+    await tester.tap(find.text('Indizio successivo')); await tester.pump();
+    expect(find.text('Guido le navi.'),findsOneWidget);
+    await tester.tap(find.text('Concludi e confronta')); await tester.pump();
+    expect(find.textContaining('faro'),findsOneWidget);
+    await tester.tap(find.byTooltip('Segnala ambiguità')); await tester.pumpAndSettle();
+    expect(motivo,contains('fanale')); expect(motivo,contains('faro'));
+  });
   testWidgets('La pista distingue il rivale in attesa dal suo primo punteggio', (tester) async {
     Future<void> mostra(double? altro) => tester.pumpWidget(MaterialApp(home: Scaffold(
       body: PistaDuello(mio: 63.5, altro: altro, rivale: 'Rivale'))));

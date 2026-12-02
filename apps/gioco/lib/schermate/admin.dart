@@ -1,3 +1,4 @@
+import 'revisione_cieca.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -448,7 +449,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   List<Map<String, dynamic>> _enigmi = [];
 
   /// Idea 8: enigmi in serie — si scelgono più carte e si decide per tutte insieme.
-  bool _serie = false;
+  bool _serie = false, _cieca = true;
+  final _letteAllaCieca = <String>{};
   final Set<String> _scelti = {};
   Map<String, dynamic> _conta = {};
   String? _errore;
@@ -601,8 +603,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
 
 
   /// Rifai: tutto l'enigma torna ad Aethra; quando l'ha riscritto ricompare in «Tornati da Aethra».
-  Future<void> _rifai(Map<String, dynamic> e) async {
-    final motivo = await _chiediPerche(context,
+  Future<void> _rifai(Map<String, dynamic> e, [String? segnalazione]) async {
+    final motivo = segnalazione ?? await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
         spiega: 'Aethra riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da Aethra».',
         pulsante: 'Manda ad Aethra');
@@ -814,11 +816,9 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                 icon: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF66E9AE))),
           ]),
         )
-      else if (_filtro == 'nuovi' && _enigmi.isNotEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Text('Scorri → per approvare · ← per farlo rifare ad Aethra', style: TextStyle(color: kSmorto, fontSize: 12)),
-        ),
+      else if ((_filtro == 'nuovi' || _filtro == 'giocatori') && _enigmi.isNotEmpty)
+        SwitchListTile(dense: true, title: const Text('Revisione alla cieca'), value: _cieca,
+          onChanged: (v) => setState(() => _cieca = v)),
       if (_filtro == 'giocatori')
         const Padding(
           padding: EdgeInsets.fromLTRB(14, 4, 14, 8),
@@ -850,6 +850,15 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                           itemCount: _enigmi.length,
                           itemBuilder: (_, i) {
                             final e = _enigmi[i];
+                            if (_cieca && !_serie && !_letteAllaCieca.contains(e['id'].toString()) && (_filtro == 'nuovi' || _filtro == 'giocatori')) {
+                              return Card(child: ListTile(title: Text('Enigma ${i+1}'), subtitle: Text('${(e['indizi'] as List? ?? []).length} indizi'),
+                                trailing: const Icon(Icons.chevron_right), onTap: () async {
+                                  final motivo = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => RevisioneCieca(enigma: e)));
+                                  if (!mounted) return;
+                                  if (motivo == null) return;
+                                  if (motivo.isNotEmpty) { await _rifai(e,motivo); } else { setState(() => _letteAllaCieca.add(e['id'].toString())); }
+                                }));
+                            }
                             final carta = _CartaEnigma(
                               e: e,
                               onTieni: () => _decidi(e, 'ok'),

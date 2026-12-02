@@ -262,6 +262,12 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (g.account.registrato && g.prefs.getBool('affinity-prima-sfida') == true) {
+        await g.prefs.remove('affinity-prima-sfida');
+        if (!mounted) return;
+        await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
+        if (!mounted) return;
+      }
       if (!Platform.environment.containsKey('FLUTTER_TEST') && SchermataTutorial.daMostrare(g)) {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: g)));
         if (mounted) setState(() {});

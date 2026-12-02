@@ -3,7 +3,7 @@ import '../tema.dart';
 import 'sigillo_stellare.dart';
 
 /// I due cursori avanzano verso lo stesso traguardo mantenendo riservate le parole.
-class PistaDuello extends StatelessWidget {
+class PistaDuello extends StatefulWidget {
   final double mio;
   final double? altro;
   final String rivale;
@@ -14,13 +14,58 @@ class PistaDuello extends StatelessWidget {
       required this.rivale});
 
   @override
+  State<PistaDuello> createState() => _PistaDuelloState();
+}
+
+class _PistaDuelloState extends State<PistaDuello> {
+  int leader = 0, impulso = 0;
+  int posizione(PistaDuello w) =>
+      w.altro == null ? 0 : w.mio.compareTo(w.altro!);
+  @override
+  void initState() {
+    super.initState();
+    leader = posizione(widget);
+  }
+
+  @override
+  void didUpdateWidget(PistaDuello old) {
+    super.didUpdateWidget(old);
+    final nuovo = posizione(widget);
+    if (nuovo == 0) return;
+    if (leader != 0 && nuovo != leader) impulso++;
+    leader = nuovo;
+  }
+
+  @override
   Widget build(BuildContext context) =>
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: _Corsia('Tu', mio, kOroChiaro, false)),
-        const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5),
-            child: SigilloStellare(Emblema.arena, kOroChiaro, 34)),
-        Expanded(child: _Corsia(rivale, altro, kCiano, true)),
+        Expanded(child: _Corsia('Tu', widget.mio, kOroChiaro, false)),
+        TweenAnimationBuilder<double>(
+            key: ValueKey(impulso),
+            tween: Tween(begin: impulso == 0 ? 0.0 : 1.0, end: 0.0),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 700),
+            builder: (_, v, child) => Container(
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+                  if (v > 0)
+                    BoxShadow(
+                        color: (leader > 0 ? kOroChiaro : kCiano)
+                            .withValues(alpha: .8 * v),
+                        blurRadius: 18 * v,
+                        spreadRadius: 4 * v)
+                ]),
+                child: child),
+            child: Semantics(
+                label: leader == 0
+                    ? 'In parità'
+                    : leader > 0
+                        ? 'Sei in testa'
+                        : 'Avversario in testa',
+                child: SigilloStellare(
+                    Emblema.arena, leader < 0 ? kCiano : kOroChiaro, 34))),
+        Expanded(child: _Corsia(widget.rivale, widget.altro, kCiano, true)),
       ]);
 }
 
