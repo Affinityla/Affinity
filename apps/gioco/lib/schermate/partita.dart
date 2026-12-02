@@ -9,7 +9,6 @@ import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../versione.dart';
-import '../servizi/qualita_vfx.dart';
 import '../widget/ritratto_vivo.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
@@ -82,16 +81,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   /// «bicchere → bicchiere»: la correzione fatta dal gioco, mostrata finché non si scrive di nuovo.
   String? _corretta;
-  int _indiceIndizio = 0;
   bool _sbloccoInCorso = false;
   final _segnalate = <String>{};
 
-  int get _numeroIndizi => _p.indiziVisibili + _p.extraSvelati;
 
-  void _ruotaIndizio(int verso) {
-    if (_numeroIndizi < 2) return;
-    setState(() => _indiceIndizio = (_indiceIndizio + verso) % _numeroIndizi);
-  }
   /// Idea 16: indizi personali chiesti ad Aethra (30 monete l'uno).
   final List<String> _sussurri = [];
   bool _chiedendo = false, _aehtraCommenta = false;
@@ -360,7 +353,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       if (!mounted || !confermato || !_p.altriIndizi || _p.finita) return;
       setState(() {
         _p.mostraIndizio();
-        _indiceIndizio = _numeroIndizi - 1;
         _impulso(EventoVfx.indizio);
       });
       _mostra(_regista.indizio(_p.indiziVisibili));
@@ -525,7 +517,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (ok && mounted && _p.altriExtra) {
       setState(() {
         _p.mostraExtra();
-        _indiceIndizio = _numeroIndizi - 1;
       });
     }
     } finally {
@@ -615,7 +606,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final diametroOrbe = math.min(compatta || schermo.width < 365 ? 82.0 : 112.0, misure.$1);
     final indizi = [
       for (var i = 0; i < _p.indiziVisibili; i++)
-        _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _numeroIndizi - 1,
+        _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
           voto: _voti[i], onVoto: (b) => _vota(i, b)),
       for (var i = 0; i < _p.extraSvelati; i++)
         _Indizio(numero: _p.indiziTotali + i + 1, testo: _p.indiziExtra[i], recente: i == _p.extraSvelati - 1, extra: true),
@@ -662,7 +653,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       ),
                       if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.first, apri: () => _mostraTentativi(evidenzia: _p.classifica.first)),
                       const SizedBox(height: 4),
-                      _RulloIndizi(indizi: indizi, indice: _indiceIndizio, onRuota: _ruotaIndizio),
+                      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                       if (!_spento)
                         _Nastro(
@@ -797,59 +788,6 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   }
 }
 
-class _RulloIndizi extends StatelessWidget {
-  final List<Widget> indizi;
-  final int indice;
-  final ValueChanged<int> onRuota;
-
-  const _RulloIndizi({required this.indizi, required this.indice, required this.onRuota});
-
-  @override
-  Widget build(BuildContext context) {
-    if (indizi.isEmpty) return const SizedBox.shrink();
-    final posizione = indice.clamp(0, indizi.length - 1);
-    final attivo = indizi.length > 1;
-    return GestureDetector(
-      onVerticalDragEnd: attivo ? (gesto) {
-        final v = gesto.primaryVelocity ?? 0;
-        if (v.abs() > 30) onRuota(v < 0 ? 1 : -1);
-      } : null,
-      child: Column(children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconButton(tooltip: 'Indizio precedente', onPressed: attivo ? () => onRuota(-1) : null,
-            icon: const Icon(Icons.keyboard_arrow_down)),
-          Semantics(liveRegion: true, child: Text('Indizio ${posizione + 1} di ${indizi.length}', style: const TextStyle(color: kCiano))),
-          IconButton(tooltip: 'Indizio successivo', onPressed: attivo ? () => onRuota(1) : null,
-            icon: const Icon(Icons.keyboard_arrow_up)),
-        ]),
-        ClipRect(child: ValueListenableBuilder<QualitaVfx>(
-          valueListenable: GraficaVfx.qualita,
-          builder: (context, qualita, _) {
-            final riduci = MediaQuery.disableAnimationsOf(context) || qualita == QualitaVfx.eco;
-            return AnimatedSwitcher(
-              duration: riduci ? Duration.zero : const Duration(milliseconds: 280),
-              transitionBuilder: (child, animazione) => AnimatedBuilder(
-                animation: animazione,
-                child: child,
-                builder: (context, contenuto) {
-                  final fase = 1 - animazione.value;
-                  final verso = animazione.status == AnimationStatus.reverse ? -1.0 : 1.0;
-                  final matrice = Matrix4.identity()
-                    ..setEntry(3, 2, .002)
-                    ..translate(0.0, verso * fase * 44)
-                    ..rotateX(verso * fase * .9);
-                  return Opacity(opacity: animazione.value, child: Transform(transform: matrice, alignment: Alignment.center, child: contenuto));
-                },
-              ),
-              child: KeyedSubtree(key: ValueKey(posizione), child: indizi[posizione]),
-            );
-          },
-        )),
-      ]),
-    );
-  }
-}
-
 class _Indietro extends StatelessWidget {
   final VoidCallback onTap;
   const _Indietro({required this.onTap});
@@ -958,31 +896,64 @@ class _Indizio extends StatelessWidget {
   final void Function(bool)? onVoto;
   const _Indizio({required this.numero, required this.testo, required this.recente, this.extra = false, this.voto, this.onVoto});
 
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: recente ? [Color(0xFF283C72), Color(0xFF282052)] : [Color(0xFF242047), Color(0xFF18152D)]),
-          border: Border.all(color: recente || extra ? kCiano.withValues(alpha: .8) : kBordoTasto),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          SizedBox(
-              width: 30,
-              child: Text(extra ? '+' : numero.toString().padLeft(2, '0'),
-                  style: serif(17, color: extra ? kCiano : const Color(0xFFE8C68B), spacing: 0))),
-          Expanded(
-            child: Text(testo,
-                style: TextStyle(fontSize: recente ? 17 : 15.5, height: 1.3, color: recente ? kTesto : const Color(0xFFDAD4EE))),
-          ),
-          if (onVoto != null) ...[
-            _Pollice(icona: Icons.thumb_up_alt_outlined, scelto: voto == true, onTap: () => onVoto!(true)),
-            const SizedBox(width: 4),
-            _Pollice(icona: Icons.thumb_down_alt_outlined, scelto: voto == false, onTap: () => onVoto!(false)),
-          ],
+  Future<void> _valuta(BuildContext context) => showModalBottomSheet<void>(
+    context: context, showDragHandle: true, isScrollControlled: true,
+    builder: (context) => SafeArea(child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Indizio $numero', style: serif(23)),
+        const SizedBox(height: 12),
+        Text(testo, style: const TextStyle(color: kTesto, fontSize: 17, height: 1.4)),
+        const SizedBox(height: 20),
+        const Text('Ti aiuta a trovare la parola?', style: TextStyle(color: kSmorto)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 12, runSpacing: 8, children: [
+          OutlinedButton.icon(
+            onPressed: () { Navigator.pop(context); onVoto!(true); },
+            icon: const Icon(Icons.thumb_up_alt_outlined), label: const Text('Indizio chiaro')),
+          OutlinedButton.icon(
+            onPressed: () { Navigator.pop(context); onVoto!(false); },
+            icon: const Icon(Icons.thumb_down_alt_outlined), label: const Text('Da migliorare')),
         ]),
-      );
+      ]),
+    )),
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Material(
+      color: recente ? const Color(0xFF25395B) : const Color(0xFF191D32),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: recente ? kCiano : const Color(0x554D587B),
+          width: recente ? 1.2 : .7)),
+      child: Semantics(
+        label: extra ? 'Indizio extra $numero' : 'Indizio $numero',
+        hint: onVoto == null ? null : 'Tocca per leggere e valutare',
+        child: InkWell(
+          onTap: onVoto == null ? null : () => _valuta(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 25, child: Text(extra ? '+' : numero.toString().padLeft(2, '0'),
+                style: const TextStyle(color: kCiano, fontWeight: FontWeight.w800, fontSize: 13, height: 1.4))),
+              Expanded(child: Text(testo, style: TextStyle(
+                fontSize: 14.5, height: 1.35,
+                color: recente ? kTesto : const Color(0xFFDAD4EE),
+                fontWeight: recente ? FontWeight.w600 : FontWeight.w400))),
+              if (onVoto != null) ...[
+                const SizedBox(width: 6),
+                Icon(voto == true ? Icons.thumb_up_alt_rounded
+                  : voto == false ? Icons.thumb_down_alt_rounded : Icons.more_horiz_rounded,
+                  size: 16, color: voto == null ? kSmorto : kCiano),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Pollice extends StatelessWidget {
