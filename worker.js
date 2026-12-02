@@ -846,13 +846,13 @@ export class Raccolta extends DurableObject {
     if (!x || typeof x !== "object") return null;
     const sospettati = (Array.isArray(x.sospettati) ? x.sospettati : []).slice(0, 6).map((y) => ({ nome: t(y && y.nome, 40), ruolo: t(y && y.ruolo, 80) })).filter((y) => y.nome);
     const capitoli = (Array.isArray(x.capitoli) ? x.capitoli : []).slice(0, 6).map((c) => ({
-      testo: t(c && c.testo, 900),
+      testo: t(c && c.testo, 3000), // capitoli lunghi (8-12 frasi) dal 2/12/2026
       parola: c && c.parola ? t(c.parola, 40).toLowerCase() : null,
       aiuto: t(c && c.aiuto, 200),
       indizi: (Array.isArray(c && c.indizi) ? c.indizi : []).slice(0, 4).map((i) => ({ testo: t(i && i.testo, 300), vero: !!(i && i.vero === true) })).filter((i) => i.testo),
     })).filter((c) => c.testo);
     const caso = {
-      titolo: t(x.titolo, 80), intro: t(x.intro, 500), tema: t(x.tema, 60), sospettati, colpevole: t(x.colpevole, 40),
+      titolo: t(x.titolo, 80), intro: t(x.intro, 800), tema: t(x.tema, 60), sospettati, colpevole: t(x.colpevole, 40),
       movente: t(x.movente, 300), moventiFalsi: (Array.isArray(x.moventiFalsi) ? x.moventiFalsi : []).slice(0, 3).map((m) => t(m, 300)).filter(Boolean),
       capitoli, finale: t(x.finale, 500),
       ...(x.verifica && typeof x.verifica === "object" ? { verifica: { risposta: t(x.verifica.risposta, 40), giusta: !!x.verifica.giusta } } : {}),
