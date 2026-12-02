@@ -1,0 +1,55 @@
+name: build-grafica-chatgpt
+
+on:
+  push:
+    branches: [grafica-chatgpt]
+    paths:
+      - 'apps/gioco/**'
+      - 'packages/motore_gioco/**'
+      - '.github/workflows/build-grafica.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15-intel
+    defaults:
+      run:
+        working-directory: apps/gioco
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env:
+          CHIAVE: ${{ secrets.AEHTRA_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Genera i progetti iOS
+        run: flutter create --platforms=ios --org com.affinityla --project-name affinity .
+      - name: Scarica le dipendenze
+        run: flutter pub get
+      - name: Genera icone e schermata di avvio
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - name: Compila l'app iOS
+        run: flutter build ios --release --no-codesign
+      - name: Prepara l'IPA non firmato
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr "AFFINITY-Grafica-${GITHUB_RUN_NUMBER}.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-Grafica-${{ github.run_number }}
+          path: apps/gioco/AFFINITY-Grafica-${{ github.run_number }}.ipa
+          if-no-files-found: error
+          compression-level: 0

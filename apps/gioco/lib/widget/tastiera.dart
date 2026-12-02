@@ -29,8 +29,10 @@ class Tastiera extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(ampia ? 3 : 6, 7, ampia ? 3 : 6, 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF3A3170)),
-        color: const Color(0xCC171331),
+        border: Border.all(color: const Color(0xB8E3C47C), width: 1.15),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xF32D2458), Color(0xF3151430), Color(0xE80A0C22)]),
+        boxShadow: const [BoxShadow(color: Color(0x553F83C8), blurRadius: 18, offset: Offset(0, 5))],
       ),
       child: LayoutBuilder(builder: (c, box) {
         final u = box.maxWidth / 10;
@@ -49,7 +51,7 @@ class Tastiera extends StatelessWidget {
                   luminosa: ampia,
                   child: icona != null
                       ? Icon(icona, color: Colors.white, size: h * .45)
-                      : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w500, color: Colors.white)),
+                      : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w800, color: t == 'Invia' ? const Color(0xFF24163F) : Colors.white, shadows: t == 'Invia' ? null : const [Shadow(color: Color(0x998FEAFF), blurRadius: 5)])),
                 ),
               ),
             );
@@ -75,7 +77,7 @@ class Tastiera extends StatelessWidget {
               });
             }, flex: 1.3, icona: Icons.mic_none_rounded),
             tasto('spazio', () => onLettera(' '), flex: 4.9),
-            tasto('Invia', onInvio, flex: 3.8, sfondo: const LinearGradient(colors: [Color(0xFF8A5CFF), Color(0xFFB04DFF)])),
+            tasto('Invia', onInvio, flex: 3.8, sfondo: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE9A8), Color(0xFFF0BC69), Color(0xFFD58AF3)])),
           ]),
         ]);
       }),
@@ -133,24 +135,30 @@ class _TastoState extends State<_Tasto> {
             : null,
         onPointerUp: (_) => _su(),
         onPointerCancel: (_) => _su(),
+        child: AnimatedScale(
+        scale: _giu ? .93 : 1,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOutBack,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
             color: widget.sfondo == null && !widget.luminosa
-                ? (_giu ? const Color(0xFF4A3D8F) : const Color(0xFF221C45))
+                ? (_giu ? const Color(0xFF59498D) : const Color(0xFF292351))
                 : null,
             gradient: widget.sfondo ?? (widget.luminosa
                 ? LinearGradient(colors: _giu
-                    ? const [Color(0xFF7560C8), Color(0xFF4B3A92)]
-                    : const [Color(0xFF53409B), Color(0xFF30245F)])
+                    ? const [Color(0xFFFFF0C7), Color(0xFFCB8AFF)]
+                    : const [Color(0xFF6655AE), Color(0xFF30245F)])
                 : null),
-            border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFB79BE0) : const Color(0xFF3F3578)) : Colors.transparent),
+            border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFFFF0C7) : const Color(0x887D71B7)) : const Color(0xB8FFF0C7), width: _giu ? 1.4 : .8),
+            boxShadow: [if (_giu) const BoxShadow(color: Color(0x99FFE9A8), blurRadius: 12, spreadRadius: 1), if (widget.luminosa) const BoxShadow(color: Color(0x552D92D3), blurRadius: 7)],
           ),
           foregroundDecoration: _giu && widget.sfondo != null
               ? BoxDecoration(borderRadius: BorderRadius.circular(11), color: const Color(0x33FFFFFF))
               : null,
           alignment: Alignment.center,
           child: widget.child,
+        ),
         ),
       );
 }

@@ -217,16 +217,48 @@ class _Anello extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final r = Rect.fromLTWH(2, 2, s.width - 4, s.height - 4);
-    canvas.drawArc(
+    final centro = s.center(Offset.zero);
+    final p = frazione.clamp(0.0, 1.0);
+    if (p > 0) {
+      canvas.drawArc(
         r,
         -math.pi / 2,
-        2 * math.pi * frazione.clamp(0.0, 1.0),
+        2 * math.pi * p,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 13
+          ..strokeCap = StrokeCap.round
+          ..color = colore.withValues(alpha: .42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * p,
         false,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round
-          ..color = colore);
+          ..color = colore,
+      );
+    }
+    canvas.drawCircle(centro, s.width / 2 - 7, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0x55FFF0C7));
+    for (var i = 0; i < 12; i++) {
+      final a = -math.pi / 2 + i * math.pi / 6;
+      final punto = Offset(centro.dx + (s.width / 2 - 7) * math.cos(a), centro.dy + (s.width / 2 - 7) * math.sin(a));
+      final acceso = i / 12 <= p;
+      final raggio = i % 3 == 0 ? 2.2 : 1.25;
+      canvas.drawCircle(punto, raggio * 2, Paint()
+        ..color = (acceso ? colore : const Color(0xFFB8C5F5)).withValues(alpha: .48)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+      canvas.drawCircle(punto, raggio, Paint()
+        ..color = acceso ? const Color(0xFFFFF3C9) : const Color(0xFFA8B5DC).withValues(alpha: .68));
+    }
   }
 
   @override
