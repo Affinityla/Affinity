@@ -64,11 +64,11 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/grafica/icona_app.jpg
+  image_path: assets/grafica/icona.png
   remove_alpha_ios: true
 flutter_native_splash:
   color: "#0D1020"
   background_image: assets/grafica/avvio.jpg
   android_12:
     color: "#0D1020"
-    image: assets/grafica/icona_app.jpg
+    image: assets/grafica/icona.png
