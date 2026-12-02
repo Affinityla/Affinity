@@ -91,7 +91,7 @@ jobs:
             @override
             HttpClient createHttpClient(SecurityContext? context) =>
               super.createHttpClient(context)
-                ..findProxy = (_) => 'PROXY 127.0.0.1:1'
+                ..findProxy = ((_) => 'PROXY 127.0.0.1:1')
                 ..connectionTimeout = const Duration(milliseconds: 500);
           }
           
