@@ -5984,6 +5984,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ csv: "\ufeff" + righe.join("\n"), righe: x.utenti.length });
       }
       if (cosa === "utenti") return ut.fetch(new Request("https://x/api/acc/admin-elenco", { method: "POST", body: "{}", headers: { "x-admin": TOKEN } }));
+      // Rende/toglie admin a un account, dalla stessa scheda Giocatori del pannello nell'app
+      // (prima si poteva fare solo dalla pagina web /api/admin?k=…).
+      if (cosa === "ruolo" && req.method === "POST") {
+        let corpo; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
+        const nick = String(corpo.nick || ""), admin = !!corpo.admin;
+        const r = await ut.fetch(new Request("https://x/api/acc/admin-ruolo", { method: "POST", headers: { "x-admin": TOKEN }, body: JSON.stringify({ nick, admin }) }));
+        const x = await r.json().catch(() => ({}));
+        if (x.ok) registraAzioneAdmin(rac, ctx, chiAdmin, (admin ? "reso admin @" : "tolto admin a @") + nick);
+        return J(x, r.status);
+      }
       if (cosa === "regalo" && req.method === "POST") return ut.fetch(new Request("https://x/api/acc/admin-regalo", { method: "POST", body: await req.text(), headers: { "x-admin": TOKEN } }));
       return J({ errore: "non trovato" }, 404);
     }

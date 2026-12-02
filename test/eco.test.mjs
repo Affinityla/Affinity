@@ -894,6 +894,18 @@ test("Pausa/ripresa della produzione di enigmi: tasto nel pannello, letto anche 
   assert.equal((await a.chiama("/api/aehtra/pausa-enigmi")).j.pausa, false);
 });
 
+test("Rendi/togli admin a un giocatore, dalla scheda Giocatori del pannello nell'app", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("mara");
+  const ruolo = (corpo, t = admin) => a.chiama("/api/gestione/ruolo", { token: t.token, corpo });
+  assert.equal((await ruolo({ nick: "mara", admin: true }, g)).status, 403, "solo l'admin");
+  assert.equal((await ruolo({ nick: "mara", admin: true })).status, 200);
+  assert.equal((await a.chiama("/api/gestione/utenti", { token: admin.token })).j.utenti.find(x => x.nick === "mara").admin, true);
+  assert.equal((await ruolo({ nick: "mara", admin: false })).status, 200);
+  assert.equal((await a.chiama("/api/gestione/utenti", { token: admin.token })).j.utenti.find(x => x.nick === "mara").admin, false);
+});
+
 test("Aethra come servizio: il gioco chiama solo la sua API con la chiave, senza conoscere il pod", async () => {
   const a = crea({ AETHRA_API_URL: "https://aethra.prova", AETHRA_API_KEY: "chiave-servizio" });
   const admin = await a.giocatore("admin1", { admin: true });
