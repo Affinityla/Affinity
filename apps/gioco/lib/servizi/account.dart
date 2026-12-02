@@ -9,7 +9,7 @@ import 'dati.dart';
 // com.affinityla.affinity), tenuti volutamente separati da quelli di Aethra Lab.
 // Da riempire con i client ID veri (Web e iOS) prima che il tasto Google compaia nel gioco.
 const kGoogleWebClientId = '35793393749-5t2tdcm9to478h8kn50vk8h9tlpoan8r.apps.googleusercontent.com';
-const kGoogleIosClientId = '35793393749-4i2ici3lrdvmfvk9urg3l8i2kncometa.apps.googleusercontent.com';
+const kGoogleIosClientId = '35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa.apps.googleusercontent.com';
 
 /// Account AFFINITY: registrazione, accesso, nickname e salvataggio dei progressi
 /// sul server di AFFINITY (rotte /api/acc/ del worker, Durable Object «Utenti»).

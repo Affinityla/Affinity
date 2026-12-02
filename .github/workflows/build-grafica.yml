@@ -48,10 +48,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string affinity" $P
           # accesso con Google (client iOS com.affinityla.affinity, indipendente da Aethra Lab)
-          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 35793393749-4i2ici3lrdvmfvk9urg3l8i2kncometa.apps.googleusercontent.com" $P
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa.apps.googleusercontent.com" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" $P
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string com.googleusercontent.apps.35793393749-4i2ici3lrdvmfvk9urg3l8i2kncometa" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string com.googleusercontent.apps.35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa" $P
           /usr/libexec/PlistBuddy -c "Add :FlutterDeepLinkingEnabled bool false" $P || /usr/libexec/PlistBuddy -c "Set :FlutterDeepLinkingEnabled false" $P
           /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" $P
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'AFFINITY usa il microfono solo quando tocchi il tasto per dettare una parola.'" $P || true
