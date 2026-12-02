@@ -876,6 +876,24 @@ test("Aethra fuori servizio: l'admin la spegne con un tasto, nessun messaggio co
   assert.equal((await a.chiama("/api/gestione/aethra-servizio-stato", { token: admin.token })).j.servizio.fuori, false);
 });
 
+test("Pausa/ripresa della produzione di enigmi: tasto nel pannello, letto anche dal pod", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("mara");
+  const pausa = (corpo, t = admin) => a.chiama("/api/gestione/pausa-enigmi", { token: t.token, corpo });
+  const stato = (t = admin) => a.chiama("/api/gestione/pausa-enigmi-stato", { token: t.token });
+  assert.equal((await stato()).j.pausa, false, "all'inizio produce normalmente");
+  assert.equal((await pausa({ pausa: true }, g)).status, 403, "solo l'admin");
+  assert.equal((await pausa({ pausa: true })).status, 200);
+  assert.equal((await stato()).j.pausa, true);
+  assert.equal((await stato(g)).status, 403, "stato riservato all'admin");
+  // lo stesso interruttore è quello che legge il pod con /api/aehtra/pausa-enigmi (niente k richiesto in lettura)
+  assert.equal((await a.chiama("/api/aehtra/pausa-enigmi")).j.pausa, true);
+  assert.equal((await pausa({ pausa: false })).status, 200);
+  assert.equal((await stato()).j.pausa, false);
+  assert.equal((await a.chiama("/api/aehtra/pausa-enigmi")).j.pausa, false);
+});
+
 test("Aethra come servizio: il gioco chiama solo la sua API con la chiave, senza conoscere il pod", async () => {
   const a = crea({ AETHRA_API_URL: "https://aethra.prova", AETHRA_API_KEY: "chiave-servizio" });
   const admin = await a.giocatore("admin1", { admin: true });

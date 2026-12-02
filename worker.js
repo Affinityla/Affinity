@@ -5923,6 +5923,14 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "tornei-pool") return eco("tornei-pool");
       if (cosa === "crea-ora-stato") return eco("crea-ora-stato");
       if (cosa === "aethra-servizio-stato") return eco("aethra-servizio-stato");
+      // Avvia/ferma la produzione automatica di enigmi da parte di Aethra (stesso interruttore
+      // già raggiungibile a voce in chat con «metti in pausa gli enigmi» / «riprendi gli enigmi»).
+      if (cosa === "pausa-enigmi-stato") return rac.fetch(new Request("https://x/api/aehtra/pausa-enigmi"));
+      if (cosa === "pausa-enigmi" && req.method === "POST") {
+        let corpo; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
+        registraAzioneAdmin(rac, ctx, chiAdmin, corpo.pausa ? "enigmi messi in pausa" : "enigmi ripresi");
+        return rac.fetch(new Request("https://x/api/aehtra/pausa-enigmi", { method: "POST", body: JSON.stringify({ pausa: !!corpo.pausa, da: chiAdmin }) }));
+      }
       if (cosa === "parole-sconosciute") return eco("parole-sconosciute?min=" + encodeURIComponent(u.searchParams.get("min") || "") + "&stato=" + encodeURIComponent(u.searchParams.get("stato") || "nuova"));
       if (cosa === "parola-esito" && req.method === "POST") return eco("parola-esito", "POST");
       if (["espansioni-genera", "espansione-modifica", "espansione-pubblica", "espansione-ritira", "espansioni-auto", "proposta-decidi",
