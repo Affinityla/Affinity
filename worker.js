@@ -37,6 +37,7 @@ const ROTTE_POD = new Set([
   "/api/aehtra/dati-esito", "/api/aehtra/dati-elenco", "/api/aehtra/dati-scarica", "/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/chat",
   "/api/categorie-proposte", "/api/diario", "/api/diario-dati", "/api/difficolta", "/api/enigmi", "/api/enigmi-amati",
   "/api/enigmi-categoria", "/api/enigmi-crea-ora", "/api/enigmi-da-rivedere", "/api/enigmi-rivisto", "/api/espansioni-richieste", "/api/fb/eventi", "/api/lezioni",
+  "/api/casi", "/api/casi-da-rivedere", "/api/casi-rivisto",
 ]);
 const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
@@ -839,6 +840,95 @@ export class Raccolta extends DurableObject {
     const er = (await st.get("qErrori")) || []; er.push({ parola: v.parola, indizio: (v.indizi || []).join(" / ").slice(0, 400), motivo: "tutto l'enigma: " + motivo }); await st.put("qErrori", er.slice(-200));
     await this.evento({ tipo: "enigma_rifare", enigma: v.id, parola: v.parola, motivo, indizi: v.indizi });
   }
+  // Normalizza un caso arrivato dal pod (o riscritto): solo i campi attesi, testi puliti e corti.
+  static pulisciCaso(x) {
+    const t = (v, n = 400) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+    if (!x || typeof x !== "object") return null;
+    const sospettati = (Array.isArray(x.sospettati) ? x.sospettati : []).slice(0, 6).map((y) => ({ nome: t(y && y.nome, 40), ruolo: t(y && y.ruolo, 80) })).filter((y) => y.nome);
+    const capitoli = (Array.isArray(x.capitoli) ? x.capitoli : []).slice(0, 6).map((c) => ({
+      testo: t(c && c.testo, 900),
+      parola: c && c.parola ? t(c.parola, 40).toLowerCase() : null,
+      aiuto: t(c && c.aiuto, 200),
+      indizi: (Array.isArray(c && c.indizi) ? c.indizi : []).slice(0, 4).map((i) => ({ testo: t(i && i.testo, 300), vero: !!(i && i.vero === true) })).filter((i) => i.testo),
+    })).filter((c) => c.testo);
+    const caso = {
+      titolo: t(x.titolo, 80), intro: t(x.intro, 500), tema: t(x.tema, 60), sospettati, colpevole: t(x.colpevole, 40),
+      movente: t(x.movente, 300), moventiFalsi: (Array.isArray(x.moventiFalsi) ? x.moventiFalsi : []).slice(0, 3).map((m) => t(m, 300)).filter(Boolean),
+      capitoli, finale: t(x.finale, 500),
+      ...(x.verifica && typeof x.verifica === "object" ? { verifica: { risposta: t(x.verifica.risposta, 40), giusta: !!x.verifica.giusta } } : {}),
+    };
+    const indizi = capitoli.flatMap((c) => c.indizi);
+    if (!caso.titolo || sospettati.length < 3 || !sospettati.some((y) => y.nome === caso.colpevole) || capitoli.length < 3) return null;
+    if (indizi.filter((i) => i.vero).length < 3 || indizi.filter((i) => !i.vero).length < 2) return null;
+    return caso;
+  }
+  async casi(pth, req) {
+    const st = this.ctx.storage, chiave = (id) => { const n = +String(id || "").replace("caso-", ""); return n > 0 ? "gc:" + String(n).padStart(7, "0") : null; };
+    const leggi = async () => { try { return await req.json(); } catch (e) { return null; } };
+    const conta = async () => { const c = { nuovo: 0, ok: 0, no: 0, revisione: 0 }; for (const [, v] of await st.list({ prefix: "gc:" })) c[v.stato] = (c[v.stato] || 0) + 1; return c; };
+    if (pth === "/api/casi-add" && req.method === "POST") {
+      let arr = await leggi(); if (!arr) return Response.json({ errore: "json" }, { status: 400 });
+      if (!Array.isArray(arr)) arr = [arr];
+      let n = (await st.get("gcN")) || 0, salvati = 0; const ora = new Date().toISOString();
+      for (const x of arr.slice(0, 20)) {
+        const c = Raccolta.pulisciCaso(x); if (!c) continue;
+        const dk = "gcd:" + c.titolo.toLowerCase();
+        if (await st.get(dk)) continue;
+        await st.put(dk, 1); n++;
+        await st.put("gc:" + String(n).padStart(7, "0"), { ...c, id: "caso-" + n, stato: "nuovo", creato: ora, autore: "aehtra" });
+        salvati++;
+      }
+      await st.put("gcN", n);
+      return Response.json({ salvati, n, conta: await conta() });
+    }
+    if (pth === "/api/casi") {
+      // ai giocatori solo quelli approvati (con la soluzione: serve all'app per chiudere la partita)
+      const out = [];
+      for (const [, v] of await st.list({ prefix: "gc:" })) if (v.stato === "ok") { const { segnalati, storia, verifica, ...pulito } = v; out.push(pulito); }
+      return Response.json({ casi: out });
+    }
+    if (pth === "/api/casi-da-rivedere") {
+      const out = [];
+      for (const [, v] of await st.list({ prefix: "gc:" })) if (v.stato === "revisione") out.push(v);
+      return Response.json({ casi: out, errori: ((await st.get("gcErrori")) || []).slice(-20), titoli: [...(await st.list({ prefix: "gcd:" })).keys()].map((k) => k.slice(4)).slice(-80), conta: await conta() });
+    }
+    if (pth === "/api/casi-rivisto" && req.method === "POST") {
+      const b = await leggi(); if (!b) return Response.json({ errore: "json" }, { status: 400 });
+      const k = chiave(b.id), v = k && (await st.get(k));
+      if (!v) return Response.json({ errore: "Caso non trovato." }, { status: 404 });
+      const c = Raccolta.pulisciCaso({ ...b.caso, tema: v.tema });
+      if (!c) return Response.json({ errore: "Caso riscritto non valido." }, { status: 400 });
+      const { segnalati, storia, stato, ...prima } = v;
+      await st.put(k, { ...c, id: v.id, creato: v.creato, autore: v.autore, stato: "nuovo", tornato: true, rivisto: (v.rivisto || 0) + 1,
+        storia: [...(v.storia || []), { prima, motivi: segnalati || [], quando: new Date().toISOString() }].slice(-5) });
+      return Response.json({ ok: true });
+    }
+    if (pth === "/api/casi-revisione") {
+      const f = new URL(req.url).searchParams.get("filtro") || "nuovi", vuole = { nuovi: "nuovo", tenuti: "ok", scartati: "no", revisione: "revisione" }[f];
+      const out = [];
+      for (const [, v] of await st.list({ prefix: "gc:", reverse: true, limit: 500 })) if (f === "tutti" || v.stato === vuole) out.push(v);
+      return Response.json({ casi: out.slice(0, 100), conta: await conta() });
+    }
+    if (pth === "/api/casi-stato" && req.method === "POST") {
+      const b = await leggi(); const k = b && chiave(b.id), v = k && (await st.get(k));
+      if (!v) return Response.json({ errore: "Caso non trovato." }, { status: 404 });
+      if (!["ok", "no", "nuovo"].includes(b.stato)) return Response.json({ errore: "Stato non valido." }, { status: 400 });
+      v.stato = b.stato; v.deciso = { chi: String(b.chi || "admin").slice(0, 30), quando: new Date().toISOString() }; await st.put(k, v);
+      if (b.stato === "ok" && v.tornato) await this.evento({ tipo: "caso_corretto", caso: v.id, titolo: v.titolo, storia: (v.storia || []).slice(-1) });
+      return Response.json({ ok: true });
+    }
+    if (pth === "/api/casi-segnala" && req.method === "POST") {
+      const b = await leggi(); const k = b && chiave(b.id), v = k && (await st.get(k));
+      if (!v) return Response.json({ errore: "Caso non trovato." }, { status: 404 });
+      const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 300), dove = String(b.dove || "tutto il caso").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 80);
+      if (motivo.length < 3) return Response.json({ errore: "Scrivi cosa non va." }, { status: 400 });
+      v.segnalati = [...(v.segnalati || []), { dove, motivo, quando: new Date().toISOString() }].slice(-8); v.stato = "revisione"; await st.put(k, v);
+      const er = (await st.get("gcErrori")) || []; er.push({ titolo: v.titolo, dove, motivo }); await st.put("gcErrori", er.slice(-100));
+      await this.evento({ tipo: "caso_sbagliato", caso: v.id, titolo: v.titolo, dove, motivo });
+      return Response.json({ ok: true });
+    }
+    return null;
+  }
   async evento(x) {
     const st = this.ctx.storage, n = ((await st.get("eN")) || 0) + 1;
     await st.put("e:" + String(n).padStart(9, "0"), { ...x, ricevuto: new Date().toISOString() });
@@ -862,6 +952,12 @@ export class Raccolta extends DurableObject {
       const out = []; let ult = da;
       for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
       return Response.json({ n: ult, lezioni: out });
+    }
+    // ---- Casi del Detective (2/12/2026): gialli preparati da Aethra sul pod, come gli enigmi.
+    // Stati: nuovo (da approvare) → ok / no; una segnalazione li manda in «revisione» e il pod li riscrive.
+    if (pth.startsWith("/api/casi")) {
+      const r = await this.casi(pth, req);
+      if (r) return r;
     }
     if (pth === "/api/enigmi" || pth === "/api/enigmi-add") {
       const st = this.ctx.storage;
@@ -4863,6 +4959,17 @@ const Principale = {
       h.set("x-aehtra-admin", TOKEN);
       req = new Request(req, { headers: h });
     }
+    // Casi del Detective: il pod li carica e li rivede con il token, i giocatori leggono gli approvati.
+    if (u.pathname === "/api/casi" || u.pathname === "/api/casi-da-rivedere" || u.pathname === "/api/casi-rivisto") {
+      const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      if (u.pathname === "/api/casi" && req.method === "GET") {
+        const r = await rac.fetch(new Request("https://x/api/casi"));
+        return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "max-age=120" } });
+      }
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const dest = u.pathname === "/api/casi" ? "/api/casi-add" : u.pathname;
+      return rac.fetch(new Request("https://x" + dest, { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
+    }
     if (u.pathname === "/api/enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
@@ -5946,6 +6053,13 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if ((cosa === "enigma" || cosa === "rifai" || cosa === "elimina") && req.method === "POST") {
         let corpo = {}; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
         return rac.fetch(new Request("https://x/api/" + (cosa === "enigma" ? "enigmi-stato" : "enigmi-" + cosa), { method: "POST", body: JSON.stringify({ ...corpo, chi: chiAdmin }) }));
+      }
+      // Casi del Detective (2/12/2026): elenco, approva/scarta, segnala qualcosa che non va
+      if (cosa === "casi") return rac.fetch(new Request("https://x/api/casi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
+      if ((cosa === "caso" || cosa === "caso-segnala") && req.method === "POST") {
+        let corpo = {}; try { corpo = JSON.parse((await req.text()) || "{}"); } catch (e) { return J({ errore: "json" }, 400); }
+        registraAzioneAdmin(rac, ctx, chiAdmin, cosa === "caso" ? "caso " + corpo.id + " → " + corpo.stato : "caso " + corpo.id + " segnalato");
+        return rac.fetch(new Request("https://x/api/" + (cosa === "caso" ? "casi-stato" : "casi-segnala"), { method: "POST", body: JSON.stringify({ ...corpo, chi: chiAdmin }) }));
       }
       if (cosa === "enigmi") return rac.fetch(new Request("https://x/api/enigmi-revisione?filtro=" + encodeURIComponent(u.searchParams.get("filtro") || "nuovi")));
       if (cosa === "enigma" && req.method === "POST") return rac.fetch(new Request("https://x/api/enigmi-stato", { method: "POST", body: await req.text() }));

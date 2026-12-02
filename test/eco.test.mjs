@@ -930,3 +930,38 @@ test("Aethra come servizio: il gioco chiama solo la sua API con la chiave, senza
     r = await parla(4); assert.equal(r.status, 200); assert.equal(r.j.pronta, true, "servizio muto: risposta pronta del gioco"); assert.equal((await stato()).crediti, prima - 1);
   } finally { globalThis.fetch = reale; }
 });
+
+test("Casi del Detective: il pod li prepara, l'admin li approva o li rimanda, i giocatori vedono solo gli approvati", async () => {
+  const a = crea();
+  const admin = await a.giocatore("admin1", { admin: true });
+  const g = await a.giocatore("mara");
+  const K = "segreto-di-prova";
+  const caso = (titolo) => ({
+    titolo, intro: "Di notte sparisce la spada del re.", tema: "Un museo di notte",
+    sospettati: [{ nome: "Bruno", ruolo: "custode" }, { nome: "Elena", ruolo: "restauratrice" }, { nome: "Marco", ruolo: "visitatore" }],
+    colpevole: "Bruno", movente: "Debiti.", moventiFalsi: ["Vendetta.", "Gelosia."], finale: "Chi aveva le chiavi ha usato la candela.",
+    capitoli: [1, 2, 3].map((n) => ({ testo: `Capitolo ${n}: una ___ sul tavolo.`, parola: "candela", aiuto: "Fa luce",
+      indizi: [{ testo: `Indizio vero ${n}`, vero: true }, { testo: `Pista falsa ${n}`, vero: false }] })),
+    verifica: { risposta: "Bruno", giusta: true },
+  });
+  // il pod senza token non carica niente
+  assert.equal((await a.chiama("/api/casi", { corpo: [caso("Il furto")] })).status, 403);
+  const su = await a.chiama("/api/casi?k=" + K, { corpo: [caso("Il furto"), caso("Il furto"), { titolo: "rotto" }] });
+  assert.equal(su.status, 200); assert.equal(su.j.salvati, 1, "doppioni e casi incompleti scartati");
+  assert.equal((await a.chiama("/api/casi")).j.casi.length, 0, "non approvato: i giocatori non lo vedono");
+  const lista = await a.chiama("/api/gestione/casi", { token: admin.token });
+  assert.equal(lista.j.casi.length, 1); assert.equal(lista.j.conta.nuovo, 1);
+  const id = lista.j.casi[0].id;
+  assert.equal((await a.chiama("/api/gestione/casi", { token: g.token })).status, 403, "solo l'admin");
+  // segnalazione → revisione → il pod lo riscrive → torna da approvare
+  assert.equal((await a.chiama("/api/gestione/caso-segnala", { token: admin.token, corpo: { id, dove: "capitolo 2", motivo: "la pista falsa è troppo ovvia" } })).status, 200);
+  const dr = await a.chiama("/api/casi-da-rivedere?k=" + K);
+  assert.equal(dr.j.casi.length, 1); assert.equal(dr.j.casi[0].segnalati[0].dove, "capitolo 2"); assert.equal(dr.j.errori.length, 1);
+  assert.equal((await a.chiama("/api/casi-rivisto?k=" + K, { corpo: { id, caso: { ...caso("Il furto"), intro: "Riscritto." } } })).status, 200);
+  const dopo = (await a.chiama("/api/gestione/casi", { token: admin.token })).j.casi[0];
+  assert.equal(dopo.stato, "nuovo"); assert.equal(dopo.tornato, true); assert.equal(dopo.intro, "Riscritto."); assert.equal(dopo.storia.length, 1);
+  // approvato: arriva ai giocatori, senza note interne
+  assert.equal((await a.chiama("/api/gestione/caso", { token: admin.token, corpo: { id, stato: "ok" } })).status, 200);
+  const pub = (await a.chiama("/api/casi")).j.casi;
+  assert.equal(pub.length, 1); assert.equal(pub[0].colpevole, "Bruno"); assert.equal(pub[0].storia, undefined); assert.equal(pub[0].verifica, undefined);
+});
