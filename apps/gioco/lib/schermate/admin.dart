@@ -1568,7 +1568,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
 
   /// Idea 90: rinomina un nickname offensivo o blocca un account.
   Future<void> _azioni(Map<String, dynamic> u) async {
-    final nick = u['nick'].toString(), bloccato = u['bloccato'] == true;
+    final nick = u['nick'].toString(), bloccato = u['bloccato'] == true, admin = u['admin'] == true;
     final scelta = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1585,6 +1585,12 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
               onTap: () => Navigator.pop(c, 'rinomina'),
             ),
             ListTile(
+              leading: Icon(admin ? Icons.star : Icons.star_outline, color: kOroChiaro),
+              title: Text(admin ? 'Togli admin' : 'Rendi admin', style: const TextStyle(color: kTesto)),
+              subtitle: admin ? null : const Text('Vedrà il pannello admin nel suo Profilo', style: TextStyle(color: kSmorto, fontSize: 12)),
+              onTap: () => Navigator.pop(c, 'ruolo'),
+            ),
+            ListTile(
               leading: Icon(bloccato ? Icons.lock_open : Icons.block, color: bloccato ? const Color(0xFF7BE0A0) : const Color(0xFFFF8A8A)),
               title: Text(bloccato ? 'Sblocca account' : 'Blocca account', style: const TextStyle(color: kTesto)),
               subtitle: bloccato ? null : const Text('Non potrà più entrare finché non lo sblocchi', style: TextStyle(color: kSmorto, fontSize: 12)),
@@ -1596,7 +1602,21 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     );
     if (scelta == null || !mounted) return;
     Map<String, dynamic> dati;
-    if (scelta == 'rinomina') {
+    if (scelta == 'ruolo') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF1B1738),
+          title: Text(admin ? 'Togliere admin a @$nick?' : 'Rendere admin @$nick?', style: const TextStyle(color: kTesto, fontSize: 17)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(admin ? 'Togli' : 'Rendi admin')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      dati = {'nick': nick, 'admin': !admin};
+    } else if (scelta == 'rinomina') {
       final ctl = TextEditingController();
       final nuovo = await showDialog<String>(
         context: context,
@@ -1632,7 +1652,12 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     final (_, err) = await widget.gioco.account.gestione(scelta, dati);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? (scelta == 'rinomina' ? 'Nickname cambiato.' : (bloccato ? '@$nick sbloccato.' : '@$nick bloccato.'))),
+      content: Text(err ??
+          (scelta == 'rinomina'
+              ? 'Nickname cambiato.'
+              : scelta == 'ruolo'
+                  ? (admin ? '@$nick non è più admin.' : '⭐ @$nick ora è admin.')
+                  : (bloccato ? '@$nick sbloccato.' : '@$nick bloccato.'))),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     _aggiorna();
