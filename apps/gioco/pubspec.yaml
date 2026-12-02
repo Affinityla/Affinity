@@ -13,6 +13,7 @@ dependencies:
   package_info_plus: ^8.1.4
   http: ^1.2.0
   google_mobile_ads: any
+  google_sign_in: ^6.2.1
   share_plus: ^10.1.4
   audioplayers: ^6.1.0
   qr_flutter: ^4.1.0

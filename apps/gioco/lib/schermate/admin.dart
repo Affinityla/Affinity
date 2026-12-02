@@ -452,14 +452,41 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   String? _errore;
   bool _carica = true;
 
+  bool _pausa = false;
+  bool _pausaOccupato = false;
+
   @override
   bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
-    if (widget.prova == null) _caricaNomiEsp();
+    if (widget.prova == null) {
+      _caricaNomiEsp();
+      _caricaPausa();
+    }
     _aggiorna();
+  }
+
+  Future<void> _caricaPausa() async {
+    final (j, _) = await widget.gioco.account.gestione('pausa-enigmi-stato');
+    if (!mounted || j == null) return;
+    setState(() => _pausa = j['pausa'] == true);
+  }
+
+  Future<void> _cambiaPausa(bool pausa) async {
+    if (widget.prova != null) return;
+    setState(() => _pausaOccupato = true);
+    final (j, err) = await widget.gioco.account.gestione('pausa-enigmi', {'pausa': pausa});
+    if (!mounted) return;
+    setState(() {
+      _pausaOccupato = false;
+      if (err == null && j != null) _pausa = pausa;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(err ?? (pausa ? 'Produzione fermata: Aethra non crea più enigmi da sola.' : 'Produzione ripresa: Aethra torna a creare enigmi.')),
+      backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
+    ));
   }
 
   Future<void> _aggiorna() async {
@@ -683,6 +710,38 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     return Column(children: [
+      if (widget.prova == null)
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1738),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _pausa ? const Color(0xFFFFC46B) : const Color(0xFF4E4392)),
+          ),
+          child: Row(children: [
+            Icon(_pausa ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded,
+                color: _pausa ? const Color(0xFFFFC46B) : const Color(0xFF66E9AE), size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _pausa ? 'Produzione di enigmi in pausa' : 'Aethra produce enigmi in automatico',
+                style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (_pausaOccupato)
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kOroChiaro))
+            else
+              OutlinedButton(
+                onPressed: () => _cambiaPausa(!_pausa),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _pausa ? const Color(0xFF66E9AE) : const Color(0xFFFFC46B),
+                  side: BorderSide(color: _pausa ? const Color(0xFF66E9AE) : const Color(0xFFFFC46B)),
+                ),
+                child: Text(_pausa ? 'Riprendi' : 'Ferma'),
+              ),
+          ]),
+        ),
       SizedBox(
         height: 54,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 10, 14, 4), children: [

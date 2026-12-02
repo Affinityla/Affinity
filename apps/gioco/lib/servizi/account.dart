@@ -1,8 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:aehtra_core/aehtra_core.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dati.dart';
+
+// Client ID OAuth di Google per il gioco AFFINITY (progetto Google Cloud/Firebase, bundle
+// com.affinityla.affinity), tenuti volutamente separati da quelli di Aethra Lab.
+// Da riempire con i client ID veri (Web e iOS) prima che il tasto Google compaia nel gioco.
+const kGoogleWebClientId = '';
+const kGoogleIosClientId = '';
 
 /// Account AFFINITY: registrazione, accesso, nickname e salvataggio dei progressi
 /// sul server di AFFINITY (rotte /api/acc/ del worker, Durable Object «Utenti»).
@@ -248,6 +255,42 @@ class Account {
     _riprendi(j['salvataggio']);
     await _ricorda();
     await progressi.salva();
+    return null;
+  }
+
+  /// Accesso/registrazione con Google: verifica l'id_token sul server (rotta /api/acc/google),
+  /// che crea l'account al primo accesso o collega quello già esistente con la stessa email.
+  Future<String?> accediConGoogle() async {
+    final google = GoogleSignIn(
+      scopes: const ['email'],
+      clientId: kGoogleIosClientId.isNotEmpty ? kGoogleIosClientId : null,
+      serverClientId: kGoogleWebClientId.isNotEmpty ? kGoogleWebClientId : null,
+    );
+    GoogleSignInAccount? conto;
+    try {
+      conto = await google.signIn();
+    } catch (_) {
+      return 'Accesso con Google non riuscito.';
+    }
+    if (conto == null) return null; // annullato dall'utente
+    final auth = await conto.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null) return 'Accesso con Google non riuscito.';
+    final (j, e) = await _chiama('google', {'credential': idToken});
+    if (e != null) return e;
+    token = j!['token'] as String;
+    _profilo(j['profilo'] as Map<String, dynamic>);
+    if (j['nuovo'] == true) {
+      // account nuovo: i progressi da ospite sul telefono migrano sul nuovo account.
+      _altri = {};
+      await _ricorda();
+      await progressi.salva();
+      await salvaSulServer();
+    } else {
+      _riprendi(j['salvataggio']);
+      await _ricorda();
+      await progressi.salva();
+    }
     return null;
   }
 

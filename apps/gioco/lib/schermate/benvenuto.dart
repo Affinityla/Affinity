@@ -1,6 +1,7 @@
 import '../widget/marchio.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../servizi/account.dart' show kGoogleWebClientId;
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../versione.dart';
@@ -23,8 +24,8 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _invito = TextEditingController();
-  String? _errore, _statoNick;
-  bool _nickOk = false, _occupato = false, _vedi = false;
+  String? _errore, _statoNick, _erroreGoogle;
+  bool _nickOk = false, _occupato = false, _vedi = false, _googleOccupato = false;
 
   @override
   void dispose() {
@@ -52,6 +53,21 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       await g.progressi.salva();
     }
     if (mounted) _apriHome();
+  }
+
+  Future<void> _google() async {
+    setState(() {
+      _googleOccupato = true;
+      _erroreGoogle = null;
+    });
+    final e = await g.account.accediConGoogle();
+    if (!mounted) return;
+    setState(() => _googleOccupato = false);
+    if (e == null && g.account.registrato) {
+      _apriHome();
+    } else {
+      setState(() => _erroreGoogle = e);
+    }
   }
 
   Future<void> _verificaNick() async {
@@ -199,6 +215,16 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         PulsanteOro('Crea account', onTap: () => _vai(_Fase.crea)),
         const SizedBox(height: 10),
         _PulsanteBordo('Ho già un account', onTap: () => _vai(_Fase.entra)),
+        if (kGoogleWebClientId.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _PulsanteBordo('Continua con Google', icona: Icons.g_mobiledata_rounded, onTap: _googleOccupato ? null : _google),
+          if (_googleOccupato) const Padding(padding: EdgeInsets.only(top: 8), child: Center(child: CircularProgressIndicator())),
+          if (_erroreGoogle != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_erroreGoogle!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8A8A), fontSize: 13)),
+            ),
+        ],
         const SizedBox(height: 14),
         TextButton(
           onPressed: _ospite,
@@ -349,8 +375,9 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
 /// Pulsante con solo il bordo dorato.
 class _PulsanteBordo extends StatelessWidget {
   final String testo;
-  final VoidCallback onTap;
-  const _PulsanteBordo(this.testo, {required this.onTap});
+  final VoidCallback? onTap;
+  final IconData? icona;
+  const _PulsanteBordo(this.testo, {required this.onTap, this.icona});
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.transparent,
@@ -364,7 +391,15 @@ class _PulsanteBordo extends StatelessWidget {
               border: Border.all(color: kOro, width: 1.3),
               color: const Color(0x55241C3A),
             ),
-            child: Center(child: Text(testo, style: const TextStyle(color: kOroChiaro, fontSize: 17, fontWeight: FontWeight.w700))),
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icona != null) ...[Icon(icona, color: kOroChiaro, size: 20), const SizedBox(width: 8)],
+                  Text(testo, style: const TextStyle(color: kOroChiaro, fontSize: 17, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
           ),
         ),
       );
