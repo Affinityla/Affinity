@@ -23,7 +23,12 @@ class CartaPortale extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .96, end: 1),
+    duration: const Duration(milliseconds: 460),
+    curve: Curves.easeOutBack,
+    builder: (context, scala, child) => Transform.scale(scale: scala, child: child),
+    child: SizedBox(
     width: larghezza,
     height: altezza,
     child: Material(
@@ -81,6 +86,7 @@ class CartaPortale extends StatelessWidget {
           ]),
         ),
       ),
+    ),
     ),
   );
 }
