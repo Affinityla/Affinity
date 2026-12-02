@@ -176,7 +176,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
       );
 
   Widget _logo() => Column(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/grafica/icona.png', width: 96, height: 96)),
+        ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/grafica/sigillo_affinity.png', width: 96, height: 96)),
         const SizedBox(height: 16),
         Text('AFFINITY', style: serif(40, spacing: .22)),
         if (numeroAnteprima.isNotEmpty) ...[

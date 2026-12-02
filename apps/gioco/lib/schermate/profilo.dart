@@ -296,7 +296,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
 
   SfondoProfilo get _sfondoProfilo => sfondiProfilo.firstWhere((x) => x.id == pr.sfondoProfilo, orElse: () => sfondiProfilo.first);
 
-  Widget _sezione(String t) => Padding(padding: const EdgeInsets.fromLTRB(2, 18, 2, 8), child: Text(t, style: serif(20, spacing: .03)));
+  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'passaporto');
+
 
   @override
   Widget build(BuildContext context) {

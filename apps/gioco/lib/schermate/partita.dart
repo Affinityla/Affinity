@@ -667,9 +667,22 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                     final comandi = [
                       if (ultimo != null)
                         Row(children: [
-                          Expanded(child: Text('${ultimo.parola} · ${formattaPct(ultimo.percentuale)}',
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto))),
-                          TextButton(onPressed: _mostraTentativi, child: Text('Tentativi (${_p.tentativi.length})')),
+                          Expanded(child: SizedBox(height: 40, child: ListView.separated(
+                            scrollDirection: Axis.horizontal, reverse: true,
+                            itemCount: _p.tentativi.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 6),
+                            itemBuilder: (_, index) {
+                              final t = _p.tentativi[_p.tentativi.length - 1 - index];
+                              return Center(child: DecoratedBox(decoration: BoxDecoration(
+                                color: const Color(0xF41B1932), borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: coloreAffinita(t.percentuale))),
+                                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  child: Text('${t.parola} · ${formattaPct(t.percentuale)}',
+                                    style: const TextStyle(color: kTesto, fontSize: 13)))));
+                            },
+                          ))),
+                          IconButton(onPressed: _mostraTentativi, tooltip: 'Tutte le parole usate',
+                            icon: const Icon(Icons.history, color: kOroChiaro)),
                         ]),
                       Row(children: [
                         Expanded(

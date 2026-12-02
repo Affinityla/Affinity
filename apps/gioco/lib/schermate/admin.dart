@@ -90,19 +90,17 @@ class _SchermataAdminState extends State<SchermataAdmin> {
   Widget _gruppo(String titolo, String nota, IconData icona, List<Widget> voci, Color accento) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
     child: Pannello(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(icona, color: accento, size: 22),
-          const SizedBox(width: 9),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titolo, style: serif(17, color: kOroTitolo)),
-            Text(nota, style: const TextStyle(color: kSmorto, fontSize: 11.5)),
-          ])),
-        ]),
-        const SizedBox(height: 12),
-        ...voci,
-      ]),
+      opaco: true,
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      child: ExpansionTile(
+        key: PageStorageKey(titolo),
+        initiallyExpanded: titolo == 'Contenuti',
+        leading: Icon(icona, color: accento),
+        title: Text(titolo, style: serif(18)),
+        subtitle: Text(nota, style: const TextStyle(color: kSmorto, fontSize: 13)),
+        childrenPadding: const EdgeInsets.fromLTRB(9, 0, 9, 8),
+        children: voci,
+      ),
     ),
   );
 
@@ -127,11 +125,6 @@ class _SchermataAdminState extends State<SchermataAdmin> {
           Expanded(child: _pagine[indice])
         else
           Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Text('Le attività sono raccolte per area: apri solo la sezione che ti serve.',
-                style: TextStyle(color: kTesto, fontSize: 13, height: 1.35)),
-            ),
             _gruppo('Contenuti', 'Revisione e organizzazione degli enigmi', Icons.auto_awesome_rounded, [
               _voce(0, 'Approva, revisiona o scarta le proposte', Icons.extension_rounded, kOroChiaro),
               _voce(1, 'Gestisci il catalogo pubblicato', Icons.menu_book_rounded, kCiano),

@@ -369,7 +369,11 @@ class _SchermataClubState extends State<SchermataClub> {
       margin: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Stemma(dati: c['stemma'] as Map?, dimensione: 64, animato: acq.contains('stemma_animato')),
+          Container(width: 84, height: 84, alignment: Alignment.center, decoration: BoxDecoration(
+            shape: BoxShape.circle, border: Border.all(color: kOro),
+            image: DecorationImage(image: AssetImage(kImgArte('castello')), fit: BoxFit.cover,
+              colorFilter: const ColorFilter.mode(Color(0x66301645), BlendMode.srcATop))),
+            child: Stemma(dati: c['stemma'] as Map?, dimensione: 62, animato: acq.contains('stemma_animato'))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1004,6 +1008,7 @@ class _TitoloClub extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 5, bottom: 8),
     child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      const Icon(Icons.diamond_outlined, color: kOro, size: 15),
       Text(titolo, style: serif(19, spacing: .03)),
       if (destra != null) destra!,
     ]),

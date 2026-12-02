@@ -153,7 +153,7 @@ final temaAffinity = ThemeData(
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordoTasto)),
     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kCiano, width: 1.5)),
   ),
-  choiceChipTheme: const ChoiceChipThemeData(
+  chipTheme: const ChipThemeData(
     backgroundColor: Color(0xFF201A3D),
     selectedColor: Color(0xFF58427E),
     labelStyle: TextStyle(color: kTesto, fontWeight: FontWeight.w700),
@@ -431,4 +431,26 @@ class PulsanteScuro extends StatelessWidget {
           ),
         ),
       );
+}
+
+class TitoloIllustrato extends StatelessWidget {
+  final String titolo, arte;
+  const TitoloIllustrato(this.titolo, {super.key, required this.arte});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 60),
+    margin: const EdgeInsets.only(top: 14, bottom: 8),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: kBordoOro), color: kInchiostro),
+    child: Stack(alignment: Alignment.centerLeft, children: [
+      Positioned.fill(child: Image.asset(kImgArte(arte), fit: BoxFit.cover, alignment: const Alignment(.45, -.25))),
+      const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [Color(0xFA11132D), Color(0xDF1D1835), Color(0x3311132D)],
+          stops: [0, .48, 1])))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        child: Text(titolo, style: serif(20, spacing: .025))),
+    ]),
+  );
 }
