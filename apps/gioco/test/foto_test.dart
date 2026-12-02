@@ -454,9 +454,17 @@ void main() {
         SchermataDetective(
           gioco: g,
           casoProva: const Caso('Il furto al museo', 'Alle due di notte, al museo di città, l\'allarme suona una volta sola. Poi silenzio.', [
-            CapitoloCaso('Il custode giura di aver visto solo il riflesso di una ___ sul vetro della teca vuota.', 'candela', 'Fa luce e si consuma'),
-            CapitoloCaso('Sul pavimento resta un ___ di cera, ancora tiepido.', 'goccia', 'Piccola e rotonda'),
-          ]),
+            CapitoloCaso('Il custode giura di aver visto solo il riflesso di una ___ sul vetro della teca vuota.', 'candela', 'Fa luce e si consuma', [
+              IndizioGiallo('Sul pavimento ci sono gocce di cera ancora tiepide.', true),
+              IndizioGiallo('La finestra del secondo piano è socchiusa.', false),
+            ]),
+            CapitoloCaso('Sul tavolo della guardiola resta un ___ con le chiavi del museo.', 'mazzo', 'Tiene insieme più cose', [
+              IndizioGiallo('Solo chi apre il museo ogni mattina conosce il codice della teca.', true),
+              IndizioGiallo('Un visitatore ha chiesto informazioni sulla spada nel pomeriggio.', false),
+            ]),
+          ], sospettati: [Sospettato('Bruno', 'il custode'), Sospettato('Elena', 'la restauratrice'), Sospettato('Marco', 'un visitatore')],
+              colpevole: 'Bruno', movente: 'Voleva vendere la spada per pagare i debiti.', moventiFalsi: ['Voleva vendicarsi del direttore.', 'Voleva restaurarla di nascosto.'],
+              indizioFinale: 'Chi ha acceso una candela nel buio conosceva il codice della teca: era qualcuno che apre il museo ogni mattina.'),
         ),
         '15_detective');
     await schermata(

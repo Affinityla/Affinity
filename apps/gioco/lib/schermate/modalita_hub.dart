@@ -106,36 +106,36 @@ class _SchermataModalitaState extends State<SchermataModalita> {
               ),
             ),
           ),
-          SezionePortale(titolo: 'Solo Mode', figli: [
+          // Riordino (2/12/2026): poche modalità principali in evidenza; le varianti della
+          // Classica e i minigiochi restano tutti, ma raccolti in sezioni da aprire.
+          SezionePortale(titolo: 'Modalità principali', figli: [
             CartaPortale(titolo: 'Classica', descrizione: 'Indovina la parola', icona: Icons.blur_circular_rounded, accento: kOroChiaro, larghezza: _w,
               immagine: 'assets/studio/banner/classica.webp', onTap: () => _partita(g.enigmaPerTe())),
+            CartaPortale(titolo: 'Detective', descrizione: 'Un giallo di Aethra: trova il colpevole', icona: Icons.manage_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
+              immagine: 'assets/studio/banner/impostore.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDetective(gioco: g)))),
+            CartaPortale(titolo: 'Avventura', descrizione: 'Mondi e costellazioni', icona: Icons.explore_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
+              immagine: 'assets/grafica/arte/avventura.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataAvventura(gioco: g)))),
+            CartaPortale(titolo: 'Infinito', descrizione: 'Scegli un tema e continua', icona: Icons.all_inclusive_rounded, accento: const Color(0xFFBBA6FF), larghezza: _w,
+              immagine: 'assets/studio/banner/infinity.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataInfinito(gioco: g)))),
+          ]),
+          _SezioneApribile(titolo: 'Altri modi di giocare', descrizione: 'Categorie, Lampo, Allenamento e altro', figli: [
             CartaPortale(titolo: 'Categorie', descrizione: '${g.categorie.tassonomia.length} argomenti', icona: Icons.category_rounded, accento: kCiano, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCategorie(gioco: g)))),
             if (nuovo != null)
               CartaPortale(titolo: 'Nuovi enigmi', descrizione: 'Appena creati da Aethra', icona: Icons.auto_awesome, accento: const Color(0xFFC9AEFF), larghezza: _w,
                 onTap: () => _partita(nuovo, modo: Modo.aehtra, titolo: 'AETHRA')),
-            CartaPortale(titolo: 'Avventura', descrizione: 'Mondi e costellazioni', icona: Icons.explore_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
-              immagine: 'assets/studio/banner/classica.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataAvventura(gioco: g)))),
-            CartaPortale(titolo: 'Filo', descrizione: 'Scopri il tema nascosto', icona: Icons.linear_scale_rounded, accento: kCiano, larghezza: _w,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataFilo(gioco: g)))),
             CartaPortale(titolo: 'Lampo', descrizione: '90 secondi · serie e bonus', icona: Icons.bolt_rounded, accento: const Color(0xFFFFD978), larghezza: _w,
               onTap: () => giocaLampo(context, g)),
             CartaPortale(titolo: 'Allenamento', descrizione: g.temaDebole ?? 'Rinforza i tuoi punti deboli', icona: Icons.fitness_center_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
               onTap: () => giocaAllenamento(context, g)),
             CartaPortale(titolo: 'Enigma della settimana', descrizione: 'Creato da un giocatore', icona: Icons.star_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
               onTap: _settimana),
-            CartaPortale(titolo: 'Infinito', descrizione: 'Scegli un tema e continua', icona: Icons.all_inclusive_rounded, accento: const Color(0xFFBBA6FF), larghezza: _w,
-              immagine: 'assets/studio/banner/infinity.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataInfinito(gioco: g)))),
-            CartaPortale(titolo: 'Detective', descrizione: 'Risolvi il caso', icona: Icons.manage_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
-              immagine: 'assets/studio/banner/impostore.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDetective(gioco: g)))),
             CartaPortale(titolo: 'Al contrario', descrizione: 'Dai gli indizi: Aethra indovina', icona: Icons.swap_horiz_rounded, accento: const Color(0xFFC7AEFF), larghezza: _w,
               immagine: 'assets/studio/banner/telepatia.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataContrario(gioco: g)))),
-            CartaPortale(titolo: 'Mappa', descrizione: 'Esplora le parole della community', icona: Icons.public_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataMappa(gioco: g)))),
-            CartaPortale(titolo: 'Costellazione personale', descrizione: 'Il tuo universo di parole', icona: Icons.auto_awesome, accento: const Color(0xFF8DDCF2), larghezza: _w,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CostellazionePersonale(gioco: g)))),
           ]),
-          SezionePortale(titolo: 'Minigiochi', figli: [
+          _SezioneApribile(titolo: 'Minigiochi', descrizione: 'Filo, Catena, Intruso, Ponte, Ordina, Svela', figli: [
+            CartaPortale(titolo: 'Filo', descrizione: 'Scopri il tema nascosto', icona: Icons.linear_scale_rounded, accento: kCiano, larghezza: _w,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataFilo(gioco: g)))),
             CartaPortale(titolo: 'Catena', descrizione: '60 secondi', icona: Icons.link_rounded, accento: kCiano, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCatena(gioco: g)))),
             CartaPortale(titolo: 'Intruso', descrizione: 'Trova chi non c’entra', icona: Icons.person_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
@@ -147,7 +147,11 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Svela', descrizione: 'Scopri l’immagine nascosta', icona: Icons.grid_view_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataSvela(gioco: g)))),
           ]),
-          SezionePortale(titolo: 'La tua collezione', figli: [
+          SezionePortale(titolo: 'Esplora e collezione', figli: [
+            CartaPortale(titolo: 'Mappa', descrizione: 'Esplora le parole della community', icona: Icons.public_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataMappa(gioco: g)))),
+            CartaPortale(titolo: 'Costellazione personale', descrizione: 'Il tuo universo di parole', icona: Icons.auto_awesome, accento: const Color(0xFF8DDCF2), larghezza: _w,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CostellazionePersonale(gioco: g)))),
             CartaPortale(titolo: 'Bacheca', descrizione: 'Premi e traguardi', icona: Icons.workspace_premium_rounded, accento: kOroChiaro, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataBacheca(gioco: g)))),
             CartaPortale(titolo: 'Parole', descrizione: 'La tua raccolta personale', icona: Icons.collections_bookmark_rounded, accento: kCiano, larghezza: _w,
@@ -161,4 +165,48 @@ class _SchermataModalitaState extends State<SchermataModalita> {
       ]))),
     );
   }
+}
+
+/// Sezione del catalogo chiusa di base: il titolo con il conteggio, e le carte solo se la apri.
+class _SezioneApribile extends StatefulWidget {
+  final String titolo, descrizione;
+  final List<Widget> figli;
+  const _SezioneApribile({required this.titolo, required this.descrizione, required this.figli});
+  @override
+  State<_SezioneApribile> createState() => _SezioneApribileState();
+}
+
+class _SezioneApribileState extends State<_SezioneApribile> {
+  bool _aperta = false;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() => _aperta = !_aperta),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xCC15122C),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: kBordoOro),
+          ),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${widget.titolo} · ${widget.figli.length}', style: serif(18, color: kOroTitolo)),
+              const SizedBox(height: 2),
+              Text(widget.descrizione, style: const TextStyle(color: kSmorto, fontSize: 12)),
+            ])),
+            AnimatedRotation(turns: _aperta ? .5 : 0, duration: const Duration(milliseconds: 200),
+              child: const Icon(Icons.expand_more_rounded, color: kOroChiaro)),
+          ]),
+        ),
+      ),
+      if (_aperta) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 10, runSpacing: 10, children: widget.figli),
+      ],
+    ]),
+  );
 }

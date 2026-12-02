@@ -3,17 +3,39 @@ import 'package:motore_gioco/motore_gioco.dart';
 import 'aehtra_gioco.dart';
 import 'dati.dart';
 
-/// Un capitolo del Detective: un testo con una parola nascosta (___) e un indizio.
-class CapitoloCaso {
-  final String testo, parola, indizio;
-  const CapitoloCaso(this.testo, this.parola, this.indizio);
-  Map<String, dynamic> toJson() => {'testo': testo, 'parola': parola, 'indizio': indizio};
+/// Un indizio del giallo: vero se porta davvero al colpevole, falso se è una pista sbagliata.
+class IndizioGiallo {
+  final String testo;
+  final bool vero;
+  const IndizioGiallo(this.testo, this.vero);
 }
 
+/// Un capitolo del Detective: il racconto con una parola nascosta (___) da trovare
+/// per sbloccare gli indizi del capitolo. Se [parola] è null il capitolo si legge subito.
+class CapitoloCaso {
+  final String testo;
+  final String? parola;
+  final String aiuto;
+  final List<IndizioGiallo> indizi;
+  const CapitoloCaso(this.testo, this.parola, this.aiuto, [this.indizi = const []]);
+  String get svelato => parola == null ? testo : testo.replaceAll('___', parola!.toUpperCase());
+}
+
+class Sospettato {
+  final String nome, ruolo;
+  const Sospettato(this.nome, this.ruolo);
+}
+
+/// Il giallo intero (2/12/2026): sospettati, colpevole, movente e capitoli con indizi veri e falsi.
+/// Gli indizi veri, tenuti tutti e senza piste false, formano [indizioFinale].
 class Caso {
-  final String titolo, intro;
+  final String titolo, intro, colpevole, movente, indizioFinale;
+  final List<Sospettato> sospettati;
+  final List<String> moventiFalsi;
   final List<CapitoloCaso> capitoli;
-  const Caso(this.titolo, this.intro, this.capitoli);
+  const Caso(this.titolo, this.intro, this.capitoli,
+      {this.sospettati = const [], this.colpevole = '', this.movente = '', this.moventiFalsi = const [], this.indizioFinale = ''});
+  int get indiziVeri => capitoli.fold(0, (n, c) => n + c.indizi.where((i) => i.vero).length);
 }
 
 /// Contenuti creati dal vivo da Aethra (idea 14 Enigma infinito, idea 13 Detective).
@@ -83,18 +105,33 @@ class Creazioni {
     return null;
   }
 
-  /// Idea 13: un caso del Detective con 5 parole-chiave; ognuna sblocca il pezzo dopo.
+  static bool _nomina(String testo, String nome) {
+    final n = nome.trim().split(RegExp(r'\s+')).first.toLowerCase();
+    if (n.length < 2) return false;
+    return RegExp("(?<![a-zà-ÿ])${RegExp.escape(n)}(?![a-zà-ÿ])").hasMatch(testo.toLowerCase());
+  }
+
+  /// Idea 13, versione giallo (2/12/2026): Aethra decide prima colpevole, movente e indizi,
+  /// poi scrive 4 capitoli. Ogni capitolo nasconde una parola (che sblocca gli indizi) e
+  /// porta 2-3 indizi, veri o falsi: il giocatore tiene quelli giusti e accusa il colpevole.
   static Future<Caso?> caso(Gioco g, String tema) async {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
-        'Sei Aethra e scrivi un breve caso giallo per il gioco AFFINITY, adatto a tutti, ambientato nel tema «$tema». '
-        'Scrivi SOLO in italiano semplice: niente parole inglesi, niente caratteri cinesi o di altre lingue, niente corsivi o simboli. '
-        'Dai un titolo, un\'introduzione di due frasi e 5 capitoli in ordine, che raccontano una storia sola con un colpevole alla fine. '
-        'Ogni capitolo ha 2 o 3 frasi in cui UNA parola chiave (un sostantivo comune, diverso negli altri capitoli) è sostituita '
-        'da tre trattini bassi ___ , una volta sola; poi la parola chiave e un indizio breve su quella parola che non la contiene. '
-        'Rispondi SOLO con JSON {"titolo": "...", "intro": "...", "capitoli": [{"testo": "...", "parola": "...", "indizio": "..."}]}.',
-        massimo: 1100,
-        attesa: const Duration(seconds: 60),
+        'Sei Aethra e scrivi un giallo per il gioco AFFINITY, adatto a tutti, ambientato in «$tema». '
+        'Scrivi SOLO in italiano semplice: niente parole inglesi, niente caratteri di altre lingue, niente corsivi o simboli. '
+        'Prima decidi chi è il colpevole, perché l\'ha fatto e quali indizi lo tradiscono; poi scrivi la storia. '
+        'Dai: un titolo; un\'introduzione di due frasi sul mistero; 4 sospettati con nome italiano diverso e un ruolo breve; '
+        'il nome del colpevole (uno dei 4); il movente vero in una frase; 2 moventi falsi ma credibili. '
+        'Poi 4 capitoli in ordine. Ogni capitolo ha 3 frasi di racconto in cui UNA parola chiave (un sostantivo comune, diversa negli altri capitoli) '
+        'è sostituita da tre trattini bassi ___ una volta sola, la parola chiave, un aiuto breve su quella parola che non la contiene, '
+        'e 2 o 3 indizi: brevi osservazioni del detective, ognuna con "vero": true se porta davvero al colpevole, false se è una pista falsa che fa sospettare un altro. '
+        'In tutto almeno 4 indizi veri e 3 falsi. Nessun indizio vero contiene il nome del colpevole: solo insieme permettono di capire chi è. '
+        'Infine "finale": una o due frasi che uniscono gli indizi veri e indicano il colpevole senza nominarlo. '
+        'Rispondi SOLO con JSON {"titolo": "...", "intro": "...", "sospettati": [{"nome": "...", "ruolo": "..."}], "colpevole": "...", '
+        '"movente": "...", "moventi_falsi": ["...", "..."], "capitoli": [{"testo": "...", "parola": "...", "aiuto": "...", '
+        '"indizi": [{"testo": "...", "vero": true}]}], "finale": "..."}.',
+        massimo: 2300,
+        attesa: const Duration(seconds: 170),
         temperatura: .7,
         forza: true,
       );
@@ -103,20 +140,64 @@ class Creazioni {
         if (g.aehtra.ultimoStato != 200) return null;
         continue;
       }
-      final titolo = (j['titolo'] ?? '').toString().trim(), intro = (j['intro'] ?? '').toString().trim();
+      String s(Object? x) => (x ?? '').toString().trim();
+      final titolo = s(j['titolo']), intro = s(j['intro']);
+      final sospettati = <Sospettato>[];
+      for (final x in j['sospettati'] as List? ?? const []) {
+        if (x is! Map) continue;
+        final nome = s(x['nome']), ruolo = s(x['ruolo']);
+        if (nome.isEmpty || nome.length > 30 || !_ok(nome) || sospettati.any((y) => y.nome.toLowerCase() == nome.toLowerCase())) continue;
+        sospettati.add(Sospettato(nome, _ok(ruolo) ? ruolo : ''));
+      }
+      final colpevoleScritto = s(j['colpevole']).toLowerCase();
+      final colpevole = sospettati.where((x) => x.nome.toLowerCase() == colpevoleScritto || _nomina(colpevoleScritto, x.nome)).firstOrNull;
+      if (sospettati.length < 3 || colpevole == null) continue;
+      final movente = s(j['movente']);
+      final moventiFalsi = [for (final x in j['moventi_falsi'] as List? ?? const []) if (_ok(s(x)) && s(x) != movente) s(x)];
       final capitoli = <CapitoloCaso>[];
       final viste = <String>{};
       for (final c in j['capitoli'] as List? ?? const []) {
         if (c is! Map) continue;
-        final testo = _pulisciCapitolo((c['testo'] ?? '').toString()), parola = (c['parola'] ?? '').toString().trim().toLowerCase();
-        final indizio = (c['indizio'] ?? '').toString().trim();
-        if ('___'.allMatches(testo).length != 1 || !_parola.hasMatch(parola) || viste.contains(parola) || !g.sasd.conosce(parola)) continue;
-        if (!_ok(testo) || !_ok(indizio) || !AehtraGioco.nonSvela(testo.replaceAll('___', ''), parola, [parola])) continue;
-        if (!AehtraGioco.nonSvela(indizio, parola, [parola])) continue;
-        viste.add(parola);
-        capitoli.add(CapitoloCaso(testo, parola, indizio));
+        var testo = _pulisciCapitolo(s(c['testo']));
+        String? parola = s(c['parola']).toLowerCase();
+        final aiuto = s(c['aiuto']);
+        if (!_ok(testo)) continue;
+        // La parola nascosta è un di più: se non torna, il capitolo si legge senza.
+        final parolaOk = '___'.allMatches(testo).length == 1 && _parola.hasMatch(parola) && !viste.contains(parola) &&
+            g.sasd.conosce(parola) && _ok(aiuto) && AehtraGioco.nonSvela(testo.replaceAll('___', ''), parola, [parola]) &&
+            AehtraGioco.nonSvela(aiuto, parola, [parola]);
+        if (parolaOk) {
+          viste.add(parola);
+        } else {
+          if (testo.contains('___')) {
+            if (!_parola.hasMatch(parola)) continue;
+            testo = testo.replaceAll('___', parola);
+          }
+          parola = null;
+        }
+        final indizi = <IndizioGiallo>[];
+        for (final x in c['indizi'] as List? ?? const []) {
+          if (x is! Map) continue;
+          final it = s(x['testo']);
+          final vero = x['vero'] == true || s(x['vero']).toLowerCase() == 'true';
+          if (!_ok(it) || (vero && _nomina(it, colpevole.nome))) continue;
+          indizi.add(IndizioGiallo(it, vero));
+        }
+        capitoli.add(CapitoloCaso(testo, parola, parolaOk ? aiuto : '', indizi.take(3).toList()));
       }
-      if (capitoli.length >= 4 && _ok(titolo) && _ok(intro)) return Caso(titolo.isEmpty ? 'Il caso di $tema' : titolo, intro, capitoli.take(5).toList());
+      final tutti = [for (final c in capitoli) ...c.indizi];
+      if (capitoli.length < 3 || tutti.where((i) => i.vero).length < 3 || tutti.where((i) => !i.vero).length < 2) continue;
+      if (!_ok(titolo) || !_ok(intro)) continue;
+      var finale = s(j['finale']);
+      if (!_ok(finale) || _nomina(finale, colpevole.nome)) {
+        finale = 'Messi insieme: ${[for (final i in tutti.where((i) => i.vero)) i.testo.replaceAll(RegExp(r'[.!]+$'), '')].join('; ')}.';
+      }
+      return Caso(titolo, intro, capitoli.take(5).toList(),
+          sospettati: sospettati.take(5).toList(),
+          colpevole: colpevole.nome,
+          movente: _ok(movente) ? movente : '',
+          moventiFalsi: moventiFalsi.take(2).toList(),
+          indizioFinale: finale);
     }
     return null;
   }
