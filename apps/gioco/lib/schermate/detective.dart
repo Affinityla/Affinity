@@ -35,7 +35,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
   String _scritto = '';
   final List<(String, double)> _tentativi = [];
   final List<bool> _aiutato = [];
-  bool _indizio = false, _iniziale = false, _premiato = false;
+  bool _indizio = false, _iniziale = false, _premiato = false, _nessunoPronto = false;
 
   /// Scelta su ogni indizio, chiave "capitolo-indice": true = tenuto, false = scartato.
   final Map<String, bool> _scelte = {};
@@ -70,7 +70,26 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
     });
   }
 
+  /// Prima scelta: un caso preparato da Aethra e approvato, non ancora giocato.
+  Future<void> _pronto() async {
+    setState(() {
+      _carica = true;
+      _avviso = null;
+    });
+    final c = await Creazioni.casoPronto(g);
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      if (c == null) {
+        _nessunoPronto = true;
+      } else {
+        _inizia(c);
+      }
+    });
+  }
+
   void _inizia(Caso c) {
+    Creazioni.segnaGiocato(g, c.id);
     _caso = c;
     _fase = _Fase.lettura;
     _capitolo = 0;
@@ -264,14 +283,27 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
           ]),
         ),
         const SizedBox(height: 16),
-        Text('Dove si svolge il caso?', style: serif(18)),
+        if (!_carica) ...[
+          PulsanteOro('Apri un nuovo caso', onTap: _pronto),
+          const SizedBox(height: 8),
+          Text(
+              _nessunoPronto
+                  ? 'Hai già giocato tutti i casi pronti. Aethra ne prepara di nuovi ogni giorno: intanto puoi fargliene scrivere uno adesso.'
+                  : 'I casi pronti sono scritti da Aethra e controllati prima di arrivare a te.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _nessunoPronto ? kOroChiaro : kSmorto, fontSize: 13)),
+          const SizedBox(height: 18),
+        ],
+        Text('Oppure fai scrivere ad Aethra un caso adesso', style: serif(17)),
+        const SizedBox(height: 4),
+        const Text('Scegli dove si svolge: ci vuole qualche minuto.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
         const SizedBox(height: 10),
         if (_carica)
           const Column(children: [
             SizedBox(height: 20),
             CircularProgressIndicator(color: kOro),
             SizedBox(height: 10),
-            Text('Aethra sta scrivendo il giallo… (può volerci qualche minuto)', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
+            Text('Aethra sta preparando il caso…', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
           ])
         else
           for (final t in _temi)
@@ -587,6 +619,9 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             ]),
           ),
         const SizedBox(height: 14),
-        PulsanteOro('Un altro caso', onTap: () => setState(() => _caso = null)),
+        PulsanteOro('Un altro caso', onTap: () => setState(() {
+              _caso = null;
+              _nessunoPronto = false;
+            })),
       ]);
 }

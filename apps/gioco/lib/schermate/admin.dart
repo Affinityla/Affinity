@@ -36,7 +36,7 @@ class SchermataAdmin extends StatefulWidget {
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Beta', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra'];
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Beta', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective'];
 
   List<Widget> get _pagine => [
     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
@@ -50,6 +50,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
     _EspansioniAdmin(gioco: widget.gioco),
     _ParoleSconosciute(gioco: widget.gioco),
     _RegaloAethra(gioco: widget.gioco),
+    _CasiAdmin(gioco: widget.gioco),
   ];
 
   Widget _voce(int indice, String descrizione, IconData icona, Color accento) {
@@ -131,6 +132,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
               _voce(2, 'Leggi e risolvi le segnalazioni', Icons.flag_rounded, const Color(0xFFFF8FA8)),
               _voce(3, 'Valuta le nuove categorie proposte', Icons.category_rounded, const Color(0xFFBBA6FF)),
               _voce(9, 'Decidi le parole sconosciute', Icons.spellcheck_rounded, const Color(0xFF8FE5BE)),
+              _voce(11, 'Approva o rimanda i gialli del Detective', Icons.manage_search_rounded, const Color(0xFFFFA86A)),
             ], kCiano),
             _gruppo('Community', 'Supporto ai giocatori', Icons.groups_rounded, [
               _voce(7, 'Cerca giocatori e invia regali', Icons.card_giftcard_rounded, const Color(0xFFFFC2E8)),
@@ -3096,4 +3098,261 @@ Future<String?> nuovaEspansione(BuildContext context, Gioco gioco) async {
   if (!context.mounted) return null;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? 'Espansione «${titolo.text.trim()}» creata.')));
   return j?['id']?.toString();
+}
+
+
+// ---------------------------------------------------------------- casi del Detective (2/12/2026)
+
+/// I gialli preparati da Aethra sul pod: arrivano ai giocatori solo dopo l'approvazione.
+/// «Segnala» li rimanda ad Aethra con il motivo; lei li riscrive e tornano qui.
+class _CasiAdmin extends StatefulWidget {
+  final Gioco gioco;
+  const _CasiAdmin({required this.gioco});
+  @override
+  State<_CasiAdmin> createState() => _CasiAdminState();
+}
+
+class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMixin {
+  static const _filtri = {'nuovi': 'Da approvare', 'revisione': 'Da Aethra', 'tenuti': 'Approvati', 'scartati': 'Scartati'};
+  static const _chiaviConta = {'nuovi': 'nuovo', 'revisione': 'revisione', 'tenuti': 'ok', 'scartati': 'no'};
+  static const _motivi = [
+    'Il colpevole non si deduce dagli indizi',
+    'Una pista falsa in realtà porta al colpevole',
+    'Un indizio vero è troppo ovvio',
+    'La storia non è coerente',
+    'Italiano non corretto',
+  ];
+  String _filtro = 'nuovi';
+  List<Map<String, dynamic>> _casi = [];
+  Map<String, dynamic> _conta = {};
+  String? _errore;
+  bool _carica = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiorna();
+  }
+
+  Future<void> _aggiorna() async {
+    setState(() {
+      _carica = true;
+      _errore = null;
+    });
+    final (j, e) = await widget.gioco.account.gestione('casi?filtro=$_filtro');
+    if (!mounted) return;
+    setState(() {
+      _carica = false;
+      _errore = e;
+      if (j != null) {
+        _casi = [for (final x in j['casi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+        _conta = Map<String, dynamic>.from(j['conta'] as Map? ?? const {});
+      }
+    });
+  }
+
+  void _avviso(String testo, {bool errore = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(testo),
+        backgroundColor: errore ? const Color(0xFF5A1F2A) : const Color(0xFF241C3A),
+      ));
+
+  Future<void> _stato(Map<String, dynamic> c, String stato) async {
+    setState(() => _casi.remove(c));
+    final (_, e) = await widget.gioco.account.gestione('caso', {'id': c['id'], 'stato': stato});
+    if (!mounted) return;
+    _avviso(e ?? (stato == 'ok' ? '«${c['titolo']}» approvato: ora arriva ai giocatori.' : '«${c['titolo']}» scartato.'), errore: e != null);
+    _aggiorna();
+  }
+
+  Future<void> _segnala(Map<String, dynamic> c) async {
+    final capitoli = (c['capitoli'] as List? ?? const []).length;
+    final posti = ['Tutto il caso', for (var i = 1; i <= capitoli; i++) 'Capitolo $i', 'Colpevole e movente', 'Grande indizio finale'];
+    var dove = posti.first;
+    String? scelto;
+    final altro = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, aggiorna) => AlertDialog(
+          backgroundColor: const Color(0xFF1B1738),
+          title: Text('Cosa non va?', style: serif(19)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              DropdownButton<String>(
+                value: dove,
+                isExpanded: true,
+                dropdownColor: const Color(0xFF241C3A),
+                style: const TextStyle(color: kTesto),
+                items: [for (final p in posti) DropdownMenuItem(value: p, child: Text(p))],
+                onChanged: (v) => aggiorna(() => dove = v ?? dove),
+              ),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final m in _motivi)
+                  ChoiceChip(
+                    label: Text(m, style: TextStyle(color: scelto == m ? kInchiostro : kTesto, fontSize: 12.5)),
+                    selected: scelto == m,
+                    selectedColor: kOroChiaro,
+                    backgroundColor: const Color(0xFF241C3A),
+                    onSelected: (_) => aggiorna(() => scelto = scelto == m ? null : m),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              TextField(
+                controller: altro,
+                maxLines: 3,
+                style: const TextStyle(color: kTesto),
+                decoration: const InputDecoration(hintText: 'Spiega ad Aethra cosa correggere (facoltativo)', hintStyle: TextStyle(color: kSmorto)),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla', style: TextStyle(color: kSmorto))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: kOro),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Rimanda ad Aethra', style: TextStyle(color: Color(0xFF1B1433))),
+            ),
+          ],
+        ),
+      ),
+    );
+    final motivo = [if (scelto != null) scelto!, if (altro.text.trim().isNotEmpty) altro.text.trim()].join('. ');
+    altro.dispose();
+    if (ok != true || !mounted) return;
+    if (motivo.length < 3) {
+      _avviso('Scegli o scrivi cosa non va.', errore: true);
+      return;
+    }
+    setState(() => _casi.remove(c));
+    final (_, e) = await widget.gioco.account.gestione('caso-segnala', {'id': c['id'], 'dove': dove, 'motivo': motivo});
+    if (!mounted) return;
+    _avviso(e ?? 'Rimandato ad Aethra: lo riscrive e torna qui.', errore: e != null);
+    _aggiorna();
+  }
+
+  Widget _carta(Map<String, dynamic> c) {
+    final sospettati = [for (final x in c['sospettati'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final capitoli = [for (final x in c['capitoli'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    final verifica = c['verifica'] is Map ? Map<String, dynamic>.from(c['verifica'] as Map) : null;
+    final segnalati = [for (final x in c['segnalati'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    const piccolo = TextStyle(color: kSmorto, fontSize: 12.5);
+    const corpo = TextStyle(color: kTesto, fontSize: 14, height: 1.4);
+    Widget etichetta(String t, Color col) => Container(
+          margin: const EdgeInsets.only(right: 6, top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: col.withValues(alpha: .15), borderRadius: BorderRadius.circular(8), border: Border.all(color: col.withValues(alpha: .6))),
+          child: Text(t, style: TextStyle(color: col, fontSize: 11.5, fontWeight: FontWeight.w700)),
+        );
+    return Pannello(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: ExpansionTile(
+        key: PageStorageKey(c['id']),
+        title: Text('${c['titolo']}', style: serif(17)),
+        subtitle: Wrap(children: [
+          if ((c['tema'] ?? '').toString().isNotEmpty) etichetta('${c['tema']}', kCiano),
+          if (verifica != null)
+            etichetta(verifica['giusta'] == true ? 'Aethra l\'ha risolto' : 'Non risolto da Aethra',
+                verifica['giusta'] == true ? const Color(0xFF8EE6B0) : const Color(0xFFFF9B9B)),
+          if (c['tornato'] == true) etichetta('Riscritto ×${c['rivisto'] ?? 1}', const Color(0xFFBBA6FF)),
+        ]),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${c['intro']}', style: corpo.copyWith(fontStyle: FontStyle.italic)),
+          const SizedBox(height: 8),
+          Text('Sospettati', style: serif(15, color: kOroTitolo)),
+          for (final x in sospettati)
+            Text('${x['nome'] == c['colpevole'] ? '★ ' : '• '}${x['nome']}${(x['ruolo'] ?? '').toString().isEmpty ? '' : ' — ${x['ruolo']}'}${x['nome'] == c['colpevole'] ? '  (colpevole)' : ''}',
+                style: corpo.copyWith(color: x['nome'] == c['colpevole'] ? kOroChiaro : kTesto, fontWeight: x['nome'] == c['colpevole'] ? FontWeight.w700 : null)),
+          const SizedBox(height: 6),
+          Text('Movente: ${c['movente']}', style: corpo),
+          if ((c['moventiFalsi'] as List? ?? const []).isNotEmpty) Text('Moventi falsi: ${(c['moventiFalsi'] as List).join(' · ')}', style: piccolo),
+          for (final (i, cap) in capitoli.indexed) ...[
+            const SizedBox(height: 10),
+            Text('Capitolo ${i + 1}${cap['parola'] == null ? '' : ' · parola: ${cap['parola']}'}', style: serif(15, color: kOroTitolo)),
+            Text('${cap['testo']}', style: corpo),
+            if ((cap['aiuto'] ?? '').toString().isNotEmpty) Text('Aiuto: ${cap['aiuto']}', style: piccolo),
+            for (final ind in cap['indizi'] as List? ?? const [])
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text.rich(TextSpan(style: corpo, children: [
+                  TextSpan(text: ind['vero'] == true ? 'VERO  ' : 'FALSO  ', style: TextStyle(color: ind['vero'] == true ? const Color(0xFF8EE6B0) : const Color(0xFFFF9B9B), fontWeight: FontWeight.w800, fontSize: 11.5)),
+                  TextSpan(text: '${ind['testo']}'),
+                ])),
+              ),
+          ],
+          const SizedBox(height: 10),
+          Text('Grande indizio', style: serif(15, color: kOroTitolo)),
+          Text('${c['finale']}', style: corpo),
+          if (verifica != null && verifica['giusta'] != true)
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Dagli indizi veri Aethra aveva capito: ${verifica['risposta']}', style: piccolo)),
+          if (segnalati.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final x in segnalati) Text('Segnalato · ${x['dove']}: ${x['motivo']}', style: piccolo.copyWith(color: const Color(0xFFFF9B9B))),
+          ],
+          for (final x in (c['storia'] as List? ?? const []).take(3))
+            for (final m in (x['motivi'] as List? ?? const []))
+              Text('Corretto dopo: ${m['dove']} — ${m['motivo']}', style: piccolo.copyWith(color: const Color(0xFFBBA6FF))),
+          const SizedBox(height: 12),
+          if (_filtro != 'revisione')
+            Row(children: [
+              if (_filtro != 'scartati') Expanded(child: OutlinedButton(onPressed: () => _stato(c, 'no'), child: const Text('Scarta', style: TextStyle(color: kSmorto)))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton(onPressed: () => _segnala(c), child: const Text('Segnala', style: TextStyle(color: Color(0xFFFF9B9B))))),
+              if (_filtro != 'tenuti') ...[
+                const SizedBox(width: 8),
+                Expanded(
+                    child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: kOro),
+                        onPressed: () => _stato(c, 'ok'),
+                        child: const Text('Approva', style: TextStyle(color: Color(0xFF1B1433))))),
+              ],
+            ])
+          else
+            const Text('Aethra lo sta riscrivendo: quando ha finito torna in «Da approvare».', style: piccolo),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RefreshIndicator(
+      onRefresh: _aggiorna,
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('Gialli scritti da Aethra per il Detective. Prima di arrivare qui li ha già risolti lei stessa '
+            'conoscendo solo sospettati e indizi veri. Arrivano ai giocatori solo quelli che approvi.',
+            style: TextStyle(color: kSmorto, fontSize: 13)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final f in _filtri.entries)
+            ChoiceChip(
+              label: Text('${f.value} ${_conta[_chiaviConta[f.key]] ?? ''}', style: TextStyle(color: _filtro == f.key ? kInchiostro : kTesto)),
+              selected: _filtro == f.key,
+              selectedColor: kOroChiaro,
+              backgroundColor: const Color(0xFF1B1738),
+              onSelected: (_) {
+                setState(() => _filtro = f.key);
+                _aggiorna();
+              },
+            ),
+        ]),
+        const SizedBox(height: 12),
+        if (_carica)
+          const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kOro)))
+        else ...[
+          if (_errore != null) Text(_errore!, style: const TextStyle(color: Color(0xFFFF8A8A))),
+          if (_casi.isEmpty && _errore == null)
+            const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: Text('Nessun caso qui.', style: TextStyle(color: kSmorto)))),
+          for (final c in _casi) _carta(c),
+        ],
+      ]),
+    );
+  }
 }

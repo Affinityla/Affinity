@@ -29,12 +29,46 @@ class Sospettato {
 /// Il giallo intero (2/12/2026): sospettati, colpevole, movente e capitoli con indizi veri e falsi.
 /// Gli indizi veri, tenuti tutti e senza piste false, formano [indizioFinale].
 class Caso {
+  /// Vuoto per i casi scritti al momento; «caso-N» per quelli preparati e approvati.
+  final String id;
   final String titolo, intro, colpevole, movente, indizioFinale;
   final List<Sospettato> sospettati;
   final List<String> moventiFalsi;
   final List<CapitoloCaso> capitoli;
   const Caso(this.titolo, this.intro, this.capitoli,
-      {this.sospettati = const [], this.colpevole = '', this.movente = '', this.moventiFalsi = const [], this.indizioFinale = ''});
+      {this.id = '', this.sospettati = const [], this.colpevole = '', this.movente = '', this.moventiFalsi = const [], this.indizioFinale = ''});
+  /// Un caso preparato da Aethra e approvato dall'admin (da /api/casi). Le parole nascoste
+  /// che il gioco non conosce non si possono valutare: quel capitolo si legge subito.
+  static Caso? daJson(Map j, bool Function(String) conosce) {
+    try {
+      String s(Object? x) => (x ?? '').toString().trim();
+      final capitoli = <CapitoloCaso>[];
+      for (final c in j['capitoli'] as List? ?? const []) {
+        var testo = s(c['testo']);
+        String? parola = c['parola'] == null ? null : s(c['parola']).toLowerCase();
+        if (parola != null && (!conosce(parola) || '___'.allMatches(testo).length != 1)) {
+          testo = testo.replaceAll('___', parola);
+          parola = null;
+        }
+        if (parola == null && testo.contains('___')) continue;
+        capitoli.add(CapitoloCaso(testo, parola, parola == null ? '' : s(c['aiuto']), [
+          for (final i in c['indizi'] as List? ?? const []) IndizioGiallo(s(i['testo']), i['vero'] == true),
+        ]));
+      }
+      final sospettati = [for (final x in j['sospettati'] as List? ?? const []) Sospettato(s(x['nome']), s(x['ruolo']))];
+      if (capitoli.length < 3 || sospettati.length < 3 || s(j['colpevole']).isEmpty) return null;
+      return Caso(s(j['titolo']), s(j['intro']), capitoli,
+          id: s(j['id']),
+          sospettati: sospettati,
+          colpevole: s(j['colpevole']),
+          movente: s(j['movente']),
+          moventiFalsi: [for (final m in j['moventiFalsi'] as List? ?? const []) s(m)],
+          indizioFinale: s(j['finale']));
+    } catch (_) {
+      return null;
+    }
+  }
+
   int get indiziVeri => capitoli.fold(0, (n, c) => n + c.indizi.where((i) => i.vero).length);
 }
 
@@ -103,6 +137,31 @@ class Creazioni {
       );
     }
     return null;
+  }
+
+  static const _kGiocati = 'detective_casi_giocati';
+
+  /// Un caso preparato da Aethra, approvato dall'admin e non ancora giocato su questo telefono.
+  /// null se non ce ne sono (o il server non risponde): allora resta il caso scritto al momento.
+  static Future<Caso?> casoPronto(Gioco g) async {
+    try {
+      final r = await g.server.get('/api/casi');
+      if (r.statusCode != 200) return null;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      final giocati = (g.prefs.getStringList(_kGiocati) ?? const []).toSet();
+      for (final x in j['casi'] as List? ?? const []) {
+        if (x is! Map || giocati.contains(x['id'])) continue;
+        final c = Caso.daJson(x, g.sasd.conosce);
+        if (c != null) return c;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> segnaGiocato(Gioco g, String id) async {
+    if (id.isEmpty) return;
+    final l = g.prefs.getStringList(_kGiocati) ?? <String>[];
+    if (!l.contains(id)) await g.prefs.setStringList(_kGiocati, [...l, id]);
   }
 
   static bool _nomina(String testo, String nome) {
