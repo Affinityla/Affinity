@@ -5662,8 +5662,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const gioco = corpo && corpo.gioco === true;
         if (corpo) delete corpo.gioco;
         // Il tetto di 300 token troncava i casi del Detective (ne chiede 1100) e gli enigmi di Infinito (600):
-        // il JSON arrivava a metà e l'app scartava tutto. Ora il tetto è 1400.
-        if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 1400);
+        // il JSON arrivava a metà e l'app scartava tutto. Il giallo a capitoli (2/12/2026: sospettati,
+        // indizi veri e falsi, movente) ne chiede 2300: il tetto ora è 2400.
+        if (corpo && gioco) corpo.max_tokens = Math.min(+corpo.max_tokens || 120, 2400);
         const lungo = !!(corpo && gioco && corpo.max_tokens > 300);
         let ricercaFatta = null;
         // la risposta a una domanda cercata sul web va in "Da approvare"
@@ -5817,7 +5818,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // l'abort e mostrare "Aethra non risponde in questo momento"
           // anche col pod perfettamente funzionante. Alzato a 60s.
           // le richieste lunghe del gioco (caso del Detective) possono superare il minuto
-          signal: AbortSignal.timeout(lungo ? 120000 : 60000),
+          signal: AbortSignal.timeout(lungo ? (corpo.max_tokens > 1400 ? 180000 : 120000) : 60000),
         });
         let t = await r.text();
         // Rete di sicurezza in più, solo per la chat diretta con Aethra (mai
