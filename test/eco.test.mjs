@@ -1026,3 +1026,78 @@ test("Enigma giornaliero del club: una soluzione verificata accende il cielo com
   const vista=(await api(y,"club",{})).j.club.atlante;
   assert.deepEqual(Object.values(vista.corrente.giorni).flat(),["altair"]);
 });
+
+// Avventure narrative. Dati inventati, senza contenuti del catalogo editoriale.
+function progettoAvventura() {
+  const tappe = Array.from({ length: 10 }, (_, i) => ({ id_editoriale: 'T' + i,
+    titolo: 'Scoperta ' + i, parola: 'riservata' + String.fromCharCode(97 + i),
+    indizi: ['Indizio uno', 'Indizio due', 'Indizio tre', 'Indizio quattro', 'Indizio cinque'],
+    definizione: 'Spiegazione ' + i, scena_prima: 'Inizio scena ' + i, scena_dopo: 'Fine scena ' + i }));
+  return { titolo: 'Avventura di prova', taglia: 'medio', prologo: 'L’inizio', epilogo: 'Il finale riservato',
+    premio: 'Memoria del cielo', capitoli: [0, 1].map((c) => ({ titolo: 'Capitolo ' + c,
+      tappe: tappe.slice(c * 5, c * 5 + 5).map(t => t.id_editoriale) })), tappe };
+}
+
+test('avventure: importazione atomica e riservata, revisione, demo, acquisto, progressi e ritiro', async () => {
+  const a = crea(), admin = await a.giocatore('editor', { admin: true }), g = await a.giocatore('lettore', { monete: 700 });
+  const progetto = progettoAvventura();
+  const gestione = (p, corpo, token = admin.token) => a.chiama('/api/gestione/' + p, { token, corpo });
+  const acc = (p, corpo) => a.chiama('/api/acc/' + p, { token: g.token, corpo });
+  assert.equal((await gestione('avventura-importa', { progetto }, g.token)).status, 403);
+  assert.equal((await a.chiama('/api/gestione/avventura-anteprima?id=esp-1')).status, 403);
+  const rotto = structuredClone(progetto); rotto.tappe[4] = null;
+  assert.equal((await gestione('avventura-importa', { progetto: rotto })).status, 400);
+  assert.equal(await a.R.ctx.storage.get('qN'), undefined);
+  const doppio = await Promise.all([0, 1].map(() => gestione('avventura-importa', { progetto })));
+  const id = doppio[0].j.id;
+  assert.equal(doppio[0].status, 200, JSON.stringify(doppio[0].j)); assert.equal(doppio[1].j.id, id);
+  assert.equal(await a.R.ctx.storage.get('qN'), 10);
+  const ante = (await gestione('avventura-anteprima?id=' + id)).j;
+  assert.equal(ante.enigmi.length, 10); assert.ok(Object.values(ante.stati).every(s => s === 'nuovo'));
+  const primo = ante.enigmi[0], secondo = ante.enigmi[1];
+  const tappa = (e, altro = {}) => acc('espansione-tappa', { id, enigma: e.id, ...altro });
+  assert.equal((await tappa(primo, { demo: true })).status, 404);
+  assert.equal((await acc('espansioni')).j.pacchetti.length, 0);
+  assert.equal((await gestione('espansione-pubblica', { id })).status, 409);
+  assert.equal((await gestione('espansione-modifica', { id, avventura: { ...ante.avventura, tappe: [null] } })).status, 400);
+  assert.equal((await gestione('avventura-enigma-modifica', { ...secondo, pacchetto: id, definizione: 'Spiegazione rivista' })).status, 200);
+  for (const e of ante.enigmi) {
+    const r = await gestione('enigma', { id: e.id, stato: 'ok', destinazione: 'espansioni' });
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+  }
+  assert.equal((await acc('espansioni')).j.pacchetti.length, 0, 'un percorso completo attende la pubblicazione esplicita');
+  assert.equal((await gestione('espansione-pubblica', { id })).status, 200);
+  const catalogo = (await acc('espansioni')).j.pacchetti[0];
+  assert.equal(catalogo.demo.id, primo.id); assert.equal(catalogo.racconto.capitoli[0].tappe, 5);
+  assert.equal(catalogo.avventura, undefined); assert.deepEqual(catalogo.enigmi, []);
+  for (const e of ante.enigmi.slice(1)) assert.ok(!JSON.stringify(catalogo).includes(e.parola));
+  assert.ok(!JSON.stringify(catalogo).includes(progetto.epilogo));
+  const gratis = (await a.chiama('/api/enigmi?approvati=1')).j.enigmi;
+  assert.ok(gratis.every(e => !ante.enigmi.some(t => t.id === e.id)));
+  assert.equal((await tappa(secondo, { demo: true })).status, 404);
+  assert.equal((await tappa(primo)).status, 403);
+  assert.equal((await tappa(primo, { demo: true, risolta: true, parola: primo.parola })).status, 200);
+  await attiva(a, admin);
+  const acquisto = await acc('espansione-acquista', { id });
+  assert.equal(acquisto.status, 200, JSON.stringify(acquisto.j)); assert.equal(acquisto.j.saldo.monete, 420);
+  await a.R.ctx.storage.put('q:000000002', { ...secondo, parola: 'sostituita', stato: 'nuovo' });
+  const libro = (await acc('espansioni')).j.pacchetti[0];
+  assert.equal(libro.enigmi.length, 10); assert.equal(libro.avventura.epilogo, progetto.epilogo);
+  assert.equal(libro.enigmi[1].parola, secondo.parola); assert.equal(libro.enigmi[1].definizione, 'Spiegazione rivista');
+  assert.deepEqual(libro.progresso.risolte, [primo.id], 'la demo conserva il progresso dopo l’acquisto');
+  assert.equal((await tappa(secondo, { account: 'altro-account' })).status, 403);
+  assert.equal((await tappa(secondo, { risolta: true, parola: 'errata' })).status, 409);
+  assert.equal((await tappa({ id: 'estraneo' })).status, 404);
+  const arr = await Promise.all(ante.enigmi.slice(1).map(e => tappa(e)));
+  assert.ok(arr.every(r => r.status === 200));
+  const completato = (await tappa(secondo, { risolta: true, parola: secondo.parola })).j.progresso;
+  assert.equal(completato.esplorate.length, 10); assert.equal(completato.risolte.length, 2);
+  assert.equal(completato.memoria.nome, progetto.premio);
+  assert.deepEqual((await tappa(secondo)).j.progresso.memoria, completato.memoria);
+  assert.equal((await saldo(a, g)).saldo.monete, 420);
+  await gestione('espansione-ritira', { id });
+  assert.equal((await acc('espansioni')).j.pacchetti[0].enigmi.length, 10);
+  await acc('elimina-account', { conferma: 'ELIMINA' });
+  assert.equal((await a.U.ctx.storage.list({ prefix: 'avv:' + g.id + ':' })).size, 0);
+  assert.equal((await a.U.ctx.storage.list({ prefix: 'avv-premio:' + g.id + ':' })).size, 0);
+});

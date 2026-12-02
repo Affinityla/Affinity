@@ -1,5 +1,5 @@
 // Ambiente di prova: storage in memoria con transazioni (una alla volta, scritture applicate solo alla fine, annullate se c'è un errore)
-import worker, { Raccolta, Utenti } from "../worker.js";
+import worker, { Raccolta, Utenti } from "../eco/worker_avventure.js";
 
 function ordina(a) { return a.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)); }
 export function storage() {

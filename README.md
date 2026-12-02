@@ -10,7 +10,7 @@ Il ramo di sviluppo e distribuzione è **main**. Qui convivono app mobile, gioco
 | Schermate e componenti | `apps/gioco/lib/schermate`, `apps/gioco/lib/widget` |
 | Motore Dart degli enigmi | `packages/motore_gioco` |
 | Gioco web, contenuti e moduli | `index.html`, `contenuti`, `modules` |
-| API, economia e dati condivisi | `worker.js`, `eco`, `wrangler.jsonc` |
+| Worker, API e dati condivisi | `eco/worker_avventure.js` (ingresso Cloudflare), `worker.js`, `eco`, `wrangler.jsonc` |
 | Prove Worker | `test` |
 
 La compilazione mobile parte da GitHub Actions con `build-gioco`. Le modifiche all’app o al motore su `main` avviano le prove, la galleria e la compilazione iOS. Android si può selezionare nell’avvio manuale dello stesso workflow. La release iOS contiene `AFFINITY.ipa` e identifica il commit di origine. Il numero di build combina la base nel pubspec e il numero progressivo del workflow.

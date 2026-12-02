@@ -1,3 +1,5 @@
+import 'package:affinity/schermate/avventura_espansione.dart';
+import 'package:affinity/schermate/progetto_avventura.dart';
 import 'package:affinity/schermate/revisione_cieca.dart';
 import 'package:affinity/schermate/fine.dart';
 import 'dart:io';
@@ -76,6 +78,18 @@ Future<void> _font(String famiglia, List<String> file) async {
 }
 
 
+// Solo enigmi già gratuiti del catalogo: nessun contenuto editoriale a pagamento.
+Map<String, dynamic> avventuraProva(Gioco g, int esplorate) {
+  final e = g.catalogo.base.take(10).toList();
+  final a = {'versione': 1, 'scena': 'osservatorio',
+    'prologo': 'Dati dimostrativi · Un osservatorio silenzioso attende che le sue stelle tornino a brillare. Ogni parola ritrovata riaccende una parte del cielo.',
+    'epilogo': 'Il cielo dell’osservatorio risplende di nuovo.', 'premio': 'Ricordo del cielo ritrovato',
+    'capitoli': [for (var c = 0; c < 2; c++) {'titolo': c == 0 ? 'I · La porta delle stelle' : 'II · Il cielo ritrovato', 'tappe': e.skip(c * 5).take(5).map((e) => e.id).toList()}],
+    'tappe': [for (var i = 0; i < e.length; i++) {'enigma': e[i].id, 'titolo': 'Scoperta ${i + 1}', 'prima': 'Una traccia attende una parola.', 'dopo': 'Una nuova luce compare nel cielo.'}]};
+  return {'id': 'demo-galleria', 'titolo': 'Il cielo ritrovato', 'stato': 'bozza', 'avventura': a,
+    'progresso': {'esplorate': e.take(esplorate).map((e) => e.id).toList(), 'risolte': e.take(esplorate > 0 ? esplorate - 1 : 0).map((e) => e.id).toList(), 'premio': false}};
+}
+
 void main() {
   setUpAll(() async {
     await _font('AffinitySans', ['assets/caratteri/DMSans.ttf']);
@@ -88,6 +102,14 @@ void main() {
 
 
   final viste = <String, Widget Function(Gioco)>{
+    'AvventuraNarrativa': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 0), enigmi: g.catalogo.base.take(10).toList()),
+    'AvventuraCapitoloDue': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 5), enigmi: g.catalogo.base.take(10).toList()),
+    'AvventuraEpilogo': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 10), enigmi: g.catalogo.base.take(10).toList()),
+    'FucinaAvventure': (g) => SchermataProgettoAvventura(gioco: g),
+    'RevisioneAvventura': (g) => RevisioneAvventura(gioco: g, id: 'demo-galleria', datiProva: {
+      'pacchetto': avventuraProva(g, 0), 'avventura': avventuraProva(g, 0)['avventura'],
+      'enigmi': g.catalogo.base.take(10).map((e) => e.toJson()).toList(),
+      'stati': {for (final e in g.catalogo.base.take(10)) e.id: 'nuovo'}}),
     'ProvaAllaCieca': (g) => const RevisioneCieca(enigma: {'parola':'bussola','indizi':['Mi consulti quando perdi la strada.','Il mio ago punta a nord.']}),
     'StoricoPistaMigliore': (g) => SchermataPartita(gioco:g,enigma:g.catalogo.base.first,modo:Modo.classic),
     'SchermataAdmin': (g) => SchermataAdmin(gioco: g ,enigmiProva: const []),
@@ -294,6 +316,31 @@ void main() {
           reason: 'Leggere tutti gli indizi mantiene ferma la tastiera');
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
+      if (voce.key == 'AvventuraNarrativa') {
+        final prima = find.widgetWithText(ListTile, '1. Scoperta 1');
+        final seconda = find.widgetWithText(ListTile, '2. Scoperta 2');
+        expect(tester.widget<ListTile>(prima).onTap, isNotNull);
+        expect(tester.widget<ListTile>(seconda).onTap, isNull);
+        await tester.tap(prima);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Una traccia attende una parola.'), findsOneWidget);
+        await tester.tap(find.text('Continua'));
+        await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
+        expect(find.byType(SchermataPartita), findsOneWidget);
+        expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).avventura, isTrue);
+      }
+      if (voce.key == 'FucinaAvventure') {
+        await tester.ensureVisible(find.text('Crea un modello vuoto'));
+        await tester.tap(find.text('Crea un modello vuoto')); await tester.pump();
+        final progetto = leggiProgettoAvventura(tester.widgetList<TextField>(find.byType(TextField)).last.controller!.text);
+        expect(progetto['tappe'], hasLength(10)); expect(progetto['capitoli'], hasLength(2));
+      }
+      if (voce.key == 'RevisioneAvventura') {
+        await tester.tap(find.text('Modifica racconto, scene e ricordo')); await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Prologo'), findsOneWidget); expect(find.text('Epilogo'), findsOneWidget);
+        await tester.tap(find.text('Annulla')); await tester.pump(const Duration(milliseconds: 400));
+      }
       if (voce.key == 'Esito') {
         await tester.tap(find.text('Prossimo enigma'));
         await tester.pump(const Duration(milliseconds: 350));

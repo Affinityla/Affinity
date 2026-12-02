@@ -1,3 +1,4 @@
+import 'progetto_avventura.dart';
 import '../widget/scena_destinazione.dart';
 import 'revisione_cieca.dart';
 import 'dart:io';
@@ -283,7 +284,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF201941),
-      builder: (c) => Padding(
+      builder: (c) => SingleChildScrollView(child: Padding(
         padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + MediaQuery.of(c).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Pacchetto ${p['taglia']} · ${p['stato']}', style: serif(20)),
@@ -295,10 +296,11 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           const SizedBox(height: 8),
           Text('Enigmi: ${(p['enigmi'] as List? ?? const []).join(', ')}', style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           const SizedBox(height: 14),
+          if (p['avventura'] is Map) OutlinedButton(onPressed: () => Navigator.pop(c, 'revisione'), child: const Text('Anteprima e revisione del racconto')),
           if (bozza) ...[
             if (p['richiesta'] is Map) Text('Aethra sta preparando ancora ${(p['richiesta'] as Map)['quanti']} enigmi per questa espansione.',
                 style: const TextStyle(color: kCiano, fontSize: 12.5)),
-            OutlinedButton(onPressed: () => Navigator.pop(c, 'aethra'), child: const Text('Chiedi ad Aethra enigmi su questo tema')),
+            if (p['avventura'] is! Map) OutlinedButton(onPressed: () => Navigator.pop(c, 'aethra'), child: const Text('Chiedi ad Aethra enigmi su questo tema')),
             const SizedBox(height: 6),
             FilledButton(onPressed: () => Navigator.pop(c, 'salva'), child: const Text('Salva le modifiche')),
             const SizedBox(height: 6),
@@ -307,10 +309,15 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           ] else if (p['stato'] == 'pronto')
             TextButton(onPressed: () => Navigator.pop(c, 'ritira'), child: const Text('Ritira dallo Shop (chi l\'ha comprato lo tiene)')),
         ]),
-      ),
+      )),
     );
     if (scelta == null || !mounted) return;
     final id = p['id'];
+    if (scelta == 'revisione') {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => RevisioneAvventura(gioco: widget.gioco, id: id.toString())));
+      await _carica();
+      return;
+    }
     if (scelta == 'aethra') {
       final quanti = await showDialog<int>(
         context: context,
@@ -362,6 +369,11 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
       ])),
       const SizedBox(height: 12),
       if (_dati != null) ...[
+        PulsanteOro('Nuova avventura narrativa', onTap: _occupato ? null : () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataProgettoAvventura(gioco: widget.gioco)));
+          await _carica();
+        }),
+        const SizedBox(height: 12),
         PulsanteOro('Crea enigmi ora', onTap: _occupato ? null : _creaOra),
         const SizedBox(height: 12),
       ],
@@ -410,7 +422,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
         SwitchListTile(
           value: _dati?['pubblicaDaSola'] != false,
           title: const Text('Pubblica da sola quando è completa', style: TextStyle(color: kTesto)),
-          subtitle: const Text('Aethra sceglie o crea le espansioni dei suoi enigmi; quando una è piena va nello Shop.',
+          subtitle: const Text('Gli album completi possono andare nello Shop da soli. Le avventure narrative richiedono sempre la pubblicazione dell’admin.',
               style: TextStyle(color: kSmorto, fontSize: 12)),
           onChanged: _occupato ? null : (v) => _azione('espansioni-pubblica-da-sola', {'si': v}, v ? 'Le espansioni complete vanno nello Shop da sole.' : 'Le pubblichi tu.'),
         ),

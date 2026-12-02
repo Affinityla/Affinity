@@ -1,3 +1,4 @@
+import * as Avventure from './avventure.js';
 // Lato Raccolta (contenuti): espansioni di Aethra e coda delle proposte dei giocatori.
 // Regola: niente di questo file scrive negli eventi di addestramento (e:), nelle lezioni (l:) o negli errori di Aethra
 // (qErrori/qEliminati). L'unico passaggio verso Aethra è «invia ad Aethra», che usa lo stesso rifaiEnigma di sempre.
@@ -121,7 +122,7 @@ export async function aggiungiTxn(txn, id, enigmaId, chi) {
   p.enigmi.push(enigmaId); p.versione++; audit(p, chi, "aggiunto", enigmaId);
   // completa: si pubblica da sola nello Shop (se la pubblicazione automatica è accesa, come di default)
   const cfg = (await txn.get("cfg:espansioni")) || {};
-  if (p.enigmi.length === TAGLIE[p.taglia] && cfg.pubblicaDaSola !== false) {
+  if (p.enigmi.length === TAGLIE[p.taglia] && cfg.pubblicaDaSola !== false && !p.avventura) {
     p.stato = "pronto"; p.pubblicato = new Date().toISOString(); audit(p, "sistema", "pubblicata da sola (completa)", "prezzo " + p.prezzoMonete);
   }
   await txn.put("pa:" + enigmaId, id); await txn.put("pk:" + id, p);
@@ -147,7 +148,7 @@ export async function espansionePerAethra(st, proposta, ora) {
 // Espansione piena al momento dell'approvazione: si continua in «Titolo II», «III»… con lo stesso tema
 export async function seguito(st, id, ora) {
   const p = await st.get("pk:" + id);
-  if (!p) return null;
+  if (!p || p.avventura) return null;
   const base = p.titolo.replace(/\s+(II|III|IV|V|VI|VII|VIII|IX|X)$/, "");
   const romani = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   for (const r of romani) {
@@ -192,7 +193,10 @@ export async function modifica(st, id, b, chi) {
     const p = await txn.get("pk:" + id);
     if (!p) return { errore: "Pacchetto non trovato.", status: 404 };
     if (p.stato !== "bozza") return { errore: "Si modificano solo le bozze: ritiralo e creane un altro.", status: 409 };
+    if (p.avventura && ((b.togli || []).length || b.completa || (b.taglia && b.taglia !== p.taglia))) return { errore: "Per cambiare la struttura importa una nuova bozza dell’avventura.", status: 409 };
+    if (b.avventura != null && !Avventure.validaPercorso(b.avventura, p.enigmi)) return { errore: "Il percorso deve collegare tutti gli enigmi, una sola volta, in capitoli da cinque.", status: 400 };
     const note = [];
+    if (b.avventura != null) { p.avventura = b.avventura; note.push("trama e percorso"); }
     if (b.titolo != null) { const t = pulisci(b.titolo, 60); if (t.length < 3) return { errore: "Titolo troppo corto.", status: 400 }; p.titolo = t; note.push("titolo"); }
     if (b.descrizione != null) { p.descrizione = pulisci(b.descrizione, 300); note.push("descrizione"); }
     if (b.tema != null) { p.tema = pulisci(b.tema, 200); note.push("tema"); }
@@ -235,6 +239,11 @@ export async function pubblica(st, id, chi) {
       const v = await txn.get(chiaveQ(eid));
       if (!enigmaValido(v)) return { errore: `L'enigma ${eid} non è più approvato o è incompleto: toglilo e completa il pacchetto.`, status: 409 };
     }
+    if (p.avventura) {
+      if (!Avventure.validaPercorso(p.avventura, p.enigmi)) return { errore: "Il percorso narrativo è incompleto.", status: 409 };
+      p.snapshot = [];
+      for (const eid of p.enigmi) p.snapshot.push(await txn.get(chiaveQ(eid)));
+    }
     p.stato = "pronto"; p.pubblicato = new Date().toISOString(); audit(p, chi, "pubblicato", "prezzo " + p.prezzoMonete);
     await txn.put("pk:" + id, p);
     return { ok: true, pacchetto: p };
@@ -262,11 +271,23 @@ export async function elencoAdmin(st) {
 // Metadati senza parola né indizi: quello che vede chi non ha comprato
 async function metadati(st, p) {
   const cat = {}, diff = {};
-  for (const eid of p.enigmi) { const v = await st.get(chiaveQ(eid)); if (!v) continue; if (v.categoria) cat[v.categoria] = (cat[v.categoria] || 0) + 1; const d = v.difficolta || "normal"; diff[d] = (diff[d] || 0) + 1; }
+  for (const eid of p.enigmi) { const v = p.snapshot?.find(e => e.id === eid) || await st.get(chiaveQ(eid)); if (!v) continue; if (v.categoria) cat[v.categoria] = (cat[v.categoria] || 0) + 1; const d = v.difficolta || "normal"; diff[d] = (diff[d] || 0) + 1; }
   return { categorie: cat, difficolta: diff };
 }
 export async function vistaPubblica(st, p) {
-  return { id: p.id, taglia: p.taglia, titolo: p.titolo, tema: p.tema || "", descrizione: p.descrizione || "", prezzoMonete: p.prezzoMonete, stato: p.stato === "pronto" ? "pronto" : p.stato,
+  let narrativa = {};
+  if (p.avventura) {
+    narrativa.racconto = { prologo: p.avventura.prologo, scena: p.avventura.scena, premio: p.avventura.premio,
+      capitoli: p.avventura.capitoli.map(c => ({ titolo: c.titolo, tappe: c.tappe.length })) };
+    if (p.stato === "pronto") {
+      const id = p.avventura.tappe[0].enigma;
+      const enigma = p.snapshot?.find(e => e.id === id) || await st.get(chiaveQ(id));
+      if (enigmaValido(enigma)) narrativa.demo = { id, parola: enigma.parola, indizi: enigma.indizi, forme: enigma.forme || [],
+        difficolta: enigma.difficolta, definizione: enigma.definizione || enigma.indizi.at(-1),
+        prima: p.avventura.tappe[0].prima, dopo: p.avventura.tappe[0].dopo };
+    }
+  }
+  return { ...narrativa, id: p.id, taglia: p.taglia, titolo: p.titolo, tema: p.tema || "", descrizione: p.descrizione || "", prezzoMonete: p.prezzoMonete, stato: p.stato === "pronto" ? "pronto" : p.stato,
     numeroEnigmi: p.enigmi.length, versione: p.versione, ...(await metadati(st, p)) };
 }
 export async function pubblicati(st) {
@@ -284,11 +305,11 @@ export async function contenuto(st, id) {
   if (!p) return null;
   const enigmi = [];
   for (const eid of p.enigmi) {
-    const v = await st.get(chiaveQ(eid)); if (!v) continue;
-    enigmi.push({ id: v.id, parola: v.parola, indizi: v.indizi, difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}),
+    const v = p.snapshot?.find(e => e.id === eid) || await st.get(chiaveQ(eid)); if (!v) continue;
+    enigmi.push({ id: v.id, parola: v.parola, indizi: v.indizi, ...(v.definizione ? { definizione: v.definizione } : {}), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}),
       ...(v.categoria ? { categoria: v.categoria, sottocategoria: v.sottocategoria } : {}) });
   }
-  return { id: p.id, titolo: p.titolo, enigmi };
+  return { id: p.id, titolo: p.titolo, enigmi, ...(p.avventura ? { avventura: p.avventura } : {}) };
 }
 
 // ======================= PROPOSTE DEI GIOCATORI =======================
@@ -468,6 +489,17 @@ export async function rotte(rac, pth, req, token, ora) {
       auto: !!((await st.get("cfg:espansioni")) || {}).auto, pubblicaDaSola: ((await st.get("cfg:espansioni")) || {}).pubblicaDaSola !== false, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));
     case "espansione-crea": return R(await crea(st, b, chi, ora));
+    case "avventura-enigma-modifica": return R(await Avventure.modificaEnigma(st, b, chi, ora));
+    case "avventura-importa": return R(await Avventure.importaProgetto(st, b.progetto, chi, ora));
+    case "avventura-anteprima": {
+      const id = String(b.id || u.searchParams.get("id") || "");
+      const p = await st.get("pk:" + id);
+      if (!p?.avventura) return R({ errore: "Avventura non trovata.", status: 404 });
+      const c = await contenuto(st, id);
+      const stati = {};
+      for (const eid of p.enigmi) stati[eid] = (await st.get(chiaveQ(eid)))?.stato || "mancante";
+      return R({ pacchetto: p, ...c, stati });
+    }
     case "espansione-chiedi-aethra": return R(await chiediAethra(st, String(b.id || ""), b.quanti, chi));
     case "crea-ora-chiedi": { // «Crea enigmi ora» dal pannello admin: il pod la prende entro 10 minuti
       const att = await st.get("cro:richiesta");

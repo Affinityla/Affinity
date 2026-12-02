@@ -43,6 +43,8 @@ class SchermataPartita extends StatefulWidget {
 
   /// Titolo da mostrare al posto di quello della modalità (es. «FILO · 2/5», «SFIDA DI LOKI»).
   final String? titolo;
+  final String? etichettaUscita, etichettaContinua;
+  final bool avventura;
 
   /// Chiamato a fine partita con il risultato (sfide tra amici, Detective…).
   final void Function(Partita p)? onFine;
@@ -61,7 +63,7 @@ class SchermataPartita extends StatefulWidget {
       required this.gioco,
       required this.enigma,
       required this.modo,
-      this.titolo,
+      this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false,
       this.onFine,
       this.limite,
       this.onMossa,
@@ -337,7 +339,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Future<void> _concludi({bool mostraFine = true}) async {
     _timerCommento?.cancel();
     _codaCommenti.clear();
-    final r = await widget.gioco.fine(_p);
+    final r = await widget.gioco.fine(_p, avventura: widget.avventura);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');
     Effetti.vicinanza(0);
@@ -348,7 +350,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final prossimo = await mostraFineGioco(context, _p, widget.gioco, r);
+    final prossimo = await mostraFineGioco(context, _p, widget.gioco, r, uscita: widget.etichettaUscita, continua: widget.etichettaContinua);
     if (!mounted) return;
     await _chiudi(prossimo);
   }

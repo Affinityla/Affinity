@@ -1,3 +1,4 @@
+import 'avventura_espansione.dart';
 import '../widget/figura_atlante.dart';
 import 'allenamento.dart';
 import '../widget/sigillo_stellare.dart';
@@ -22,6 +23,7 @@ String _temaAlbum(Map dati) {
   return categorie.isEmpty ? (dati['titolo'] ?? 'Atlante delle parole').toString() : categorie.first.key.toString();
 }
 String _arteAlbum(Map dati) {
+  if (dati['racconto'] is Map) return (dati['racconto']['scena'] ?? 'osservatorio').toString();
   final tema = _temaAlbum(dati).toLowerCase();
   if(RegExp('geograf|viagg|città|paes').hasMatch(tema)) return 'atlante';
   if(RegExp('stori|regni|castell').hasMatch(tema)) return 'castello';
@@ -89,6 +91,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
   void _avvisa(String testo) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
 
   Enigma? _demo(Map dati) {
+    if (dati['demo'] is Map) return Enigma.daJson(Map<String, dynamic>.from(dati['demo']));
     final g=widget.gioco;
     final categorie=(dati['categorie'] as Map? ?? {}).keys.map((v)=>v.toString().toLowerCase()).toSet();
     final tema=_temaAlbum(dati).toLowerCase();
@@ -119,13 +122,39 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
           const SizedBox(height: 12),
           if ((pacchetto['descrizione'] ?? '').toString().isNotEmpty)
             Text(pacchetto['descrizione'].toString(), style: const TextStyle(color: kTesto)),
+          if (pacchetto['racconto'] is Map) ...[
+            const SizedBox(height: 10),
+            Text(pacchetto['racconto']['prologo'].toString()),
+            for (final c in pacchetto['racconto']['capitoli'] as List) Text('✦ ${c['titolo']} · ${c['tappe']} tappe'),
+            Text('Ricordo finale: ${pacchetto['racconto']['premio']}'),
+          ],
           const SizedBox(height: 6),
           Text('$costo monete · Gli enigmi resteranno nella tua collezione.', style: const TextStyle(color: kOroChiaro)),
         ]),
         actions: [
-          if(demo!=null) TextButton(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(pagina)=>Allenamento(
-            gioco:widget.gioco,enigma:demo,titolo:'Enigma dimostrativo',esci:()=>Navigator.pop(pagina),
-            azioni:(_)=>PulsanteOro('Torna all’album',onTap:()=>Navigator.pop(pagina))))),child:const Text('Prova un enigma gratuito')),
+          if(demo!=null) TextButton(onPressed:() async {
+            if (pacchetto['demo'] is Map) {
+              final acc = widget.gioco.account;
+              final codice = acc.codice;
+              Future<void>? registrazione;
+              await Navigator.of(c).push(MaterialPageRoute(builder: (_) => SchermataPartita(
+                gioco: widget.gioco, enigma: demo, modo: Modo.classic, titolo: 'PRIMA TAPPA GRATUITA',
+                etichettaUscita: 'Espansione', etichettaContinua: 'Continua', avventura: true,
+                onFine: (p) { registrazione = acc.accInCoda('espansione-tappa', {
+                  'id': pacchetto['id'], 'demo': true, 'enigma': demo.id, 'risolta': p.risolta,
+                  'parola': p.risolta ? demo.parola : '', 'account': codice}); })));
+              await registrazione;
+              if (registrazione != null && c.mounted) {
+                await showDialog<void>(context: c, builder: (fine) => AlertDialog(scrollable: true,
+                  title: Text('La prima scoperta', style: serif(23)), content: Text(pacchetto['demo']['dopo'].toString()),
+                  actions: [TextButton(onPressed: () => Navigator.pop(fine), child: const Text('Torna all’espansione'))]));
+              }
+            } else {
+              await Navigator.of(c).push(MaterialPageRoute(builder:(pagina)=>Allenamento(
+                gioco:widget.gioco,enigma:demo,titolo:'Enigma dimostrativo',esci:()=>Navigator.pop(pagina),
+                azioni:(_)=>PulsanteOro('Torna all’album',onTap:()=>Navigator.pop(pagina)))));
+            }
+          },child:Text(pacchetto['demo'] is Map ? 'Gioca la prima tappa gratuita' : 'Prova un enigma gratuito')),
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
         ],
@@ -173,7 +202,9 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     await Navigator.of(context).push(PageRouteBuilder<void>(
       transitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 460),
       reverseTransitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 220),
-      pageBuilder: (_, __, ___) => _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+      pageBuilder: (_, __, ___) => pacchetto['avventura'] is Map
+        ? SchermataAvventuraEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi)
+        : _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
       transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation,
         child: ScaleTransition(scale: Tween(begin: .93, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child)),
     ));
@@ -256,7 +287,7 @@ class _CartaEspansione extends StatelessWidget {
           Text((dati['titolo'] ?? 'Nuova costellazione').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
               style: serif(19, color: kTesto)),
           const SizedBox(height: 4),
-          Text(((dati['numeroEnigmi'] as num?)?.toInt() ?? (dati['enigmi'] as List? ?? const []).length).toString() + ' enigmi da esplorare',
+          Text(((dati['numeroEnigmi'] as num?)?.toInt() ?? (dati['enigmi'] as List? ?? const []).length).toString() + (dati['racconto'] is Map ? ' tappe narrative · ricordo finale' : ' enigmi da esplorare'),
               style: const TextStyle(color: kTesto, fontSize: 12)),
           const SizedBox(height: 8),
           dati['possiede'] == true

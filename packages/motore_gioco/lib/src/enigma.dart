@@ -6,8 +6,10 @@ class Enigma {
   final List<String> indizi;
   final List<String> forme;
   final bool daily;
+  final String? spiegazione;
   final String autore;
   final String? tema;
+
   /// Categoria e sottocategoria scelte da Aehtra (per il catalogo stanno in categorie.json).
   final String? categoria, sottocategoria;
 
@@ -19,13 +21,14 @@ class Enigma {
     this.forme = const [],
     this.daily = false,
     this.autore = 'catalogo',
+    this.spiegazione,
     this.tema,
     this.categoria,
     this.sottocategoria,
   });
 
   /// L'ultimo indizio è quasi una definizione: si mostra a fine partita.
-  String get definizione => indizi.isEmpty ? '' : indizi.last;
+  String get definizione => spiegazione ?? (indizi.isEmpty ? '' : indizi.last);
 
   factory Enigma.daJson(Map<String, dynamic> j) {
     final parola = (j['parola'] as String).trim().toLowerCase();
@@ -34,8 +37,16 @@ class Enigma {
       parola: parola,
       difficolta: (j['difficolta'] as String?) ?? 'normal',
       indizi: [for (final i in j['indizi'] as List) i.toString()],
-      forme: {parola, for (final f in (j['forme'] as List? ?? const [])) f.toString().toLowerCase()}.toList(),
+      forme: {
+        parola,
+        for (final f in (j['forme'] as List? ?? const []))
+          f.toString().toLowerCase()
+      }.toList(),
       daily: j['daily'] == true,
+      spiegazione: j['definizione'] is String &&
+              (j['definizione'] as String).trim().isNotEmpty
+          ? j['definizione'] as String
+          : null,
       autore: (j['autore'] as String?) ?? 'catalogo',
       tema: j['tema'] as String?,
       categoria: j['categoria'] as String?,
@@ -50,6 +61,7 @@ class Enigma {
         'indizi': indizi,
         'forme': forme,
         'daily': daily,
+        if (spiegazione != null) 'definizione': spiegazione,
         'autore': autore,
         if (tema != null) 'tema': tema,
         if (categoria != null) 'categoria': categoria,

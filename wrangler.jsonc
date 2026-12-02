@@ -1,6 +1,6 @@
 {
   "name": "affinity",
-  "main": "worker.js",
+  "main": "eco/worker_avventure.js",
   "compatibility_date": "2025-11-01",
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*", "/pod/*"] },
   "ai": { "binding": "AI" },

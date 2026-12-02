@@ -1,3 +1,4 @@
+import 'avventura_espansione.dart';
 import '../widget/scena_destinazione.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -551,6 +552,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                     if (mounted) setState(() {});
                   },
                 ),
+                MemorieEspansioni(gioco: g),
                 _sezione('Personalizza profilo'),
                 _Personalizza(p: pr, onCambia: () async {
                   applicaAspetto(pr);

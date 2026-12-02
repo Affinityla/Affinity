@@ -981,7 +981,7 @@ class Gioco {
   }
 
   /// Salva i progressi e manda al server il feedback della partita (per far crescere Aethra).
-  Future<Ricompensa> fine(Partita p) async {
+  Future<Ricompensa> fine(Partita p, {bool avventura = false}) async {
     progressi.segnaGiocato(p.enigma.id);
     progressi.storico = [
       {
@@ -999,7 +999,7 @@ class Gioco {
     ].take(150).toList();
     Obiettivi.partita(progressi, p);
     Stagioni.partita(progressi, p);
-    if (account.registrato) {
+    if (!avventura && account.registrato) {
       // idea 33: la partita conta per la lega della settimana (il server controlla che sia credibile)
       account.accInCoda('lega-partita', {
         'risolta': p.risolta,

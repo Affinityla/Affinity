@@ -16,3 +16,6 @@ apps/gioco/tool/galleria/
 
 # foto generate da build-gioco (--update-goldens): si scaricano dagli artifact
 apps/gioco/test/foto/
+
+# Materiale editoriale privato (include soluzioni non pubblicate).
+/consegna/
