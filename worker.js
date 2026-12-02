@@ -5573,6 +5573,33 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // La voce di Aethra (30/11/2026): una frase alla volta, sintetizzata sul pod
     // (Qwen3-TTS, vedi pod/aehtra_voce.py). Non accende il pod: se è spento,
     // l'app resta muta e mostra solo il testo.
+    // 2/12/2026: voce a flusso (PCM 16 bit mono, 24 kHz): i pezzi passano man mano che il pod li genera
+    if (u.pathname === "/api/aehtra/voce-flusso" && req.method === "POST") {
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
+      const testo = String(b.testo || "").replace(/\s+/g, " ").trim().slice(0, 600);
+      if (!testo) return J({ errore: "Testo vuoto." }, 400);
+      const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+      if (!info.url) return J({ errore: "Aethra è spenta." }, 503);
+      ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
+      try {
+        const r = await fetch(info.url + "/v1/audio/speech/flusso", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ input: testo }),
+          signal: AbortSignal.timeout(90000),
+        });
+        const tipo = r.headers.get("content-type") || "";
+        if (!r.ok || !tipo.includes("audio")) {
+          const t = await r.text();
+          let errore = "La voce non è disponibile in questo momento.";
+          try { errore = JSON.parse(t).errore || errore; } catch (e) {}
+          return J({ errore }, r.status >= 400 ? r.status : 503);
+        }
+        return new Response(r.body, { headers: { "content-type": "audio/pcm", "x-campioni": r.headers.get("x-campioni") || "24000", "cache-control": "no-store" } });
+      } catch (e) {
+        return J({ errore: "La voce non risponde in questo momento." }, 503);
+      }
+    }
     if (u.pathname === "/api/aehtra/voce" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
