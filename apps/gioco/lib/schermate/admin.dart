@@ -3136,6 +3136,8 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
   Map<String, dynamic> _conta = {};
   String? _errore;
   bool _carica = true;
+  bool? _produzioneFerma; // null finché il server non risponde
+  bool _produzioneOccupato = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -3159,8 +3161,54 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
       if (j != null) {
         _casi = [for (final x in j['casi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
         _conta = Map<String, dynamic>.from(j['conta'] as Map? ?? const {});
+        final p = j['produzione'];
+        if (p is Map) _produzioneFerma = p['pausa'] == true;
       }
     });
+  }
+
+  Future<void> _cambiaProduzione(bool ferma) async {
+    setState(() => _produzioneOccupato = true);
+    final (j, e) = await widget.gioco.account.gestione('casi-produzione', {'pausa': ferma});
+    if (!mounted) return;
+    setState(() {
+      _produzioneOccupato = false;
+      if (e == null && j != null) _produzioneFerma = j['pausa'] == true;
+    });
+    _avviso(e ?? (ferma ? 'Produzione fermata: Aethra non scrive più casi nuovi (continua a correggere quelli rimandati).'
+        : 'Produzione avviata: Aethra riprende a scrivere casi nuovi.'), errore: e != null);
+  }
+
+  Widget _interruttore() {
+    final ferma = _produzioneFerma == true;
+    final giallo = const Color(0xFFFFC46B), verde = const Color(0xFF66E9AE);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B1738),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ferma ? giallo : const Color(0xFF4E4392)),
+      ),
+      child: Row(children: [
+        Icon(ferma ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded, color: ferma ? giallo : verde, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            _produzioneFerma == null ? 'Produzione dei casi…' : (ferma ? 'Produzione di casi ferma' : 'Aethra scrive casi in automatico'),
+            style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (_produzioneOccupato)
+          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kOroChiaro))
+        else if (_produzioneFerma != null)
+          OutlinedButton(
+            onPressed: () => _cambiaProduzione(!ferma),
+            style: OutlinedButton.styleFrom(foregroundColor: ferma ? verde : giallo, side: BorderSide(color: ferma ? verde : giallo)),
+            child: Text(ferma ? 'Avvia' : 'Ferma'),
+          ),
+      ]),
+    );
   }
 
   void _avviso(String testo, {bool errore = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -3339,6 +3387,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
             'conoscendo solo sospettati e indizi veri. Arrivano ai giocatori solo quelli che approvi.',
             style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 10),
+        _interruttore(),
         Wrap(spacing: 8, runSpacing: 6, children: [
           for (final f in _filtri.entries)
             ChoiceChip(
