@@ -1,4 +1,5 @@
-import 'dart:math' as math;
+import '../widget/pista_duello.dart';
+import '../widget/sigillo_stellare.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -279,6 +280,7 @@ class SchermataDuello extends StatefulWidget {
 }
 
 class _SchermataDuelloState extends State<SchermataDuello> {
+  final _mioBest = ValueNotifier<double>(0);
   final _codice = TextEditingController();
   Map<String, dynamic>? _d;
   Timer? _attesa;
@@ -291,6 +293,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   @override
   void dispose() {
+    _mioBest.dispose();
     _attesa?.cancel();
     _orologio?.cancel();
     if (_cerca != null && _d != null) g.account.acc('duello-annulla', {});
@@ -458,21 +461,25 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     }
     final codice = d['codice'].toString();
     var finita = false;
+    _mioBest.value = 0;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SchermataPartita(
         gioco: g,
         enigma: e,
         modo: Modo.classic,
         titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
-        sopra: _BarraDuello(gioco: g, codice: codice),
-        onMossa: (p) => g.account.acc('duello-mossa', {
-          'codice': codice,
-          'best': p.tentativi.isEmpty ? 0 : p.tentativi.map((t) => t.percentuale).reduce((a, b) => a > b ? a : b),
-          'tentativi': p.tentativi.length,
-          'risolta': p.risolta,
-          // il server controlla che la risposta sia quella giusta prima di dare la vittoria
-          if (p.risolta) 'parola': p.enigma.parola,
-        }),
+        sopra: _BarraDuello(gioco: g, codice: codice, mio: _mioBest),
+        onMossa: (p) {
+          _mioBest.value = p.tentativi.isEmpty ? 0 : p.classifica.first.percentuale.toDouble();
+          g.account.acc('duello-mossa', {
+            'codice': codice,
+            'best': _mioBest.value,
+            'tentativi': p.tentativi.length,
+            'risolta': p.risolta,
+            // il server controlla che la risposta sia quella giusta prima di dare la vittoria
+            if (p.risolta) 'parola': p.enigma.parola,
+          });
+        },
         onFine: (p) {
           finita = true;
           if (!p.risolta) g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
@@ -648,7 +655,7 @@ class _ArenaDuello extends StatelessWidget {
                     style: const TextStyle(color: kCiano, letterSpacing: 2.4, fontSize: 11, fontWeight: FontWeight.w900)),
                 const Spacer(),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _Duellante(icona: Icons.person_rounded, nome: 'TU', colore: kOroChiaro),
+                  _Duellante(emblema: Emblema.scudo, nome: 'TU', colore: kOroChiaro),
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: .5, end: 1),
                     duration: const Duration(milliseconds: 900),
@@ -661,10 +668,10 @@ class _ArenaDuello extends StatelessWidget {
                         gradient: RadialGradient(colors: [Color(0xFFFFF1BC), Color(0xFFDF8B45), Color(0xFF613084)]),
                         boxShadow: [BoxShadow(color: Color(0xAADD9BFF), blurRadius: 24, spreadRadius: 3)],
                       ),
-                      child: const Icon(Icons.bolt_rounded, color: Color(0xFF28124B), size: 38),
+                      child: const SigilloStellare(Emblema.arena, kOroChiaro, 46),
                     ),
                   ),
-                  _Duellante(icona: Icons.question_mark_rounded, nome: 'RIVALE', colore: kCiano),
+                  _Duellante(emblema: Emblema.scudo, nome: 'RIVALE', colore: kCiano),
                 ]),
                 const Spacer(),
                 Text('Stesso enigma · una sola parola vincente', style: serif(17, color: kTesto), textAlign: TextAlign.center),
@@ -691,10 +698,10 @@ class _DuelloAnello extends StatelessWidget {
 }
 
 class _Duellante extends StatelessWidget {
-  final IconData icona;
+  final Emblema emblema;
   final String nome;
   final Color colore;
-  const _Duellante({required this.icona, required this.nome, required this.colore});
+  const _Duellante({required this.emblema, required this.nome, required this.colore});
   @override
   Widget build(BuildContext context) => Column(children: [
         Container(
@@ -702,7 +709,7 @@ class _Duellante extends StatelessWidget {
           height: 68,
           decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF191439), border: Border.all(color: colore, width: 2),
               boxShadow: [BoxShadow(color: colore.withValues(alpha: .5), blurRadius: 18)]),
-          child: Icon(icona, color: colore, size: 34),
+          padding: const EdgeInsets.all(11), child: SigilloStellare(emblema, colore, 44),
         ),
         const SizedBox(height: 5),
         Text(nome, style: TextStyle(color: colore, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
@@ -713,7 +720,8 @@ class _Duellante extends StatelessWidget {
 class _BarraDuello extends StatefulWidget {
   final Gioco gioco;
   final String codice;
-  const _BarraDuello({required this.gioco, required this.codice});
+  final ValueNotifier<double> mio;
+  const _BarraDuello({required this.gioco, required this.codice, required this.mio});
   @override
   State<_BarraDuello> createState() => _BarraDuelloState();
 }
@@ -721,29 +729,6 @@ class _BarraDuello extends StatefulWidget {
 class _BarraDuelloState extends State<_BarraDuello> {
   Timer? _t;
   Map<String, dynamic>? _d;
-  /// Idea 20: la telecronaca di Aethra (frasi locali, istantanee) quando l'avversario si muove.
-  String? _cronaca;
-  double _bestPrima = 0;
-  int _tentPrima = 0;
-  final _rnd = math.Random();
-
-  String? _commenta(Map a) {
-    final best = (a['best'] as num? ?? 0).toDouble(), tent = (a['tent'] as num? ?? 0).toInt(), n = '@${a['nick']}';
-    String? f;
-    if (best >= 90 && _bestPrima < 90) {
-      f = ['$n scotta: ${best.round()}%! Sbrigati!', 'Attenzione, $n è a un passo dalla parola.', '$n ha la mano sulla maniglia: ${best.round()}%.'][_rnd.nextInt(3)];
-    } else if (best >= 70 && _bestPrima < 70) {
-      f = ['$n si avvicina: ${best.round()}%.', 'Balzo di $n fino al ${best.round()}%!', '$n ha trovato la pista giusta.'][_rnd.nextInt(3)];
-    } else if (best - _bestPrima >= 15 && _bestPrima > 0) {
-      f = '$n sale di ${(best - _bestPrima).round()} punti.';
-    } else if (tent - _tentPrima >= 4 && best < 50) {
-      f = ['$n spara parole a raffica, ma è ancora al freddo.', '$n ci prova in tutti i modi: ${best.round()}%.'][_rnd.nextInt(2)];
-    }
-    _bestPrima = best;
-    _tentPrima = tent;
-    return f;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -755,12 +740,7 @@ class _BarraDuelloState extends State<_BarraDuello> {
     final (j, _) = await widget.gioco.account.acc('duello-stato', {'codice': widget.codice});
     if (!mounted || j == null) return;
     final d = Map<String, dynamic>.from(j['duello'] as Map);
-    final a = d['avversario'] as Map?;
-    final c = a == null ? null : _commenta(a);
-    setState(() {
-      _d = d;
-      if (c != null) _cronaca = c;
-    });
+    setState(() => _d = d);
     final v = (_d!['vincitore'] ?? '').toString();
     if (v.isNotEmpty) {
       _t?.cancel();
@@ -783,11 +763,11 @@ class _BarraDuelloState extends State<_BarraDuello> {
       barrierDismissible: false,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1C1838),
+        icon: SigilloStellare(hoVinto ? Emblema.arena : Emblema.scudo, hoVinto ? kOroChiaro : kCiano, 60),
         title: Text(hoVinto ? 'Hai vinto!' : 'Duello finito', style: serif(22)),
         content: Text(
           hoVinto
-              ? (motivo == 'abbandono' ? 'L\'avversario è uscito dalla partita: hai vinto!' : 'L\'avversario si è arreso: hai vinto!') +
-                  '\n\n+25 monete (le trovi nella Posta) e punti per la classifica dei duelli.'
+              ? (motivo == 'abbandono' ? 'L\'avversario è uscito dalla partita: hai vinto!' : 'L\'avversario si è arreso: hai vinto!')
               : '@$vincitore ha trovato la parola prima di te.',
           style: const TextStyle(color: kTesto, height: 1.4),
         ),
@@ -807,44 +787,17 @@ class _BarraDuelloState extends State<_BarraDuello> {
   Widget build(BuildContext context) {
     final a = _d?['avversario'] as Map?;
     final vincitore = (_d?['vincitore'] ?? '').toString();
-    final best = (a?['best'] as num? ?? 0).toDouble();
     return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0x33FF7A7A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x88FF7A7A)),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-        const Icon(Icons.bolt, color: Color(0xFFFF9B9B), size: 20),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            vincitore.isNotEmpty
-                ? (vincitore == '-' ? 'Nessuno l\'ha trovata' : '🏆 Ha vinto @$vincitore')
-                : a == null
-                    ? 'Aspetto l\'avversario…'
-                    : '@${a['nick']}: ${best.toStringAsFixed(1).replaceAll('.', ',')}% · ${a['tent']} tentativi${a['arreso'] == true ? ' · si è arreso' : ''}',
-            style: const TextStyle(color: kTesto, fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ),
-        if (a != null && vincitore.isEmpty)
-          SizedBox(
-            width: 70,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                  value: best / 100, minHeight: 6, color: const Color(0xFFFF9B9B), backgroundColor: const Color(0x33FFFFFF)),
-            ),
-          ),
-        ]),
-        if (_cronaca != null && vincitore.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text('🎙 Aethra: $_cronaca', style: const TextStyle(color: Color(0xFFFFC9C9), fontSize: 13, fontStyle: FontStyle.italic)),
-          ),
+        gradient: const LinearGradient(colors: [Color(0xFF37263A), Color(0xFF17162F), Color(0xFF163544)]),
+        borderRadius: BorderRadius.circular(14), border: Border.all(color: kBordoOro)),
+      child: Column(children: [
+        ValueListenableBuilder<double>(valueListenable: widget.mio, builder: (_, mio, __) =>
+          PistaDuello(mio: mio, altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : '@${a['nick']}')),
+        if (vincitore.isNotEmpty || a?['arreso'] == true)
+          Text(vincitore == '-' ? 'Nessun vincitore' : vincitore.isNotEmpty ? 'Vince @$vincitore' : 'Il rivale si è arreso',
+            style: const TextStyle(color: kOroChiaro)),
       ]),
     );
   }

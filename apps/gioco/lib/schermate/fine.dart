@@ -1,3 +1,4 @@
+import '../widget/atlante_partita.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
@@ -40,6 +41,7 @@ class _Fine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = p.enigma;
+    final percorso = [for (final t in p.tentativi) t.percentuale.toDouble()];
     return Padding(
       padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.of(context).padding.bottom),
       child: Stack(children: [
@@ -90,6 +92,11 @@ class _Fine extends StatelessWidget {
           ],
           if (p.tentativi.isNotEmpty) ...[
             const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: Text('La tua costellazione', style: serif(20))),
+            const SizedBox(height: 6),
+            Semantics(label: 'Affinità dei tentativi in ordine: ${percorso.map((v) => "${v.round()}%").join(", ")}',
+              child: SizedBox(height: 96, width: double.infinity, child: CustomPaint(painter: MappaTentativi(percorso)))),
+            const SizedBox(height: 6),
             CostellazioneTentativi(migliori: p.classifica, soluzione: e.parola),
           ],
           if (!p.risolta && p.tentativi.isNotEmpty) _Spiegazione(p: p, g: g),
@@ -100,7 +107,7 @@ class _Fine extends StatelessWidget {
             builder: (b) => TextButton.icon(
               onPressed: () => condividi(b,
                   'Ti sfido su AFFINITY! Trova la parola nascosta di questo enigma${p.risolta ? ' (io ce l\'ho fatta con ${p.indiziUsati} indizi)' : ''}: '
-                  '${_linkSfida(e)}'),
+                  '${_linkSfida(e)}', immagine: () => cartolinaPartita(percorso, p.indiziUsati, p.risolta)),
               icon: const Icon(Icons.ios_share, color: kOroChiaro, size: 18),
               label: const Text('Sfida un amico su questo enigma', style: TextStyle(color: kOroChiaro)),
             ),

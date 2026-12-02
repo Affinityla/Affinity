@@ -321,8 +321,11 @@ class _SchermataClubState extends State<SchermataClub> {
     var gruppo = <Widget>[];
     void chiudi() {
       if (gruppo.isEmpty) return;
-      sezioni.add(Pannello(
-        opaco: true,
+      sezioni.add(Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(colors: [Color(0xFF23243E), Color(0xFF15142D)]),
+          border: Border.all(color: const Color(0xFF504C70))),
         margin: const EdgeInsets.only(bottom: 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gruppo),
       ));
@@ -431,6 +434,8 @@ class _SchermataClubState extends State<SchermataClub> {
       else
         PulsanteOro('Gioca l’enigma', onTap: _enigmaDelGiorno, altezza: 44, dimensione: 15),
       if (en?['bonus'] == true) const Text('Bonus sbloccato: 20 monete a tutti!', style: TextStyle(color: Color(0xFF7BE0A0), fontSize: 12.5)),
+      _titolo('Costellazione del club'),
+      _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
       _titolo('Obiettivo della settimana', destra: c['obiettivoFatto'] == true ? const Icon(Icons.check_circle, color: Color(0xFF7BE0A0)) : null),
       _barra(punti / math.max(1, obiettivo)),
       Padding(
@@ -438,8 +443,7 @@ class _SchermataClubState extends State<SchermataClub> {
         child: Text('$punti / $obiettivo punti${c['obiettivoFatto'] == true ? ' · raggiunto: +50 monete a tutti!' : ' · premio: 50 monete a tutti'}${boost ? ' · BOOST punti doppi attivo' : ''}',
             style: const TextStyle(color: kSmorto, fontSize: 12.5)),
       ),
-      _titolo('Costellazione del club'),
-      _Costellazione(stelle: [for (final x in c['stelle'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]),
+
     ];
   }
 
@@ -1026,15 +1030,20 @@ class _Costellazione extends StatelessWidget {
       return const Text('Ogni parola trovata dai membri questa settimana accende una stella qui.', style: TextStyle(color: kSmorto, fontSize: 12.5));
     }
     final parole = [for (final stella in stelle) stella['p'].toString()];
+    final membri = {for (final stella in stelle) if ((stella['n'] ?? '').toString().isNotEmpty) stella['n'].toString().toLowerCase()};
     final recenti = parole.reversed.take(8).join(', ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(padding: const EdgeInsets.only(bottom: 8),
+        child: Text('${stelle.length} stelle accese${membri.isEmpty ? "" : " · ${membri.length} contributori"}',
+          style: const TextStyle(color: kOroChiaro))),
       Semantics(
         label: 'Costellazione del club. Ultime parole trovate: $recenti',
         child: Container(
           height: 200,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: const Color(0xFF17132D),
+            image: DecorationImage(image: AssetImage(kImgArte('cittadella')), fit: BoxFit.cover,
+              colorFilter: const ColorFilter.mode(Color(0xBF15132D), BlendMode.srcATop)),
             border: Border.all(color: kViola.withValues(alpha: .7)),
           ),
           child: ClipRRect(

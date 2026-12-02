@@ -43,16 +43,19 @@ class Tastiera extends StatelessWidget {
               height: h,
               child: Padding(
                 padding: EdgeInsets.all(ampia ? 1.5 : 2.5),
-                child: _Tasto(
+                child: Semantics(button: true, enabled: attiva, excludeSemantics: true,
+                  label: icona == Icons.backspace_outlined ? "Cancella" : icona == Icons.mic_none_rounded ? "Detta una parola" : t,
+                  onTap: attiva ? f : null, child: _Tasto(
                   attiva: attiva,
                   ripeti: icona == Icons.backspace_outlined,
                   onPremi: f,
-                  sfondo: sfondo,
+                  sfondo: sfondo ?? (icona != null ? const LinearGradient(colors: [Color(0xFF285B69), Color(0xFF1E354B)])
+                      : _accenti.contains(t) ? const LinearGradient(colors: [Color(0xFF554269), Color(0xFF302540)]) : null),
                   luminosa: ampia,
                   child: icona != null
                       ? Icon(icona, color: Colors.white, size: h * .45)
                       : Text(t, style: TextStyle(fontSize: h * .46, fontWeight: FontWeight.w800, color: t == 'Invia' ? const Color(0xFF24163F) : Colors.white, shadows: t == 'Invia' ? null : const [Shadow(color: Color(0x99151931), blurRadius: 2)])),
-                ),
+                )),
               ),
             );
         Widget riga(List<Widget> t) => Row(mainAxisAlignment: MainAxisAlignment.center, children: t);
@@ -151,7 +154,7 @@ class _TastoState extends State<_Tasto> {
                     : const [Color(0xFF445B7D), Color(0xFF282743)])
                 : null),
             border: Border.all(color: widget.sfondo == null ? (_giu ? const Color(0xFFFFF0C7) : const Color(0x887D71B7)) : const Color(0xB8FFF0C7), width: _giu ? 1.4 : .8),
-            boxShadow: [if (_giu) const BoxShadow(color: Color(0x99FFE9A8), blurRadius: 12, spreadRadius: 1), if (widget.luminosa) const BoxShadow(color: Color(0x552D92D3), blurRadius: 7)],
+            boxShadow: [if (_giu) const BoxShadow(color: Color(0x99FFE9A8), blurRadius: 12, spreadRadius: 1), if (widget.luminosa) const BoxShadow(color: Color(0x88201931), blurRadius: 2, offset: Offset(0, 2))],
           ),
           foregroundDecoration: _giu && widget.sfondo != null
               ? BoxDecoration(borderRadius: BorderRadius.circular(11), color: const Color(0x33FFFFFF))

@@ -1,3 +1,4 @@
+import '../widget/sigillo_stellare.dart';
 import '../widget/marchio.dart';
 import 'dart:async';
 import 'dart:io';
@@ -652,13 +653,13 @@ class _HeroState extends State<_Hero> {
           const SizedBox(height: 16),
           Semantics(button: true, label: 'Parla con Aethra', child: InkWell(
             borderRadius: BorderRadius.circular(24), onTap: widget.onAethra,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Container(padding: const EdgeInsets.fromLTRB(3, 3, 15, 3), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xEA402D56), Color(0xEA171831)]), borderRadius: BorderRadius.circular(36), border: Border.all(color: kBordoOro)), child: Row(mainAxisSize: MainAxisSize.min, children: [
               ClipOval(child: Image.asset('assets/grafica/personaggi/aehtra_base.png',
                 width: 58, height: 58, fit: BoxFit.cover, alignment: Alignment.topCenter)),
               const SizedBox(width: 10),
               Text('Aethra', style: serif(24)), const SizedBox(width: 8),
               const Icon(Icons.chat_bubble_outline, color: kOroChiaro, size: 18),
-            ]))),
+            ])))),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(child: _OrbeAccessoHome(titolo: 'Competizioni', sotto: 'Tornei e leghe',
@@ -689,23 +690,26 @@ class _OrbeAccessoHome extends StatelessWidget {
   final VoidCallback onTap;
   const _OrbeAccessoHome({required this.titolo, required this.sotto, required this.icona, required this.colore, required this.onTap});
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 67, height: 67, alignment: Alignment.bottomRight,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colore, width: 1.6),
-          image: DecorationImage(image: AssetImage(kImgArte(switch (icona) {
-            Icons.groups_rounded => 'lanterne', Icons.emoji_events_rounded => 'anfiteatro', _ => 'atlante',
-          })), fit: BoxFit.cover),
-          boxShadow: [BoxShadow(color: colore.withValues(alpha: .28), blurRadius: 13)]),
-        child: DecoratedBox(decoration: BoxDecoration(color: kInchiostro, shape: BoxShape.circle,
-          border: Border.all(color: colore)), child: Padding(padding: const EdgeInsets.all(4),
-            child: Icon(icona, color: colore, size: 15)))),
-      const SizedBox(height: 4),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(17, spacing: .01))),
-      Text(sotto, style: const TextStyle(fontSize: 10, color: kSmorto)),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final (scena, segno) = switch (icona) {
+      Icons.groups_rounded => ('lanterne', Emblema.festa),
+      Icons.emoji_events_rounded => ('anfiteatro', Emblema.arena),
+      _ => ('atlante', Emblema.atlante),
+    };
+    return Semantics(button: true, child: InkWell(onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Column(children: [
+        Container(width: 76, height: 76, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colore, width: 1.6),
+            image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover,
+              colorFilter: const ColorFilter.mode(Color(0x66170D30), BlendMode.srcATop)),
+            boxShadow: [BoxShadow(color: colore.withValues(alpha: .38), blurRadius: 16)]),
+          child: SigilloStellare(segno, colore, 54)),
+        const SizedBox(height: 7),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(17, spacing: 0))),
+        Text(sotto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kTesto)),
+      ])));
+  }
 }
 
 class _PolvereCosmicaHome extends CustomPainter {

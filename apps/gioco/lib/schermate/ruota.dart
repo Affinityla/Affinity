@@ -1,3 +1,4 @@
+import '../widget/sigillo_stellare.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../servizi/account.dart';
@@ -194,8 +195,14 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                             ),
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down, color: Color(0xFFFFE6A3), size: 54,
-                          shadows: [Shadow(color: Color(0xFFFFC45B), blurRadius: 22), Shadow(color: Color(0xFFB36CFF), blurRadius: 30)]),
+                        AnimatedBuilder(animation: _c,
+                          child: const CustomPaint(size: Size(40, 50), painter: _PuntaRuota()),
+                          builder: (context, child) {
+                            final angolo = _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value);
+                            final scatto = _gira && !MediaQuery.disableAnimationsOf(context)
+                                ? math.sin(angolo * premiRuota.length) * .19 * (1 - _c.value) : 0.0;
+                            return Transform.rotate(angle: scatto, alignment: const Alignment(0, -.62), child: child);
+                          }),
                       ]),
                     ),
                   ),
@@ -290,6 +297,24 @@ class _AzioneRuota extends StatelessWidget {
   );
 }
 
+class _PuntaRuota extends CustomPainter {
+  const _PuntaRuota();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2, y = size.height;
+    final gemma = Path()..moveTo(x, 2)..lineTo(size.width-5, y * .32)
+      ..lineTo(x, y-2)..lineTo(5, y * .32)..close();
+    canvas.drawShadow(gemma, const Color(0xFF07051B), 5, false);
+    canvas.drawPath(gemma, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Colors.white, kCiano, Color(0xFF7141BE), Color(0xFFFFCD91)]).createShader(Offset.zero & size));
+    canvas.drawPath(gemma, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = kOroChiaro);
+    canvas.drawPath(Path()..moveTo(x, 4)..lineTo(x-3, y*.34)..lineTo(x, y-5)..lineTo(x+4, y*.34)..close(),
+      Paint()..color = const Color(0xCCFFF4D1));
+  }
+  @override
+  bool shouldRepaint(_PuntaRuota old) => false;
+}
+
 class _Ruota extends CustomPainter {
   const _Ruota();
 
@@ -299,24 +324,22 @@ class _Ruota extends CustomPainter {
     final n = premiRuota.length, sp = 2 * math.pi / n;
     for (var i = 0; i < n; i++) {
       final angle = (i + .5) * sp;
-      final glyph = switch (i) {
-        1 || 5 => Icons.confirmation_number, 3 => Icons.shield,
-        7 => Icons.filter_frames, _ => Icons.paid,
-      };
-      final simbolo = TextPainter(textDirection: TextDirection.ltr,
-        text: TextSpan(text: String.fromCharCode(glyph.codePoint), style: TextStyle(
-          fontFamily: glyph.fontFamily, fontSize: r * .19, color: kOroChiaro,
-          shadows: const [Shadow(color: Color(0xFF321636), blurRadius: 6)])))..layout();
       final centro = c + Offset(math.sin(angle), -math.cos(angle)) * (r * .54);
-      if (premiRuota[i].nome.endsWith('monete')) {
-        final lato = r * .19;
-        canvas.save();
-        canvas.translate(centro.dx - lato / 2, centro.dy - lato / 2);
+      final lato = r * .24;
+      canvas.save();
+      canvas.translate(centro.dx - lato / 2, centro.dy - lato / 2);
+      final sigillo = switch (i) {
+        1 || 5 => const Incisione(Emblema.biglietto, kCiano),
+        3 => const Incisione(Emblema.scudo, Color(0xFF80E4BF)),
+        7 => const Incisione(Emblema.cornice, Color(0xFFE2A7FF)),
+        _ => null,
+      };
+      if (sigillo == null) {
         const MonetaCosmica().paint(canvas, Size.square(lato));
-        canvas.restore();
       } else {
-        simbolo.paint(canvas, centro - Offset(simbolo.width / 2, simbolo.height / 2));
+        sigillo.paint(canvas, Size.square(lato));
       }
+      canvas.restore();
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(angle);

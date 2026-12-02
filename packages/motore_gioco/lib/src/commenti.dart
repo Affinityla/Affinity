@@ -69,9 +69,13 @@ class Regista {
     final s = specialista;
     if (s == null) return null;
     return Commento(s, _scegli([
-      'Questa è roba mia: ${s.campo}. Ti seguo da vicino.',
-      'Parola del mio campo, ${s.campo}: qui me la cavo.',
-      'Questa la conosco bene. ${s.campo[0].toUpperCase()}${s.campo.substring(1)}: è casa mia.',
+      switch (s.id) {
+        'nova' => 'Partiamo da ciò che osservi. Cosa suggerisce il primo indizio?',
+        'atlas' => 'Cerchiamo un punto fermo nel primo indizio: luogo, direzione o distanza?',
+        'loki' => 'Comincio dalle cose di tutti i giorni. Tu da dove parti?',
+        'nyx' => 'Quale immagine ti lascia il primo indizio?',
+        _ => 'Leggi il primo indizio ad alta voce. Quale parola ti viene in mente?',
+      },
     ]));
   }
 
@@ -102,10 +106,10 @@ class Regista {
     if (e.tipo == TipoEsito.risolto) {
       _silenzio = 0;
       if (n <= 2) {
-        return c(Personaggio.atlas, ['Al primo colpo o quasi: ragionamento pulito.', 'Traiettoria perfetta, nessuna deviazione.', 'Due mosse. Difficile fare meglio.']);
+        return c(Personaggio.atlas, ['Al primo colpo o quasi: ragionamento pulito.', 'Traiettoria perfetta, nessuna deviazione.', n == 1 ? 'Un tentativo. Hai colto subito il legame.' : 'Due tentativi per trovare il legame.']);
       }
       if (n >= 12 && ok.contains('loki')) {
-        return c(Personaggio.loki, ['Ce l\'hai fatta. Finalmente, direi.', 'Lungo il giro, ma la meta è tua.', 'Pensavo di vederti arrendere. Mi sbagliavo.']);
+        return c(Personaggio.loki, ['Mi hai battuto sulla pazienza. Bella rimonta.', 'Lungo il giro, ma la meta è tua.', 'Me lo segno: al tentativo $n hai trovato la parola.']);
       }
       return c(Personaggio.nova, ['Eccola! L\'hai trovata.', 'Sapevo che ci saresti arrivato.', 'Che bel momento: «$w» era proprio lei.', 'Bravo, il filo era giusto.']);
     }
@@ -120,10 +124,10 @@ class Regista {
       return c(Personaggio.echo, ['«$w»… risuona accanto a «$altra».', 'Sento l\'eco di «$altra» dentro «$w».', '«$w», «$altra»: le tue parole si stanno parlando.']);
     }
     if (ok.contains('nyx') && pct >= 40 && pct < 70 && _rnd.nextDouble() < .3) {
-      return c(Personaggio.nyx, ['Non guardare la parola, guarda la sua ombra.', 'Ci sei vicino, ma da un\'altra porta.', 'Quello che cerchi ha un nome più semplice di quanto pensi.']);
+      return c(Personaggio.nyx, ['Non guardare la parola, guarda la sua ombra.', 'Ci sei vicino, ma da un\'altra porta.', 'Ripensa a «$w»: a cosa ti fa pensare il primo indizio?']);
     }
     if (e.salto >= 15 && prec.isNotEmpty) {
-      return c(Personaggio.atlas, ['Salto di ${_pct(e.salto)} punti: direzione corretta.', '${_pct(pct)}%: stai restringendo il campo.', 'Questa mossa vale più delle precedenti messe insieme.']);
+      return c(Personaggio.atlas, ['Salto di ${_pct(e.salto)} punti: direzione corretta.', '${_pct(pct)}%: stai restringendo il campo.', 'Con «$w» guadagni ${_pct(e.salto)} punti di affinità.']);
     }
     if (e.combo >= 2) {
       return c(Personaggio.nova, ['${e.combo + 1} passi di fila sempre più vicini!', 'Continua così, ogni parola ti avvicina.', 'Stai seguendo una scia, non mollarla.']);
@@ -135,7 +139,11 @@ class Regista {
       return c(Personaggio.atlas, ['Zona calda. Cerca un sinonimo più preciso.', 'Il concetto è quello, manca la parola esatta.', '${_pct(pct)}%: sei nel quartiere giusto.']);
     }
     if (ok.contains('loki')) {
-      return c(Personaggio.loki, ['«$w»? Coraggioso. Sbagliato, ma coraggioso.', 'Fredda come l\'inverno. Riprova.', 'Interessante strada. Peccato porti altrove.', 'Forse un altro indizio non ti farebbe male.']);
+      return c(Personaggio.loki, [
+        if (pct < 25) '«$w» rimane al ${_pct(pct)}%. Io cambierei pista.',
+        if (prec.isNotEmpty) 'Io rimetterei «${prec.first}» accanto al primo indizio. Cosa hanno in comune?',
+        'Prova a usare «$w» in una frase. Quale altra parola salta fuori?',
+      ]);
     }
     return null;
   }

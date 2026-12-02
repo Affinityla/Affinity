@@ -1,9 +1,32 @@
+import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import 'partita.dart';
+
+(String, Emblema, Color) _copertina(Object? taglia) => switch (taglia) {
+  'grande' => ('cittadella', Emblema.arena, Color(0xFFFFC782)),
+  'medio' => ('lanterne', Emblema.festa, Color(0xFFD8A9FF)),
+  _ => ('atlante', Emblema.atlante, kCiano),
+};
+
+class _Frontespizio extends StatelessWidget {
+  final String taglia;
+  final double altezza;
+  const _Frontespizio(this.taglia, {this.altezza = 96});
+  @override
+  Widget build(BuildContext context) {
+    final (scena, segno, colore) = _copertina(taglia);
+    return Container(height: altezza, alignment: Alignment.center,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+        image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover,
+          colorFilter: const ColorFilter.mode(Color(0x44160D2E), BlendMode.srcATop)),
+        border: Border.all(color: colore)),
+      child: SigilloStellare(segno, colore, altezza * .63));
+  }
+}
 
 /// Il server restituisce soltanto pacchetti completi e approvati.
 class EspansioniNegozio extends StatefulWidget {
@@ -15,7 +38,8 @@ class EspansioniNegozio extends StatefulWidget {
 
 class _EspansioniNegozioState extends State<EspansioniNegozio> {
   List<Map<String, dynamic>> _pacchetti = [];
-  bool _occupato = false;
+  bool _occupato = false, _caricamento = false;
+  String? _errore;
 
   @override
   void initState() {
@@ -25,7 +49,13 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
 
   Future<void> _carica() async {
     if (!widget.gioco.account.registrato) return;
+    setState(() { _caricamento = true; _errore = null; });
     final (j, e) = await widget.gioco.account.acc('espansioni');
+    if (!mounted) return;
+    setState(() {
+      _caricamento = false;
+      if (e != null || j == null) _errore = 'Catalogo non disponibile.';
+    });
     if (!mounted || e != null || j == null) return;
     setState(() => _pacchetti = [
       for (final x in j['pacchetti'] as List? ?? const [])
@@ -46,9 +76,16 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF201941),
-        title: Text('Aprire ' + pacchetto['titolo'].toString() + '?', style: serif(21)),
-        content: Text('Costo: ' + costo.toString() + ' monete. Gli enigmi resteranno nella tua collezione.',
-            style: const TextStyle(color: kTesto)),
+        scrollable: true,
+        title: Text((pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(21)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Frontespizio((pacchetto['taglia'] ?? 'piccolo').toString()),
+          const SizedBox(height: 12),
+          if ((pacchetto['descrizione'] ?? '').toString().isNotEmpty)
+            Text(pacchetto['descrizione'].toString(), style: const TextStyle(color: kTesto)),
+          const SizedBox(height: 6),
+          Text('$costo monete · Gli enigmi resteranno nella tua collezione.', style: const TextStyle(color: kOroChiaro)),
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
@@ -63,7 +100,15 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     if (!mounted) return;
     setState(() => _occupato = false);
     _avvisa(err ?? (j == null ? 'Acquisto non disponibile.' : 'Espansione sbloccata!'));
-    if (j != null) _carica();
+    if (j == null || err != null) return;
+    await _carica();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    for (final aggiornato in _pacchetti) {
+      if (aggiornato['id'] == pacchetto['id'] && aggiornato['possiede'] == true) {
+        await _apri(aggiornato);
+        break;
+      }
+    }
   }
 
   Future<void> _apri(Map<String, dynamic> pacchetto) async {
@@ -85,8 +130,13 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
       _avvisa('Contenuti non ancora scaricati. Riprova quando sei online.');
       return;
     }
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+    final riduci = MediaQuery.disableAnimationsOf(context);
+    await Navigator.of(context).push(PageRouteBuilder<void>(
+      transitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 460),
+      reverseTransitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 220),
+      pageBuilder: (_, __, ___) => _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+      transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation,
+        child: ScaleTransition(scale: Tween(begin: .93, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child)),
     ));
     if (mounted) setState(() {});
   }
@@ -97,25 +147,35 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
           padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
           child: Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
         ),
-        if (_pacchetti.isEmpty)
+        if (_caricamento && _pacchetti.isEmpty)
+          const LinearProgressIndicator(semanticsLabel: 'Caricamento delle espansioni')
+        else if (_errore != null)
+          TextButton.icon(onPressed: _carica, icon: const Icon(Icons.refresh), label: Text('$_errore Riprova'))
+        else if (_pacchetti.isEmpty)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), image: DecorationImage(image: AssetImage(kImgArte('emporio')), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0xA515142A), BlendMode.srcATop)),
                 border: Border.all(color: const Color(0xFF815CB6))),
-            child: Row(children: [
-              const Icon(Icons.auto_awesome, color: kCiano, size: 38),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Nuovi universi in preparazione', style: serif(18)),
-                const SizedBox(height: 4),
-                const Text('Piccolo · Medio · Grande. Appariranno qui quando Aethra avrà completato e fatto approvare gli enigmi.',
-                    style: TextStyle(color: kTesto, fontSize: 12.5, height: 1.3)),
-              ])),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                for (final taglia in const ['piccolo', 'medio', 'grande'])
+                  Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(children: [
+                      _Frontespizio(taglia, altezza: 64),
+                      const SizedBox(height: 4),
+                      Text(taglia, style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+                    ]))),
+              ]),
+              const SizedBox(height: 12),
+              Text('Nuovi universi in preparazione', style: serif(18)),
+              const SizedBox(height: 4),
+              Text(widget.gioco.account.registrato ? 'I prossimi album appariranno qui quando gli enigmi saranno pronti.' :
+                'Accedi per consultare le espansioni disponibili e la tua collezione.', style: const TextStyle(color: kTesto)),
             ]),
           )
         else
           SizedBox(
-            height: 184,
+            height: 198 + 94 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0, 3),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _pacchetti.length,
@@ -134,11 +194,7 @@ class _CartaEspansione extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taglia = (dati['taglia'] ?? 'piccolo').toString();
-    final colore = switch (taglia) {
-      'grande' => const Color(0xFFFFC782),
-      'medio' => const Color(0xFFC391FF),
-      _ => kCiano,
-    };
+    final (scena, segno, colore) = _copertina(taglia);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -146,13 +202,13 @@ class _CartaEspansione extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          image: DecorationImage(image: AssetImage(kImgArte('emporio')), fit: BoxFit.cover, alignment: taglia == 'piccolo' ? Alignment.centerLeft : taglia == 'medio' ? Alignment.center : Alignment.centerRight, colorFilter: const ColorFilter.mode(Color(0x8B121027), BlendMode.srcATop)),
+          image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8B121027), BlendMode.srcATop)),
           border: Border.all(color: colore, width: 1.3),
           boxShadow: [BoxShadow(color: colore.withValues(alpha: .3), blurRadius: 16)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.auto_awesome, color: colore, size: 20),
+            SigilloStellare(segno, colore, 38),
             const Spacer(),
             Text(taglia.toUpperCase(), style: TextStyle(color: colore, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
           ]),
@@ -185,13 +241,13 @@ class _AlbumEspansioneState extends State<_AlbumEspansione> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Cosmo(scena: 'emporio', child: SafeArea(child: Column(children: [
-          TestataScena(arte: 'emporio', child: Row(children: [
+          TestataScena(arte: _copertina(widget.pacchetto['taglia']).$1, child: Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
             Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
           ])),
           Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
             Pannello(child: Column(children: [
-              const Icon(Icons.auto_awesome, color: kCiano, size: 52),
+              _Frontespizio((widget.pacchetto['taglia'] ?? 'piccolo').toString()),
               const SizedBox(height: 8),
               Text((widget.pacchetto['descrizione'] ?? 'Una nuova costellazione di parole.').toString(), textAlign: TextAlign.center,
                   style: const TextStyle(color: kTesto, height: 1.4)),

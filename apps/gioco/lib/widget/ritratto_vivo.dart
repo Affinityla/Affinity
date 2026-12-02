@@ -182,7 +182,10 @@ class _RitrattoVivoState extends State<RitrattoVivo> {
     // intanto l'espressione (contento, rabbuiato, pensieroso) resta quella dello stato
     final s = widget.stato;
     final parlando = (s == StatoVivo.parla || widget.battuta != 0) && _t - _inizio <= widget.parlaPer;
-    final parla = parlando ? ((.5 + .5 * math.sin(_t * 14)) * (.55 + .45 * math.sin(_t * 5.3).abs())) : 0.0;
+    final cadenza = switch (widget.id) {
+      'aehtra' => 11.5, 'loki' => 18.0, 'nova' => 16.0, 'nyx' => 10.0, 'atlas' => 12.0, _ => 14.0,
+    };
+    final parla = parlando ? ((.5 + .5 * math.sin((_t - _inizio) * cadenza)) * (.55 + .45 * math.sin(_t * 5.3).abs())) : 0.0;
     final emozione = switch (s) { StatoVivo.felice => 1.0, StatoVivo.errore => -1.0, _ => 0.0 };
     final luce = switch (s) { StatoVivo.felice => 1.0, StatoVivo.errore => .15, _ => parlando ? .6 : .35 };
     final (gx, gy) = s == StatoVivo.pensa ? (-.6, -.7) : (math.sin(_t * .31) * .35, math.sin(_t * .23) * .2);

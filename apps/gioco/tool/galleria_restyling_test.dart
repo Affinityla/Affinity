@@ -174,9 +174,10 @@ void main() {
     'Esito': (g) => Builder(builder: (context) => Scaffold(body: Center(
       child: TextButton(onPressed: () {
         final e = g.catalogo.base.first;
-        final partita = Partita(e, g.sasd, modo: Modo.classic)..prova(e.parola);
+        final partita = Partita(e, g.sasd, modo: Modo.classic)..prova('luce')..prova('fuoco')..prova(e.parola);
         mostraFineGioco(context, partita, g, const Ricompensa(monete: 20));
       }, child: const Text('Mostra esito'))))),
+    'ShopEspansioni': (g) => SchermataNegozio(gioco:g),
     'ShopAspetto': (g) => SchermataNegozio(gioco:g),
     'ProfiloStatistiche': (g) => SchermataProfilo(gioco:g),
     'ProfiloCollezione': (g) => SchermataProfilo(gioco:g),
@@ -209,6 +210,13 @@ void main() {
         await tester.pump();
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
         await tester.pump(const Duration(seconds: 1));
+      }
+      if (voce.key == 'ShopEspansioni') {
+        final album = find.text('Espansioni di Aethra');
+        await tester.scrollUntilVisible(album, 180,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+        await Scrollable.ensureVisible(tester.element(album), alignment: .08);
+        await tester.pump(const Duration(milliseconds: 350));
       }
       if (voce.key == 'ParoleInPartita') {
         for (final parola in ['luce', 'fuoco']) {

@@ -1,3 +1,5 @@
+import 'package:affinity/widget/atlante_partita.dart';
+import 'package:affinity/widget/pista_duello.dart';
 import 'package:affinity/schermate/club.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/tema.dart';
@@ -19,6 +21,24 @@ class _GiocoClub extends Fake implements Gioco {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('La pista distingue il rivale in attesa dal suo primo punteggio', (tester) async {
+    Future<void> mostra(double? altro) => tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: PistaDuello(mio: 63.5, altro: altro, rivale: 'Rivale'))));
+    await mostra(null);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('63,5%'), findsOneWidget);
+    await mostra(0);
+    expect(find.text('0,0%'), findsOneWidget);
+  });
+
+  test('La cartolina produce un PNG anche con un unico tentativo', () async {
+    final dati = await cartolinaPartita([100], 1, true);
+    expect(dati.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);
+    final intestazione = dati.buffer.asByteData(dati.offsetInBytes, dati.lengthInBytes);
+    expect(intestazione.getUint32(16), 960);
+    expect(intestazione.getUint32(20), 720);
+  });
+
   test('qualità grafica persiste e gestisce valori sconosciuti', () async {
     SharedPreferences.setMockInitialValues({GraficaVfx.chiave: 'sconosciuta'});
     final p = await SharedPreferences.getInstance();

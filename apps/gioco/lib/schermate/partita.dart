@@ -618,7 +618,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         body: ScieDito(
           scia: sceltaCosmetica(pr, 'scie'),
           child: Stack(fit: StackFit.expand, children: [
-            Cosmo(scena: 'osservatorio', 
+            Cosmo(scena: 'osservatorio', lettura: true, intensitaNebulosa: .1, 
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1034,6 +1034,12 @@ class _Nastro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final riduciMovimento = MediaQuery.disableAnimationsOf(context);
+    final ingresso = switch (commento.chi.id) {
+      'nova' => const Offset(.12, .20),
+      'loki' => const Offset(.30, -.08),
+      'aehtra' => const Offset(.06, 0),
+      _ => const Offset(.16, 0),
+    };
     final isAethra = commento.chi.id == 'aehtra';
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: compatto ? 57 : 70),
@@ -1043,7 +1049,7 @@ class _Nastro extends StatelessWidget {
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
-            position: Tween(begin: Offset(riduciMovimento ? 0 : .22, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+            position: Tween(begin: riduciMovimento ? Offset.zero : ingresso, end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
             child: ScaleTransition(
               scale: Tween<double>(begin: riduciMovimento ? 1 : .96, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)),
               child: child,
