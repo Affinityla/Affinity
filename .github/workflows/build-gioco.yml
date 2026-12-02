@@ -1,0 +1,242 @@
+name: build-gioco
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/gioco/**'
+      - 'packages/motore_gioco/**'
+      - '.github/workflows/build-gioco.yml'
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Macchina per iOS (se macos-latest è piena: macos-15-intel, macos-14)'
+        default: macos-15-intel
+      android:
+        description: 'Costruisci anche il file apk per Android'
+        type: boolean
+        default: false
+      solo_android:
+        description: 'Salta il file per iPhone (solo apk)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  verifica:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - name: Prove del motore di gioco (SASD, partita, daily)
+        working-directory: packages/motore_gioco
+        run: |
+          dart pub get
+          dart analyze
+          dart test --reporter expanded
+      - name: Controllo dell'app AFFINITY
+        working-directory: apps/gioco
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test test/vfx_test.dart test/schermo_test.dart test/premio_accesso_test.dart
+  android:
+    # Andrei: di solito solo il file per iPhone; l'apk si costruisce lanciando a mano con «android» acceso
+    if: ${{ inputs.android == true }}
+    needs: verifica
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/gioco } }
+    steps:
+      - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
+      - name: Permessi e nome
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:label="[^"]*"#android:label="AFFINITY"#' android/app/src/main/AndroidManifest.xml
+          # ID app AdMob di PROVA di Google (da sostituire con quello vero)
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -n "APPLICATION_ID" android/app/src/main/AndroidManifest.xml
+          # il controllo «lint» dei plugin (webview di google_mobile_ads) si blocca: non serve per compilare
+          printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+          # notifica giornaliera (flutter_local_notifications): desugaring Java e ricevitori per le notifiche programmate
+          printf '\nandroid {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }\n}\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          # dettatura vocale (speech_to_text) e link esterni (url_launcher, privacy e termini)
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <queries>\n        <intent><action android:name="android.speech.RecognitionService"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n    </queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          tail -8 android/app/src/main/AndroidManifest.xml
+          # R8 (riduzione del codice in release) toglieva la classe generata del database di WorkManager
+          # (usato dai plugin della pubblicità): l'app si chiudeva all'avvio con «Failed to create an
+          # instance of androidx.work.impl.WorkDatabase». Queste regole la tengono.
+          printf '%s\n' '-keep class androidx.work.** { *; }' '-keep class * extends androidx.room.RoomDatabase { *; }' '-keep class androidx.room.** { *; }' '-keep class androidx.startup.** { *; }' '-dontwarn androidx.work.**' >> android/app/proguard-rules.pro
+          cat android/app/proguard-rules.pro
+      - run: flutter pub get
+      - name: Icona e schermata di avvio
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - name: Compila Android
+        run: |
+          base=$(sed -n 's/^version: .*+//p' pubspec.yaml)
+          build=$((base + GITHUB_RUN_NUMBER))
+          flutter build apk --release --build-number="$build"
+      - name: Pubblica nelle Release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk AFFINITY.apk
+          gh release create "affinity-android-${{ github.run_number }}" AFFINITY.apk --target "$GITHUB_SHA" --title "AFFINITY Android ${{ github.run_number }}" --notes "Il gioco AFFINITY per Android (da installare a mano)."
+  ios:
+    if: ${{ inputs.solo_android != true }}
+    needs: verifica
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
+    defaults: { run: { working-directory: apps/gioco } }
+    steps:
+      - uses: actions/checkout@v4
+      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
+      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter create --platforms=android,ios --org com.affinityla --project-name affinity .
+      - name: Nome app e pubblicità (ID AdMob di PROVA)
+        run: |
+          P=ios/Runner/Info.plist
+          /usr/bin/plutil -replace CFBundleDisplayName -string AFFINITY "$P"
+          # link affinity://… (QR del profilo e enigmi condivisi) aprono il gioco
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.affinityla.affinity" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string affinity" $P
+          # accesso con Google (client iOS com.affinityla.affinity, indipendente da Aethra Lab)
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa.apps.googleusercontent.com" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string com.googleusercontent.apps.35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa" $P
+          /usr/libexec/PlistBuddy -c "Add :FlutterDeepLinkingEnabled bool false" $P || /usr/libexec/PlistBuddy -c "Set :FlutterDeepLinkingEnabled false" $P
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" $P
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'AFFINITY usa il microfono solo quando tocchi il tasto per dettare una parola.'" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'AFFINITY trasforma in testo la parola che detti, per scriverla al posto tuo.'" $P || true
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" $P
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" $P
+          sed -i '' "s/^# platform :ios.*/platform :ios, '13.0'/" ios/Podfile 2>/dev/null || true
+      - run: flutter pub get
+      - name: Icona e schermata di avvio
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - name: Compila iOS
+        run: |
+          base=$(sed -n 's/^version: .*+//p' pubspec.yaml)
+          build=$((base + GITHUB_RUN_NUMBER))
+          echo "AFFINITY_BUILD=$build" >> "$GITHUB_ENV"
+          flutter build ios --release --config-only --no-codesign --build-number="$build"
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/xcode \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+      - name: Verifica il pacchetto AFFINITY
+        run: |
+          mkdir -p Payload
+          cp -R build/xcode/Build/Products/Release-iphoneos/Runner.app Payload/
+          plist=Payload/Runner.app/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = AFFINITY
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$AFFINITY_BUILD"
+          zip -qr AFFINITY.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-iOS
+          path: apps/gioco/AFFINITY.ipa
+          if-no-files-found: error
+          compression-level: 0
+      - name: Pubblica AFFINITY nelle Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          versione=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Runner.app/Info.plist)
+          tag="affinity-ios-$AFFINITY_BUILD"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" AFFINITY.ipa --target "$GITHUB_SHA" --title "AFFINITY $versione ($AFFINITY_BUILD)" --notes "Pacchetto iOS non firmato."
+          fi
+
+  schermate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/gioco
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chiave per scaricare aehtra_core
+        working-directory: .
+        env:
+          CHIAVE: ${{ secrets.AEHTRA_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test --no-pub test/schermo_test.dart test/vfx_test.dart test/premio_accesso_test.dart
+      - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
+      - run: flutter test --no-pub --update-goldens tool/galleria_restyling_test.dart
+        env:
+          AFFINITY_SCHERMO: compatto
+      - name: Percorso di gioco su iPhone
+        run: flutter test --no-pub --update-goldens test/foto_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-Foto-iPhone
+          path: apps/gioco/test/foto/*.png
+          if-no-files-found: error
+      - name: Impagina le schermate verificate
+        run: |
+          python -m pip install --target "$RUNNER_TEMP/affinity-gallery-python" Pillow==11.3.0
+          PYTHONPATH="$RUNNER_TEMP/affinity-gallery-python" python tool/impagina_galleria.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFFINITY-Schermate-${{ github.run_number }}
+          path: apps/gioco/tool/galleria/
+          if-no-files-found: error

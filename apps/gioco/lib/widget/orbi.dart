@@ -1,0 +1,266 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../servizi/ritmo.dart';
+import '../tema.dart';
+import '../servizi/qualita_vfx.dart';
+import 'vfx_cosmici.dart';
+
+/// Ellisse d'orbita dorata inclinata, con qualche puntino luminoso (come nel web).
+class _Orbita extends CustomPainter {
+  final double inclinazione;
+  final double schiacciamento;
+  final double fase;
+  _Orbita({this.inclinazione = -12, this.schiacciamento = .4, this.fase = 0});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(inclinazione * math.pi / 180);
+    canvas.scale(1, schiacciamento);
+    final r = Rect.fromCenter(center: Offset.zero, width: s.width, height: s.width);
+    canvas.drawOval(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = const Color(0xBDCBA16F));
+    final p = Paint()..color = const Color(0xFFBFD7FF);
+    for (var i = 0; i < 6; i++) {
+      final a = fase + i * math.pi / 3;
+      canvas.drawCircle(Offset(math.cos(a) * s.width / 2, math.sin(a) * s.width / 2), 3, p);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _Orbita o) => o.fase != fase;
+}
+
+/// Il grande GIOCA della home (playorb del web).
+class OrbGioca extends StatefulWidget {
+  final double dimensione;
+  final VoidCallback onTap;
+  final String sotto, titolo;
+  final String? trama;
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
+  @override
+  State<OrbGioca> createState() => _OrbGiocaState();
+}
+
+class _OrbGiocaState extends State<OrbGioca> {
+  late final CicloRitmo _a = CicloRitmo(5);
+  bool _riduci = false;
+  @override
+  void initState() {
+    super.initState();
+    GraficaVfx.qualita.addListener(_aggiorna);
+  }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _riduci = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _aggiorna();
+  }
+  void _aggiorna() {
+    if (_riduci || GraficaVfx.qualita.value == QualitaVfx.eco) {
+      _a.stop();
+    } else if (!_a.isAnimating) {
+      _a.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    GraficaVfx.qualita.removeListener(_aggiorna);
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.dimensione;
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: TickerMode.of(context) ? _a : kAlwaysDismissedAnimation,
+        builder: (c, _) => SizedBox(
+          width: d * 1.5,
+          height: d * 1.12,
+          child: Stack(alignment: Alignment.center, children: [
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Aspetto.sfera ?? const Color(0xFFEFD29A), width: 2),
+                image: DecorationImage(image: AssetImage(widget.trama ?? Aspetto.orbe), fit: BoxFit.cover),
+                boxShadow: [
+                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
+                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
+                ],
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: kOroChiaro,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF24163F), size: 26),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(widget.titolo, maxLines: 1, softWrap: false, style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02))),
+                  Text(widget.sotto,
+                      style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6))),
+                ]),
+              ),
+            ),
+            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: Aspetto.sfera ?? const Color(0xFFE9C88D))),
+            IgnorePointer(
+              child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// L'orbe dell'affinità della partita (meter del web), con anello colorato.
+class OrbAffinita extends StatelessWidget {
+  final double percentuale;
+  final String? parola;
+  final double dimensione;
+  final EventoVfx? evento;
+  final int sequenza;
+  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150, this.evento, this.sequenza = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dimensione;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: percentuale),
+      duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || GraficaVfx.qualita.value == QualitaVfx.eco ? Duration.zero : const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (c, v, _) {
+        final col = coloreAffinita(percentuale);
+        final vinto = percentuale >= 100;
+        return SizedBox(
+          width: d * 1.5,
+          height: d * 1.05,
+          child: Stack(alignment: Alignment.center, children: [
+            IgnorePointer(child: CustomPaint(size: Size(d * 1.4, d * 1.4), painter: _Orbita(inclinazione: -17, schiacciamento: .42))),
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFF4DBA4)),
+                boxShadow: vinto
+                    ? const [BoxShadow(color: Color(0x9CF4D78C), blurRadius: 42), BoxShadow(color: Color(0x55F5D992), spreadRadius: 6, blurRadius: 8)]
+                    : const [BoxShadow(color: Color(0x44000000), blurRadius: 18)],
+              ),
+              child: CustomPaint(
+                painter: _Anello(v / 100, col),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x75F8D3A0)),
+                      image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
+                    ),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [Color(0x661D123A), Color(0xAD1A1033)], stops: [0, .7]),
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text(
+                          parola == null ? '—' : v.toStringAsFixed(2).replaceAll('.', ','),
+                          style: serif(d * (v >= 100 ? .22 : .24), color: const Color(0xFFFFF4D2), spacing: -.03).copyWith(
+                            shadows: const [Shadow(color: Color(0xFF9865EF), blurRadius: 18), Shadow(color: kInchiostro, blurRadius: 5)],
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Text(
+                          parola == null ? 'AFFINITÀ' : '% AFFINITÀ',
+                          style: const TextStyle(fontSize: 10, letterSpacing: 2, color: Color(0xFFF0E9FA)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(child: NucleoCosmico(colore: col, potenza: percentuale / 100)),
+            if (evento != null) Positioned.fill(child: ImpulsoCosmico(key: ValueKey(sequenza), evento: evento!)),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// Anello di avanzamento attorno all'orbe (il conic-gradient del web).
+class _Anello extends CustomPainter {
+  final double frazione;
+  final Color colore;
+  _Anello(this.frazione, this.colore);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Rect.fromLTWH(2, 2, s.width - 4, s.height - 4);
+    final centro = s.center(Offset.zero);
+    final p = frazione.clamp(0.0, 1.0);
+    if (p > 0) {
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * p,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 13
+          ..strokeCap = StrokeCap.round
+          ..color = colore.withValues(alpha: .42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * p,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = colore,
+      );
+    }
+    canvas.drawCircle(centro, s.width / 2 - 7, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0x55FFF0C7));
+    for (var i = 0; i < 12; i++) {
+      final a = -math.pi / 2 + i * math.pi / 6;
+      final punto = Offset(centro.dx + (s.width / 2 - 7) * math.cos(a), centro.dy + (s.width / 2 - 7) * math.sin(a));
+      final acceso = i / 12 <= p;
+      final raggio = i % 3 == 0 ? 2.2 : 1.25;
+      canvas.drawCircle(punto, raggio * 2, Paint()
+        ..color = (acceso ? colore : const Color(0xFFB8C5F5)).withValues(alpha: .48)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+      canvas.drawCircle(punto, raggio, Paint()
+        ..color = acceso ? const Color(0xFFFFF3C9) : const Color(0xFFA8B5DC).withValues(alpha: .68));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Anello o) => o.frazione != frazione || o.colore != colore;
+}

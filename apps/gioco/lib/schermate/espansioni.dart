@@ -1,0 +1,323 @@
+import '../widget/figura_atlante.dart';
+import 'allenamento.dart';
+import '../widget/sigillo_stellare.dart';
+import 'package:flutter/material.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import '../servizi/dati.dart';
+import '../tema.dart';
+import '../widget/avatar.dart';
+import 'partita.dart';
+
+(String, Emblema, Color) _copertina(Object? taglia) => switch (taglia) {
+  'grande' => ('cittadella', Emblema.arena, Color(0xFFFFC782)),
+  'medio' => ('lanterne', Emblema.festa, Color(0xFFD8A9FF)),
+  _ => ('atlante', Emblema.atlante, kCiano),
+};
+
+String _temaAlbum(Map dati) {
+  final tema = (dati['tema'] ?? '').toString().trim();
+  if (tema.isNotEmpty) return tema;
+  final categorie = (dati['categorie'] as Map? ?? {}).entries.toList()
+    ..sort((a,b) => (b.value as num).compareTo(a.value as num));
+  return categorie.isEmpty ? (dati['titolo'] ?? 'Atlante delle parole').toString() : categorie.first.key.toString();
+}
+String _arteAlbum(Map dati) {
+  final tema = _temaAlbum(dati).toLowerCase();
+  if(RegExp('geograf|viagg|città|paes').hasMatch(tema)) return 'atlante';
+  if(RegExp('stori|regni|castell').hasMatch(tema)) return 'castello';
+  if(RegExp('musica|arte|teatro').hasMatch(tema)) return 'anfiteatro';
+  if(RegExp('scienz|spazio|cielo').hasMatch(tema)) return 'osservatorio';
+  const scene=['lanterne','orizzonte','cittadella','avventura','atlante'];
+  return scene[FiguraAtlante.seme(tema)%scene.length];
+}
+String _identitaAlbum(Map dati) => "${dati['id']} · ${_temaAlbum(dati)}";
+
+class _Frontespizio extends StatelessWidget {
+  final String taglia;
+  final double altezza;
+  final Map? dati;
+  final List<bool>? progressi;
+  const _Frontespizio(this.taglia, {this.altezza = 96,this.dati,this.progressi});
+  @override
+  Widget build(BuildContext context) {
+    final (scena, segno, colore) = _copertina(taglia);
+    return Container(height: altezza, alignment: Alignment.center,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+        image: DecorationImage(image: AssetImage(kImgArte(dati==null ? scena : _arteAlbum(dati!))), fit: BoxFit.cover,
+          colorFilter: const ColorFilter.mode(Color(0x44160D2E), BlendMode.srcATop)),
+        border: Border.all(color: colore)),
+      child: dati==null ? SigilloStellare(segno, colore, altezza * .63) :
+        FiguraAtlante(identita:_identitaAlbum(dati!), accese:progressi ?? List.filled(7,true),altezza:altezza));
+  }
+}
+
+/// Il server restituisce soltanto pacchetti completi e approvati.
+class EspansioniNegozio extends StatefulWidget {
+  final Gioco gioco;
+  const EspansioniNegozio({super.key, required this.gioco});
+  @override
+  State<EspansioniNegozio> createState() => _EspansioniNegozioState();
+}
+
+class _EspansioniNegozioState extends State<EspansioniNegozio> {
+  List<Map<String, dynamic>> _pacchetti = [];
+  bool _occupato = false, _caricamento = false;
+  String? _errore;
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  Future<void> _carica() async {
+    if (!widget.gioco.account.registrato) return;
+    setState(() { _caricamento = true; _errore = null; });
+    final (j, e) = await widget.gioco.account.acc('espansioni');
+    if (!mounted) return;
+    setState(() {
+      _caricamento = false;
+      if (e != null || j == null) _errore = 'Catalogo non disponibile.';
+    });
+    if (!mounted || e != null || j == null) return;
+    setState(() => _pacchetti = [
+      for (final x in j['pacchetti'] as List? ?? const [])
+        if (x is Map && (x['stato'] == 'pronto' || x['possiede']==true)) Map<String, dynamic>.from(x),
+    ]);
+  }
+
+  void _avvisa(String testo) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
+
+  Enigma? _demo(Map dati) {
+    final g=widget.gioco;
+    final categorie=(dati['categorie'] as Map? ?? {}).keys.map((v)=>v.toString().toLowerCase()).toSet();
+    final tema=_temaAlbum(dati).toLowerCase();
+    final base=g.catalogo.base.where((e)=>e.indizi.isNotEmpty && !g.catalogoFermi.contains(e.id)).toList();
+    final affini=base.where((e)=>g.temaDi(e)?.toLowerCase()==tema ||
+      categorie.contains(e.categoria?.toLowerCase()) || categorie.contains(g.categorie.di(e)?.$1.toLowerCase())).toList();
+    final lista=affini.isEmpty ? base : affini;
+    return lista.isEmpty ? null : lista[FiguraAtlante.seme(_identitaAlbum(dati))%lista.length];
+  }
+
+  Future<void> _acquista(Map<String, dynamic> pacchetto) async {
+    if (_occupato || !widget.gioco.account.registrato) {
+      _avvisa('Accedi al profilo per acquistare un’espansione.');
+      return;
+    }
+    final costo = (pacchetto['prezzoMonete'] as num? ?? 0).toInt();
+    if (costo <= 0) return;
+    final demo = _demo(pacchetto);
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF201941),
+        scrollable: true,
+        title: Text((pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(21)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Frontespizio((pacchetto['taglia'] ?? 'piccolo').toString(), dati:pacchetto),
+          Text(_temaAlbum(pacchetto),style:serif(18)),
+          const SizedBox(height: 12),
+          if ((pacchetto['descrizione'] ?? '').toString().isNotEmpty)
+            Text(pacchetto['descrizione'].toString(), style: const TextStyle(color: kTesto)),
+          const SizedBox(height: 6),
+          Text('$costo monete · Gli enigmi resteranno nella tua collezione.', style: const TextStyle(color: kOroChiaro)),
+        ]),
+        actions: [
+          if(demo!=null) TextButton(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(pagina)=>Allenamento(
+            gioco:widget.gioco,enigma:demo,titolo:'Enigma dimostrativo',esci:()=>Navigator.pop(pagina),
+            azioni:(_)=>PulsanteOro('Torna all’album',onTap:()=>Navigator.pop(pagina))))),child:const Text('Prova un enigma gratuito')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
+    setState(() => _occupato = true);
+    final (j, err) = await widget.gioco.account.acc('espansione-acquista', {'id': pacchetto['id']});
+    if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
+    if (j != null) await widget.gioco.account.aggiorna();
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    _avvisa(err ?? (j == null ? 'Acquisto non disponibile.' : 'Espansione sbloccata!'));
+    if (j == null || err != null) return;
+    await _carica();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    for (final aggiornato in _pacchetti) {
+      if (aggiornato['id'] == pacchetto['id'] && aggiornato['possiede'] == true) {
+        await _apri(aggiornato);
+        break;
+      }
+    }
+  }
+
+  Future<void> _apri(Map<String, dynamic> pacchetto) async {
+    if (pacchetto['possiede'] != true) {
+      await _acquista(pacchetto);
+      return;
+    }
+    final enigmi = <Enigma>[];
+    for (final dato in pacchetto['enigmi'] as List? ?? const []) {
+      try {
+        final Enigma? enigma = dato is Map
+            ? Enigma.daJson(Map<String, dynamic>.from(dato))
+            : widget.gioco.catalogo.perId(dato.toString());
+        if (enigma != null) enigmi.add(enigma);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (enigmi.isEmpty) {
+      _avvisa('Contenuti non ancora scaricati. Riprova quando sei online.');
+      return;
+    }
+    final riduci = MediaQuery.disableAnimationsOf(context);
+    await Navigator.of(context).push(PageRouteBuilder<void>(
+      transitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 460),
+      reverseTransitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 220),
+      pageBuilder: (_, __, ___) => _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+      transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation,
+        child: ScaleTransition(scale: Tween(begin: .93, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child)),
+    ));
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
+          child: Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
+        ),
+        if (_caricamento && _pacchetti.isEmpty)
+          const LinearProgressIndicator(semanticsLabel: 'Caricamento delle espansioni')
+        else if (_errore != null)
+          TextButton.icon(onPressed: _carica, icon: const Icon(Icons.refresh), label: Text('$_errore Riprova'))
+        else if (_pacchetti.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), image: DecorationImage(image: AssetImage(kImgArte('emporio')), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0xA515142A), BlendMode.srcATop)),
+                border: Border.all(color: const Color(0xFF815CB6))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                for (final taglia in const ['piccolo', 'medio', 'grande'])
+                  Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(children: [
+                      _Frontespizio(taglia, altezza: 64),
+                      const SizedBox(height: 4),
+                      Text(taglia, style: const TextStyle(color: kOroChiaro, fontSize: 13)),
+                    ]))),
+              ]),
+              const SizedBox(height: 12),
+              Text('Nuovi universi in preparazione', style: serif(18)),
+              const SizedBox(height: 4),
+              Text(widget.gioco.account.registrato ? 'I prossimi album appariranno qui quando gli enigmi saranno pronti.' :
+                'Accedi per consultare le espansioni disponibili e la tua collezione.', style: const TextStyle(color: kTesto)),
+            ]),
+          )
+        else
+          SizedBox(
+            height: 198 + 94 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0, 3),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _pacchetti.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => _CartaEspansione(dati: _pacchetti[i], onTap: _occupato ? null : () => _apri(_pacchetti[i])),
+            ),
+          ),
+      ]);
+}
+
+class _CartaEspansione extends StatelessWidget {
+  final Map<String, dynamic> dati;
+  final VoidCallback? onTap;
+  const _CartaEspansione({required this.dati, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final taglia = (dati['taglia'] ?? 'piccolo').toString();
+    final (_, segno, colore) = _copertina(taglia);
+    final scena=_arteAlbum(dati);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 176,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8B121027), BlendMode.srcATop)),
+          border: Border.all(color: colore, width: 1.3),
+          boxShadow: [BoxShadow(color: colore.withValues(alpha: .3), blurRadius: 16)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            SigilloStellare(segno, colore, 38),
+            const Spacer(),
+            Text(taglia.toUpperCase(), style: TextStyle(color: colore, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+          ]),
+          Expanded(child: FiguraAtlante(identita:_identitaAlbum(dati), accese:List.filled(7,true), altezza:34)),
+          Text((dati['titolo'] ?? 'Nuova costellazione').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: serif(19, color: kTesto)),
+          const SizedBox(height: 4),
+          Text(((dati['numeroEnigmi'] as num?)?.toInt() ?? (dati['enigmi'] as List? ?? const []).length).toString() + ' enigmi da esplorare',
+              style: const TextStyle(color: kTesto, fontSize: 12)),
+          const SizedBox(height: 8),
+          dati['possiede'] == true
+              ? const Text('GIOCA ›', style: TextStyle(color: kCiano, fontWeight: FontWeight.w900))
+              : Monete((dati['prezzoMonete'] as num? ?? 0).toInt(), dimensione: 15),
+        ]),
+      ),
+    );
+  }
+}
+
+class _AlbumEspansione extends StatefulWidget {
+  final Gioco gioco;
+  final Map<String, dynamic> pacchetto;
+  final List<Enigma> enigmi;
+  const _AlbumEspansione({required this.gioco, required this.pacchetto, required this.enigmi});
+  @override
+  State<_AlbumEspansione> createState() => _AlbumEspansioneState();
+}
+
+class _AlbumEspansioneState extends State<_AlbumEspansione> {
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Cosmo(scena: 'emporio', child: SafeArea(child: Column(children: [
+          TestataScena(arte: _arteAlbum(widget.pacchetto), child: Row(children: [
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
+            Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
+          ])),
+          Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+            Pannello(child: Column(children: [
+              _Frontespizio((widget.pacchetto['taglia'] ?? 'piccolo').toString(),dati:widget.pacchetto,
+                progressi:[for(final enigma in widget.enigmi) widget.gioco.progressi.risolti.contains(enigma.id)]),
+              Text(_temaAlbum(widget.pacchetto),style:serif(19)),
+              Text('${widget.enigmi.where((e)=>widget.gioco.progressi.risolti.contains(e.id)).length} di ${widget.enigmi.length} stelle accese'),
+              const SizedBox(height: 8),
+              Text((widget.pacchetto['descrizione'] ?? 'Una nuova costellazione di parole.').toString(), textAlign: TextAlign.center,
+                  style: const TextStyle(color: kTesto, height: 1.4)),
+            ])),
+            const SizedBox(height: 12),
+            for (var i = 0; i < widget.enigmi.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  tileColor: const Color(0xFF211A45),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kViola)),
+                  leading: Icon(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? Icons.star_rounded : Icons.auto_awesome_outlined, color: kOro),
+                  title: Text(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? widget.enigmi[i].parola : 'Enigma ' + (i + 1).toString(),
+                      style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+                  subtitle: Text(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? 'Completato · rigiocabile' : 'Da scoprire',
+                      style: const TextStyle(color: kSmorto)),
+                  trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => SchermataPartita(gioco: widget.gioco, enigma: widget.enigmi[i], modo: Modo.classic,
+                          titolo: 'ESPANSIONE · ' + (widget.pacchetto['titolo'] ?? '').toString()),
+                    ));
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+          ])),
+        ]))),
+      );
+}

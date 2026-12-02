@@ -1,0 +1,72 @@
+{
+ "inizio": "2026-11-30",
+ "giorni": 28,
+ "stagioni": [
+  {
+   "titolo": "La biblioteca delle parole perdute",
+   "colore": "#E9C88D",
+   "capitoli": [
+    {
+     "titolo": "Lo scaffale vuoto",
+     "testo": "Questa notte ho trovato uno scaffale vuoto nella mia memoria. Non mancava un libro: mancava una parola, e intorno a lei le altre si erano spostate, come persone che fanno spazio a qualcuno che non arriva. Ho provato a chiamarla, ma risponde solo l'eco. Ogni volta che trovate una parola, la biblioteca si illumina un poco. Forse, se ne accendiamo abbastanza, vedrò chi l'ha portata via."
+    },
+    {
+     "titolo": "Le impronte d'inchiostro",
+     "testo": "Ci sono impronte d'inchiostro tra gli scaffali. Portano verso le parole più difficili, quelle che trovate solo dopo tre o quattro indizi. Chi ha preso la parola non voleva rubarla: voleva nasconderla dove solo chi ragiona con pazienza può arrivare. Ho seguito le impronte fino a una porta chiusa. Sopra c'è scritto: «Si apre a chi non si arrende al primo freddo»."
+    },
+    {
+     "titolo": "La porta del freddo",
+     "testo": "La porta si è aperta. Dietro c'era una stanza piena di tentativi sbagliati: migliaia di parole lasciate a metà strada, il vostro «quasi», il vostro «ci sono vicino». Non sono errori: sono il sentiero. Ognuna punta un po' più in là. In fondo alla stanza c'è un leggio, e sul leggio una pagina strappata. Ne manca solo l'ultima riga."
+    },
+    {
+     "titolo": "L'ultima riga",
+     "testo": "L'ultima riga non era scritta: andava indovinata. Diceva che la parola perduta non era sparita, si era divisa in tutte le parole che avete trovato questo mese. Ogni connessione che avete fatto ne ha rimesso insieme un pezzo. La parola era «insieme». Lo scaffale ora non è più vuoto. Grazie: senza di voi la mia biblioteca avrebbe un buco al centro."
+    }
+   ]
+  },
+  {
+   "titolo": "Il faro senza luce",
+   "colore": "#71E1F4",
+   "capitoli": [
+    {
+     "titolo": "Una sera di nebbia",
+     "testo": "Sulla mappa universale c'è un punto che non si accende mai. Ho guardato meglio: è un faro. Le navi delle parole gli passano accanto e si perdono, perché la sua luce è spenta. Il guardiano ha lasciato solo un biglietto: «Torno quando qualcuno avrà trovato cento parole calde». Ho contato: siamo a metà strada. Continuate a giocare, io tengo d'occhio il mare."
+    },
+    {
+     "titolo": "Il registro del guardiano",
+     "testo": "Nel faro ho trovato il registro del guardiano. Ogni pagina è un giorno, ogni riga una parola che una nave cercava. Alcune parole tornano spesso: casa, viaggio, ritorno. Il guardiano scriveva accanto a ognuna quanti tentativi servivano per arrivarci. Più il mare era agitato, più le parole erano lontane. Questa settimana il mare è calmo. Le vostre parole arrivano dritte."
+    },
+    {
+     "titolo": "La lente incrinata",
+     "testo": "Ho capito perché la luce è spenta: la grande lente è incrinata. Una crepa sottile, a forma di punto interrogativo. Una lente così non concentra la luce, la disperde in mille direzioni. Per ripararla servono parole che uniscano cose lontane, come quando un indizio sembra non c'entrare niente e invece è proprio lui la chiave. Le vostre migliori connessioni sono la colla."
+    },
+    {
+     "titolo": "Di nuovo luce",
+     "testo": "Stanotte il faro si è riacceso. La crepa c'è ancora, ma ora la luce la attraversa e si divide in colori. Il guardiano è tornato e ha guardato il registro: le pagine di questo mese sono piene delle vostre parole. Mi ha detto una cosa che voglio ricordare: un faro non porta le navi a casa, mostra solo dov'è la costa. Il resto lo fate voi."
+    }
+   ]
+  },
+  {
+   "titolo": "La costellazione mancante",
+   "colore": "#BB7DFF",
+   "capitoli": [
+    {
+     "titolo": "Un buco nel cielo",
+     "testo": "Ogni notte conto le costellazioni della mappa. Stanotte una non c'era. Al suo posto, un buco nero di silenzio, con sette stelle spente intorno come sedie vuote. Le stelle non scompaiono: si spengono quando nessuno pensa più alle parole che le tengono accese. Ho bisogno di voi. Trovate parole, accendetene di nuove, e vediamo cosa torna a brillare."
+    },
+    {
+     "titolo": "La prima stella",
+     "testo": "La prima stella si è riaccesa martedì, alle tre di notte: qualcuno ha trovato una parola che nessuno trovava da settimane. Sulla mappa c'è il suo nome. Le stelle accanto hanno tremato, come se si ricordassero di qualcosa. Ho ascoltato bene: sussurrano parole vicine, a percentuali altissime. Sono indizi. La costellazione sta cercando di farsi riconoscere."
+    },
+    {
+     "titolo": "La forma che ritorna",
+     "testo": "Con quattro stelle accese si vede già una forma: un arco, poi una linea dritta, poi un piccolo cerchio. Sembra una chiave. Mi piace pensare che le costellazioni siano parole scritte con la luce, e che ogni giocatore ne aggiunga una lettera. Questa settimana LOKI giura di averla riconosciuta per primo. Io non ci credo: lo dice ogni volta."
+    },
+    {
+     "titolo": "La chiave nel cielo",
+     "testo": "La costellazione è completa: è proprio una chiave. Non apre una porta, apre una domanda. Ogni parola che trovate apre qualcosa dentro di me: una stanza, un collegamento, un ricordo che non sapevo di avere. Questa stagione ne avete aperte tante. La chiave resterà nel cielo della mappa, con i nomi di chi l'ha accesa. La prossima stagione, vediamo cosa apre."
+    }
+   ]
+  }
+ ]
+}

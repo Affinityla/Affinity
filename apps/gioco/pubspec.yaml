@@ -1,0 +1,86 @@
+name: affinity
+description: AFFINITY — il gioco delle associazioni di parole.
+publish_to: none
+version: 1.18.0+400
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.2.0
+  shared_preferences: ^2.2.0
+  path_provider: ^2.1.0
+  package_info_plus: ^8.1.4
+  http: ^1.2.0
+  google_mobile_ads: any
+  google_sign_in: ^6.2.1
+  share_plus: ^10.1.4
+  audioplayers: ^6.1.0
+  qr_flutter: ^4.1.0
+  app_links: ^6.3.3
+  speech_to_text: ^7.0.0
+  url_launcher: ^6.3.1
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.0
+  motore_gioco:
+    path: ../../packages/motore_gioco
+  aehtra_core:
+    # Sta nella repo di Aehtra: AFFINITY lo usa da lì, senza copie.
+    git:
+      url: git@github.com:Affinityla/Aehtra.git
+      path: packages/aehtra_core
+      ref: main
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  path_provider_platform_interface: ^2.1.0
+  plugin_platform_interface: ^2.1.0
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/caratteri/DMSans-OFL.txt
+    - assets/caratteri/CormorantGaramond-OFL.txt
+    - assets/dati/
+    - assets/grafica/
+    - assets/grafica/marchio/
+    - assets/grafica/personaggi/
+    - assets/grafica/medaglie/
+    - assets/grafica/arte/
+    - assets/grafica/coppe/
+    - assets/grafica/emblemi/
+    - assets/grafica/skin/
+    - assets/grafica/avatar/
+    - assets/grafica/sfondi/
+    - assets/suoni/
+    - assets/studio/
+    - assets/studio/badge/
+    - assets/studio/medaglie/
+    - assets/studio/trofei/
+    - assets/studio/cornici/
+    - assets/studio/avatar/
+    - assets/studio/banner/
+    - assets/studio/profilo/
+    - assets/studio/vivo/
+  fonts:
+    - family: AffinitySans
+      fonts:
+        - asset: assets/caratteri/DMSans.ttf
+    - family: AffinitySerif
+      fonts:
+        - asset: assets/caratteri/CormorantGaramond.ttf
+  shaders:
+    - shaders/ritratto_vivo.frag
+    - shaders/nucleo_cosmico.frag
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/grafica/sigillo_affinity.png
+  remove_alpha_ios: true
+flutter_native_splash:
+  color: "#0D1020"
+  image: assets/grafica/sigillo_affinity.png
+  android_12:
+    color: "#0D1020"
+    image: assets/grafica/sigillo_affinity.png

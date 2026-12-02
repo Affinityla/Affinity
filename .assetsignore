@@ -6,3 +6,12 @@ eco/
 test/
 package.json
 docs/
+apps/
+packages/
+strumenti/collezione/
+strumenti/icona/
+strumenti/suoni/
+strumenti/prepara_dati_gioco.py
+.github/
+README.md
+NOTICE.md

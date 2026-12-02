@@ -1,0 +1,250 @@
+import 'package:affinity/schermate/revisione_cieca.dart';
+import 'package:affinity/schermate/fine.dart';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:affinity/schermate/partita.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:affinity/tema.dart';
+import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/servizi/creazioni.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:affinity/schermate/admin.dart';
+import 'package:affinity/schermate/altre_modalita.dart';
+import 'package:affinity/schermate/amici.dart';
+import 'package:affinity/schermate/avventura.dart';
+import 'package:affinity/schermate/bacheca.dart';
+import 'package:affinity/schermate/benvenuto.dart';
+import 'package:affinity/schermate/categorie.dart';
+import 'package:affinity/schermate/club.dart';
+import 'package:affinity/schermate/competizioni_hub.dart';
+import 'package:affinity/schermate/costellazione_personale.dart';
+import 'package:affinity/schermate/crediti.dart';
+import 'package:affinity/schermate/detective.dart';
+import 'package:affinity/schermate/diario.dart';
+import 'package:affinity/schermate/filo.dart';
+import 'package:affinity/schermate/home.dart';
+import 'package:affinity/schermate/impostazioni.dart';
+import 'package:affinity/schermate/infinito.dart';
+import 'package:affinity/schermate/intro.dart';
+import 'package:affinity/schermate/lega.dart';
+import 'package:affinity/schermate/mappa.dart';
+import 'package:affinity/schermate/minigiochi.dart';
+import 'package:affinity/schermate/modalita.dart';
+import 'package:affinity/schermate/modalita_hub.dart';
+import 'package:affinity/schermate/negozio.dart';
+import 'package:affinity/schermate/online.dart';
+import 'package:affinity/schermate/parla_aethra.dart';
+import 'package:affinity/schermate/party.dart';
+import 'package:affinity/schermate/party_hub.dart';
+import 'package:affinity/schermate/posta.dart';
+import 'package:affinity/schermate/profilo.dart';
+import 'package:affinity/schermate/prova.dart';
+import 'package:affinity/schermate/ruota.dart';
+import 'package:affinity/schermate/sociale.dart';
+import 'package:affinity/schermate/stagione.dart';
+import 'package:affinity/schermate/stanze.dart';
+import 'package:affinity/schermate/studio_vfx.dart';
+import 'package:affinity/schermate/tornei_online.dart';
+import 'package:affinity/schermate/tutorial.dart';
+class _Percorsi extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
+  final String d;
+  _Percorsi(this.d);
+  @override
+  Future<String?> getApplicationSupportPath() async => d;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => d;
+  @override
+  Future<String?> getTemporaryPath() async => d;
+}
+
+Future<void> _font(String famiglia, List<String> file) async {
+  final l = FontLoader(famiglia);
+  var n = 0;
+  for (final f in file) {
+    final x = File(f);
+    if (x.existsSync()) {
+      l.addFont(Future.value(ByteData.view(x.readAsBytesSync().buffer)));
+      n++;
+    }
+  }
+  if (n > 0) await l.load();
+}
+
+
+void main() {
+  setUpAll(() async {
+    await _font('AffinitySans', ['assets/caratteri/DMSans.ttf']);
+    await _font('AffinitySerif', ['assets/caratteri/CormorantGaramond.ttf']);
+    final d = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    await _font('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Italic.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf'].map((f) => '$d/$f').followedBy(['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']).toList());
+    await _font('MaterialIcons', ['$d/MaterialIcons-Regular.otf']);
+    await _font('Georgia', ['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf']);
+  });
+
+
+  final viste = <String, Widget Function(Gioco)>{
+    'ProvaAllaCieca': (g) => const RevisioneCieca(enigma: {'parola':'bussola','indizi':['Mi consulti quando perdi la strada.','Il mio ago punta a nord.']}),
+    'StoricoPistaMigliore': (g) => SchermataPartita(gioco:g,enigma:g.catalogo.base.first,modo:Modo.classic),
+    'SchermataAdmin': (g) => SchermataAdmin(gioco: g ,enigmiProva: const []),
+    'SchermataAltreModalita': (g) => SchermataAltreModalita(gioco: g),
+    'SchermataAmici': (g) => SchermataAmici(gioco: g),
+    'SchermataAvventura': (g) => SchermataAvventura(gioco: g),
+    'SchermataCostellazioni': (g) => SchermataCostellazioni(gioco: g),
+    'SchermataSvela': (g) => SchermataSvela(gioco: g),
+    'SchermataBacheca': (g) => SchermataBacheca(gioco: g),
+    'SchermataBenvenuto': (g) => SchermataBenvenuto(gioco: g),
+    'SchermataCategorie': (g) => SchermataCategorie(gioco: g),
+    'SchermataClub': (g) => SchermataClub(gioco: g, prova: const {
+          'club': {
+            'atlante': {'corrente':{'nome':'Lira','settimana':'2026-49','obiettivo':5,'giorni':{'2026-12-01':['giulia.b','andrei'],'2026-12-02':['marco_92']}},'archivio':[]},
+            'nome': 'Le Sinapsi', 'sigla': 'SIN', 'stemma': {'f': 0, 's': 6, 'c1': 1, 'c2': 0}, 'motto': 'Una parola tira l\'altra',
+            'annuncio': 'Stasera guerra contro Via Lattea: tutti dentro!', 'aperto': true, 'req': {'livello': 5, 'duelli': 0},
+            'livello': 4, 'xp': 41, 'xpProssimo': 64, 'lega': 1, 'cassa': 420, 'boostFino': 0, 'ruolo': 'capo', 'posizione': 3,
+            'punti': 1530, 'obiettivo': 2400, 'obiettivoFatto': false, 'serie': 4,
+            'membri': [
+              {'nick': 'giulia.b', 'punti': 640, 'sempre': 5200, 'parole': 18, 'ruolo': 'vice', 'grado': 'veterano', 'inattivo': false, 'io': false, 'ritratto': '', 'cornice': '', 'livello': 14},
+              {'nick': 'andrei', 'punti': 520, 'sempre': 6100, 'parole': 15, 'ruolo': 'capo', 'grado': 'veterano', 'inattivo': false, 'io': true, 'ritratto': '', 'cornice': '', 'livello': 12},
+              {'nick': 'marco_92', 'punti': 370, 'sempre': 900, 'parole': 9, 'ruolo': 'membro', 'grado': 'recluta', 'inattivo': false, 'io': false, 'ritratto': '', 'cornice': '', 'livello': 6},
+            ],
+            'missioni': [
+              {'id': 'parole', 'testo': 'Trovate 32 parole oggi', 'obiettivo': 32, 'valore': 32, 'fatta': true},
+              {'id': 'gioc', 'testo': '5 membri diversi giocano oggi', 'obiettivo': 5, 'valore': 3, 'fatta': false},
+              {'id': 'partite', 'testo': 'Giocate 64 partite oggi', 'obiettivo': 64, 'valore': 40, 'fatta': false},
+            ],
+            'giorni': {}, 'stelle': [{'p': 'luna', 'n': 'andrei'}, {'p': 'mare', 'n': 'giulia.b'}, {'p': 'vento', 'n': 'marco_92'}],
+            'diario': [{'t': '2026-12-01T09:00:00Z', 'testo': 'Missione compiuta: trovate 32 parole oggi'}],
+            'onori': [{'titolo': 'Miglior risolutore', 'nick': 'giulia.b'}], 'trofei': ['100 parole trovate', '1 obiettivi raggiunti'],
+            'richieste': [], 'indovinelli': [], 'donazioni': [],
+            'rivale': {'nome': 'Via Lattea', 'punti': 1710, 'sigla': 'VLT'},
+            'guerra': {'id': 'x', 'cerca': false, 'avversario': 'Via Lattea', 'noi': 340, 'loro': 280, 'enigmi': ['a', 'b', 'c'], 'fatti': [85, 0, 0], 'fine': 1893456000000, 'chiusa': false, 'vince': ''},
+            'stanza': null, 'enigma': {'id': 'x', 'risolti': 1, 'servono': 2, 'fatto': false, 'bonus': false}, 'evento': null,
+            'torneo': {'attivo': false, 'classifica': []}, 'fusione': null,
+            'aethra': {'motto': 'Ogni parola trovata accende una stella in più.', 'commento': ''}, 'gettoni': 74, 'acquisti': ['titolo_club'],
+          },
+          'classifica': [
+            {'nome': 'Stelle Cadenti', 'sigla': 'STC', 'membri': 30, 'punti': 2410, 'livello': 7, 'lega': 2, 'aperto': false},
+            {'nome': 'Le Sinapsi', 'sigla': 'SIN', 'membri': 3, 'punti': 1530, 'livello': 4, 'lega': 1, 'aperto': true},
+          ],
+        }),
+    'SchermataCompetizioni': (g) => SchermataCompetizioni(gioco: g),
+    'CostellazionePersonale': (g) => CostellazionePersonale(gioco: g),
+    'SchermataCrediti': (g) => SchermataCrediti(),
+    'SchermataDetective': (g) => SchermataDetective(gioco: g),
+    'SchermataDiario': (g) => SchermataDiario(gioco: g),
+    'SchermataFilo': (g) => SchermataFilo(gioco: g),
+    'SchermataHome': (g) => SchermataHome(gioco: g),
+    'SchermataImpostazioni': (g) => SchermataImpostazioni(gioco: g),
+    'SchermataInfinito': (g) => SchermataInfinito(gioco: g),
+    'SchermataIntro': (g) => SchermataIntro(gioco: g, dopo: const SizedBox()),
+    'SchermataLega': (g) => SchermataLega(gioco: g),
+    'SchermataMappa': (g) => SchermataMappa(gioco: g),
+    'SchermataCatena': (g) => SchermataCatena(gioco: g),
+    'SchermataIntruso': (g) => SchermataIntruso(gioco: g),
+    'SchermataPonte': (g) => SchermataPonte(gioco: g),
+    'SchermataOrdina': (g) => SchermataOrdina(gioco: g),
+    'SchermataMinigiochi': (g) => SchermataMinigiochi(gioco: g),
+    'SchermataContrario': (g) => SchermataContrario(gioco: g),
+    'SchermataDuello': (g) => SchermataDuello(gioco: g),
+    'SchermataCreaEnigma': (g) => SchermataCreaEnigma(gioco: g),
+    'SchermataMieProposte': (g) => SchermataMieProposte(gioco: g),
+    'SchermataParole': (g) => SchermataParole(gioco: g),
+    'SchermataStorico': (g) => SchermataStorico(gioco: g),
+    'SchermataModalita': (g) => SchermataModalita(gioco: g),
+    'SchermataNegozio': (g) => SchermataNegozio(gioco: g),
+    'SchermataClassifica': (g) => SchermataClassifica(gioco: g),
+    'SchermataTorneo': (g) => SchermataTorneo(gioco: g),
+    'SchermataParlaAethra': (g) => SchermataParlaAethra(gioco: g),
+    'SchermataParty': (g) => SchermataParty(gioco: g),
+    'SchermataPartyHub': (g) => SchermataPartyHub(gioco: g),
+    'SchermataPosta': (g) => SchermataPosta(gioco: g),
+    'SchermataProfilo': (g) => SchermataProfilo(gioco: g),
+    'SchermataProva': (g) => SchermataProva(gioco: g),
+    'SchermataRuota': (g) => SchermataRuota(gioco: g),
+    'SchermataProfiloPubblico': (g) => SchermataProfiloPubblico(gioco: g, nick: 'nova'),
+    'SchermataAttivita': (g) => SchermataAttivita(gioco: g),
+    'SchermataStagione': (g) => SchermataStagione(gioco: g),
+    'SchermataArchivio': (g) => SchermataArchivio(gioco: g),
+    'SchermataStanze': (g) => SchermataStanze(gioco: g),
+    'StudioVfx': (g) => StudioVfx(),
+    'SchermataTorneoOnline': (g) => SchermataTorneoOnline(gioco: g, id: 'anteprima'),
+    'SchermataTutorial': (g) => SchermataTutorial(gioco: g),
+    'SchermataPartita': (g) => SchermataPartita(gioco:g, enigma:g.catalogo.base.first, modo:Modo.classic),
+    'ParoleInPartita': (g) => SchermataPartita(gioco:g, enigma:g.catalogo.base.first, modo:Modo.classic),
+    'Esito': (g) => Builder(builder: (context) => Scaffold(body: Center(
+      child: TextButton(onPressed: () {
+        final e = g.catalogo.base.first;
+        final partita = Partita(e, g.sasd, modo: Modo.classic)..prova('luce')..prova('fuoco')..prova(e.parola);
+        mostraFineGioco(context, partita, g, const Ricompensa(monete: 20));
+      }, child: const Text('Mostra esito'))))),
+    'ShopEspansioni': (g) => SchermataNegozio(gioco:g),
+    'ShopAspetto': (g) => SchermataNegozio(gioco:g),
+    'ProfiloStatistiche': (g) => SchermataProfilo(gioco:g),
+    'ProfiloCollezione': (g) => SchermataProfilo(gioco:g),
+    'ShopMonete': (g) => SchermataNegozio(gioco:g),
+    'HomeClassica': (g) => SchermataHome(gioco:g),
+    'AdminRevisione': (g) => SchermataAdmin(gioco:g,dettaglio:true,enigmiProva:const []),
+  };
+  for (final voce in viste.entries) {
+    testWidgets(voce.key, (tester) async {
+      final compatta = Platform.environment['AFFINITY_SCHERMO'] == 'compatto';
+      tester.view.physicalSize = compatta ? const Size(320, 690) : const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dati = Directory.systemTemp.createTempSync('affinity-vista');
+      addTearDown(() => dati.deleteSync(recursive: true));
+      PathProviderPlatform.instance = _Percorsi(dati.path);
+      SharedPreferences.setMockInitialValues({});
+      late Gioco g;
+      await tester.runAsync(() async { g = await Gioco.carica(); });
+      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: voce.value(g)));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
+      await tester.pump(const Duration(seconds: 1));
+      const azioni = {'HomeClassica': 'Classica', 'ShopAspetto': 'Aspetto', 'Esito': 'Mostra esito',
+        'ShopMonete': 'Monete e Plus', 'ProfiloStatistiche': 'Statistiche', 'ProfiloCollezione': 'Collezione'};
+      if (azioni[voce.key] case final etichetta?) {
+        final pulsante = find.text(etichetta).first;
+        await tester.ensureVisible(pulsante);
+        await tester.tap(pulsante);
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      if (voce.key == 'ShopEspansioni') {
+        final album = find.text('Espansioni di Aethra');
+        await tester.scrollUntilVisible(album, 180,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+        await Scrollable.ensureVisible(tester.element(album), alignment: .08);
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+      if (voce.key == 'ParoleInPartita' || voce.key == 'StoricoPistaMigliore') {
+        for (final parola in ['luce', 'fuoco']) {
+          for (final lettera in parola.split('')) {
+            await tester.tap(find.text(lettera).last);
+            await tester.pump();
+          }
+          await tester.tap(find.text('Invia').last);
+          await tester.pump(const Duration(milliseconds: 600));
+        }
+        expect(find.byTooltip('Tutte le parole usate'), findsOneWidget);
+        if (voce.key == 'StoricoPistaMigliore') {
+          final pista = find.textContaining('Pista migliore ·');
+          await tester.ensureVisible(pista);
+          await tester.tap(pista);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 650));
+          await tester.pump();
+          expect(find.text('Tentativi (2)'), findsOneWidget);
+        }
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
+}
