@@ -1,3 +1,4 @@
+import '../widget/scena_destinazione.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -142,26 +143,15 @@ class _SchermataStanzeState extends State<SchermataStanze> {
     if (mounted) _chiama('stanza-stato');
   }
 
-  Widget _scelta(String titolo, String testo, IconData icona, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: const Color(0xFF1B1738),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF3F3578))),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            leading: Icon(icona, color: kOro, size: 32),
-            title: Text(titolo, style: serif(19)),
-            subtitle: Text(testo, style: const TextStyle(color: kSmorto, fontSize: 13, height: 1.3)),
-            onTap: onTap,
-          ),
-        ),
-      );
-
   Widget _inizio() => ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
-        _scelta('2 contro 2', 'Quattro giocatori, due squadre, 3 enigmi. Vince la squadra che somma di più. +40 monete a chi vince.', Icons.groups_2_outlined,
-            () => _crea('2v2')),
-        _scelta('Battaglia', 'Da 3 a 10 giocatori, 5 enigmi. Punti per posizione a ogni enigma. 60/40/20 monete al podio.', Icons.military_tech_outlined,
-            () => _crea('battaglia')),
+        CartaDestinazione(titolo: '2 contro 2', principale: true,
+          descrizione: 'Quattro giocatori, due squadre, 3 enigmi. Vince la squadra che somma più punti.',
+          arte: kImgArte('lanterne'), icona: Icons.groups_2_rounded, accento: kCiano,
+          azione: 'Crea la stanza', onTap: () => _crea('2v2')),
+        const SizedBox(height: 14),
+        CartaDestinazione(titolo: 'Battaglia', descrizione: 'Da 3 a 10 giocatori, 5 enigmi. Ogni posizione assegna punti.',
+          arte: kImgArte('arena'), icona: Icons.military_tech_rounded,
+          azione: 'Crea la battaglia', onTap: () => _crea('battaglia')),
         const SizedBox(height: 10),
         Text('Hai un codice?', style: serif(18)),
         const SizedBox(height: 6),
@@ -291,11 +281,9 @@ class _SchermataStanzeState extends State<SchermataStanze> {
               if (_errore != null) Padding(padding: const EdgeInsets.all(8), child: Text(_errore!, style: const TextStyle(color: kArancio))),
               if (!g.account.registrato && widget.prova == null)
                 const Expanded(
-                    child: Center(
-                        child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Crea un account dal profilo per giocare nelle stanze.', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
-                )))
+                    child: MessaggioScena(icona: Icons.meeting_room_rounded,
+                  child: Text('Crea un account dal profilo per giocare nelle stanze.',
+                    style: TextStyle(color: kSmorto, height: 1.4))))
               else
                 Expanded(child: _s == null ? _inizio() : _stanza()),
             ]),

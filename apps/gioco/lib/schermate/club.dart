@@ -1,3 +1,4 @@
+import '../widget/scena_destinazione.dart';
 import '../widget/figura_atlante.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -324,13 +325,10 @@ class _SchermataClubState extends State<SchermataClub> {
     var gruppo = <Widget>[];
     void chiudi() {
       if (gruppo.isEmpty) return;
-      sezioni.add(Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(colors: [Color(0xFF23243E), Color(0xFF15142D)]),
-          border: Border.all(color: const Color(0xFF504C70))),
-        margin: const EdgeInsets.only(bottom: 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gruppo),
+      sezioni.add(Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Pannello(opaco: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gruppo)),
       ));
       gruppo = [];
     }
@@ -370,10 +368,11 @@ class _SchermataClubState extends State<SchermataClub> {
   Widget _intestazioneClub(Map<String, dynamic> c) {
     final acq = (c['acquisti'] as List? ?? const []);
     final liv = (c['livello'] as num).toInt(), xp = (c['xp'] as num).toInt(), prossimo = (c['xpProssimo'] as num).toInt(), base = 4 * (liv - 1) * (liv - 1);
-    return Pannello(
-      opaco: true,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ScenaDestinazione(arte: kImgArte('castello'), accento: kCiano,
+        altezzaArte: 80,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(width: 84, height: 84, alignment: Alignment.center, decoration: BoxDecoration(
             shape: BoxShape.circle, border: Border.all(color: kOro),
@@ -419,7 +418,7 @@ class _SchermataClubState extends State<SchermataClub> {
             TextSpan(text: ((c['aethra'] as Map?)?['motto'] ?? '').toString()),
           ]), style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic, fontSize: 13.5)),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -945,7 +944,7 @@ class _SchermataClubState extends State<SchermataClub> {
     ];
     final s = _sezione.clamp(0, sezioni.length - 1);
     return Scaffold(
-      body: Cosmo(scena: 'cittadella', 
+      body: Cosmo(scena: 'cittadella', lettura: true,
         intensitaNebulosa: .43,
         accento: kCiano,
         child: SafeArea(
@@ -954,7 +953,7 @@ class _SchermataClubState extends State<SchermataClub> {
             if (_occupato) const LinearProgressIndicator(minHeight: 2, color: kOro, backgroundColor: Colors.transparent),
             if (c != null)
               SizedBox(
-                height: 52,
+                height: 20 + MediaQuery.textScalerOf(context).scale(38),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -994,7 +993,13 @@ class _SchermataClubState extends State<SchermataClub> {
                               ..._riquadri(_senzaClub())
                             else ...[
                               if (s == 0) _intestazioneClub(c),
-                              if (s != 0) TitoloIllustrato(sezioni[s].$1, arte: 'cittadella'),
+                              if (s != 0) Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: TitoloIllustrato(sezioni[s].$1, arte: switch (sezioni[s].$1) {
+                                  'Membri' => 'lanterne', 'Negozio' => 'emporio',
+                                  'Classifica' => 'trofei', 'Gestione' => 'neurale',
+                                  _ => 'cittadella',
+                                })),
                               ..._riquadri(switch (sezioni[s].$1) {
                                 'Membri' => _sezioneMembri(c),
                                 'Attività' => [..._sezioneAttivita(c), ..._sezioneInsieme(c)],
@@ -1025,7 +1030,13 @@ class _TitoloClub extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 5, bottom: 8),
     child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      const Icon(Icons.diamond_outlined, color: kOro, size: 15),
+      Icon(switch (titolo) {
+        'Enigma del club' => Icons.extension_rounded,
+        'Atlante settimanale' => Icons.auto_awesome_rounded,
+        'Costellazione del club' => Icons.hub_rounded,
+        'Obiettivo della settimana' => Icons.flag_rounded,
+        _ => Icons.shield_moon_rounded,
+      }, color: kCiano, size: 19),
       Text(titolo, style: serif(19, spacing: .03)),
       if (destra != null) destra!,
     ]),

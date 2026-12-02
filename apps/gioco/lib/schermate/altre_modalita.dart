@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
-import '../widget/portale_affinity.dart';
+import '../widget/scena_destinazione.dart';
 import 'minigiochi.dart';
 import 'partita.dart';
 
@@ -45,29 +45,18 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
           IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
           Expanded(child: Text('Altre modalità', style: serif(23, color: kOroTitolo))),
         ])),
-        Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-          SezionePortale(titolo: 'Attività', figli: [
-            CartaPortale(
-              titolo: 'Daily',
-              descrizione: completata ? 'Completata · torna domani' : 'La parola del giorno per tutta la community',
-              icona: Icons.wb_twilight_rounded,
-              accento: const Color(0xFFFFD978),
-              larghezza: MediaQuery.sizeOf(context).width - 36, altezza: 184,
-              immagine: 'assets/grafica/arte/avventura.webp',
-              onTap: completata ? null : _daily,
-            ),
-            CartaPortale(
-              titolo: 'Minigiochi',
-              descrizione: 'Catena, Intruso, Ponte, Ordina e Svela',
-              icona: Icons.sports_esports_rounded,
-              accento: kCiano,
-              larghezza: MediaQuery.sizeOf(context).width - 36, altezza: 184,
-              immagine: 'assets/grafica/arte/lanterne.webp',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => SchermataMinigiochi(gioco: g),
-              )),
-            ),
-          ]),
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
+          CartaDestinazione(titolo: 'Daily', principale: true,
+            descrizione: completata ? 'La parola di oggi è completata. Un nuovo enigma ti aspetta domani.' : 'Una parola al giorno, lo stesso enigma per tutta la community.',
+            arte: kImgArte('avventura'), icona: Icons.wb_twilight_rounded,
+            azione: completata ? 'Completata' : 'Gioca il Daily',
+            onTap: completata ? null : _daily),
+          const SizedBox(height: 16),
+          CartaDestinazione(titolo: 'Minigiochi', descrizione: 'Catena, Intruso, Ponte, Ordina e Svela. Scegli la tua prossima sfida.',
+            arte: kImgArte('lanterne'), icona: Icons.sports_esports_rounded,
+            accento: kCiano, azione: 'Scegli un minigioco',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => SchermataMinigiochi(gioco: g)))),
         ])),
       ]))),
     );

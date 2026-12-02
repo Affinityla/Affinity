@@ -1,3 +1,4 @@
+import '../widget/scena_destinazione.dart';
 import 'revisione_cieca.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -57,8 +58,11 @@ class _SchermataAdminState extends State<SchermataAdmin> {
   Widget _voce(int indice, String descrizione, IconData icona, Color accento) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
-      child: Pannello(
-        padding: EdgeInsets.zero,
+      child: Material(
+        color: const Color(0xFF172036),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: accento.withValues(alpha: .35))),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
           leading: Container(
@@ -90,20 +94,18 @@ class _SchermataAdminState extends State<SchermataAdmin> {
   }
 
   Widget _gruppo(String titolo, String nota, IconData icona, List<Widget> voci, Color accento) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
-    child: Pannello(
-      opaco: true,
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-      child: ExpansionTile(
-        key: PageStorageKey(titolo),
-        initiallyExpanded: titolo == 'Contenuti',
-        leading: Icon(icona, color: accento),
-        title: Text(titolo, style: serif(18)),
-        subtitle: Text(nota, style: const TextStyle(color: kSmorto, fontSize: 13)),
-        childrenPadding: const EdgeInsets.fromLTRB(9, 0, 9, 8),
-        children: voci,
-      ),
-    ),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Icon(icona, color: accento, size: 22),
+        const SizedBox(width: 10),
+        Expanded(child: Text(titolo, style: serif(23))),
+      ]),
+      const SizedBox(height: 5),
+      Text(nota, style: const TextStyle(color: kSmorto, fontSize: 13)),
+      const SizedBox(height: 12),
+      ...voci,
+    ]),
   );
 
   @override
@@ -114,7 +116,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
       body: Cosmo(scena: 'neurale', child: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 3, 16, 6),
-          child: TestataScena(arte: 'osservatorio', child: Row(children: [
+          child: TestataScena(arte: 'neurale', child: Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
             const Icon(Icons.admin_panel_settings_rounded, color: kOro, size: 22),
             const SizedBox(width: 8),
@@ -127,6 +129,14 @@ class _SchermataAdminState extends State<SchermataAdmin> {
           Expanded(child: _pagine[indice])
         else
           Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+            Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: ScenaDestinazione(arte: kImgArte('neurale'), accento: kCiano,
+                altezzaArte: 90, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Revisione e pubblicazione', style: serif(24)),
+                  const SizedBox(height: 6),
+                  const Text('Proposte, catalogo e segnalazioni. Scegli una sezione per iniziare.',
+                    style: TextStyle(color: kSmorto, height: 1.4)),
+                ]))),
             _gruppo('Contenuti', 'Revisione e organizzazione degli enigmi', Icons.auto_awesome_rounded, [
               _voce(0, 'Approva, revisiona o scarta le proposte', Icons.extension_rounded, kOroChiaro),
               _voce(1, 'Gestisci il catalogo pubblicato', Icons.menu_book_rounded, kCiano),

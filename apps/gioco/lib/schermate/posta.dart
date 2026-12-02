@@ -77,11 +77,9 @@ class _SchermataPostaState extends State<SchermataPosta> {
               child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
                 if (giorno != null) _CartaAccesso(giorno: giorno, onRitira: () => _ritiraAccesso(giorno)),
                 if (_lettere.isEmpty && giorno == null)
-                  const Padding(
-                    padding: EdgeInsets.all(40),
+                  const MessaggioScena(icona: Icons.mark_email_read_rounded,
                     child: Text('Nessun messaggio per ora.',
-                        textAlign: TextAlign.center, style: TextStyle(color: kSmorto, height: 1.5)),
-                  ),
+                      style: TextStyle(color: kSmorto, height: 1.5))),
                 for (final x in _lettere)
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),

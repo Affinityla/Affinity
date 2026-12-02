@@ -182,13 +182,9 @@ class _SchermataAmiciState extends State<SchermataAmici> {
                 ])),
                 if (!g.account.registrato && !_prova)
                   const Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(30),
-                        child: Text('Per aggiungere amici e sfidarli serve un account: crealo dal Profilo.',
-                            textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 15)),
-                      ),
-                    ),
+                    child: MessaggioScena(icona: Icons.groups_rounded,
+                      child: Text('Per aggiungere amici e sfidarli serve un account: crealo dal Profilo.',
+                        style: TextStyle(color: kSmorto, fontSize: 15, height: 1.4))),
                   )
                 else ...[
                   const TabBar(

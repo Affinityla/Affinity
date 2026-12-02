@@ -189,6 +189,10 @@ void main() {
     'HomeClassica': (g) => SchermataHome(gioco:g),
     'AdminRevisione': (g) => SchermataAdmin(gioco:g,dettaglio:true,enigmiProva:const []),
   };
+  for (final nome in ['ClubMembri', 'ClubAttivita', 'ClubNegozio', 'ClubClassifica', 'ClubGestione']) {
+    viste[nome] = viste['SchermataClub']!;
+  }
+  viste['ProfiloAccount'] = viste['SchermataProfilo']!;
   for (final voce in viste.entries) {
     testWidgets(voce.key, (tester) async {
       final compatta = Platform.environment['AFFINITY_SCHERMO'] == 'compatto';
@@ -205,12 +209,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
       await tester.pump(const Duration(seconds: 1));
-      const azioni = {'HomeClassica': 'Classica', 'ShopAspetto': 'Aspetto', 'Esito': 'Mostra esito',
+      const azioni = {
+        'ClubMembri': 'Membri', 'ClubAttivita': 'Attività', 'ClubNegozio': 'Negozio',
+        'ClubClassifica': 'Classifica', 'ClubGestione': 'Gestione', 'ProfiloAccount': 'Account',
+        'HomeClassica': 'Classica', 'ShopAspetto': 'Aspetto', 'Esito': 'Mostra esito',
         'ShopMonete': 'Monete e Plus', 'ProfiloStatistiche': 'Statistiche', 'ProfiloCollezione': 'Collezione'};
       if (azioni[voce.key] case final etichetta?) {
         final pulsante = find.text(etichetta).first;
-        await tester.ensureVisible(pulsante);
+        if (voce.key.startsWith('Club')) {
+          await tester.scrollUntilVisible(find.text(etichetta), 120,
+            scrollable: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.right).first);
+          await Scrollable.ensureVisible(tester.element(pulsante), alignment: .5);
+          await tester.pump(const Duration(milliseconds: 300));
+        } else {
+          await tester.ensureVisible(pulsante);
+        }
         await tester.tap(pulsante);
+        if (voce.key.startsWith('Club')) {
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, etichetta)).selected, isTrue);
+        }
         await tester.pump();
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
         await tester.pump(const Duration(seconds: 1));

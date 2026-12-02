@@ -1,3 +1,4 @@
+import '../widget/scena_destinazione.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
@@ -296,7 +297,11 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
 
   SfondoProfilo get _sfondoProfilo => sfondiProfilo.firstWhere((x) => x.id == pr.sfondoProfilo, orElse: () => sfondiProfilo.first);
 
-  Widget _sezione(String t) => TitoloIllustrato(t, arte: 'atlante');
+  Widget _sezione(String t) => TitoloIllustrato(t, arte: switch (t) {
+    'Statistiche' => 'passaporto', 'Medaglie' => 'trofei',
+    'Personalizza profilo' => 'avatar', 'Account' => 'osservatorio',
+    _ => 'atlante',
+  });
 
 
   @override
@@ -320,17 +325,9 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
             Intestazione(gioco: g, titolo: 'Profilo'),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kBordoOro),
-                    color: kPannello,
-                    image: DecorationImage(image: AssetImage(_sfondoProfilo.immagine), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0xA3091226), BlendMode.srcATop)),
-                  ),
-                  child: Column(children: [
-                    Row(children: [
-                      AuraCosmetica(
+                ScenaDestinazione(
+                  arte: _sfondoProfilo.immagine, accento: kViola, altezzaArte: 126,
+                  simbolo: AuraCosmetica(
                         aura: sceltaCosmetica(pr, 'aure'),
                         dimensione: 84,
                         child: Stack(clipBehavior: Clip.none, children: [
@@ -343,7 +340,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                                 child: Stemma(dati: cl['stemma'] as Map?, dimensione: 34, animato: (cl['acquisti'] as List).contains('stemma_animato'))),
                         ]),
                       ),
-                      const SizedBox(width: 16),
+                  child: Column(children: [
+                    Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           GestureDetector(
@@ -392,9 +390,8 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Row(children: [
+                    Wrap(alignment: WrapAlignment.spaceBetween, spacing: 16, runSpacing: 4, children: [
                       Text('${pr.punti} XP', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
-                      const Spacer(),
                       Text('${pr.puntiAlProssimo} XP al livello ${pr.livello + 1}', style: const TextStyle(color: kSmorto, fontSize: 12.5)),
                     ]),
                     if (_scheda == 1) ...[
@@ -462,22 +459,12 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                 ),
                 if (_scheda == 0) ...[
                 const SizedBox(height: 10),
-                Material(
-                  color: Colors.transparent,
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: kViola),
-                      image: immagineNebulosa(),
-                    ),
-                    child: ListTile(
-                      leading: const Icon(Icons.auto_awesome, color: kCiano),
-                      title: Text('Costellazione personale', style: serif(17, spacing: .02)),
-                      subtitle: Text('${pr.risolti.length} stelle accese', style: const TextStyle(color: kTesto)),
-                      trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CostellazionePersonale(gioco: g))),
-                    ),
-                  ),
+                CartaDestinazione(
+                  titolo: 'La tua costellazione', descrizione: '${pr.risolti.length} parole trovate, una stella per ciascuna.',
+                  arte: kImgArte('atlante'), icona: Icons.auto_awesome_rounded,
+                  accento: kCiano, azione: 'Esplora le tue stelle',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => CostellazionePersonale(gioco: g))),
                 ),
                 const SizedBox(height: 8),
                 ListTile(

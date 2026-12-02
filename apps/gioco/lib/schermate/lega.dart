@@ -1,3 +1,4 @@
+import '../widget/scena_destinazione.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -70,7 +71,9 @@ class _SchermataLegaState extends State<SchermataLega> {
                       : const Center(child: CircularProgressIndicator(color: kOro)),
                 )
               else ...[
-                Pannello(
+                const SizedBox(height: 14),
+                ScenaDestinazione(arte: kImgArte('trofei'), accento: kCiano,
+                  altezzaArte: 100,
                   child: Column(children: [
                     Text(membri.isEmpty ? 'Gioca una partita per entrare in una lega' : 'Lega ${d['lega']} · sei ${d['posizione']}° su ${membri.length}',
                         style: serif(18), textAlign: TextAlign.center),

@@ -108,6 +108,17 @@ final temaAffinity = ThemeData(
     textStyle: const TextStyle(fontFamily: 'AffinitySans', color: kTesto, fontSize: 13)),
   bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kPannello, surfaceTintColor: Colors.transparent),
   listTileTheme: const ListTileThemeData(iconColor: kViola, textColor: kTesto),
+  progressIndicatorTheme: const ProgressIndicatorThemeData(
+    color: kCiano, linearTrackColor: Color(0xFF28314D)),
+  tabBarTheme: const TabBarThemeData(
+    labelColor: kOroChiaro, unselectedLabelColor: kSmorto,
+    indicatorColor: kCiano, dividerColor: Color(0x4471E1F4),
+    labelStyle: TextStyle(fontFamily: 'AffinitySans', fontWeight: FontWeight.w800),
+    unselectedLabelStyle: TextStyle(fontFamily: 'AffinitySans', fontWeight: FontWeight.w500)),
+  expansionTileTheme: const ExpansionTileThemeData(
+    iconColor: kCiano, collapsedIconColor: kOro, textColor: kOroChiaro,
+    collapsedTextColor: kTesto, shape: Border(), collapsedShape: Border()),
+
   appBarTheme: const AppBarTheme(
     backgroundColor: Colors.transparent,
     foregroundColor: kOroChiaro,
