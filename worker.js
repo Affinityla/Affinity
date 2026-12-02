@@ -5771,6 +5771,27 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ ok: true });
       } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
+    // 2/12/2026: tasto «Salva sul server» nell'app: il pod copia l'adattatore (Aethra o AFFINITY) qui,
+    // e l'app ne segue l'avanzamento con salva-stato.
+    if (u.pathname === "/api/aehtra/salva-adesso" || u.pathname === "/api/aehtra/salva-stato") {
+      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const avvia = u.pathname === "/api/aehtra/salva-adesso";
+      if (avvia && req.method !== "POST") return new Response("no", { status: 405 });
+      const c = u.searchParams.get("c") === "affinity" ? "affinity" : "aethra";
+      if (avvia) registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "salva adattatore " + c);
+      const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
+      if (!url) return J({ ok: false, errore: "Il pod è spento: accendilo prima." });
+      try {
+        const chiedi = (tok) => fetch(url.replace(/\/$/, "") + (avvia ? "/lotto/salva?c=" + c : "/lotto/salva-stato"), { method: avvia ? "POST" : "GET", headers: { "x-token": tok }, signal: AbortSignal.timeout(20000) });
+        let r = await chiedi(await podToken());
+        if (r.status === 401 || r.status === 403) r = await chiedi(TOKEN);
+        if (r.status === 404) return J({ ok: false, errore: "Il pod non conosce ancora il salvataggio dall'app: riavvialo una volta." });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return J({ ok: false, errore: j.errore || "Il pod non ha accettato la richiesta (" + r.status + ")." });
+        return J(avvia ? j : { ok: true, ...j });
+      } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
+    }
     if (u.pathname === "/api/aehtra/lotto-stato") {
       if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
