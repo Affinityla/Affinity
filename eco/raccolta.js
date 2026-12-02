@@ -266,7 +266,7 @@ async function metadati(st, p) {
   return { categorie: cat, difficolta: diff };
 }
 export async function vistaPubblica(st, p) {
-  return { id: p.id, taglia: p.taglia, titolo: p.titolo, descrizione: p.descrizione || "", prezzoMonete: p.prezzoMonete, stato: p.stato === "pronto" ? "pronto" : p.stato,
+  return { id: p.id, taglia: p.taglia, titolo: p.titolo, tema: p.tema || "", descrizione: p.descrizione || "", prezzoMonete: p.prezzoMonete, stato: p.stato === "pronto" ? "pronto" : p.stato,
     numeroEnigmi: p.enigmi.length, versione: p.versione, ...(await metadati(st, p)) };
 }
 export async function pubblicati(st) {
