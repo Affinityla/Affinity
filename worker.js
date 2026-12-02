@@ -6060,10 +6060,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // pannello admin dentro l'app: serve un account con il ruolo admin (dato dalla pagina /api/admin)
       const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
       const io = await ut.fetch(new Request("https://x/api/acc/io", { headers: { authorization: req.headers.get("authorization") || "" } }));
-      // TEMPORANEO (2/12/2026 sera, autorizzato da Andrei): accesso con la chiave del server (x-admin: AFFINITY_TOKEN)
-      // per la seconda revisione degli enigmi fatta da Claude; le azioni risultano a nome «claude». Da togliere a fine revisione.
-      const conChiave = !!TOKEN && req.headers.get("x-admin") === TOKEN;
-      const chi = conChiave ? { profilo: { admin: true, nick: "claude" } } : (io.ok ? await io.json() : null);
+      const chi = io.ok ? await io.json() : null;
       if (!chi || !chi.profilo || !chi.profilo.admin) return J({ errore: "Solo per gli admin." }, 403);
       const rac = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const cosa = u.pathname.slice("/api/gestione/".length);
