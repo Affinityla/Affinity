@@ -469,7 +469,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
         title: Text('Torneo', style: serif(21)),
         actions: [if (t != null && t['iscritto'] == true && (t['stato'] == 'iscrizioni' || t['stato'] == 'in_corso')) TextButton(onPressed: _esci, child: const Text('Esci'))],
       ),
-      body: t == null
+      body: Cosmo(scena: 'arena', child: t == null
           ? Center(child: Text(_errore ?? 'Caricamento…', style: const TextStyle(color: kSmorto)))
           : ListView(padding: const EdgeInsets.all(14), children: [
               Text('${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Punteggio'} · ${t['posti']}/${t['capienza']} · ${t['stato']}',
@@ -515,7 +515,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                 title: const Text('Regole', style: TextStyle(color: kOroChiaro)),
                 children: [for (final r in _regole) Padding(padding: const EdgeInsets.all(6), child: Text('• $r', style: const TextStyle(color: kSmorto)))],
               ),
-            ]),
+            ])),
     );
   }
 }
@@ -562,7 +562,7 @@ class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> 
     final eventi = _dati?['eventi'] as List? ?? const [];
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(child: SafeArea(child: Column(children: [
+      body: Cosmo(scena: 'arena', child: SafeArea(child: Column(children: [
         Row(children: [
           IconButton(onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),

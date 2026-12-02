@@ -78,7 +78,7 @@ TextStyle serif(double size, {Color color = kOroTitolo, double spacing = .06, Fo
       fontSize: size,
       fontWeight: weight,
       color: color,
-      letterSpacing: size * spacing,
+      letterSpacing: spacing.abs() > .3 ? spacing : size * spacing,
       shadows: const [Shadow(color: Color(0x885B46A4), blurRadius: 8, offset: Offset(0, 2))],
     );
 
@@ -176,9 +176,10 @@ String formattaPct(double p) => '${p.toStringAsFixed(2).replaceAll('.', ',')}%';
 /// Sfondo: cielo stellato con bagliori viola e l'orizzonte luminoso in basso.
 class Cosmo extends StatelessWidget {
   final Widget child;
+  final String scena;
   final double opacita, intensitaNebulosa;
   final Color? accento;
-  const Cosmo({super.key, required this.child, this.opacita = .65, this.intensitaNebulosa = .25, this.accento});
+  const Cosmo({super.key, required this.child, this.scena = 'affinity_universo', this.opacita = .65, this.intensitaNebulosa = .25, this.accento});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
@@ -208,33 +209,15 @@ class Cosmo extends StatelessWidget {
                   center: const Alignment(0, -1.1), radius: 1.25, colors: [Aspetto.tema!.withValues(alpha: .30), Aspetto.tema!.withValues(alpha: 0)]),
             ),
           ),
-        if (Aspetto.sfondo != null)
-          Opacity(opacity: .55, child: Image.asset(Aspetto.sfondo!, fit: BoxFit.cover, alignment: Alignment.bottomCenter))
-        else if (intensitaNebulosa > 0)
-          Opacity(opacity: intensitaNebulosa, child: Image.asset(kImgNebulosa, fit: BoxFit.cover, alignment: Alignment.center)),
-        if (Aspetto.sfondo == null)
-          Opacity(opacity: .38, child: Image.asset('assets/grafica/arte/affinity_universo.webp', fit: BoxFit.cover, alignment: Alignment.center)),
-        const CustomPaint(painter: _Stelle()),
-        if (Aspetto.sfondo == null)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: MediaQuery.of(context).size.height * .22,
-          child: Opacity(
-            opacity: opacita,
-            child: ShaderMask(
-              shaderCallback: (r) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.white],
-                stops: [0, .55],
-              ).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: Image.asset(kImgSfondo, fit: BoxFit.cover, alignment: Alignment.bottomCenter),
-            ),
-          ),
-        ),
+        Image.asset(Aspetto.sfondo ?? kImgArte(scena), fit: BoxFit.cover,
+          alignment: Alignment.topCenter),
+        DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [const Color(0x5C0D1025), Color.lerp(const Color(0x9E0D1025),
+            const Color(0xDF101023), opacita.clamp(0, 1).toDouble())!, const Color(0xDC090A19)],
+          stops: const [0, .56, 1]))),
+        if (intensitaNebulosa > 0) Opacity(opacity: intensitaNebulosa.clamp(0, 1).toDouble() * .5,
+          child: const CustomPaint(painter: _Stelle())),
         NebulosaViva(accento: accento),
         child,
       ]);
@@ -290,8 +273,8 @@ class Pannello extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: opaco
-            ? const [Color(0xFF30265C), Color(0xFF201B42), Color(0xFF171633)]
-            : const [Color(0xF32D2458), Color(0xF3211B43), Color(0xF3171633)],
+            ? const [Color(0xFF292940), Color(0xFF17192D), Color(0xFF101124)]
+            : const [Color(0xFF27253F), Color(0xF815162E), Color(0xFE100E22)],
         stops: const [0, .56, 1],
       ),
       boxShadow: const [
@@ -304,7 +287,7 @@ class Pannello extends StatelessWidget {
       child: Stack(children: [
         Positioned.fill(
           child: Opacity(
-            opacity: opaco ? .30 : .24,
+            opacity: opaco ? .09 : .16,
             child: Image.asset('assets/grafica/arte/affinity_universo.webp', fit: BoxFit.cover, alignment: Alignment.topCenter),
           ),
         ),
@@ -355,11 +338,30 @@ class Pannello extends StatelessWidget {
             child: Icon(Icons.auto_awesome_rounded, size: 11, color: kOroChiaro.withValues(alpha: .56)),
           ),
         ),
+        const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Incisione()))),
         Padding(padding: padding, child: child),
       ]),
     ),
     ),
   );
+}
+
+class _Incisione extends CustomPainter {
+  const _Incisione();
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.shortestSide < 36) return;
+    final pen = Paint()..color = const Color(0xBAF6CF86)..style = PaintingStyle.stroke..strokeWidth = 1;
+    for (final right in [false, true]) {
+      canvas.save();
+      if (right) { canvas.translate(size.width, size.height); canvas.rotate(math.pi); }
+      canvas.drawPath(Path()..moveTo(6, 25)..lineTo(6, 16)..lineTo(16, 6)..lineTo(37, 6), pen);
+      canvas.drawPath(Path()..moveTo(10, 12)..lineTo(13, 9)..lineTo(16, 12)..lineTo(13, 15)..close(), pen);
+      canvas.restore();
+    }
+  }
+  @override
+  bool shouldRepaint(_Incisione oldDelegate) => false;
 }
 
 /// Pulsante principale dorato del web.
@@ -383,12 +385,12 @@ class PulsanteOro extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFFFDF9A)),
                 gradient: const LinearGradient(
-                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF1C0), Color(0xFFE6A548)]),
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF53448F), Color(0xFF30265A), Color(0xFF4F3270)]),
                 boxShadow: const [BoxShadow(color: Color(0x40D7A663), blurRadius: 13, offset: Offset(0, 4))],
               ),
               child: Center(
                 child: Text(testo,
-                    style: TextStyle(color: const Color(0xFF21132A), fontWeight: FontWeight.w800, fontSize: dimensione)),
+                    style: TextStyle(color: kOroChiaro, fontFamily: 'Georgia', letterSpacing: .5, fontWeight: FontWeight.w800, fontSize: dimensione)),
               ),
             ),
           ),
@@ -414,7 +416,7 @@ class PulsanteScuro extends StatelessWidget {
             child: Ink(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF4A378A), Color(0xFF282052)]),
+                gradient: const LinearGradient(colors: [Color(0xFF25485D), Color(0xFF252347)]),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: evidenziato ? kOro : const Color(0xFF4E4392), width: evidenziato ? 1.5 : 1),
               ),

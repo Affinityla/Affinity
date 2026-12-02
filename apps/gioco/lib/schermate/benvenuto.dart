@@ -318,7 +318,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kInchiostro,
         resizeToAvoidBottomInset: true,
-        body: Cosmo(
+        body: Cosmo(scena: 'avatar', 
           intensitaNebulosa: .56,
           accento: kViola,
           child: SafeArea(

@@ -46,7 +46,7 @@ class _SchermataCategorieState extends State<SchermataCategorie> {
   Widget build(BuildContext context) {
     final cat = g.categorie.tassonomia;
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'carte', 
         accento: kCiano,
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [

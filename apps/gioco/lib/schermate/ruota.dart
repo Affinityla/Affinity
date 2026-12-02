@@ -156,7 +156,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFF09071C),
-        body: Cosmo(
+        body: Cosmo(scena: 'affinity_universo', 
           intensitaNebulosa: .58,
           accento: const Color(0xFF9B64E9),
           child: SafeArea(
@@ -187,7 +187,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
                             animation: _c,
                             builder: (context, child) => Transform.rotate(
                               angle: _da + (_a - _da) * Curves.easeOutCubic.transform(_c.value),
-                              child: SizedBox(width: lato, height: lato, child: const CustomPaint(painter: _Ruota())),
+                              child: SizedBox(width: lato, height: lato, child: CustomPaint(foregroundPainter: const _Ruota(), child: Image.asset('assets/grafica/arte/ruota_astrale.webp'))),
                             ),
                           ),
                         ),
@@ -300,156 +300,25 @@ class _Ruota extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.shortestSide / 2;
     final n = premiRuota.length, sp = 2 * math.pi / n;
-    final outer = Rect.fromCircle(center: c, radius: r - 2);
-
-    // Halo diffuso e fondale profondo, come un astrolabio acceso nel vuoto.
-    canvas.drawCircle(c, r - 1, Paint()
-      ..color = const Color(0xFF8F56EE).withValues(alpha: .44)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30));
-    canvas.drawCircle(c, r - 8, Paint()
-      ..shader = const RadialGradient(colors: [Color(0xFF3B286A), Color(0xFF100B27), Color(0xFF08071B)])
-        .createShader(Rect.fromCircle(center: c, radius: r)));
-
-    // Corona metallica multistrato.
-    for (final (inset, stroke, color) in <(double, double, Color)>[
-      (2, 4, const Color(0xFFFFE9A8)),
-      (8, 2, const Color(0xFFB875FF)),
-      (13, 1, const Color(0xFF6FE8FF)),
-    ]) {
-      canvas.drawCircle(c, r - inset, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = stroke);
-    }
-
-    // Spicchi sfaccettati, ciascuno con nucleo luminoso e bordo inciso.
     for (var i = 0; i < n; i++) {
-      final ini = -math.pi / 2 + i * sp;
-      final path = Path()..moveTo(c.dx, c.dy)
-        ..arcTo(outer.deflate(15), ini, sp, false)..close();
-      final base = premiRuota[i].colore;
-      canvas.drawPath(path, Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-.18, -.2),
-          radius: 1.08,
-          colors: [Color.lerp(base, Colors.white, .34)!, base, Color.lerp(base, const Color(0xFF07071A), .66)!],
-          stops: const [0, .56, 1],
-        ).createShader(outer));
-      canvas.drawPath(path, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = const Color(0xBFFFF0BD));
-      // Riflesso sottile sul bordo esterno di ogni spicchio.
-      final edge = Path()..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + (r - 18) * math.cos(ini), c.dy + (r - 18) * math.sin(ini));
-      canvas.drawPath(edge, Paint()..color = const Color(0x4478E8FF)..strokeWidth = 1);
-
+      final angle = (i + .5) * sp;
       canvas.save();
       canvas.translate(c.dx, c.dy);
-      canvas.rotate(ini + sp / 2 + math.pi / 2);
-      final label = premiRuota[i].nome;
-      final tp = TextPainter(
-        text: TextSpan(text: label,
-          style: TextStyle(
-            color: premiRuota[i].raro ? const Color(0xFFFFF0A7) : const Color(0xFFF9F2FF),
-            fontSize: label.length > 13 ? 9.2 : 10.3,
-            fontWeight: FontWeight.w900,
-            letterSpacing: .15,
-            shadows: const [Shadow(color: Color(0xEE10091D), blurRadius: 5, offset: Offset(0, 1))],
-          )),
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-        maxLines: 2,
+      canvas.rotate(angle);
+      canvas.translate(0, -r * .80);
+      if (angle > math.pi / 2 && angle < 3 * math.pi / 2) canvas.rotate(math.pi);
+      final label = TextPainter(
+        textDirection: TextDirection.ltr, textAlign: TextAlign.center, maxLines: 2,
+        text: TextSpan(text: premiRuota[i].nome, style: TextStyle(
+          fontFamily: 'Georgia', fontWeight: FontWeight.bold, fontSize: r * .073,
+          color: kOroChiaro, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
       )..layout(maxWidth: r * .53);
-      tp.paint(canvas, Offset(-tp.width / 2, -r * .73));
+      final rect = Rect.fromCenter(center: Offset.zero, width: label.width + 10, height: label.height + 4);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)),
+        Paint()..color = const Color(0xCA140D25));
+      label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
       canvas.restore();
-
-      const iconePremi = <IconData>[
-        Icons.monetization_on_rounded,
-        Icons.confirmation_num_rounded,
-        Icons.paid_rounded,
-        Icons.shield_rounded,
-        Icons.savings_rounded,
-        Icons.stars_rounded,
-        Icons.workspace_premium_rounded,
-        Icons.auto_awesome_rounded,
-      ];
-      final metaIcona = ini + sp / 2;
-      final centroIcona = Offset(
-        c.dx + r * .48 * math.cos(metaIcona),
-        c.dy + r * .48 * math.sin(metaIcona),
-      );
-      canvas.drawCircle(centroIcona, r * .073, Paint()
-        ..color = const Color(0x995F4BA5)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-      final icona = iconePremi[i % iconePremi.length];
-      final simbolo = TextPainter(
-        text: TextSpan(
-          text: String.fromCharCode(icona.codePoint),
-          style: TextStyle(
-            fontFamily: 'MaterialIcons',
-            fontSize: r * .105,
-            color: premiRuota[i].raro ? const Color(0xFFFFF0A7) : const Color(0xFFDCF8FF),
-            shadows: const [Shadow(color: Color(0xAA8FEAFF), blurRadius: 8)],
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      simbolo.paint(canvas, Offset(centroIcona.dx - simbolo.width / 2, centroIcona.dy - simbolo.height / 2));
-
-      final led = Offset(c.dx + (r - 11) * math.cos(ini + sp / 2), c.dy + (r - 11) * math.sin(ini + sp / 2));
-      canvas.drawCircle(led, premiRuota[i].raro ? 6 : 4.1, Paint()
-        ..color = (premiRuota[i].raro ? const Color(0xFFFFE790) : const Color(0xFF91EFFF))
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
-      canvas.drawCircle(led, premiRuota[i].raro ? 3.4 : 2.4, Paint()
-        ..color = premiRuota[i].raro ? const Color(0xFFFFF6C8) : const Color(0xFFECFCFF));
     }
-
-    // Costellazione incisa in ogni spicchio: piccoli nodi luminosi e fili sottili.
-    for (var i = 0; i < n; i++) {
-      final mid = -math.pi / 2 + (i + .5) * sp;
-      final p1 = Offset(c.dx + r * .34 * math.cos(mid - .13), c.dy + r * .34 * math.sin(mid - .13));
-      final p2 = Offset(c.dx + r * .45 * math.cos(mid + .02), c.dy + r * .45 * math.sin(mid + .02));
-      final p3 = Offset(c.dx + r * .56 * math.cos(mid - .07), c.dy + r * .56 * math.sin(mid - .07));
-      final filo = Paint()..color = const Color(0x779BEAFF)..strokeWidth = 1;
-      canvas.drawLine(p1, p2, filo);
-      canvas.drawLine(p2, p3, filo);
-      for (final (p, rad) in [(p1, 2.0), (p2, 3.2), (p3, 1.8)]) {
-        canvas.drawCircle(p, rad * 2.5, Paint()..color = const Color(0x668DEAFF)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
-        canvas.drawCircle(p, rad, Paint()..color = const Color(0xFFE9F9FF));
-      }
-    }
-
-    // Anello di micro-luci: la ruota resta leggibile anche senza animazione.
-    for (var i = 0; i < 48; i++) {
-      final a = -math.pi / 2 + i * 2 * math.pi / 48;
-      final p = Offset(c.dx + (r - 18) * math.cos(a), c.dy + (r - 18) * math.sin(a));
-      final luce = i % 6 == 0;
-      canvas.drawCircle(p, luce ? 3.2 : 1.35, Paint()
-        ..color = (luce ? const Color(0xFFFFE8A1) : const Color(0xFF9BEAFF)));
-      if (luce) {
-        canvas.drawCircle(p, 7, Paint()..color = const Color(0x66FFE08A)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
-      }
-    }
-
-    // Disco centrale a gemma, con doppio bordo e stella incisa.
-    canvas.drawCircle(c, r * .205, Paint()..color = const Color(0xFF09071C)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
-    canvas.drawCircle(c, r * .19, Paint()
-      ..shader = const RadialGradient(colors: [Color(0xFFFFF5CC), Color(0xFFFFCF65), Color(0xFF9B4FC8), Color(0xFF281344)])
-        .createShader(Rect.fromCircle(center: c, radius: r * .19)));
-    canvas.drawCircle(c, r * .145, Paint()..color = const Color(0xFF261542)
-      ..style = PaintingStyle.stroke..strokeWidth = 2);
-    final stella = Path();
-    for (var i = 0; i < 10; i++) {
-      final a = -math.pi / 2 + i * math.pi / 5;
-      final rr = i.isEven ? r * .11 : r * .047;
-      final q = Offset(c.dx + rr * math.cos(a), c.dy + rr * math.sin(a));
-      if (i == 0) { stella.moveTo(q.dx, q.dy); } else { stella.lineTo(q.dx, q.dy); }
-    }
-    canvas.drawPath(stella..close(), Paint()..color = const Color(0xFFFFF0B4)
-      ..style = PaintingStyle.fill);
-    canvas.drawCircle(c, r * .027, Paint()..color = const Color(0xFF8B42B4)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
   }
 
   @override

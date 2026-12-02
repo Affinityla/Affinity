@@ -18,7 +18,7 @@ class SchermataCompetizioni extends StatelessWidget {
     final w = _larghezza(context);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(child: SafeArea(child: Column(children: [
+      body: Cosmo(scena: 'arena', child: SafeArea(child: Column(children: [
         Row(children: [
           IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
           Text('Competizioni', style: serif(23, color: kOroTitolo)),

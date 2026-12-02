@@ -617,7 +617,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         body: ScieDito(
           scia: sceltaCosmetica(pr, 'scie'),
           child: Stack(fit: StackFit.expand, children: [
-            Cosmo(
+            Cosmo(scena: 'neurale', 
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),

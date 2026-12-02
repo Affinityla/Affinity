@@ -65,7 +65,7 @@ class _SchermataProvaState extends State<SchermataProva> {
   Widget build(BuildContext context) {
     final finita = _superata || _fallita;
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'avventura', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
             Row(children: [

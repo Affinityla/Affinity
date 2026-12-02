@@ -81,7 +81,7 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
   Widget build(BuildContext context) {
     final gioca = _passo >= 1 && _passo <= 3;
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'affinity_universo', 
         child: SafeArea(
           child: Column(children: [
             Align(

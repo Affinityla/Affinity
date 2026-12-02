@@ -66,7 +66,7 @@ class _SchermataInfinitoState extends State<SchermataInfinito> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'neurale', 
           accento: kViola,
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [

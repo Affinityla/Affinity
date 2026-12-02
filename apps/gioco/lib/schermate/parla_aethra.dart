@@ -173,7 +173,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
             ),
         ],
       ),
-      body: Cosmo(child: s == null
+      body: Cosmo(scena: 'neurale', child: s == null
           ? Center(child: _errore != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto))) : const CircularProgressIndicator(color: kOro))
           : !parla
               ? _offerte()

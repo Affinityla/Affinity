@@ -154,7 +154,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
     final ultima = _pagina == pagine.length - 1;
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      body: Cosmo(
+      body: Cosmo(scena: 'affinity_universo', 
         child: SafeArea(
           child: Column(children: [
             Align(

@@ -42,7 +42,7 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
     final larghezza = _larghezza(context);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(child: SafeArea(child: Column(children: [
+      body: Cosmo(scena: 'carte', child: SafeArea(child: Column(children: [
         Row(children: [
           IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
           Expanded(child: Text('Altre modalità', style: serif(23, color: kOroTitolo))),

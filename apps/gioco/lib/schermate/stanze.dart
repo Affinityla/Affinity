@@ -284,7 +284,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'castello', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: 'Stanze'),

@@ -22,7 +22,7 @@ class _StudioVfxState extends State<StudioVfx> {
     'Infinity' => const Color(0xFFB4E7FF), _ => kViola,
   };
   @override
-  Widget build(BuildContext context) => Scaffold(body: Cosmo(child: SafeArea(child: ListView(
+  Widget build(BuildContext context) => Scaffold(body: Cosmo(scena: 'neurale', child: SafeArea(child: ListView(
     padding: const EdgeInsets.all(14), children: [
       Row(children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOro)), Expanded(child: Text('Studio VFX', style: serif(24)))]),
       const Text('Anteprime locali · nessun premio o risultato registrato', style: TextStyle(color: kSmorto)),

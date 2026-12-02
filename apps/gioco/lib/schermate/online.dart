@@ -77,7 +77,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
     final lista = [for (final x in _d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     final mia = _d?['mia'] as Map?;
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'arena', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Classifica'),
@@ -238,7 +238,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     final enigmi = d == null ? const <Enigma>[] : g.enigmiTorneo(d['weekend'].toString());
     final lista = [for (final x in d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'arena', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Tornei'),

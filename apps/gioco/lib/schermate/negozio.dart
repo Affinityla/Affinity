@@ -382,7 +382,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(
+      body: Cosmo(scena: 'carte', 
         intensitaNebulosa: .58,
         accento: kViola,
         child: SafeArea(

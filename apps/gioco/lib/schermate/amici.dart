@@ -173,7 +173,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   Widget build(BuildContext context) => DefaultTabController(
         length: 3,
         child: Scaffold(
-          body: Cosmo(
+          body: Cosmo(scena: 'avatar', 
             child: SafeArea(
               child: Column(children: [
                 Row(children: [

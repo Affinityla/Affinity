@@ -161,7 +161,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'avventura', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: 'Al contrario'),
@@ -485,7 +485,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'avventura', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: g, titolo: widget.classificata ? 'Duello classificato' : 'Duello classico online'),
@@ -915,7 +915,7 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'avventura', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Crea un enigma'),
@@ -1003,7 +1003,7 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'avventura', 
           child: SafeArea(
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Le mie proposte'),
@@ -1073,7 +1073,7 @@ class SchermataParole extends StatelessWidget {
     }
     final medaglie = [for (final t in temi) medaglia(t)];
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'avventura', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Le tue parole'),
@@ -1160,7 +1160,7 @@ class SchermataStorico extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = gioco.progressi.storico;
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'avventura', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: gioco, titolo: 'Storico partite'),

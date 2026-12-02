@@ -22,7 +22,7 @@ class SchermataCrediti extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kInchiostro,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text('Crediti e licenze', style: serif(21))),
-        body: Cosmo(child: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Cosmo(scena: 'affinity_universo', child: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('AFFINITY usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
               style: TextStyle(color: kSmorto, height: 1.4)),
           const SizedBox(height: 12),

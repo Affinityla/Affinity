@@ -48,7 +48,9 @@ class _Fine extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         raggio: 22,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(p.risolta ? 'CONNESSIONE TROVATA' : 'LA PAROLA ERA',
+          Icon(p.risolta ? Icons.auto_awesome : Icons.menu_book_rounded, color: kOroChiaro, size: 31),
+          const SizedBox(height: 8),
+          Text(p.risolta ? 'HAI TROVATO LA PAROLA' : 'LA PAROLA ERA',
               style: const TextStyle(letterSpacing: 3, fontSize: 11, color: Color(0xFFD9C5ED))),
           const SizedBox(height: 6),
           if (p.risolta)

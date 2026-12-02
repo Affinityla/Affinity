@@ -61,7 +61,7 @@ class _SchermataPostaState extends State<SchermataPosta> {
   Widget build(BuildContext context) {
     final giorno = Obiettivi.accessoDiOggi(g.progressi);
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'passaporto', 
         child: SafeArea(
           child: Column(children: [
             Row(children: [

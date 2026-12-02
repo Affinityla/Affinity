@@ -173,7 +173,7 @@ class _SchermataCatenaState extends State<SchermataCatena> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'carte', 
           child: SafeArea(
             child: _fine
                 ? _Fine(
@@ -302,7 +302,7 @@ class _SchermataIntrusoState extends State<SchermataIntruso> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'carte', 
           child: SafeArea(
             child: _fine
                 ? _Fine(
@@ -417,7 +417,7 @@ class _SchermataPonteState extends State<SchermataPonte> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'carte', 
           child: SafeArea(
             child: _fine
                 ? _Fine(
@@ -538,7 +538,7 @@ class _SchermataOrdinaState extends State<SchermataOrdina> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'carte', 
           child: SafeArea(
             child: _fine
                 ? _Fine(
@@ -716,7 +716,7 @@ class SchermataMinigiochi extends StatelessWidget {
           ),
         );
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'carte', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: gioco, titolo: 'Minigiochi'),

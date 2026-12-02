@@ -925,7 +925,7 @@ class _SchermataClubState extends State<SchermataClub> {
     ];
     final s = _sezione.clamp(0, sezioni.length - 1);
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'castello', 
         intensitaNebulosa: .43,
         accento: kCiano,
         child: SafeArea(

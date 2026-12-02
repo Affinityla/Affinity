@@ -125,7 +125,7 @@ class _SchermataPartyState extends State<SchermataParty> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'avatar', 
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
               Row(children: [
@@ -397,7 +397,7 @@ class _SerataState extends State<_Serata> {
         );
         if (esci == true && context.mounted) Navigator.of(context).pop();
       },
-      child: Scaffold(body: Cosmo(
+      child: Scaffold(body: Cosmo(scena: 'avatar', 
         accento: switch (_tipo) {
           'telepatia' => const Color(0xFF9562FF), 'bomba' => const Color(0xFFFF7438),
           'impostore' => const Color(0xFFDC385E), 'caos' => const Color(0xFFB660EA),
@@ -1265,7 +1265,7 @@ class _Podio extends StatelessWidget {
     final bombarolo = [...imp.giocatori]..sort((a, b) => b.bombe.compareTo(a.bombe));
     Effetti.suono('trovata');
     return Scaffold(
-      body: Cosmo(
+      body: Cosmo(scena: 'avatar', 
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.all(18), children: [
             Text('🏆', textAlign: TextAlign.center, style: const TextStyle(fontSize: 60)),

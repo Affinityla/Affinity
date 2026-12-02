@@ -107,7 +107,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
     final f = _f;
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(
+      body: Cosmo(scena: 'neurale', 
         child: SafeArea(
           child: Column(children: [
             Intestazione(gioco: g, titolo: 'Filo tematico'),

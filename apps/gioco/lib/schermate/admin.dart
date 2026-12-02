@@ -111,7 +111,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
     final indice = widget.schedaIniziale.clamp(0, _nomi.length - 1);
     return Scaffold(
       backgroundColor: kInchiostro,
-      body: Cosmo(child: SafeArea(child: Column(children: [
+      body: Cosmo(scena: 'castello', child: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 3, 16, 6),
           child: Row(children: [

@@ -45,7 +45,7 @@ class _SchermataDiarioState extends State<SchermataDiario> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(
+        body: Cosmo(scena: 'passaporto', 
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [
               Row(children: [

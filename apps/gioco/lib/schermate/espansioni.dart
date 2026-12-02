@@ -184,7 +184,7 @@ class _AlbumEspansione extends StatefulWidget {
 class _AlbumEspansioneState extends State<_AlbumEspansione> {
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Cosmo(child: SafeArea(child: Column(children: [
+        body: Cosmo(scena: 'carte', child: SafeArea(child: Column(children: [
           Row(children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
             Expanded(child: Text((widget.pacchetto['titolo'] ?? 'Espansione').toString(), style: serif(22))),
