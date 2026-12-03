@@ -106,7 +106,8 @@ class NascitaOrbe extends CustomPainter {
 
   void _stella(Canvas c, Offset p, double r, Color colore,
       {bool raggi = false}) {
-    c.drawCircle(p, r * 2.5, _p..color = colore.withValues(alpha: .16));
+    c.drawCircle(
+        p, r * 2.5, _p..color = colore.withValues(alpha: .16 * colore.a));
     c.drawCircle(p, r, _p..color = colore);
     if (raggi) {
       _linea(
@@ -136,6 +137,98 @@ class NascitaOrbe extends CustomPainter {
     return Offset(x * .966 + y * .259, -x * .259 + y * .966);
   }
 
+  // L'obiettivo segue il primo nodo di una delle costellazioni del giocatore.
+  // Le ultime stelle perdono separazione laterale mentre la camera le raggiunge.
+  void _inseguimento(Canvas c, Size size, double sec) {
+    if (cielo.gruppi.isEmpty) return;
+    const impatto = 4.12;
+    const focale = 4.65;
+    const profondita = [7.1, 7.8, 5.6, 7.7, 8.2, 6.1, 4.7, 7.8, 6.4, 8.4];
+    final guida = math.min(6, cielo.gruppi.length - 1);
+    ({Offset xy, double z}) posizione(int i, int j, double t) {
+      final nodo = cielo.gruppi[i][j], z = profondita[i % profondita.length];
+      final ritardo = (7 * i % 10) * .057 + j * .017;
+      final salto = _fase(t, .46 + ritardo, 1.30 + ritardo);
+      final u =
+          ((t - 1.26 - ritardo) / (impatto - 1.26 - ritardo)).clamp(0.0, 1.0);
+      final caduta = u * u * (1.9 - .9 * u);
+      final base = (cielo.centri[i] + nodo) * (z / focale) +
+          _polare(nodo.direction, .28 * salto);
+      final chiusura = ((t - 3.54) / (impatto - 3.54)).clamp(0.0, 1.0);
+      final r = base.distance *
+          (1 - caduta) *
+          math.pow(1 - chiusura * chiusura, 1.65);
+      return (
+        xy: _polare(base.direction + (.83 + j * .17) * caduta, r.toDouble()),
+        z: z + (10 - z) * caduta
+      );
+    }
+
+    final lock = _fase(sec, .32, 1.93);
+    final faro =
+        posizione(guida, 0, sec - .11 * (1 - _fase(sec, 2.4, impatto)));
+    final immersione = _fase(sec, 3.54, impatto);
+    final spazio =
+        (1.48 - 1.17 * _fase(sec, 2.6, impatto)) * (1 - .88 * immersione);
+    final cameraZ = lock * (faro.z - spazio), cameraXY = faro.xy * (.94 * lock);
+    final mira = faro.xy * (.06 * lock / math.max(.22, faro.z - cameraZ));
+    Offset? proietta(({Offset xy, double z}) p) {
+      final distanza = p.z - cameraZ;
+      if (distanza <= .016) return null;
+      return ((p.xy - cameraXY) / distanza - mira) * focale;
+    }
+
+    final area = Rect.fromLTWH(-centro.dx / raggio, -centro.dy / raggio,
+        size.width / raggio, size.height / raggio);
+    if (immersione > 0) {
+      c.drawRect(area,
+          Paint()..color = kInchiostro.withValues(alpha: .97 * immersione));
+    }
+    for (var i = 0; i < cielo.gruppi.length; i++) {
+      Offset? prima;
+      final colore = _palette[i % _palette.length];
+      for (var j = 0; j < cielo.gruppi[i].length; j++) {
+        final stella = posizione(i, j, sec);
+        final qui = proietta(stella);
+        if (qui == null || !area.inflate(.15).contains(qui)) {
+          prima = null;
+          continue;
+        }
+        final luce = 1 -
+            .97 *
+                immersione *
+                math.exp(-((10 - stella.z).abs() + stella.xy.distance) / .18);
+        final taglio = .46 + (7 * i % 10) * .057 + j * .017;
+        final rotta = _fase(sec, taglio, taglio + .7);
+        if (prima != null && rotta < 1) {
+          final pezzo = .5 * (1 - rotta);
+          _linea(c, prima, Offset.lerp(prima, qui, pezzo)!, colore,
+              .8 * (1 - rotta), .012);
+          _linea(c, qui, Offset.lerp(qui, prima, pezzo)!, colore,
+              .8 * (1 - rotta), .012);
+        }
+        final coda = proietta(posizione(i, j, sec - .045));
+        if (coda != null && (qui - coda).distance < .8) {
+          _linea(c, coda, qui, colore, luce * .64 * _fase(sec, 1.1, 2.4), .012);
+        }
+        final diam = (.012 * stella.z / (stella.z - cameraZ)).clamp(.009, .042);
+        if (immersione > 0) {
+          c.drawCircle(
+              qui,
+              diam * 1.6,
+              Paint()
+                ..color = colore.withValues(alpha: luce * .4)
+                ..maskFilter =
+                    MaskFilter.blur(BlurStyle.normal, .014 * immersione));
+        }
+        _stella(c, qui, diam * (1 - .45 * immersione),
+            colore.withValues(alpha: luce),
+            raggi: j == 0 && immersione < .85);
+        prima = qui;
+      }
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (raggio <= 0) return;
@@ -148,6 +241,11 @@ class NascitaOrbe extends CustomPainter {
       canvas.drawCircle(p, i % 9 == 0 ? .009 : .004,
           _p..color = _palette[i % 4].withValues(alpha: .54));
     }
+    if (t < .277) {
+      _inseguimento(canvas, size, t / .277 * 4.12);
+      canvas.restore();
+      return;
+    }
     final raccogli = _fase(t, .105, .277);
     final scoppio = _fase(t, .277, .416);
     final gravita = _fase(t, .38, .69);
@@ -155,7 +253,7 @@ class NascitaOrbe extends CustomPainter {
     final arrivo = _fase(t, .29, .59);
     _aura(canvas, 1.6, kViola, .08 + .18 * arrivo);
     if (t < .45) {
-      final lampo = _fase(t, .24, .285) * (1 - _fase(t, .285, .412));
+      final lampo = 1 - _fase(t, .277, .412);
       _aura(canvas, .3 + scoppio * 2.5, const Color(0xFFFFE6B9), lampo * .92);
       if (scoppio > 0 && scoppio < 1) {
         final luce = math.sin(math.pi * scoppio);
@@ -253,9 +351,7 @@ class NascitaOrbe extends CustomPainter {
   void _costellazioni(Canvas c, double t, double unione, double onda,
       double gravita, double sfera, bool davanti) {
     for (var i = 0; i < cielo.gruppi.length; i++) {
-      Offset? precedente;
       final origine = cielo.centri[i];
-      final ritardo = (i * 7 % 10) * .005;
       for (var j = 0; j < cielo.gruppi[i].length; j++) {
         final indice = i * 5 + j;
         final angolo = origine.direction + j * .085 + .48 * unione;
@@ -263,58 +359,17 @@ class NascitaOrbe extends CustomPainter {
             angolo + gravita * (2.9 + .55 * j) + _fase(t, .52, .87) * 4.7;
         final vicino = math.sin(spin) >= 0;
         if ((t < .38 ? false : vicino) != davanti) {
-          precedente = null;
           continue;
         }
         final r = (1.28 + j * .21) * (1 - sfera) +
             (1.08 + .08 * math.sin(indice * 4.3)) * sfera;
-        final nodo = cielo.gruppi[i][j];
-        final scarto = _polare(nodo.direction + .56 * math.sin(indice * 2.4),
-            .20 + (indice % 4) * .085);
-        Offset frammento(double tempo) {
-          final rottura =
-              _fase(tempo, .032 + ritardo + j * .004, .115 + ritardo);
-          final caduta = _fase(tempo, .116 + ritardo + j * .003, .277);
-          final sciolto = origine + nodo + scarto * rottura;
-          // Velocità tangenziale diversa per stella, stesso fuoco di attrazione.
-          return _polare(
-              sciolto.direction + caduta * (.76 + (indice % 5) * .20),
-              sciolto.distance * (1 - caduta));
-        }
-
-        final partenza = t < .277 ? frammento(t) : Offset.zero;
         final espansa = _polare(angolo, onda * (1.65 + (indice % 7) * .15));
         final orbita = _orbita(spin, r, .27 + .69 * sfera);
-        final p = Offset.lerp(partenza + espansa, orbita, gravita)!;
+        final p = Offset.lerp(espansa, orbita, gravita)!;
         final colore = _palette[i % 4];
-        if (precedente != null && unione < 1) {
-          final taglio = .032 + ritardo + j * .004;
-          final crepa = _fase(t, taglio, taglio + .052);
-          if (crepa < 1) {
-            final lunghezza = .5 * (1 - crepa);
-            _linea(c, precedente, Offset.lerp(precedente, p, lunghezza)!,
-                colore, .85 * (1 - crepa), .012);
-            _linea(c, p, Offset.lerp(p, precedente, lunghezza)!, colore,
-                .85 * (1 - crepa), .012);
-            if (crepa > 0) {
-              final scheggia =
-                  Offset.lerp(precedente, p, .5)! + scarto * (.26 * crepa);
-              _stella(
-                  c, scheggia, .018 * math.sin(math.pi * crepa), kOroChiaro);
-            }
-          }
-        }
-        precedente = p;
-        if (unione > 0 && t < .277) {
-          final scia = math.sin(unione * math.pi);
-          final coda = frammento(t - .011);
-          final mezzo = frammento(t - .005);
-          _linea(c, coda, mezzo, colore, scia * .32, .012);
-          _linea(c, mezzo, p, colore, scia * .80, .018);
-        }
         if (gravita > 0 && sfera < 1) {
           final coda = _orbita(spin - .28 * gravita, r, .27 + .69 * sfera);
-          _linea(c, Offset.lerp(partenza + espansa, coda, gravita)!, p, colore,
+          _linea(c, Offset.lerp(espansa, coda, gravita)!, p, colore,
               gravita * (1 - sfera) * .72, .012);
         }
         _stella(c, p, j == 0 ? .023 : .013, colore, raggi: j == 0);
@@ -361,9 +416,15 @@ class MappaSolo extends StatelessWidget {
   Widget build(BuildContext context) {
     final titolo = 'Costellazioni Solo · $completate/${semi.length}';
     return Column(children: [
-      Text(titolo, textAlign: TextAlign.center, style: serif(17, color: kOroChiaro)),
-      ExcludeSemantics(child: SizedBox(width: 188, height: 130,
-        child: CustomPaint(painter: _MappaSolo(CieloSblocco(semi, QualitaVfx.eco), completate)))),
+      Text(titolo,
+          textAlign: TextAlign.center, style: serif(17, color: kOroChiaro)),
+      ExcludeSemantics(
+          child: SizedBox(
+              width: 188,
+              height: 130,
+              child: CustomPaint(
+                  painter: _MappaSolo(
+                      CieloSblocco(semi, QualitaVfx.eco), completate)))),
     ]);
   }
 }
@@ -381,20 +442,25 @@ class _MappaSolo extends CustomPainter {
     for (var i = 0; i < cielo.gruppi.length; i++) {
       final origine = centro + cielo.centri[i] * r;
       if (i >= completate) {
-        canvas.drawCircle(origine, 2, pennello..color = kSmorto.withValues(alpha: .45));
+        canvas.drawCircle(
+            origine, 2, pennello..color = kSmorto.withValues(alpha: .45));
         continue;
       }
       final colore = _palette[i % _palette.length];
       Offset? prima;
       for (final nodo in cielo.gruppi[i]) {
         final punto = origine + nodo * r;
-        if (prima != null) canvas.drawLine(prima, punto, pennello..color = colore.withValues(alpha: .7));
-        canvas.drawCircle(punto, i == completate - 1 ? 2 : 1.5, pennello..color = colore);
+        if (prima != null)
+          canvas.drawLine(
+              prima, punto, pennello..color = colore.withValues(alpha: .7));
+        canvas.drawCircle(
+            punto, i == completate - 1 ? 2 : 1.5, pennello..color = colore);
         prima = punto;
       }
     }
   }
 
   @override
-  bool shouldRepaint(_MappaSolo old) => old.cielo != cielo || old.completate != completate;
+  bool shouldRepaint(_MappaSolo old) =>
+      old.cielo != cielo || old.completate != completate;
 }

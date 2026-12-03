@@ -183,16 +183,16 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
               final sec = _tempo.value * durata.inMilliseconds / 1000;
               double fase(double inizio, double fine) => Curves.easeInOut
                   .transform(((sec - inizio) / (fine - inizio)).clamp(0, 1));
-              final spinta = fase(.7, 4.12) * (1 - fase(4.34, 5.47));
+              final spinta = fase(.32, 4.12) * (1 - fase(4.12, 5.04));
               final urto = fase(3.35, 4.12) * (1 - fase(4.12, 4.64));
               final tremore = 4.6 * urto;
-              final buio = fase(4.57, 4.70) * (1 - fase(5.08, 5.53));
+              final buio = .42 * fase(4.62, 4.95) * (1 - fase(5.05, 5.53));
               return Stack(fit: StackFit.expand, children: [
                 Transform.translate(
                     offset: Offset(tremore * math.sin(sec * 61),
                         tremore * .68 * math.sin(sec * 83)),
                     child: Transform.scale(
-                        scale: 1 + .10 * spinta,
+                        scale: 1 + .38 * spinta,
                         alignment: const Alignment(0, -.14),
                         child: child)),
                 if (buio > 0) ...[

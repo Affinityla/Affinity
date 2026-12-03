@@ -227,7 +227,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 4120));
     expect(nero, findsNothing);
     await tester.pump(const Duration(milliseconds: 700));
-    expect(nero, findsOneWidget);
+    expect(nero, findsNothing);
     final luce = find.byKey(const ValueKey('luce-al-centro'));
     expect(luce, findsOneWidget);
     final schermo = tester.getSize(find.byType(SbloccoClassica));
