@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 
 import '../tema.dart';
+import 'orbi.dart';
 import '../servizi/qualita_vfx.dart';
-import 'vfx_cosmici.dart' show ApparizioneCosmica;
 
 /// Cielo dei tentativi dietro all'orbe. I nuovi tentativi occupano le posizioni libere.
-class RiquadroAffinita extends StatefulWidget {
+class RiquadroAffinita extends StatelessWidget {
   final double diametro;
   final List<Tentativo> tentativi;
   final Widget orbe;
@@ -15,38 +15,29 @@ class RiquadroAffinita extends StatefulWidget {
   const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe});
 
   @override
-  State<RiquadroAffinita> createState() => _RiquadroAffinitaState();
-}
-
-class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepAliveClientMixin<RiquadroAffinita> {
-  final _posti = <int, int>{};
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
-    final tentativi = widget.tentativi;
-    final migliore = tentativi.isEmpty ? null : tentativi.reduce((a, b) => a.percentuale >= b.percentuale ? a : b);
-    final recenti = [
-      if (migliore != null) migliore,
-      ...tentativi.reversed.where((t) => t != migliore).take(3),
-    ];
-    _posti.removeWhere((ordine, _) => !recenti.any((t) => t.ordine == ordine));
-    for (final t in recenti.reversed) {
-      _posti.putIfAbsent(t.ordine, () => [0, 1, 2, 3].firstWhere((i) => !_posti.containsValue(i)));
+    // Ricostruibile anche a partita finita. Ogni parola prende il primo posto
+    // libero o quello della più vecchia, preservando la migliore della partita.
+    final posti = <Tentativo, int>{};
+    Tentativo? migliore;
+    for (final t in tentativi) {
+      if (migliore == null || t.percentuale > migliore.percentuale) migliore = t;
+      final posto = posti.length < 4
+          ? posti.length
+          : posti.remove(posti.keys.firstWhere((vecchio) => vecchio != migliore))!;
+      posti[t] = posto;
     }
-    final altezza = widget.diametro * 1.05 + 8;
+    final recenti = posti.keys.toList();
+    final altezza = diametro * 1.05 + 8;
     return SizedBox(
       height: altezza,
       width: double.infinity,
       child: LayoutBuilder(builder: (context, box) {
             final larghezza = box.maxWidth;
-            final fascia = (larghezza - widget.diametro * 1.5) / 2;
+            final fascia = (larghezza - diametro * 1.5) / 2;
             final centro = Offset(larghezza / 2, altezza / 2);
             final punti = [
-              for (final t in recenti) _posizione(_posti[t.ordine]!, t.percentuale, larghezza, fascia, altezza),
+              for (final t in recenti) _posizione(posti[t]!, t.percentuale, larghezza, fascia, altezza),
             ];
             final archivio = tentativi.where((t) => !recenti.contains(t)).toList();
             final stelleArchivio = [
@@ -78,13 +69,13 @@ class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepA
                   child: CustomPaint(
                     painter: _StelleTentativi(
                       punti, [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
-                      kViola, false, migliore: 0,
+                      kViola, false, migliore: recenti.indexWhere((t) => t == migliore),
                     ),
                   ),
                 ),
                 for (var i = 0; i < recenti.length; i++)
                   Positioned(
-                    left: _posti[recenti[i].ordine]!.isEven ? 4 : larghezza - fascia + 4,
+                    left: posti[recenti[i]]!.isEven ? 4 : larghezza - fascia + 4,
                     top: punti[i].dy + 5,
                     width: fascia - 8,
                     height: altezza * .34,
@@ -110,7 +101,7 @@ class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepA
                         child: _ImpulsoStella(key: ValueKey(tentativi.last.ordine)),
                       ),
               ],
-              widget.orbe,
+              orbe,
             ]);
       }),
     );
@@ -120,6 +111,30 @@ class _RiquadroAffinitaState extends State<RiquadroAffinita> with AutomaticKeepA
     final vicinanza = (percentuale / 100).clamp(0, 1);
     final x = fascia * (.3 + .4 * vicinanza);
     return Offset(indice.isEven ? x : larghezza - x, altezza * (indice < 2 ? .14 : .55));
+  }
+}
+
+class CostellazioneFinale extends StatelessWidget {
+  final List<Tentativo> tentativi;
+  const CostellazioneFinale({super.key, required this.tentativi});
+
+  @override
+  Widget build(BuildContext context) {
+    if (tentativi.isEmpty) return const SizedBox.shrink();
+    final ultimo = tentativi.last;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('La tua costellazione', style: serif(19, color: kOroChiaro)),
+      Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: tentativi.map((t) => '${t.parola}, ${formattaPct(t.percentuale)}').join('. '),
+        child: RiquadroAffinita(
+          diametro: 82,
+          tentativi: tentativi,
+          orbe: OrbAffinita(dimensione: 82, percentuale: ultimo.percentuale, parola: ultimo.parola),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -144,98 +159,6 @@ class _ImpulsoStella extends StatelessWidget {
       );
 }
 
-/// I due tentativi più affini, dal più vicino al più lontano.
-class CostellazioneTentativi extends StatelessWidget {
-  final List<Tentativo> migliori;
-  final String? soluzione;
-
-  const CostellazioneTentativi({super.key, required this.migliori, this.soluzione});
-
-  @override
-  Widget build(BuildContext context) {
-    final tentativi = migliori.where((t) => t.parola != soluzione).take(2).toList();
-    final descrizione = [
-      for (final t in tentativi) '${t.parola}, ${formattaPct(t.percentuale)}',
-      soluzione == null ? 'Parola nascosta' : 'Soluzione: $soluzione',
-    ].join('. ');
-    final altezzaRiga = MediaQuery.textScalerOf(context).scale(12) * 1.4 + 19;
-    final altezza = altezzaRiga * 2 + 12;
-
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: 'Costellazione dei tentativi. $descrizione',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: kViola.withValues(alpha: .55)),
-          image: const DecorationImage(
-            image: AssetImage(kImgNebulosa),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: const LinearGradient(colors: [Color(0xBE201944), Color(0xA1231E52)]),
-          ),
-          child: SizedBox(
-            height: altezza,
-            child: LayoutBuilder(builder: (context, box) {
-              final larghezza = box.maxWidth;
-              final larghezzaParola = larghezza * .35;
-              final destinazione = Offset(larghezza * .78, (altezza - altezzaRiga / 2) / 2);
-              final punti = [
-                for (var i = 0; i < tentativi.length; i++)
-                  Offset(
-                    larghezza * (.18 + .34 * (tentativi[i].percentuale / 100).clamp(0, 1)),
-                    12 + i * altezzaRiga,
-                  ),
-              ];
-              final colori = [for (final t in tentativi) coloreAffinita(t.percentuale)];
-              final coloreDestinazione = soluzione == null ? kViola : kOroChiaro;
-
-              Widget parola(String testo, Offset punto, Color colore) => Positioned(
-                    left: (punto.dx - larghezzaParola / 2)
-                        .clamp(0.0, larghezza - larghezzaParola)
-                        .toDouble(),
-                    width: larghezzaParola,
-                    top: punto.dy + 6,
-                    child: Text(
-                      testo,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colore,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        shadows: const [Shadow(color: kInchiostro, blurRadius: 4)],
-                      ),
-                    ),
-                  );
-
-              return ApparizioneCosmica(
-                key: ValueKey(Object.hash(soluzione, Object.hashAll(tentativi.map((t) => Object.hash(t.parola, t.percentuale))))),
-                child: Stack(children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _StelleTentativi(punti, colori, destinazione, coloreDestinazione, soluzione != null),
-                  ),
-                ),
-                for (var i = 0; i < tentativi.length; i++)
-                  parola('${tentativi[i].parola} · ${tentativi[i].percentuale.round()}%', punti[i], kTesto),
-                parola(soluzione ?? '?', destinazione, soluzione == null ? kTesto : kOroChiaro),
-                ]),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _StelleTentativi extends CustomPainter {
   final List<Offset> punti;
   final List<Color> colori;
@@ -253,7 +176,12 @@ class _StelleTentativi extends CustomPainter {
       canvas.drawLine(punti[i], destinazione, Paint()..color = colore.withValues(alpha: .6)..strokeWidth = 1.2);
       _stella(canvas, punti[i], colore, 3.2);
       if (i == migliore) {
-        canvas.drawCircle(punti[i], 6, Paint()..color = kOroChiaro..style = PaintingStyle.stroke..strokeWidth = 1.2);
+        final p = punti[i];
+        final raggi = Path()
+          ..moveTo(p.dx - 8, p.dy)..lineTo(p.dx + 8, p.dy)
+          ..moveTo(p.dx, p.dy - 8)..lineTo(p.dx, p.dy + 8);
+        canvas.drawPath(raggi, Paint()..color = kOroChiaro..style = PaintingStyle.stroke);
+        canvas.drawCircle(p, 6, Paint()..color = kOroChiaro..style = PaintingStyle.stroke..strokeWidth = 1.2);
       }
     }
     if (rivelata) {

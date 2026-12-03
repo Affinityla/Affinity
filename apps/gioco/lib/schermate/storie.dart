@@ -114,6 +114,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
       vetrina = _CopertinaStoria(
           titolo: corrente['titolo'].toString(),
           arte: _arteAlbum(corrente),
+          identitaAlbum: _identitaAlbum(corrente),
           riga: 'Capitolo ${t.numeroCapitolo} · ${t.capitolo}',
           descrizione: t.tappe[t.prossima]['prima']?.toString(),
           progresso: t,
@@ -125,6 +126,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
       vetrina = _CopertinaStoria(
           titolo: demo['titolo'].toString(),
           arte: _arteAlbum(demo),
+          identitaAlbum: _identitaAlbum(demo),
           riga: giocata ? 'Prima tappa esplorata' : 'Prima tappa gratuita',
           descrizione: (giocata ? demo['demo']['dopo'] : demo['demo']['prima'])
               ?.toString(),
@@ -233,7 +235,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
 
 class _CopertinaStoria extends StatelessWidget {
   final String titolo, arte, riga, azione;
-  final String? descrizione;
+  final String? descrizione, identitaAlbum;
   final PercorsoStoria? progresso;
   final VoidCallback onTap;
   const _CopertinaStoria(
@@ -243,6 +245,7 @@ class _CopertinaStoria extends StatelessWidget {
       required this.azione,
       required this.onTap,
       this.descrizione,
+      this.identitaAlbum,
       this.progresso});
   @override
   Widget build(BuildContext context) => Container(
@@ -252,33 +255,31 @@ class _CopertinaStoria extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: kBordoOro)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Stack(children: [
-          SizedBox(
-              width: double.infinity,
-              height: 108,
-              child: Image.asset(kImgArte(arte), fit: BoxFit.cover)),
-          if (progresso case final t?)
-            Positioned.fill(
-                child: ExcludeSemantics(
-                    child: FiguraAtlante(
-                        identita: titolo,
-                        accese: [
-                          for (final x in t.tappe)
-                            t.esplorate.contains(x['enigma'])
-                        ],
-                        altezza: 108))),
+        Stack(alignment: Alignment.bottomLeft, children: [
+          Positioned.fill(child: Image.asset(kImgArte(arte), fit: BoxFit.cover)),
+          if (identitaAlbum != null)
+            Positioned(top: 6, right: 12, width: 130, height: 70,
+              child: ExcludeSemantics(child: FiguraAtlante(
+                identita: identitaAlbum!,
+                accese: progresso == null
+                    ? const [true, true, true, true, true, true, true]
+                    : [for (final x in progresso!.tappe) progresso!.esplorate.contains(x['enigma'])],
+              ))),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0x0017162E), Color(0x5017162E), Color(0xFF17162E)],
+              stops: [0, .35, 1])))),
+          Padding(padding: const EdgeInsets.fromLTRB(17, 74, 17, 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(riga, style: const TextStyle(color: kOroChiaro, fontSize: 13, fontWeight: FontWeight.w700)),
+              Text(titolo, style: serif(28)),
+            ])),
         ]),
         Padding(
-            padding: const EdgeInsets.fromLTRB(15, 11, 15, 14),
+            padding: const EdgeInsets.fromLTRB(17, 2, 17, 14),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(riga,
-                      style: const TextStyle(
-                          color: kOroChiaro,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700)),
-                  Text(titolo, style: serif(26)),
                   if (descrizione?.isNotEmpty == true)
                     Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -403,24 +404,41 @@ class _Volume extends StatelessWidget {
                 : t.esplorate.isEmpty
                     ? 'Da iniziare · Gioca'
                     : 'Capitolo ${t.numeroCapitolo} · Riprendi';
-    return Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-            leading: Container(
-                width: 48,
-                height: 58,
-                decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(5),
-                    border:
-                        Border(left: BorderSide(color: kOroChiaro, width: 3)),
-                    image: DecorationImage(
-                        image: AssetImage(kImgArte(_arteAlbum(p))),
-                        fit: BoxFit.cover))),
-            title: Text(p['titolo'].toString(), style: serif(19)),
-            subtitle: Text(stato),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onTap));
+    final (_, segno, tinta) = _copertina(p['taglia']);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: const Color(0xFF19192E),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: tinta.withValues(alpha: .5))),
+        child: InkWell(onTap: onTap, child: Row(children: [
+          ExcludeSemantics(child: Container(
+            margin: const EdgeInsets.all(8), width: 58, height: 76,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              image: DecorationImage(image: AssetImage(kImgArte(_arteAlbum(p))), fit: BoxFit.cover),
+              border: Border(left: BorderSide(color: tinta, width: 4)),
+            ),
+            child: SigilloStellare(segno, tinta, 35))),
+          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p['titolo'].toString(), style: serif(20)),
+              const SizedBox(height: 3),
+              Text(stato, style: const TextStyle(color: kTesto, fontSize: 13)),
+              if (t != null && t.tappe.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 8),
+                  child: LinearProgressIndicator(
+                    value: t.esplorate.length / t.tappe.length, color: tinta,
+                    semanticsLabel: 'Tappe esplorate',
+                  )),
+            ]))),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Icon(Icons.chevron_right, color: tinta)),
+        ])),
+      ),
+    );
   }
 }
 

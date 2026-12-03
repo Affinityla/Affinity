@@ -339,6 +339,16 @@ void main() {
         expect(find.text('Sblocca le altre 9 tappe · 280 monete'), findsOneWidget);
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
+      if (voce.key == 'SchermataHome' || voce.key == 'HomeClassica') {
+        expect(find.text('Aethra'), findsOneWidget);
+        await tester.tap(find.text('Aethra'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.byType(SchermataParlaAethra), findsOneWidget);
+        Navigator.pop(tester.element(find.byType(SchermataParlaAethra)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
       if (voce.key == 'SchermataHome' || voce.key == 'SchermataAltreModalita') {
         final link = find.text(voce.key == 'SchermataHome' ? 'Storie' : 'Apri Storie');
         await tester.ensureVisible(link); await tester.tap(link); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));

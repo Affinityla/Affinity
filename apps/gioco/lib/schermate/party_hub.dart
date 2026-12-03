@@ -1,4 +1,5 @@
 import '../widget/scena_destinazione.dart';
+import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -23,6 +24,7 @@ class SchermataPartyHub extends StatelessWidget {
       ])),
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
         CartaDestinazione(titolo: 'La vostra serata', principale: true,
+          sigillo: const SigilloStellare(Emblema.festa, Color(0xFFFF9ACD), 42),
           descrizione: 'Un telefono, fino a 6 giocatori. Scegliete i round e passatevi il dispositivo.',
           arte: kImgArte('lanterne'), icona: Icons.celebration_rounded,
           accento: const Color(0xFFFF9ACD), azione: 'Prepara il Party',

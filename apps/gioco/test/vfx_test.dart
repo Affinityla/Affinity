@@ -68,29 +68,26 @@ void main() {
     expect(GraficaVfx.qualita.value, QualitaVfx.ultra);
     expect(GraficaVfx.particelle(QualitaVfx.eco), 0);
   });
-  testWidgets('La costellazione entra su schermi stretti e rivela solo la soluzione ricevuta', (tester) async {
-    const tentativi = [Tentativo('neve', 82, 2), Tentativo('acqua', 48, 1)];
-    Widget scena(String? soluzione) => MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 260,
-                child: CostellazioneTentativi(migliori: tentativi, soluzione: soluzione),
-              ),
-            ),
-          ),
-        );
-
-    await tester.pumpWidget(scena(null));
-    expect(find.text('neve · 82%'), findsOneWidget);
-    expect(find.text('acqua · 48%'), findsOneWidget);
-    expect(find.text('?'), findsOneWidget);
-    expect(find.text('ghiaccio'), findsNothing);
-
-    await tester.pumpWidget(scena('ghiaccio'));
-    expect(find.text('ghiaccio'), findsOneWidget);
-    expect(find.text('?'), findsNothing);
-    expect(tester.takeException(), isNull);
+  testWidgets('La costellazione ricostruita nel risultato conserva i posti della partita', (tester) async {
+    const parole = [
+      Tentativo('neve', 82, 1), Tentativo('acqua', 48, 2),
+      Tentativo('vento', 60, 3), Tentativo('vetro', 50, 4),
+      Tentativo('mare', 65, 5), Tentativo('ghiaccio', 100, 6),
+    ];
+    Widget scena(List<Tentativo> tentativi) => MaterialApp(home: Scaffold(
+      body: Center(child: SizedBox(width: 260, child: RiquadroAffinita(
+        diametro: 82, tentativi: tentativi, orbe: const SizedBox.square(dimension: 82),
+      ))),
+    ));
+    for (var n = 1; n <= parole.length; n++) {
+      await tester.pumpWidget(scena(parole.take(n).toList()));
+    }
+    final visibili = parole.where((t) => find.text(t.parola).evaluate().isNotEmpty).toList();
+    expect(visibili.length, 4);
+    final posti = [for (final t in visibili) tester.getTopLeft(find.text(t.parola))];
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(scena(parole));
+    expect([for (final t in visibili) tester.getTopLeft(find.text(t.parola))], posti);
   });
   testWidgets('Le parole ai lati non invadono la percentuale', (tester) async {
     const simbolo = ValueKey('percentuale');

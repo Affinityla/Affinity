@@ -469,6 +469,18 @@ class _SchermataHomeState extends State<SchermataHome> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                 children: [
+                  ApparizioneCosmica(
+                    child: _Hero(
+                      onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
+                      onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
+                      onStorie: () => _apri(SchermataStorie(gioco: g)),
+                      onSolo: () => _apri(SchermataModalita(gioco: g, soloFocus: true)),
+                      onTornei: () => _apri(SchermataCompetizioni(gioco: g)),
+                      onParty: () => _apri(SchermataPartyHub(gioco: g)),
+                      onRuota: () => _apri(SchermataRuota(gioco: g)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   if (_versioneNuova != null) ...[
                     _Avviso(
                       icona: '⬆️',
@@ -508,19 +520,6 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  ApparizioneCosmica(
-                    child: _Hero(
-                      onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
-                      onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
-                      onStorie: () => _apri(SchermataStorie(gioco: g)),
-                      onSolo: () => _apri(SchermataModalita(gioco: g, soloFocus: true)),
-                      onTornei: () => _apri(SchermataCompetizioni(gioco: g)),
-                      onParty: () => _apri(SchermataPartyHub(gioco: g)),
-                      onAethra: () => _apri(SchermataParlaAethra(gioco: g)),
-                      onRuota: () => _apri(SchermataRuota(gioco: g)),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   if (_inEvidenza(nuovo).isNotEmpty) ...[
                     Row(children: [
                       const Icon(Icons.auto_awesome, color: kOroChiaro, size: 20),
@@ -613,7 +612,7 @@ class _Pallino extends StatelessWidget {
 
 /// Hub principale: una sola grande orbe online, con accessi rapidi alle attività.
 class _Hero extends StatefulWidget {
-  final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onAethra, onStorie;
+  final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onStorie;
   const _Hero({
     required this.onClassificata,
     required this.onClassica,
@@ -621,7 +620,6 @@ class _Hero extends StatefulWidget {
     required this.onTornei,
     required this.onParty, required this.onStorie,
     required this.onRuota,
-    required this.onAethra,
   });
   @override
   State<_Hero> createState() => _HeroState();
@@ -637,7 +635,7 @@ class _HeroState extends State<_Hero> {
           LayoutBuilder(builder: (_, bounds) => OrbGioca(
             dimensione: (bounds.maxWidth * .66).clamp(155.0, 248.0).toDouble(),
             titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA', sotto: 'ONLINE · 1 CONTRO 1',
-            trama: Aspetto.orbe == kImgSfondo ? kImgArte('osservatorio') : Aspetto.orbe,
+            trama: Aspetto.orbe == kImgSfondo ? kImgArte(_classificata ? 'anfiteatro' : 'osservatorio') : Aspetto.orbe,
             onTap: _classificata ? widget.onClassificata : widget.onClassica)),
           Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(
             color: const Color(0xEB110D25), borderRadius: BorderRadius.circular(28),
@@ -649,23 +647,13 @@ class _HeroState extends State<_Hero> {
                 selezionata: !_classificata, onTap: () => setState(() => _classificata = false)),
             ])),
           const SizedBox(height: 16),
-          Semantics(button: true, label: 'Parla con Aethra', child: InkWell(
-            borderRadius: BorderRadius.circular(24), onTap: widget.onAethra,
-            child: Container(padding: const EdgeInsets.fromLTRB(3, 3, 15, 3), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xEA402D56), Color(0xEA171831)]), borderRadius: BorderRadius.circular(36), border: Border.all(color: kBordoOro)), child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ClipOval(child: Image.asset('assets/grafica/personaggi/aehtra_base.png',
-                width: 58, height: 58, fit: BoxFit.cover, alignment: Alignment.topCenter)),
-              const SizedBox(width: 10),
-              Text('Aethra', style: serif(24)), const SizedBox(width: 8),
-              const Icon(Icons.chat_bubble_outline, color: kOroChiaro, size: 18),
-            ])))),
-          const SizedBox(height: 16),
           Row(children: [
             Expanded(child: _OrbeAccessoHome(titolo: 'Competizioni', sotto: 'Tornei e leghe',
               icona: Icons.emoji_events_rounded, colore: kOroChiaro, onTap: widget.onTornei)),
             Expanded(child: _OrbeAccessoHome(titolo: 'Solo Mode', sotto: 'In singolo',
               icona: Icons.person_rounded, colore: kViola, onTap: widget.onSolo)),
             Expanded(child: _OrbeAccessoHome(titolo: 'Party Mode', sotto: 'Con gli amici',
-              icona: Icons.groups_rounded, colore: kCiano, onTap: widget.onParty)),
+              icona: Icons.groups_rounded, colore: const Color(0xFFFF9ACD), onTap: widget.onParty)),
           ]),
         ])),
         Positioned(top: 4, left: 4, child: OutlinedButton.icon(
@@ -840,42 +828,83 @@ class _Dock extends StatelessWidget {
       child: Row(children: [
         voce(Icons.home_rounded, 'Home', onHome, attiva: true),
         voce(Icons.auto_awesome_motion_rounded, 'Modalità', onModes),
-        Expanded(
-          child: Semantics(
-            button: true, label: 'Parla con Aethra',
-            child: GestureDetector(
-              onTap: onAethra,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Transform.translate(
-                  offset: const Offset(0, -10),
-                  child: Container(
-                    width: 48, height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const RadialGradient(
-                        colors: [Color(0xFFFFE9A3), Color(0xFF8052D1), Color(0xFF241A55)],
-                        stops: [0, .48, 1],
-                      ),
-                      border: Border.all(color: const Color(0xFFFFE5A0), width: 1.7),
-                      boxShadow: const [BoxShadow(color: Color(0xAA8DEAFF), blurRadius: 19, spreadRadius: 1)],
-                    ),
-                    child: ClipOval(child: Image.asset('assets/grafica/personaggi/aehtra_base.png', fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.auto_awesome, color: Colors.white, size: 25))),
-                  ),
-                ),
-                Transform.translate(
-                  offset: const Offset(0, -8),
-                  child: const Text('Aethra', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF9FEAFF))),
-                ),
-              ]),
-            ),
-          ),
-        ),
+        Expanded(child: _AccessoAethra(onTap: onAethra)),
         voce(Icons.shopping_bag_rounded, 'Shop', onShop),
         voce(Icons.shield_moon_rounded, 'Club', onClub),
       ]),
     );
   }
+}
+
+/// Il ritratto a cammeo identifica l'ingresso alla conversazione.
+class _AccessoAethra extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AccessoAethra({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Parla con Aethra',
+    onTap: onTap,
+    excludeSemantics: true,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: SizedBox(
+            width: 72, height: 55,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(width: 46, height: 51, padding: const EdgeInsets.all(1.6),
+                decoration: BoxDecoration(
+                  borderRadius: _voltaAethra,
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFF3CE), Color(0xFFA58762), Color(0xFFFFD98A), Color(0xFF986687)]),
+                  boxShadow: const [BoxShadow(color: Color(0x665D499A), blurRadius: 12)],
+                ),
+                child: ClipRRect(borderRadius: _voltaAethra, child: ColoredBox(
+                  color: const Color(0xFF302443),
+                  child: Transform.scale(scale: 1.32, alignment: Alignment.topCenter,
+                    child: Image.asset('assets/studio/vivo/aehtra.webp',
+                      fit: BoxFit.cover, alignment: Alignment.topCenter)),
+                ))),
+              const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FiligranaAethra()))),
+            ]),
+          )),
+          Text('Aethra', textAlign: TextAlign.center, style: serif(16, color: kOroChiaro, spacing: .02)
+              .copyWith(height: 1, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    ),
+  );
+}
+
+const _voltaAethra = BorderRadius.vertical(top: Radius.circular(24), bottom: Radius.circular(12));
+
+class _FiligranaAethra extends CustomPainter {
+  const _FiligranaAethra();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final argento = Paint()..color = const Color(0xFFCAB8E6)..style = PaintingStyle.stroke..strokeWidth = 1;
+    final oro = Paint()..color = kOroChiaro;
+    for (final lato in [-1, 1]) {
+      canvas.save();
+      canvas.translate(size.width / 2, 0);
+      canvas.scale(lato.toDouble(), 1);
+      canvas.drawPath(Path()..moveTo(13, 51)..quadraticBezierTo(31, 44, 32, 24)
+        ..quadraticBezierTo(27, 38, 22, 38), argento);
+      canvas.drawCircle(const Offset(32, 22), 1.2, oro);
+      canvas.restore();
+    }
+    final x = size.width / 2;
+    canvas.drawPath(Path()..moveTo(x, 47)..lineTo(x + 3.5, 50.5)
+      ..lineTo(x, 55)..lineTo(x - 3.5, 50.5)..close(), oro);
+  }
+
+  @override
+  bool shouldRepaint(_FiligranaAethra oldDelegate) => false;
 }
 
 /// Idea 91: le 3 missioni del giorno con il pulsante per ritirare il premio.

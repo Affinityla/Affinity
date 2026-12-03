@@ -112,6 +112,10 @@ class _Fine extends StatelessWidget {
                 Icon(i < p.stelle ? Icons.star_rounded : Icons.star_outline_rounded, color: kOro, size: 34),
             ]),
           ],
+          if (p.tentativi.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            CostellazioneFinale(tentativi: p.tentativi),
+          ],
           if (r.totale > 0) ...[
             const SizedBox(height: 10),
             Container(
@@ -161,15 +165,15 @@ class _Fine extends StatelessWidget {
                 textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, height: 1.4)),
             ),
           ],
-          if (p.tentativi.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Align(alignment: Alignment.centerLeft, child: Text('La tua costellazione', style: serif(20))),
-            const SizedBox(height: 6),
-            Semantics(label: 'Affinità dei tentativi in ordine: ${percorso.map((v) => "${v.round()}%").join(", ")}',
-              child: SizedBox(height: 96, width: double.infinity, child: CustomPaint(painter: MappaTentativi(percorso)))),
-            const SizedBox(height: 6),
-            CostellazioneTentativi(migliori: p.classifica, soluzione: e.parola),
-          ],
+          if (p.tentativi.length > 1)
+            ExpansionTile(
+              title: const Text('Andamento dell’affinità'),
+              children: [Semantics(
+                label: percorso.map(formattaPct).join(', '),
+                child: SizedBox(height: 96, width: double.infinity,
+                  child: CustomPaint(painter: MappaTentativi(percorso))),
+              )],
+            ),
           if (!p.risolta && p.tentativi.isNotEmpty) _Spiegazione(p: p, g: g),
           const SizedBox(height: 10),
           VotoEnigma(gioco: g, enigma: e),

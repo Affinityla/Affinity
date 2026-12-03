@@ -255,6 +255,7 @@ void main() {
     await avanza();
     expect(risolta, isTrue);
     expect(find.text('Hai vinto il duello'), findsOneWidget);
+    expect(find.text('La tua costellazione'), findsOneWidget);
     expect(find.textContaining('LOKI ·'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));

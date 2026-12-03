@@ -1,4 +1,5 @@
 import '../widget/scena_destinazione.dart';
+import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -22,6 +23,7 @@ class SchermataCompetizioni extends StatelessWidget {
       ])),
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
         CartaDestinazione(titolo: 'L’arena dei tornei', principale: true,
+          sigillo: const SigilloStellare(Emblema.arena, kOroChiaro, 42),
           descrizione: 'Scegli una competizione, controlla le quote e scopri i premi prima di iscriverti.',
           arte: kImgArte('arena'), icona: Icons.emoji_events_rounded,
           azione: 'Esplora i tornei',

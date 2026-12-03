@@ -55,18 +55,21 @@ class CartaDestinazione extends StatelessWidget {
   final Color accento;
   final VoidCallback? onTap;
   final bool principale;
+  final Widget? sigillo;
   const CartaDestinazione({
     super.key, required this.titolo, required this.descrizione, required this.arte,
     required this.icona, required this.onTap, this.azione = 'Apri',
-    this.accento = kOro, this.principale = false,
+    this.accento = kOro, this.principale = false, this.sigillo,
   });
 
   @override
   Widget build(BuildContext context) {
     final contenuto = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icona, color: accento, size: 23),
-        const SizedBox(width: 10),
+        if (!principale) ...[
+          Icon(icona, color: accento, size: 23),
+          const SizedBox(width: 10),
+        ],
         Expanded(child: Text(titolo, style: serif(principale ? 27 : 21, spacing: .01))),
       ]),
       const SizedBox(height: 8),
@@ -82,6 +85,7 @@ class CartaDestinazione extends StatelessWidget {
     ]);
     if (principale) {
       return ScenaDestinazione(arte: arte, accento: accento, altezzaArte: 140,
+        simbolo: sigillo ?? Icon(icona, color: accento, size: 30),
         child: contenuto);
     }
     return Container(

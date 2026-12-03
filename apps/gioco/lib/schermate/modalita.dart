@@ -1,4 +1,5 @@
 import '../widget/pista_duello.dart';
+import '../widget/costellazione_tentativi.dart';
 import '../widget/sigillo_stellare.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -486,6 +487,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     var risolta = false;
     final classica = !widget.classificata && !widget.amichevole && (d['invitato'] ?? '') == '';
     Commento? commentoFinale;
+    List<Tentativo> tentativi = const [];
     var massimoSalto = 0.0, da = 0.0, a = 0.0;
     var ordine = 0;
     Map<String,dynamic> stato = d;
@@ -507,6 +509,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         onMossa: (p) {
           final t = p.tentativi.lastOrNull;
           if (t == null) return;
+          tentativi = p.tentativi;
           final prima = p.tentativi.length >= 2 ? p.tentativi[p.tentativi.length-2].percentuale : 0.0;
           if (p.tentativi.length > 1 && t.percentuale - prima > massimoSalto) {
             massimoSalto = t.percentuale-prima; da = prima; a = t.percentuale; ordine = p.tentativi.length;
@@ -535,14 +538,16 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     final nome = (stato['avversario'] as Map?)?['nick']?.toString();
     final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
     final ancora = await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      scrollable: true,
       icon: const SigilloStellare(Emblema.arena,kOroChiaro,52),
       title: Text(esito.isEmpty ? 'Risultato in attesa di conferma' : esito=='-' ? 'Nessun vincitore' :
         esito.toLowerCase()==g.account.nick.toLowerCase() ? 'Hai vinto il duello' : 'Vince @$esito',style:serif(21)),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: 350, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi),
         if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
         Text(ordine>0 ? 'Al tentativo $ordine sei passato da ${formattaPct(da)} a ${formattaPct(a)}. È stato il tuo salto maggiore.'
         : 'La tua migliore affinità: ${formattaPct(_mioBest.value)}.'),
-      ]),
+      ])),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Esci')),
         if (nome!=null && esito.isNotEmpty && stato['rivincitaDisponibile']==true)

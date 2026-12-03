@@ -83,7 +83,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(21),
                   border: Border.all(color: dailyFatta ? const Color(0xFF7169A3) : kOroChiaro, width: 1.3),
-                  image: const DecorationImage(image: AssetImage('assets/grafica/arte/avventura.webp'), fit: BoxFit.cover),
+                  image: const DecorationImage(image: AssetImage('assets/grafica/arte/orizzonte.webp'), fit: BoxFit.cover),
                   boxShadow: const [BoxShadow(color: Color(0x665946A8), blurRadius: 18, offset: Offset(0, 7))],
                 ),
                 child: Container(
