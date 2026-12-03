@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:affinity/tema.dart';
 import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/servizi/disponibilita_aethra.dart';
 import 'package:affinity/servizi/creazioni.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -259,9 +260,11 @@ void main() {
         'ClubMembri': 'Membri', 'ClubAttivita': 'Attività', 'ClubNegozio': 'Negozio',
         'ClubClassifica': 'Classifica', 'ClubGestione': 'Gestione', 'ProfiloAccount': 'Account',
         'HomeClassica': 'Classica', 'ShopAspetto': 'Aspetto', 'Esito': 'Mostra esito',
-        'ShopMonete': 'Monete e Plus', 'ProfiloStatistiche': 'Statistiche', 'ProfiloCollezione': 'Collezione'};
+        'ShopMonete': aethraDisponibile ? 'Monete e Plus' : 'Monete', 'ProfiloStatistiche': 'Statistiche', 'ProfiloCollezione': 'Collezione'};
       if (azioni[voce.key] case final etichetta?) {
-        final pulsante = find.text(etichetta).first;
+        final pulsante = voce.key == 'ShopMonete'
+            ? find.widgetWithText(ChoiceChip, etichetta)
+            : find.text(etichetta).first;
         if (voce.key.startsWith('Club')) {
           await tester.scrollUntilVisible(find.text(etichetta), 120,
             scrollable: find.byWidgetPredicate(
@@ -280,6 +283,7 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
         await tester.pump(const Duration(seconds: 1));
       }
+      if (voce.key == 'ShopMonete') expect(find.text('Pacchetti di monete'), findsOneWidget);
       if (voce.key == 'ShopEspansioni') {
         final album = find.text('Espansioni di Aethra');
         await tester.scrollUntilVisible(album, 180,
