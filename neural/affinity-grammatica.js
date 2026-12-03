@@ -1,9 +1,9 @@
-/* AFFINITY · Aehtra · Grammatica
- * Regole di grammatica italiana (scritte per Aehtra, testo originale) e un piccolo analizzatore a regole:
+/* AFFINITY · Surrexi · Grammatica
+ * Regole di grammatica italiana (scritte per Surrexi, testo originale) e un piccolo analizzatore a regole:
  *  - find(domanda): trova la regola giusta e la spiega con esempio e consiglio d'uso;
  *  - analyze(frase): analisi grammaticale e logica semplificate (categorie chiuse + coniugazioni);
  *  - penalty(frase): controlli di buona formazione (accordo soggetto-verbo, articolo-nome, verbo presente, finale sospeso)
- *    che Aehtra usa per scegliere tra più frasi generate dal suo modello.
+ *    che Surrexi usa per scegliere tra più frasi generate dal suo modello.
  * Non è un parser completo: dichiara i dubbi e non finge certezza. */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.AffinityGrammar = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';

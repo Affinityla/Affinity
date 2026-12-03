@@ -1,5 +1,5 @@
 """Classificazione a mano delle 390 parole del catalogo di AFFINITY (1/12/2026).
-Produce categorie.json: tassonomia (categoria -> sottocategorie), regole per Aehtra,
+Produce categorie.json: tassonomia (categoria -> sottocategorie), regole per Surrexi,
 casi difficili spiegati e l'assegnazione di ogni parola."""
 import json, sys
 

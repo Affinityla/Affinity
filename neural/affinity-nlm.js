@@ -1,5 +1,5 @@
 /* AFFINITY — rete neurale linguistica (1.36): perceptron a più strati che prevede la parola successiva.
-   Addestrata (discesa del gradiente, Adam) sulle frasi lette da Aehtra; pesi in int8. Usata al posto dei trigrammi per comporre frasi. */
+   Addestrata (discesa del gradiente, Adam) sulle frasi lette da Surrexi; pesi in int8. Usata al posto dei trigrammi per comporre frasi. */
 (function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.AffinityNLM = f(); })(typeof self !== 'undefined' ? self : this, function () {
   async function create(base) {
     const meta = await (await fetch(base + 'affinity-nlm.json')).json();

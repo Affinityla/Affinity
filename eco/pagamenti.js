@@ -1,6 +1,6 @@
 // Acquisti con soldi veri (App Store), dicembre 2026.
 // Il telefono manda solo l'ID della transazione; il server chiede ad Apple (App Store Server API) i dettagli firmati
-// e accredita monete o accesso ad Aethra una sola volta per transazione. Niente si fida di quello che dice il telefono.
+// e accredita monete o accesso a Surrexi una sola volta per transazione. Niente si fida di quello che dice il telefono.
 // Segreti su Cloudflare: APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_PRIVATE_KEY (file .p8), APPLE_BUNDLE_ID.
 // Interruttore: cfg:pagamenti.attivi (admin, con conferma). Finché è spento la rotta risponde 503.
 import * as C from "./config.js";

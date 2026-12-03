@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:aehtra_core/aehtra_core.dart';
+import 'package:surrexi_core/surrexi_core.dart';
 
 /// Surrexi dal vivo dentro la partita (tramite il server, che la inoltra al pod).
 /// Ogni richiesta ha un tempo massimo breve: se il pod è spento o lento il gioco usa
@@ -20,7 +20,7 @@ class AehtraGioco {
     if (!forseAccesa && !forza) return null;
     try {
       final r = await _s.post(
-        '/api/aehtra/chat',
+        '/api/surrexi/chat',
         {
           'gioco': true,
           'messages': [
