@@ -43,7 +43,7 @@
 {"q":"Che cos'è il machine learning?","a":"È una branca dell'intelligenza artificiale in cui un programma impara a riconoscere schemi nei dati, invece di seguire regole scritte a mano.","arg":"informatica"},
 {"q":"Che cos'è una rete neurale?","a":"È un modello ispirato al cervello, fatto di strati di nodi collegati, che impara ad associare ingressi e uscite aggiustando i pesi delle connessioni.","arg":"informatica"},
 {"q":"Che differenza c'è tra intelligenza artificiale e machine learning?","a":"L'intelligenza artificiale è il campo generale che studia sistemi capaci di comportamenti intelligenti; il machine learning è una tecnica specifica per ottenerli, imparando dai dati.","arg":"informatica"},
-{"q":"Che cos'è un modello linguistico (LLM)?","a":"È una rete neurale addestrata su enormi quantità di testo, capace di prevedere e generare linguaggio in modo naturale, come fa Aehtra stessa.","arg":"informatica"},
+{"q":"Che cos'è un modello linguistico (LLM)?","a":"È una rete neurale addestrata su enormi quantità di testo, capace di prevedere e generare linguaggio in modo naturale, come fa Surrexi stessa.","arg":"informatica"},
 {"q":"Che cos'è il cloud storage?","a":"È lo spazio di archiviazione su server remoti accessibile da internet, usato per salvare file senza occupare memoria sul proprio dispositivo.","arg":"informatica"},
 {"q":"Che cos'è un'API?","a":"È un insieme di regole che permette a due programmi diversi di comunicare tra loro, scambiandosi dati o funzioni in modo ordinato.","arg":"informatica"},
 {"q":"Che cos'è un server?","a":"È un computer (o programma) che fornisce dati o servizi ad altri computer, chiamati client, che li richiedono tramite rete.","arg":"informatica"},

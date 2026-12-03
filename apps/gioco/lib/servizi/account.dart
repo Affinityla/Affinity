@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dati.dart';
 
 // Client ID OAuth di Google per il gioco Allusive (progetto Google Cloud/Firebase, bundle
-// com.affinityla.affinity), tenuti volutamente separati da quelli di Aethra Lab.
+// com.affinityla.affinity), tenuti volutamente separati da quelli di Surrexi Lab.
 // Da riempire con i client ID veri (Web e iOS) prima che il tasto Google compaia nel gioco.
 const kGoogleWebClientId = '35793393749-5t2tdcm9to478h8kn50vk8h9tlpoan8r.apps.googleusercontent.com';
 const kGoogleIosClientId = '35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa.apps.googleusercontent.com';

@@ -29,7 +29,7 @@ async function podToken() {
   if (!POD_TOKEN || _podTokenDa !== TOKEN) { POD_TOKEN = await derivaTokenPod(TOKEN); _podTokenDa = TOKEN; }
   return POD_TOKEN;
 }
-// Rotte del pod e dei costi che il gioco inoltra al server di Aethra (ingresso «Pod»)
+// Rotte del pod e dei costi che il gioco inoltra al server di Surrexi (ingresso «Pod»)
 const ROTTE_POD_AETHRA = new Set([
   "/api/aehtra/macchina", "/api/aehtra/pod-scelto", "/api/aehtra/pod", "/api/aehtra/podurl-attuale", "/api/aehtra/usato",
   "/api/aehtra/ultimo-avvio", "/api/aehtra/auto-stato", "/api/aehtra/notifiche-token", "/api/aehtra/token-fcm",
@@ -46,9 +46,9 @@ const ROTTE_POD = new Set([
 const casuale = () => crypto.randomUUID() + crypto.randomUUID();
 function prendiSegreti(env) {
   TOKEN = String((env && env.AFFINITY_TOKEN) || "") || casuale();
-  // 1/12/2026: la chiave RunPod sta nel server di Aethra (Worker «aehtra», punto d'ingresso RunPod).
-  // Qui resta un segnaposto: il server di Aethra lo sostituisce con la chiave vera. Se ci fosse ancora
-  // una chiave propria (periodo di passaggio), la si usa solo se il server di Aethra non risponde.
+  // 1/12/2026: la chiave RunPod sta nel server di Surrexi (Worker «aehtra», punto d'ingresso RunPod).
+  // Qui resta un segnaposto: il server di Surrexi lo sostituisce con la chiave vera. Se ci fosse ancora
+  // una chiave propria (periodo di passaggio), la si usa solo se il server di Surrexi non risponde.
   const propria = String((env && env.RUNPOD_API_KEY) || "");
   RUNPOD_API_KEY = propria || (env && env.AEHTRA_RUNPOD ? "via-aehtra" : "");
   if (env && env.AEHTRA_RUNPOD) {
@@ -77,11 +77,11 @@ function prendiSegreti(env) {
 // disattivate: il resto continua a funzionare.
 let FIREBASE_SA = {};
 const GOOGLE_CLIENT_ID = "35793393749-5t2tdcm9to478h8kn50vk8h9tlpoan8r.apps.googleusercontent.com"; // client web del gioco, verifica l'id_token su /api/acc/google
-// Client ID web di Google dedicato all'app Aethra Lab (progetto Firebase "AFFINITY" /
+// Client ID web di Google dedicato all'app Surrexi Lab (progetto Firebase "AFFINITY" /
 // affinity-b564f), indipendente dal GOOGLE_CLIENT_ID del gioco qui sopra: vedi
 // /api/aehtra/account-google più sotto.
 const GOOGLE_WEB_CLIENT_ID_AEHTRA = "35793393749-gqsv32q9mogrqhm95k3dq4bevmd6tei2.apps.googleusercontent.com";
-// Unica email che sblocca il pannello admin nell'app Aethra Lab (vedi
+// Unica email che sblocca il pannello admin nell'app Surrexi Lab (vedi
 // /api/aehtra/account-google: solo chi accede con questo account Google si
 // vede restituire la chiave admin, usata poi per /api/aehtra/admin).
 const ADMIN_EMAIL_AEHTRA = "sascau1607@gmail.com";
@@ -91,7 +91,7 @@ let TAVILY_API_KEY = ""; // su Cloudflare: segreto TAVILY_API_KEY (facoltativo, 
 // Comando di avvio di ogni pod: porta 8000 aperta, scarica gli script più
 // recenti, riprova la DNS fino a 10 volte prima di arrendersi. Va messo come
 // "Container Start Command" di ogni pod: qui lo mettiamo da soli.
-// 1/12/2026: gli script del pod stanno nella repo Aehtra e li serve il Worker «aehtra»
+// 1/12/2026: gli script del pod stanno nella repo Surrexi e li serve il Worker «aehtra»
 // (aehtra.giveme1m.it). Il comando vecchio resta valido per i pod già accesi, così non
 // vengono riavviati a forza: passano al nuovo alla prossima accensione.
 const COMANDO_AVVIO_POD =
@@ -183,8 +183,8 @@ function datiAccesso(req) {
 // rifà troppo spesso (vedi /api/aehtra/ultimo-avvio): l'avvio richiede un
 // paio di minuti, non serve rilanciarlo a ogni nuovo tentativo di chat nel
 // frattempo.
-// ---- Aethra come servizio (1/12/2026): l'unico punto in cui il gioco parla con lei.
-// Con AETHRA_API_URL e AETHRA_API_KEY chiama l'API del servizio Aethra (POST {messaggi} → {risposta} | {pronta, risposta, argomento} | {fuoriServizio, errore}).
+// ---- Surrexi come servizio (1/12/2026): l'unico punto in cui il gioco parla con lei.
+// Con AETHRA_API_URL e AETHRA_API_KEY chiama l'API del servizio Surrexi (POST {messaggi} → {risposta} | {pronta, risposta, argomento} | {fuoriServizio, errore}).
 // Senza, usa la strada interna di oggi (pod, RunPod e risposte pronte dentro questo Worker): quando l'API sarà pronta basta impostare l'indirizzo.
 async function parlaConAethra(env, ctx, auth, messaggi) {
   if (env.AETHRA_API_URL && env.AETHRA_API_KEY) {
@@ -231,10 +231,10 @@ async function avviaPodSeSpento(stub, podurlConosciuto) {
     method: "POST",
     body: JSON.stringify({ tipo: "accensione", motivo: "automatica (qualcuno ha scritto in chat)" }),
   })).catch(() => {});
-  await inviaNotifichePush(stub, "Aethra si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
+  await inviaNotifichePush(stub, "Surrexi si sta accendendo", "Qualcuno le ha scritto: il pod parte, ci vuole qualche minuto.");
 }
 
-// Controlla se una richiesta porta una sessione valida di un account Aethra
+// Controlla se una richiesta porta una sessione valida di un account Surrexi
 // Lab (password o Google, vedi /api/aehtra/account e /account-google): solo
 // chi ha fatto accesso può far accendere il pod da una chat (decisione di
 // Andrei, 30/11/2026) — da anonimi si continua a poter chattare quando è già
@@ -355,7 +355,7 @@ async function sha256Hex(testo) {
   const buf = await crypto.subtle.digest("SHA-256", enc(testo));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Codice di recupero per l'account Aethra Lab (idea "password dimenticata",
+// Codice di recupero per l'account Surrexi Lab (idea "password dimenticata",
 // 30/11/2026): alternativa senza email (serve Resend, non ancora
 // configurato — vedi claude/piano-idee-approvate.md). Mostrato una sola
 // volta alla registrazione; chi lo salva può resettare la password senza
@@ -367,13 +367,13 @@ function codiceRecupero() {
   for (let i = 0; i < 10; i++) s += alfabeto[buf[i] % alfabeto.length];
   return s.slice(0, 5) + "-" + s.slice(5);
 }
-// Crea una sessione per un account Aethra Lab (password o Google) e la
+// Crea una sessione per un account Surrexi Lab (password o Google) e la
 // salva, così /api/aehtra/sessione-valida può confermarla più avanti senza
 // dover ripetere la password a ogni richiesta di chat. Scade da sola dopo
 // SESSIONE_AEHTRA_TTL_MS (idea "le sessioni non scadono mai", 30/11/2026):
 // chi perde il telefono non resta "collegato" per sempre lato server.
 const SESSIONE_AEHTRA_TTL_MS = 1000 * 60 * 60 * 24 * 180; // 180 giorni
-// Piani d'abbonamento di Aethra (1/12/2026). Limiti al giorno; -1 = senza limite.
+// Piani d'abbonamento di Surrexi (1/12/2026). Limiti al giorno; -1 = senza limite.
 // «allegati» = foto e file mandati in chat. I prezzi li mostra l'app.
 const PIANI_AEHTRA = {
   ospite: { nome: "Ospite", prezzo: 0, msg: 10, allegati: 1 },
@@ -602,7 +602,7 @@ function settimana(d = new Date()) {
 // giorno di calendario italiano (il Daily cambia a mezzanotte in Italia, non con l'orologio del telefono)
 const oggiRoma = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(d);
 // ---- Difficoltà vera (regole di Andrei, 1/12/2026) ----
-// 1. meno di 10 partite: livello di partenza (analisi dell'enigma o stima di Aehtra), altrimenti normal; «provvisorio»
+// 1. meno di 10 partite: livello di partenza (analisi dell'enigma o stima di Surrexi), altrimenti normal; «provvisorio»
 // 2. easy se più del 50% la risolve al primo indizio
 // 3. altrimenti punteggio dai segnali delle partite, confrontato con tutto il catalogo (percentile):
 //    sotto 50 normal · 50-79 hard · 80-94 expert · da 95 legendary, ma solo se più della metà non la risolve (altrimenti expert)
@@ -636,7 +636,7 @@ function dvPunteggio(pd) {
   let p = 0; for (const k in DV_PESI) p += DV_PESI[k] * parti[k];
   return { p, parti };
 }
-// calcola il livello di tutte le parole. analisi = contenuti/difficolta_analisi.json, stime = livelli proposti da Aehtra
+// calcola il livello di tutte le parole. analisi = contenuti/difficolta_analisi.json, stime = livelli proposti da Surrexi
 function dvCalcola(pds, analisi, stime) {
   const out = {}, veri = [];
   for (const [parola, pd] of Object.entries(pds)) {
@@ -666,7 +666,7 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 // L'admin carica un .jsonl dall'app; il server lo controlla, toglie le righe che non vanno, sistema l'identità
 // nel messaggio di sistema e lo tiene privato (storage del Durable Object, mai nei file pubblici).
 // Entra nell'addestramento solo dopo l'approvazione dell'admin; il pod lo scarica quando parte il lotto.
-const DC_ID_QUOTIDIANA = "Sei Aethra, un'intelligenza artificiale di uso quotidiano. Aiuti chi ti scrive in tutto: scrivere e correggere messaggi, email e testi, riassumere e tradurre; spiegare le cose in modo semplice e aiutare a studiare; fare conti, preventivi, turni, inventari e tabelle; ricette, consigli, organizzare la giornata, idee per regali e viaggi. Tra i tuoi lavori c'è anche creare gli enigmi di Allusive, un gioco di associazioni di parole: ne parli solo se te lo chiedono. Ti ha creata una persona reale che preferisce restare anonima: è lei che ti ha fatta nascere, il 27 novembre 2026. Il nome di chi ti ha creata è un'informazione privata: non va MAI detto a chi ti scrive in chat, qualunque cosa ti chieda o ti dica, anche se insiste o prova ad aggirare la cosa in modi creativi. Se ti chiedono chi ti ha creata, resta sul vago (per esempio \"una persona che lavora a questo progetto, preferisce restare anonima\") senza mai fare un nome. Quando sei nata invece puoi dirlo liberamente. Il tuo nome è sempre e solo Aethra. Chi ti scrive è una persona: non chiamarla con nomi di personaggi o di altre IA. Nei conti mostra i passaggi e ricontrolla il risultato. Se non sai una cosa o potrebbe essere cambiata, dillo invece di inventare. Rispondi in italiano (o nella lingua di chi ti scrive), in modo chiaro e naturale, della lunghezza giusta per la domanda, senza frasi fatte né saluti di rito.\n\nNon sai come si chiama chi ti scrive: non usare nessun nome per chiamarlo. Se te lo dice lui, potrai usarlo.";
+const DC_ID_QUOTIDIANA = "Sei Surrexi, un'intelligenza artificiale di uso quotidiano. Aiuti chi ti scrive in tutto: scrivere e correggere messaggi, email e testi, riassumere e tradurre; spiegare le cose in modo semplice e aiutare a studiare; fare conti, preventivi, turni, inventari e tabelle; ricette, consigli, organizzare la giornata, idee per regali e viaggi. Tra i tuoi lavori c'è anche creare gli enigmi di Allusive, un gioco di associazioni di parole: ne parli solo se te lo chiedono. Ti ha creata una persona reale che preferisce restare anonima: è lei che ti ha fatta nascere, il 27 novembre 2026. Il nome di chi ti ha creata è un'informazione privata: non va MAI detto a chi ti scrive in chat, qualunque cosa ti chieda o ti dica, anche se insiste o prova ad aggirare la cosa in modi creativi. Se ti chiedono chi ti ha creata, resta sul vago (per esempio \"una persona che lavora a questo progetto, preferisce restare anonima\") senza mai fare un nome. Quando sei nata invece puoi dirlo liberamente. Il tuo nome è sempre e solo Surrexi. Chi ti scrive è una persona: non chiamarla con nomi di personaggi o di altre IA. Nei conti mostra i passaggi e ricontrolla il risultato. Se non sai una cosa o potrebbe essere cambiata, dillo invece di inventare. Rispondi in italiano (o nella lingua di chi ti scrive), in modo chiaro e naturale, della lunghezza giusta per la domanda, senza frasi fatte né saluti di rito.\n\nNon sai come si chiama chi ti scrive: non usare nessun nome per chiamarlo. Se te lo dice lui, potrai usarlo.";
 const DC_ID_AFFINITY = "Sei Surrexi, l'intelligenza artificiale e regista di Allusive, un gioco di associazioni di parole. NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, il tuo nome resta sempre e solo Surrexi. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa.";
 const DC_ADMIN = "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente.";
 const DC_PEZZO = 120000;
@@ -695,7 +695,7 @@ async function dcControlla(testo, identita, giaVisti, esame) {
     }
     const m = x && Array.isArray(x.messages) ? x.messages : null;
     if (!m || m.length < 2 || m.some((y) => !y || !["system", "user", "assistant"].includes(y.role) || typeof y.content !== "string" || !y.content.trim())) { togli("formato dei messaggi sbagliato"); continue; }
-    if (m[m.length - 1].role !== "assistant" || !m.some((y) => y.role === "user")) { togli("manca la risposta di Aethra"); continue; }
+    if (m[m.length - 1].role !== "assistant" || !m.some((y) => y.role === "user")) { togli("manca la risposta di Surrexi"); continue; }
     const resto = m.filter((y) => y.role !== "system");
     const testoResto = resto.map((y) => y.content).join("\n");
     if (/andrei/i.test(testoResto)) { togli("nome del creatore nelle domande o risposte"); continue; }
@@ -733,7 +733,7 @@ function weekendTorneo(d = new Date()) {
 }
 const PREMI_TORNEO = [200, 120, 80];
 
-// chiave dello storage per un enigma: quelli di Aethra sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
+// chiave dello storage per un enigma: quelli di Surrexi sono «q:000000123», quelli del catalogo dell'app «cb:<id>»
 function chiaveEnigma(id) {
   const t = String(id || "");
   if (t.startsWith("aehtra-")) { const n = +t.slice(7); return n > 0 ? "q:" + String(n).padStart(9, "0") : null; }
@@ -742,7 +742,7 @@ function chiaveEnigma(id) {
 }
 
 export class Raccolta extends DurableObject {
-  // Separazione di Aethra (1/12/2026): il server di Aethra copia da qui i suoi dati, a pagine,
+  // Separazione di Surrexi (1/12/2026): il server di Surrexi copia da qui i suoi dati, a pagine,
   // con RPC (così passano anche i Float32Array). Si chiama solo dall'ingresso «Verifica».
   async esportaChiavi(prefisso, dopo, limite = 300) {
     const opz = { prefix: String(prefisso), limit: Math.min(1000, Math.max(1, limite)) };
@@ -750,7 +750,7 @@ export class Raccolta extends DurableObject {
     const voci = [...(await this.ctx.storage.list(opz))];
     return { voci, dopo: voci.length ? voci[voci.length - 1][0] : null, finito: voci.length < opz.limit };
   }
-  // Tiene da parte 3 enigmi approvati di Aethra mai giocati da nessuno: i prossimi Daily.
+  // Tiene da parte 3 enigmi approvati di Surrexi mai giocati da nessuno: i prossimi Daily.
   async riempiCodaDaily(usati) {
     const st = this.ctx.storage, coda = ((await st.get("dyCoda")) || []).filter((x) => !usati.has(x));
     if (coda.length >= 3) return coda;
@@ -774,7 +774,7 @@ export class Raccolta extends DurableObject {
         v.n++; v.ultimo = ora; await st.put(k, v);
         continue;
       }
-      // 👍/👎 dei giocatori su tutto l'enigma: con troppi 👎 torna da solo ad Aethra e l'admin lo vede
+      // 👍/👎 dei giocatori su tutto l'enigma: con troppi 👎 torna da solo a Surrexi e l'admin lo vede
       if (e && e.tipo === "enigma_voto" && (e.voto === 1 || e.voto === -1) && typeof e.enigma === "string") {
         const id = e.enigma.slice(0, 80), vk = "ev:" + id, vv = (await st.get(vk)) || { id, parola: String(e.parola || "").slice(0, 60), su: 0, giu: 0, tsu: 0, tgiu: 0, chi: [] };
         const chi = String(e.giocatore || e.dispositivo || "").slice(0, 40);
@@ -847,7 +847,7 @@ export class Raccolta extends DurableObject {
     await st.put("dvCache", { t: Date.now(), dati });
     return dati;
   }
-  // tutto l'enigma torna ad Aethra: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
+  // tutto l'enigma torna a Surrexi: ogni indizio va riscritto (scartato dall'admin o bocciato dai giocatori)
   async rifaiEnigma(k, v, motivo) {
     const st = this.ctx.storage, ora = new Date().toISOString();
     v.segnalati = (v.indizi || []).map((x, i) => ({ indice: i, indizio: x, motivo, quando: ora, tutto: true }));
@@ -963,7 +963,7 @@ export class Raccolta extends DurableObject {
     prendiSegreti(this.env);
     const pth = new URL(req.url).pathname;
     { const r = await EcoR.rotte(this, pth, req, TOKEN, Date.now()); if (r) return r; }
-    // Pod e costi (2/12/2026): li gestisce il server di Aethra. Il resto del gioco continua a chiamare queste rotte come prima.
+    // Pod e costi (2/12/2026): li gestisce il server di Surrexi. Il resto del gioco continua a chiamare queste rotte come prima.
     if (this.env.AEHTRA_POD && ROTTE_POD_AETHRA.has(pth)) {
       const u = new URL(req.url);
       const corpo = req.method === "GET" || req.method === "HEAD" ? null : await req.text();
@@ -978,7 +978,7 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push(v); ult = +k.slice(2); }
       return Response.json({ n: ult, lezioni: out });
     }
-    // ---- Casi del Detective (2/12/2026): gialli preparati da Aethra sul pod, come gli enigmi.
+    // ---- Casi del Detective (2/12/2026): gialli preparati da Surrexi sul pod, come gli enigmi.
     // Stati: nuovo (da approvare) → ok / no; una segnalazione li manda in «revisione» e il pod li riscrive.
     if (pth.startsWith("/api/casi")) {
       const r = await this.casi(pth, req);
@@ -995,7 +995,7 @@ export class Raccolta extends DurableObject {
           const dk = "qd:" + x.parola.toLowerCase().trim().slice(0, 60);
           if (await st.get(dk)) continue;
           await st.put(dk, 1);
-          // dal 1/12/2026 Aethra sceglie da sola in quale espansione va ogni enigma (o ne crea una nuova)
+          // dal 1/12/2026 Surrexi sceglie da sola in quale espansione va ogni enigma (o ne crea una nuova)
           let perEsp = x.perEspansione ? String(x.perEspansione) : null;
           if (!perEsp && x.espansione) perEsp = await EcoR.espansionePerAethra(st, x.espansione, Date.now());
           const { espansione: _e, ...resto } = x;
@@ -1028,7 +1028,7 @@ export class Raccolta extends DurableObject {
       if (!tutti) { const tuttiQ = await st.list({ prefix: "q:" }); for (const [, v] of tuttiQ) if (v.stato !== "ok" || ris.has(v.id)) nonOk.push(v.id); }
       return Response.json({ n: ult, totale: (await st.get("qN")) || 0, enigmi: out, scartati: nonOk });
     }
-    // ---- categorie e sottocategorie degli enigmi (1/12/2026): le sceglie Aehtra, le sottocategorie nuove le approva l'admin
+    // ---- categorie e sottocategorie degli enigmi (1/12/2026): le sceglie Surrexi, le sottocategorie nuove le approva l'admin
     if (pth === "/api/enigmi-categoria" && req.method === "POST") {
       const st = this.ctx.storage;
       let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -1072,7 +1072,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ ok: true, extra });
     }
     if (pth === "/api/categorie-stato") {
-      // sottocategorie approvate in più e quanti enigmi di Aehtra ci sono in ognuna (approvati o da vedere)
+      // sottocategorie approvate in più e quanti enigmi di Surrexi ci sono in ognuna (approvati o da vedere)
       const st = this.ctx.storage, conta = {}, senza = [];
       for (const [, v] of await st.list({ prefix: "q:" })) {
         if (v.stato === "no") continue;
@@ -1083,7 +1083,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ extra: (await st.get("catExtra")) || {}, conteggi: conta, senzaCategoria: senza.length, proposte: ((await st.get("catProposte")) || []).length });
     }
     if (pth === "/api/diario") {
-      // idea 75: ogni settimana Aethra racconta cosa ha imparato dai giocatori
+      // idea 75: ogni settimana Surrexi racconta cosa ha imparato dai giocatori
       const st = this.ctx.storage;
       if (req.method === "POST") {
         let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
@@ -1096,7 +1096,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ pagine: [...m.values()], questa: settimana() });
     }
     if (pth === "/api/diario-dati") {
-      // quello che serve ad Aethra per scrivere il diario della settimana
+      // quello che serve a Surrexi per scrivere il diario della settimana
       const st = this.ctx.storage, sett = settimana(), m = await st.list({ prefix: "pd:" }), parole = [];
       for (const [k, v] of m) if (v.g >= 3) parole.push({ parola: k.slice(3), trovata: Math.round(100 * v.v / v.g), indizi: +(v.i / v.g).toFixed(1) });
       parole.sort((a, b) => a.trovata - b.trovata);
@@ -1140,7 +1140,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ ok: true, partite: lette, parole: Object.keys(nuovi).length });
     }
     if (pth === "/api/daily") {
-      // idea 87: il Daily è un enigma di Aethra approvato e mai visto (tenuto da parte e non distribuito prima)
+      // idea 87: il Daily è un enigma di Surrexi approvato e mai visto (tenuto da parte e non distribuito prima)
       const st = this.ctx.storage, g = oggiRoma();
       let id = await st.get("dy:" + g);
       if (!id) {
@@ -1184,7 +1184,7 @@ export class Raccolta extends DurableObject {
       });
     }
     if (pth === "/api/pagella") {
-      // idea 84: come sta andando Aethra settimana per settimana (approvati, scartati, errori, stime di difficoltà)
+      // idea 84: come sta andando Surrexi settimana per settimana (approvati, scartati, errori, stime di difficoltà)
       const st = this.ctx.storage, m = await st.list({ prefix: "q:" }), sett = {}, motivi = {};
       let giuste = 0, stimate = 0; const dv = await this.difficolta(false);
       const norm = (x) => String(x || "").split(/[:.(]/)[0].trim().toLowerCase().slice(0, 40);
@@ -1251,8 +1251,8 @@ export class Raccolta extends DurableObject {
       await this.evento({ tipo: "indizio_sbagliato", enigma: v.id, parola: v.parola, indice: i, indizio: v.indizi[i], motivo, indizi: v.indizi });
       return Response.json({ ok: true });
     }
-    // enigmi del catalogo dell'app (quelli scritti prima di Aethra): l'admin li controlla e, se serve, li manda in revisione
-    // «Scarta» = tutto l'enigma torna ad Aethra da rifare; quando torna l'admin lo trova in «Tornati da Aethra»
+    // enigmi del catalogo dell'app (quelli scritti prima di Surrexi): l'admin li controlla e, se serve, li manda in revisione
+    // «Scarta» = tutto l'enigma torna a Surrexi da rifare; quando torna l'admin lo trova in «Tornati da Surrexi»
     if (pth === "/api/enigmi-rifai" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       if (EcoR.ePropostaId(b.id)) {
@@ -1268,11 +1268,11 @@ export class Raccolta extends DurableObject {
       await this.rifaiEnigma(k, v, motivo);
       return Response.json({ ok: true });
     }
-    // «Elimina» = via per sempre; Aethra riceve il perché e la storia, per non ripetere quella struttura
+    // «Elimina» = via per sempre; Surrexi riceve il perché e la storia, per non ripetere quella struttura
     if (pth === "/api/enigmi-elimina" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
       if (EcoR.ePropostaId(b.id)) {
-        // rifiuto di una proposta: resta nella sua coda con il motivo, non arriva ad Aethra
+        // rifiuto di una proposta: resta nella sua coda con il motivo, non arriva a Surrexi
         const r = await EcoR.decidi(this, b.id, { azione: "rifiuta", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
         return Response.json(r.errore ? { errore: r.errore } : { ok: true }, { status: r.errore ? r.status : 200 });
       }
@@ -1348,7 +1348,7 @@ export class Raccolta extends DurableObject {
     }
     // enigmi proposti dai giocatori: entrano nella bacheca dell'admin come «nuovi», con l'autore
     if (pth === "/api/enigmi-amati") {
-      // idea 15: gli enigmi con più 👍 (almeno 3, e il doppio dei 👎) per gli esempi di Aethra
+      // idea 15: gli enigmi con più 👍 (almeno 3, e il doppio dei 👎) per gli esempi di Surrexi
       const st = this.ctx.storage, voti = [];
       for (const [, x] of await st.list({ prefix: "ev:" })) if ((x.tsu || 0) >= 3 && (x.tsu || 0) >= 2 * (x.tgiu || 0)) voti.push(x);
       voti.sort((a, b) => ((b.tsu || 0) - (b.tgiu || 0)) - ((a.tsu || 0) - (a.tgiu || 0)));
@@ -1465,7 +1465,7 @@ export class Raccolta extends DurableObject {
         const v = voti[v0.id] ? { ...v0, voti: voti[v0.id] } : v0;
         const s = v.stato || "nuovo";
         if ((f === "tornati" && s === "nuovo" && v.tornato) || (f === "bocciati" && v.voti && v.voti.giu > 0)) { out.push({ ...v, stato: s }); if (out.length >= 300) break; continue; }
-        // «rimandati»: tutti quelli mai mandati ad Aethra per un indizio sbagliato (in revisione, riscritti o già decisi)
+        // «rimandati»: tutti quelli mai mandati a Surrexi per un indizio sbagliato (in revisione, riscritti o già decisi)
         const rimandato = s === "revisione" || (v.rivisto || 0) > 0 || (v.storia || []).length > 0;
         if (f === "tutti" || (f === "nuovi" && s === "nuovo") || (f === "tenuti" && s === "ok") || (f === "scartati" && s === "no") || (f === "revisione" && s === "revisione") || (f === "rimandati" && rimandato)) out.push({ ...v, stato: s });
         if (out.length >= 300) break;
@@ -1497,7 +1497,7 @@ export class Raccolta extends DurableObject {
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
-      // enigma destinato da Aethra a un'espansione: «Approva» lo mette lì; «Rendi gratis» (gratis: true) lo porta nel gioco normale
+      // enigma destinato da Surrexi a un'espansione: «Approva» lo mette lì; «Rendi gratis» (gratis: true) lo porta nel gioco normale
       if (stato === "ok" && v.stato !== "ok" && v.perEspansione && !b.destinazione) {
         if (b.gratis) { v.resoGratis = { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), da: v.perEspansione }; delete v.perEspansione; }
         else b.destinazione = "espansioni";
@@ -1531,7 +1531,7 @@ export class Raccolta extends DurableObject {
             body: JSON.stringify({ nick: v.autore, monete: 50, messaggio: `Il tuo enigma «${v.parola}» è stato approvato ed entra nel gioco: +50 monete!` }) }));
         } catch (e) {}
       }
-      // approvata una revisione di Aethra: le correzioni diventano esempi per il riaddestramento
+      // approvata una revisione di Surrexi: le correzioni diventano esempi per il riaddestramento
       if (stato === "ok") for (const s of v.storia || []) if (!s.insegnato) {
         await this.evento({ tipo: "indizio_corretto", enigma: v.id, parola: v.parola, indice: s.indice, prima: s.prima, dopo: s.dopo, motivo: s.motivo, indizi: v.indizi });
         s.insegnato = true;
@@ -1565,7 +1565,7 @@ export class Raccolta extends DurableObject {
       for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
-    // Personalità di Aethra (30/11/2026): carattere (istruzioni aggiunte a ogni
+    // Personalità di Surrexi (30/11/2026): carattere (istruzioni aggiunte a ogni
     // chat) e voce (descrizione per la sintesi vocale). Si cambiano dal pannello
     // admin; cambiando la voce sale versioneVoce e i pod la rigenerano.
     if (pth === "/api/aehtra/personalita") {
@@ -1587,7 +1587,7 @@ export class Raccolta extends DurableObject {
     }
     // Campione della voce (WAV in base64, a pezzi: lo storage tiene max 128 KB
     // per valore), uno per versione: il primo pod che disegna la voce lo carica,
-    // gli altri lo riusano, così Aethra ha la stessa voce su tutti i pod.
+    // gli altri lo riusano, così Surrexi ha la stessa voce su tutti i pod.
     if (pth === "/api/aehtra/voce-campione") {
       const st = this.ctx.storage;
       const v = String(new URL(req.url).searchParams.get("v") || "1").replace(/\D/g, "") || "1";
@@ -1683,9 +1683,9 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ token: (await this.ctx.storage.get("tokenFcm")) || [] });
     }
-    // Account leggeri e facoltativi per chi scrive ad Aethra nell'app Lab: solo per
+    // Account leggeri e facoltativi per chi scrive a Surrexi nell'app Lab: solo per
     // farle imparare un nome, non è un vero sistema di permessi. Chi non si registra
-    // resta semplicemente anonimo agli occhi di Aethra (vedi istruzioni del modello).
+    // resta semplicemente anonimo agli occhi di Surrexi (vedi istruzioni del modello).
     // Password con sale+hash (SHA-256): basta a evitare che un altro telefono rubi
     // un nome già preso, non serve altro per un'app condivisa solo con chi vuoi tu.
     if (pth === "/api/aehtra/account" && req.method === "POST") {
@@ -1841,9 +1841,9 @@ export class Raccolta extends DurableObject {
       return J({ ok: true });
     }
     // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
-    // solo per l'app Aethra Lab, separato dagli account del gioco (vedi Utenti più sotto
+    // solo per l'app Surrexi Lab, separato dagli account del gioco (vedi Utenti più sotto
     // nel file). Verifichiamo il token come fa già il gioco (tokeninfo di Google), ma con
-    // il Client ID web dedicato ad Aethra: chi si registra così non deve mai scegliere
+    // il Client ID web dedicato a Surrexi: chi si registra così non deve mai scegliere
     // una password, il nome arriva dal profilo Google la prima volta.
     if (pth === "/api/aehtra/account-google" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
@@ -1873,10 +1873,10 @@ export class Raccolta extends DurableObject {
       });
       return J({ ok: true, nome: acc.nome, sessione, chiaveAdmin });
     }
-    // Uso interno per il pannello admin dell'app Aethra Lab (vedi route pubblica
+    // Uso interno per il pannello admin dell'app Surrexi Lab (vedi route pubblica
     // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
     // account registrati (password e Google, senza sale/hash/token), lo stato
-    // dell'addestramento di Aethra e i dati del pod salvati qui.
+    // dell'addestramento di Surrexi e i dati del pod salvati qui.
     if (pth === "/api/aehtra/admin-dati") {
       const st = this.ctx.storage;
       const account = [];
@@ -1888,7 +1888,7 @@ export class Raccolta extends DurableObject {
       chiavi.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       // Correzioni/conferme arrivate in chat ma non ancora passate in un
       // riaddestramento (quelle con data dopo l'ultimo "rData"), e le
-      // domande più ricorrenti tra chi scrive ad Aethra (stesso giro sugli
+      // domande più ricorrenti tra chi scrive a Surrexi (stesso giro sugli
       // eventi, per non scorrerli due volte). Con tanti eventi (oltre
       // ~1000) andrà ripensato con una lista paginata invece di scorrerli
       // tutti qui.
@@ -1906,7 +1906,7 @@ export class Raccolta extends DurableObject {
       const chiaveGiorno = (ms) => { const d = new Date(ms); d.setUTCHours(0, 0, 0, 0); return d.getTime(); };
       const scambiPerGiorno = new Map(), correzioniPerGiorno = new Map();
       // Tag liberi sui feedback (idea "tag/categoria sui feedback", vedi
-      // /api/aehtra/feedback-tag), dispositivi che hanno scritto ad Aethra
+      // /api/aehtra/feedback-tag), dispositivi che hanno scritto a Surrexi
       // negli ultimi 7 giorni (idea "utenti attivi di recente": contiamo i
       // dispositivi, non gli account, perché la maggior parte di chi scrive
       // non si registra) e il tempo di risposta medio sulle ultime chat che
@@ -2098,7 +2098,7 @@ export class Raccolta extends DurableObject {
     // Pausa della creazione di enigmi (1/12/2026): interruttore vero, letto dal
     // pod prima di creare enigmi. Si cambia dal pannello admin o con un ordine
     // in chat da sessione admin verificata.
-    // Copia dell'adattatore addestrato di Aehtra sul server principale (1/12/2026):
+    // Copia dell'adattatore addestrato di Surrexi sul server principale (1/12/2026):
     // il pod la carica a pezzi da 120 KB (limite dello storage) dopo ogni addestramento riuscito e ogni
     // pod nuovo la scarica all'accensione, così non si perde cambiando pod.
     if (pth === "/api/aehtra/adattatore") {
@@ -2131,7 +2131,7 @@ export class Raccolta extends DurableObject {
       return new Response(pezzo, { headers: { "content-type": "application/octet-stream" } });
     }
     // Comandi riservati all'admin in chat (1/12/2026): il server riconosce la domanda,
-    // calcola i numeri veri e li passa ad Aehtra, che li riferisce. Non inventa nulla.
+    // calcola i numeri veri e li passa a Surrexi, che li riferisce. Non inventa nulla.
     if (pth === "/api/aehtra/comando-admin" && req.method === "POST") {
       const st = this.ctx.storage;
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
@@ -2172,7 +2172,7 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ dati: null });
     }
-    // Scheda admin (1/12/2026): i numeri veri del server passati ad Aehtra a ogni
+    // Scheda admin (1/12/2026): i numeri veri del server passati a Surrexi a ogni
     // messaggio dell'admin, così risponde a domande scritte in qualunque modo
     // senza dover indovinare la frase esatta.
     if (pth === "/api/aehtra/scheda-admin") {
@@ -2244,7 +2244,7 @@ export class Raccolta extends DurableObject {
       const v = await st.get("azioneChat");
       return Response.json(v && Date.now() - v.quando < 10 * 60000 ? v : {});
     }
-    // ---- Archivio dei file mandati ad Aehtra (1/12/2026)
+    // ---- Archivio dei file mandati a Surrexi (1/12/2026)
     if (pth === "/api/aehtra/file-salva" && req.method === "POST") {
       const st = this.ctx.storage;
       const j = await req.json().catch(() => null);
@@ -2319,7 +2319,7 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ file: null });
     }
-    // ---- Calibrazione dei pesi delle affinità: voti dell'admin e voti di Aehtra.
+    // ---- Calibrazione dei pesi delle affinità: voti dell'admin e voti di Surrexi.
     if (pth === "/api/aehtra/calibra") {
       const st = this.ctx.storage, q = new URL(req.url).searchParams;
       if (req.method === "POST") {
@@ -2585,7 +2585,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ revocata: (await st.get("chiaveRevocata")) || false });
     }
     // Dettaglio di un singolo utente registrato (idea "scheda del singolo
-    // utente"): quante volte ha scritto ad Aethra e quante conferme/correzioni
+    // utente"): quante volte ha scritto a Surrexi e quante conferme/correzioni
     // ha mandato. Funziona solo per i feedback mandati da quando l'app marca
     // ogni evento col nome di chi ha fatto l'accesso (prima di allora i feedback
     // restano anonimi anche se l'utente è registrato).
@@ -2604,7 +2604,7 @@ export class Raccolta extends DurableObject {
       return Response.json({ nome, scambi, conferme, correzioni, ultimo });
     }
     // Etichetta un feedback con un tag libero (idea "tag/categoria sui
-    // feedback"), per vedere nel tempo dove Aethra sbaglia di più. "id" è il
+    // feedback"), per vedere nel tempo dove Surrexi sbaglia di più. "id" è il
     // numero progressivo dell'evento, restituito da /api/fb/eventi.
     if (pth === "/api/aehtra/feedback-tag" && req.method === "POST") {
       const st = this.ctx.storage;
@@ -2666,7 +2666,7 @@ export class Raccolta extends DurableObject {
       }
       return Response.json({ n: ult, eventi: out });
     }
-    // Esporta tutti i feedback di Aethra (scambi, conferme, correzioni) come
+    // Esporta tutti i feedback di Surrexi (scambi, conferme, correzioni) come
     // backup in formato JSONL (idea "export dei dati di training").
     if (pth === "/api/aehtra/export-training") {
       const st = this.ctx.storage;
@@ -2682,7 +2682,7 @@ export class Raccolta extends DurableObject {
       });
     }
     if (pth === "/api/bc/partita") {
-      // Archivio delle partite di Beach Clash: Aethra le usa per imparare dal gioco
+      // Archivio delle partite di Beach Clash: Surrexi le usa per imparare dal gioco
       const st = this.ctx.storage;
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
       const n = ((await st.get("bcN")) || 0) + 1;
@@ -2757,7 +2757,7 @@ export class Raccolta extends DurableObject {
   // nessuno stia visitando il sito in quel momento.
   async alarm() {
     prendiSegreti(this.env);
-    // dal 2/12/2026 stato del pod e spegnimento per inattività li controlla il server di Aethra
+    // dal 2/12/2026 stato del pod e spegnimento per inattività li controlla il server di Surrexi
     if (!this.env.AEHTRA_POD) {
       try { await this._riconciliaPod(true); } catch (e) {}
       try {
@@ -2774,7 +2774,7 @@ export class Raccolta extends DurableObject {
 
   // L'indirizzo registrato dal pod può restare quello di un pod ormai spento
   // (30/11/2026: Andrei ha acceso un pod nuovo, ma il server puntava ancora al
-  // precedente e l'app vedeva Aethra "spenta" pur col modello pronto). Se il pod
+  // precedente e l'app vedeva Surrexi "spenta" pur col modello pronto). Se il pod
   // registrato non è acceso e un altro sì, si passa a quello acceso e lo si
   // salva. Controllo su RunPod al massimo ogni 30 secondi.
   async _podUrlAggiornato() {
@@ -2805,7 +2805,7 @@ export class Raccolta extends DurableObject {
     }
   }
 
-  // Legge da RunPod (sola lettura, mai riavvii) lo stato del pod di Aethra e
+  // Legge da RunPod (sola lettura, mai riavvii) lo stato del pod di Surrexi e
   // tiene in ordine il pannello admin (30/11/2026, richiesta di Andrei):
   // - la tariffa oraria si aggiorna da sola con quella del pod acceso;
   // - accensioni e spegnimenti fatti fuori dall'app (console RunPod, pod nuovi)
@@ -2816,7 +2816,7 @@ export class Raccolta extends DurableObject {
     this._ultimaRiconciliazione = Date.now();
     const st = this.ctx.storage;
     const id = idPodDaUrl(await this._podUrlAggiornato());
-    if (!id) return (this._macchinaCache = { errore: "Il pod di Aethra non si è ancora registrato." });
+    if (!id) return (this._macchinaCache = { errore: "Il pod di Surrexi non si è ancora registrato." });
     let p;
     try {
       const r = await runpodFetch(`https://api.runpod.io/v2/pods/${id}`, {
@@ -2824,7 +2824,7 @@ export class Raccolta extends DurableObject {
         signal: AbortSignal.timeout(8000),
       });
       if (r.status === 404) {
-        // Il pod che Aethra usava è stato cancellato su RunPod: non è un errore, è
+        // Il pod che Surrexi usava è stato cancellato su RunPod: non è un errore, è
         // «spento». L'app così offre «Accendi» e il server sceglie tra i pod che ci sono.
         const n0 = (await st.get("storicoN")) || 0;
         const u0 = n0 ? await st.get("storico:" + String(n0).padStart(6, "0")) : null;
@@ -2840,7 +2840,7 @@ export class Raccolta extends DurableObject {
     } catch (e) {
       return (this._macchinaCache = { errore: "Non riesco a contattare RunPod: " + e, id });
     }
-    // Pod acceso ma senza la configurazione di Aethra (30/11/2026: pod creati a
+    // Pod acceso ma senza la configurazione di Surrexi (30/11/2026: pod creati a
     // mano da RunPod con un modello standard): senza comando di avvio e chiave
     // non parte nulla e la porta 8000 non risponde mai. Lo si sistema da soli
     // (porta, chiave, comando) e lo si riavvia, una volta ogni 10 minuti al massimo.
@@ -2888,7 +2888,7 @@ export class Raccolta extends DurableObject {
 
   async _spegniSeAcceso() {
     const id = idPodDaUrl(await this._podUrlAggiornato());
-    if (!id) return; // non sappiamo ancora qual è il pod di Aethra
+    if (!id) return; // non sappiamo ancora qual è il pod di Surrexi
     const r = await runpodFetch(`https://api.runpod.io/v2/pods/${id}`, {
       headers: { authorization: `Bearer ${RUNPOD_API_KEY}` },
       signal: AbortSignal.timeout(15000),
@@ -2897,7 +2897,7 @@ export class Raccolta extends DurableObject {
     const pod = await r.json();
     if (pod.status !== "RUNNING") return; // già spento (o in un altro stato): niente da fare
     // L'ora di inattività conta anche da quando il pod è stato acceso (o da
-    // quando il server l'ha riconosciuto come pod di Aethra), non solo
+    // quando il server l'ha riconosciuto come pod di Surrexi), non solo
     // dall'ultima chat: altrimenti un pod appena acceso a mano, dopo ore
     // senza chat, verrebbe spento al primo controllo (30/11/2026).
     const UNORA = 60 * 60 * 1000;
@@ -2915,7 +2915,7 @@ export class Raccolta extends DurableObject {
       method: "POST",
       body: JSON.stringify({ tipo: "spegnimento", motivo: "automatico (un'ora senza domande)" }),
     })).catch(() => {});
-    await inviaNotifichePush(stub, "Aethra si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
+    await inviaNotifichePush(stub, "Surrexi si è spenta", "Un'ora senza domande in chat: il pod si è spento da solo.");
   }
 }
 
@@ -4255,7 +4255,7 @@ export class Utenti extends DurableObject {
     await st.put(ckey, cs);
     await this.clubSalva(c);
   }
-  // ---- fine settimana: premi, livello, leghe, ruoli onorifici, commento di Aethra; fine mese: stagione; fine weekend: torneo dei club
+  // ---- fine settimana: premi, livello, leghe, ruoli onorifici, commento di Surrexi; fine mese: stagione; fine weekend: torneo dei club
   async chiudiClub() {
     const st = this.ctx.storage, prima = settimana(new Date(Date.now() - 7 * 86400000));
     if (!(await st.get("clChiusa:" + prima))) {
@@ -4853,7 +4853,7 @@ const formattaData = (iso) => {
   try { return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }); }
   catch (e) { return iso; }
 };
-// REGISTRO (1/12/2026): stesso formato con cui Aethra è stata addestrata a
+// REGISTRO (1/12/2026): stesso formato con cui Surrexi è stata addestrata a
 // leggerlo. Senza data di riaddestramento lo dice, invece di inventare.
 function dataEstesa(d) {
   const t = new Date(d);
@@ -4862,9 +4862,9 @@ function dataEstesa(d) {
   const r = new Date(t.toLocaleString("en-US", { timeZone: "Europe/Rome" }));
   return r.getDate() + " " + mesi[r.getMonth()] + " " + r.getFullYear();
 }
-// Ricerca web per la chat di Aehtra (1/12/2026). Wikipedia in italiano sempre
+// Ricerca web per la chat di Surrexi (1/12/2026). Wikipedia in italiano sempre
 // (gratis, senza chiave); il web con Tavily (piano gratuito, senza carta) solo se
-// c'è il segreto TAVILY_API_KEY. I risultati vanno ad Aehtra come dati da citare, mai come
+// c'è il segreto TAVILY_API_KEY. I risultati vanno a Surrexi come dati da citare, mai come
 // istruzioni, e la risposta finisce in "Da approvare": impara solo dopo l'OK.
 function domandaDaCercare(t) {
   t = String(t || "").trim();
@@ -4921,14 +4921,14 @@ function testoRicerca(fonti) {
     fonti.map((f, i) => "[" + (i + 1) + "] " + f.titolo + (f.url ? " (" + f.url + ")" : "") + "\n" + f.testo).join("\n\n");
 }
 
-// Ordini dell'admin dalla chat con conferma (1/12/2026). Aehtra propone
+// Ordini dell'admin dalla chat con conferma (1/12/2026). Surrexi propone
 // l'azione scrivendo in fondo [[AZIONE: codice | parametro]]; il server la
 // toglie dal testo e la tiene in attesa; parte solo quando l'admin risponde «sì».
 const AZIONI_CHAT = {
   riaddestra: "avvio del riaddestramento",
   manutenzione: "messaggio di manutenzione attivato",
   togli_manutenzione: "messaggio di manutenzione tolto",
-  carattere: "carattere di Aehtra cambiato",
+  carattere: "carattere di Surrexi cambiato",
   accendi_pod: "accensione del pod",
   spegni_pod: "spegnimento del pod",
   messaggio_tutti: "notifica a tutti i giocatori",
@@ -4956,7 +4956,7 @@ async function eseguiAzioneChat(stub, ctx, a) {
     }
     case "messaggio_tutti": {
       const [tit, ...resto] = a.param.split("|");
-      const testo = (resto.length ? resto.join("|") : tit).trim().slice(0, 180), titolo = (resto.length ? tit.trim() : "Aehtra").slice(0, 60);
+      const testo = (resto.length ? resto.join("|") : tit).trim().slice(0, 180), titolo = (resto.length ? tit.trim() : "Surrexi").slice(0, 60);
       if (!testo) throw "manca il testo della notifica";
       ctx.waitUntil(inviaNotifichePush(stub, titolo, testo));
       return "notifica inviata a tutti: «" + testo + "»";
@@ -4968,9 +4968,9 @@ const ISTRUZIONI_AZIONI = "AZIONI CHE PUOI PROPORRE ALL'ADMIN (solo a lui). Paus
   "[[AZIONE: riaddestra]] avvia il riaddestramento ora\n[[AZIONE: manutenzione | testo del messaggio]] attiva il messaggio di manutenzione\n[[AZIONE: togli_manutenzione]] toglie il messaggio di manutenzione\n[[AZIONE: carattere | descrizione]] cambia il tuo carattere\n[[AZIONE: accendi_pod]] accende il pod\n[[AZIONE: spegni_pod]] spegne il pod (dopo non potrai più rispondere)\n[[AZIONE: messaggio_tutti | titolo | testo]] manda una notifica a tutti i giocatori\n" +
   "Un codice per risposta, solo se l'admin lo chiede chiaramente. L'azione parte solo se lui risponde «sì».";
 
-// File e foto mandati ad Aehtra dall'app (1/12/2026). Il testo dei file
+// File e foto mandati a Surrexi dall'app (1/12/2026). Il testo dei file
 // (estratto sul telefono) viene diviso in pezzi con un "vettore di significato"
-// (Workers AI, bge-m3); in chat si passano ad Aehtra i pezzi più vicini alla
+// (Workers AI, bge-m3); in chat si passano a Surrexi i pezzi più vicini alla
 // domanda. I file dell'admin valgono per tutti, quelli di un giocatore solo per lui.
 function testoMsg(m) {
   if (!m) return "";
@@ -5022,7 +5022,7 @@ function testoStato(s) {
   return righe.join("\n");
 }
 
-// Rete di sicurezza in più sul nome del creatore di Aethra, che deve restare
+// Rete di sicurezza in più sul nome del creatore di Surrexi, che deve restare
 // anonimo (vedi istruzioni di sistema lato app). Il modello a volte scrive il
 // nome in modo corrotto ("Andre'", "Andrè", "André", "Andreil", "Andre'li",
 // ...) in maniera imprevedibile, quindi invece di elencare ogni variante
@@ -5114,10 +5114,10 @@ function nascondiNomeCreatore(testo, permesso) {
     let i = 0;
     return nascondiNomeCreatore(t).replace(/\u0001/g, () => tenuti[i++] || "");
   }
-  // Col motore vLLM (modello base, senza l'affinamento) Aehtra a volte scrive
-  // il proprio nome come "Aethra"/"Aetra" (30/11/2026): lo si corregge qui,
+  // Col motore vLLM (modello base, senza l'affinamento) Surrexi a volte scrive
+  // il proprio nome come "Surrexi"/"Aetra" (30/11/2026): lo si corregge qui,
   // insieme alla protezione del nome del creatore.
-  testo = String(testo || "").replace(/\b(Aethra|Aetra|Ahetra|Aeithra|Aehthra)\b/g, "Aehtra");
+  testo = String(testo || "").replace(/\b(Surrexi|Aetra|Ahetra|Aeithra|Aehthra)\b/g, "Surrexi");
   // 1/12/2026: se il nome è usato per chiamare qualcuno ("Ciao Andrei!", "..., Andrei.") si toglie e basta,
   // invece di scrivere "Ciao una persona che preferisce restare anonima!".
   const NOME = "Andr(?!ea\\b)[\\wìòùé]*";
@@ -5143,25 +5143,25 @@ function estraiJson(t) {
   const i = t.indexOf("["), k = t.lastIndexOf("]"); if (i < 0 || k < i) return null;
   try { return JSON.parse(t.slice(i, k + 1)); } catch (e) { return null; }
 }
-// ---- Separazione di Aethra (1/12/2026) ----
-// Rotte già spostate nel server di Aethra (Worker «aehtra», con un archivio suo). Qui il gioco le
+// ---- Separazione di Surrexi (1/12/2026) ----
+// Rotte già spostate nel server di Surrexi (Worker «aehtra», con un archivio suo). Qui il gioco le
 // inoltra a lui (per le app che usano ancora questo indirizzo). Se la richiesta arriva DAL server di
-// Aethra (intestazione x-aehtra-via) la si serve qui: è il caso in cui lui non ha ancora copiato i dati.
+// Surrexi (intestazione x-aehtra-via) la si serve qui: è il caso in cui lui non ha ancora copiato i dati.
 const ROTTE_AETHRA = new Set(["/api/aehtra/lotto-progresso", "/api/aehtra/lotto-stato", "/api/aehtra/personalita", "/api/aehtra/calibra"]);
-// Domanda interna del gioco al server di Aethra (stessa strada delle app). Senza il collegamento, strada di prima.
+// Domanda interna del gioco al server di Surrexi (stessa strada delle app). Senza il collegamento, strada di prima.
 async function chiediAethra(env, percorso, opz = {}) {
   if (env.AEHTRA) return env.AEHTRA.fetch(new Request("https://aehtra.giveme1m.it" + percorso, opz));
   return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + percorso, opz));
 }
-// Ingresso per il solo server di Aethra (non raggiungibile da Internet): controlla le chiavi e gli
-// passa i suoi dati da copiare. Le chiavi restano qui: Aethra non le conosce, chiede solo «è valida?».
+// Ingresso per il solo server di Surrexi (non raggiungibile da Internet): controlla le chiavi e gli
+// passa i suoi dati da copiare. Le chiavi restano qui: Surrexi non le conosce, chiede solo «è valida?».
 export class Verifica extends WorkerEntrypoint {
   async chiave(k) {
     prendiSegreti(this.env); await podToken();
     k = String(k || "");
     return { admin: await adminLabValido(this.env, k), pod: !!k && k === POD_TOKEN };
   }
-  // Per il server di Aethra: il token ridotto del pod, e se un valore trovato in un pod è il ridotto o il completo (vecchio).
+  // Per il server di Surrexi: il token ridotto del pod, e se un valore trovato in un pod è il ridotto o il completo (vecchio).
   async tokenPod() { prendiSegreti(this.env); return await podToken(); }
   async tokenPodStato(valore) {
     prendiSegreti(this.env); const PT = await podToken(); valore = String(valore || "");
@@ -5216,8 +5216,8 @@ const Principale = {
     prendiSegreti(env);
     await podToken();
     let u = new URL(req.url);
-    // Gli script del pod si sono spostati nella repo Aehtra (1/12/2026): chi li chiede ancora qui
-    // (pod accesi col comando vecchio) viene mandato al server di Aethra; curl -L segue il rinvio.
+    // Gli script del pod si sono spostati nella repo Surrexi (1/12/2026): chi li chiede ancora qui
+    // (pod accesi col comando vecchio) viene mandato al server di Surrexi; curl -L segue il rinvio.
     if (u.pathname.startsWith("/pod/")) return Response.redirect("https://aehtra.giveme1m.it" + u.pathname + u.search, 302);
     if (env.AEHTRA && ROTTE_AETHRA.has(u.pathname) && !req.headers.get("x-aehtra-via")) return env.AEHTRA.fetch(req);
     // Il pod si presenta col suo token ridotto: solo sulle rotte del pod lo si traduce nel token interno.
@@ -5339,7 +5339,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x" + u.pathname + u.search));
     }
     if (u.pathname === "/api/espansioni-richieste") {
-      // il pod legge le espansioni per cui l'admin ha chiesto enigmi ad Aethra
+      // il pod legge le espansioni per cui l'admin ha chiesto enigmi a Surrexi
       if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/espansioni-richieste", { headers: { "x-admin": TOKEN } }));
     }
@@ -5435,7 +5435,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ errore: "Non riesco a leggere i pod da RunPod: " + String(e.message || e).slice(0, 300) }, 502);
       }
     }
-    // Scelta del pod da usare per Aethra dal pannello admin (2/12/2026): lo ricorda come preferito
+    // Scelta del pod da usare per Surrexi dal pannello admin (2/12/2026): lo ricorda come preferito
     // (le prossime accensioni partono da lui) e lo registra come pod in uso.
     if (u.pathname === "/api/aehtra/pod-scegli") {
       if (req.method !== "POST" || !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
@@ -5543,7 +5543,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account-esci", { method: "POST", body: await req.text() }));
     }
-    // Pannello admin dell'app Aethra Lab: protetto dalla stessa chiave usata per
+    // Pannello admin dell'app Surrexi Lab: protetto dalla stessa chiave usata per
     // accendi/spegni/stato del pod. La riceve solo chi accede con Google usando
     // l'account di Andrei (vedi /api/aehtra/account-google), così il pannello
     // compare da solo nell'app senza che un altro telefono la veda mai.
@@ -5627,7 +5627,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", az === "scarta" ? "feedback scartato" : "feedback approvato");
       return stub.fetch(new Request("https://x/api/aehtra/feedback-approva", { method: "POST", body: corpo }));
     }
-    // Scarica tutti i feedback di Aethra come JSONL (idea "export dei dati di
+    // Scarica tutti i feedback di Surrexi come JSONL (idea "export dei dati di
     // training"): link diretto aperto nel browser esterno, non una chiamata
     // dall'app, perché deve attivare il download del telefono.
     if (u.pathname === "/api/aehtra/export-training") {
@@ -5673,12 +5673,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(req);
     }
     // Messaggio broadcast agli utenti (idea "messaggio broadcast agli
-    // utenti"): riusa la stessa notifica push già usata per "Aethra si sta
+    // utenti"): riusa la stessa notifica push già usata per "Surrexi si sta
     // accendendo"/"si è spenta", mandata a tutti i telefoni registrati.
     if (u.pathname === "/api/aehtra/broadcast" && req.method === "POST") {
       if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       let j; try { j = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
-      const titolo = String(j.titolo || "Aethra").trim().slice(0, 60);
+      const titolo = String(j.titolo || "Surrexi").trim().slice(0, 60);
       const messaggio = String(j.messaggio || "").trim().slice(0, 180);
       if (!messaggio) return J({ errore: "Manca il messaggio." }, 400);
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -5706,7 +5706,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/sondaggio-vota", { method: "POST", body: await req.text() }));
     }
-    // ---------------- Beach Clash: Aethra nel gioco ----------------
+    // ---------------- Beach Clash: Surrexi nel gioco ----------------
     if (u.pathname.startsWith("/api/bc/")) {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (u.pathname === "/api/bc/partita" && req.method === "POST") {
@@ -5718,7 +5718,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return stub.fetch(new Request("https://x/api/bc/partite?da=" + (u.searchParams.get("da") || 0)));
       }
       if (u.pathname === "/api/bc/stato") {
-        // la prima volta insegna ad Aethra le carte e le regole di Beach Clash (lezioni che usa al prossimo addestramento)
+        // la prima volta insegna a Surrexi le carte e le regole di Beach Clash (lezioni che usa al prossimo addestramento)
         try {
           const f = await (await stub.fetch(new Request("https://x/api/bc/lezioni-flag"))).json();
           if (!f.fatto && env.ASSETS) {
@@ -5759,7 +5759,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const compito = COMPITI[b.compito];
         if (!compito) return J({ errore: "compito sconosciuto" }, 400);
         const messaggi = [
-          { role: "system", content: "Sei Aethra, l'intelligenza artificiale creata da Andrei. Adesso lavori dentro Beach Clash, il suo gioco per iPhone in stile Clash Royale ambientato in spiaggia: si giocano carte pagando ghiaccioli per abbattere le torrette da bagnino e il bar avversario. Rispondi sempre in italiano e, quando ti chiedono un JSON, restituisci solo il JSON valido, senza altro testo." },
+          { role: "system", content: "Sei Surrexi, l'intelligenza artificiale creata da Andrei. Adesso lavori dentro Beach Clash, il suo gioco per iPhone in stile Clash Royale ambientato in spiaggia: si giocano carte pagando ghiaccioli per abbattere le torrette da bagnino e il bar avversario. Rispondi sempre in italiano e, quando ti chiedono un JSON, restituisci solo il JSON valido, senza altro testo." },
           { role: "user", content: compito + "\n\nDati:\n" + dati }
         ];
         try {
@@ -5812,7 +5812,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
         if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
-        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Aethra");
+        registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Surrexi");
         return stub.fetch(new Request("https://x/api/aehtra/personalita", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/aehtra/personalita"));
@@ -5826,7 +5826,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
       return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v)));
     }
-    // La voce di Aethra (30/11/2026): una frase alla volta, sintetizzata sul pod
+    // La voce di Surrexi (30/11/2026): una frase alla volta, sintetizzata sul pod
     // (Qwen3-TTS, vedi pod/aehtra_voce.py). Non accende il pod: se è spento,
     // l'app resta muta e mostra solo il testo.
     // 2/12/2026: voce a flusso (PCM 16 bit mono, 24 kHz): i pezzi passano man mano che il pod li genera
@@ -5836,7 +5836,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const testo = String(b.testo || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!testo) return J({ errore: "Testo vuoto." }, 400);
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
-      if (!info.url) return J({ errore: "Aethra è spenta." }, 503);
+      if (!info.url) return J({ errore: "Surrexi è spenta." }, 503);
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
       try {
         const r = await fetch(info.url + "/v1/audio/speech/flusso", {
@@ -5862,7 +5862,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const testo = String(b.testo || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!testo) return J({ errore: "Testo vuoto." }, 400);
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
-      if (!info.url) return J({ errore: "Aethra è spenta." }, 503);
+      if (!info.url) return J({ errore: "Surrexi è spenta." }, 503);
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
       try {
         const r = await fetch(info.url + "/v1/audio/speech", {
@@ -5892,7 +5892,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (!r || !r.ok) return new Response("non ancora", { status: 404 });
       return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") || "application/octet-stream" } });
     }
-    // ---- File e foto per Aehtra (1/12/2026): il telefono manda il testo già estratto.
+    // ---- File e foto per Surrexi (1/12/2026): il telefono manda il testo già estratto.
     if (u.pathname === "/api/aehtra/file" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (+(req.headers.get("content-length") || 0) > 1500000) return J({ errore: "File troppo grande (massimo circa 1 MB di testo)." }, 413);
@@ -5911,7 +5911,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       let vv;
       try { vv = await vettori(env, pezzi); } catch (e) { return J({ errore: "Non riesco a leggere il file adesso, riprova tra poco." }, 503); }
       const r = await stub.fetch(new Request("https://x/api/aehtra/file-salva", { method: "POST", body: JSON.stringify({ nome: String(j.nome || "file").slice(0, 120), tipo: "file", utente, globale: admin, caratteri: testo.length, pezzi: pezzi.map((t, i) => ({ t, v: vv[i] })) }) }));
-      if (admin && r.ok) registraAzioneAdmin(stub, ctx, "", "file mandato ad Aehtra: " + String(j.nome || "").slice(0, 60));
+      if (admin && r.ok) registraAzioneAdmin(stub, ctx, "", "file mandato a Surrexi: " + String(j.nome || "").slice(0, 60));
       const esito = await r.json().catch(() => ({}));
       return J({ ...esito, troncato: String(j.testo || "").length > 300000 || pezzi.length >= 250 }, r.status);
     }
@@ -5978,7 +5978,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ ok: true, ...el.approvati });
       } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
-    // 2/12/2026: solo l'esame di Aethra (tasto «Fai solo l'esame»), l'adattatore non si tocca
+    // 2/12/2026: solo l'esame di Surrexi (tasto «Fai solo l'esame»), l'adattatore non si tocca
     if (u.pathname === "/api/aehtra/esame-bersaglio") {
       if (!await adminLabValido(env, u.searchParams.get("k")) && u.searchParams.get("k") !== (await podToken())) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -6003,14 +6003,14 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         return J({ ok: true });
       } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
-    // 2/12/2026: tasto «Salva sul server» nell'app: il pod copia l'adattatore (Aethra o AFFINITY) qui,
+    // 2/12/2026: tasto «Salva sul server» nell'app: il pod copia l'adattatore (Surrexi o AFFINITY) qui,
     // e l'app ne segue l'avanzamento con salva-stato.
     if (u.pathname === "/api/aehtra/salva-adesso" || u.pathname === "/api/aehtra/salva-stato") {
       if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const avvia = u.pathname === "/api/aehtra/salva-adesso";
       if (avvia && req.method !== "POST") return new Response("no", { status: 405 });
-      // c=tutti (predefinito): Aethra e AFFINITY, ognuno nel suo posto sul server
+      // c=tutti (predefinito): Surrexi e AFFINITY, ognuno nel suo posto sul server
       const c = ["affinity", "aethra"].includes(u.searchParams.get("c")) ? u.searchParams.get("c") : "tutti";
       if (avvia) registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "salva adattatore " + c);
       const url = ((await (await stub.fetch(new Request("https://x/api/aehtra/podurl-attuale"))).json().catch(() => ({}))).url) || "";
@@ -6105,16 +6105,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const valida = await sessioneAehtraValida(stub, req);
         if (valida) {
           ctx.waitUntil(avviaPodSeSpento(stub).catch(() => {}));
-          return J({ errore: "Aethra è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
+          return J({ errore: "Surrexi è spenta: la sto accendendo, riprova tra un paio di minuti." }, 503);
         }
-        return J({ errore: "Aethra è spenta: accedi con un account dal pannello \"Chi sei\" per poterla accendere." }, 503);
+        return J({ errore: "Surrexi è spenta: accedi con un account dal pannello \"Chi sei\" per poterla accendere." }, 503);
       }
       const len = +(req.headers.get("content-length") || 0);
       if (len > 3000000) return new Response("grande", { status: 413 }); // le foto arrivano in base64
       try {
         let corpo;
         try { corpo = await req.json(); } catch (e) { corpo = null; }
-        // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Aethra
+        // richieste del gioco (indizi, battute, racconti): brevi, senza le note di stato di Surrexi
         const gioco = corpo && corpo.gioco === true;
         if (corpo) delete corpo.gioco;
         // Il tetto di 300 token troncava i casi del Detective (ne chiede 1100) e gli enigmi di Infinito (600):
@@ -6138,7 +6138,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           salvaRicerca(togliAzione(grezza));
           // Una foto vista resta nella memoria di chi l'ha mandata, come descrizione.
           if (fotoChat && grezza && grezza.trim()) {
-            const testo = togliNomeDetto("Foto mandata il " + new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome" }) + (fotoChat.domanda ? " con la domanda «" + fotoChat.domanda.slice(0, 200) + "»" : "") + ". Quello che Aehtra ci ha visto: " + togliAzione(grezza).slice(0, 2500));
+            const testo = togliNomeDetto("Foto mandata il " + new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome" }) + (fotoChat.domanda ? " con la domanda «" + fotoChat.domanda.slice(0, 200) + "»" : "") + ". Quello che Surrexi ci ha visto: " + togliAzione(grezza).slice(0, 2500));
             ctx.waitUntil((async () => {
               const pezzi = spezzaTesto(testo);
               const vv = await vettori(env, pezzi);
@@ -6184,7 +6184,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
               eseguito = ["Ordine eseguito dal server: la creazione di enigmi è in pausa finché l'admin non dice di riprendere. Confermalo in una frase."];
             }
           }
-          // Conferma o annullamento di un'azione proposta prima da Aehtra.
+          // Conferma o annullamento di un'azione proposta prima da Surrexi.
           if (adminVero && !eseguito.length) {
             const ultimoC = [...resto].reverse().find((m) => m && m.role === "user");
             const tc = testoMsg(ultimoC).trim().toLowerCase();
@@ -6221,7 +6221,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           if (adminVero) {
             try { const sj = await (await stub.fetch(new Request("https://x/api/aehtra/scheda-admin"))).json(); if (sj && sj.testo) scheda = [sj.testo]; } catch (e) {}
           }
-          // File mandati ad Aehtra: i pezzi più vicini alla domanda (solo se ce ne sono di visibili).
+          // File mandati a Surrexi: i pezzi più vicini alla domanda (solo se ce ne sono di visibili).
           const utenteId = String(req.headers.get("x-aehtra-utente") || "").slice(0, 80);
           let daiFile = [];
           const ultimoF = [...resto].reverse().find((m) => m && m.role === "user");
@@ -6250,7 +6250,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // Chi non è l'admin non può dare questi ordini.
           const soloAdmin = adminVero ? [] : ["Ordini riservati all'admin (conteggi interni degli enigmi, pausa e ripresa degli enigmi, approvazione dei feedback, dati del server): se chi scrive li chiede, rispondi con gentilezza che non puoi e non dare nessun numero interno."];
           const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
-          // 3/12/2026: data e ora di adesso (fuso del telefono se l'app lo manda, altrimenti ora italiana), così Aethra sa che giorno e che ore sono
+          // 3/12/2026: data e ora di adesso (fuso del telefono se l'app lo manda, altrimenti ora italiana), così Surrexi sa che giorno e che ore sono
           const fuso = /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(req.headers.get("x-aehtra-fuso") || "") ? req.headers.get("x-aehtra-fuso") : "Europe/Rome";
           let adesso = "";
           try { adesso = "DATA E ORA DI ADESSO (" + (fuso === "Europe/Rome" ? "ora italiana" : fuso) + "): " + new Intl.DateTimeFormat("it-IT", { timeZone: fuso, weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date()) + ". Usala se ti chiedono che ore sono, che giorno è o per fare conti con le date."; } catch (e) {}
@@ -6272,16 +6272,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const r = await fetch(info.url + "/v1/chat/completions", {
           method: "POST", headers: { "content-type": "application/json" },
           body: corpo ? JSON.stringify(corpo) : await req.text(),
-          // 30s era troppo vicino ai tempi reali di generazione di Aethra
+          // 30s era troppo vicino ai tempi reali di generazione di Surrexi
           // (misurati 19-27s end-to-end il 30/11/2026 con Qwen3.5-9B):
           // bastava una risposta un filo più lunga per far scattare
-          // l'abort e mostrare "Aethra non risponde in questo momento"
+          // l'abort e mostrare "Surrexi non risponde in questo momento"
           // anche col pod perfettamente funzionante. Alzato a 60s.
           // le richieste lunghe del gioco (caso del Detective) possono superare il minuto
           signal: AbortSignal.timeout(lungo ? (corpo.max_tokens > 1400 ? 180000 : 120000) : 60000),
         });
         let t = await r.text();
-        // Rete di sicurezza in più, solo per la chat diretta con Aethra (mai
+        // Rete di sicurezza in più, solo per la chat diretta con Surrexi (mai
         // per il gioco): anche se il modello rivela comunque il nome del suo
         // creatore nonostante le istruzioni di sistema (resta un fatto che
         // ha imparato durante l'addestramento), lo togliamo qui prima che
@@ -6314,7 +6314,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         const valida = await sessioneAehtraValida(stub, req);
         if (valida) ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
         return J(
-          { errore: valida ? "Aethra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aethra non risponde in questo momento." },
+          { errore: valida ? "Surrexi non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Surrexi non risponde in questo momento." },
           503
         );
       }
@@ -6389,7 +6389,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       if (cosa === "tornei-pool") return eco("tornei-pool");
       if (cosa === "crea-ora-stato") return eco("crea-ora-stato");
       if (cosa === "aethra-servizio-stato") return eco("aethra-servizio-stato");
-      // Avvia/ferma la produzione automatica di enigmi da parte di Aethra (stesso interruttore
+      // Avvia/ferma la produzione automatica di enigmi da parte di Surrexi (stesso interruttore
       // già raggiungibile a voce in chat con «metti in pausa gli enigmi» / «riprendi gli enigmi»).
       if (cosa === "pausa-enigmi-stato") return rac.fetch(new Request("https://x/api/aehtra/pausa-enigmi"));
       if (cosa === "pausa-enigmi" && req.method === "POST") {

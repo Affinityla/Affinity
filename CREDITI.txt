@@ -43,20 +43,20 @@ MultiWordNet (italiano), Università di Trento / FBK — licenza CC BY 3.0 — r
 Princeton WordNet 3.0 — licenza Princeton (libera, uso commerciale consentito) — struttura delle relazioni tra significati.
 
 Frasi per imparare la sintassi (v1.16): UD Italian-MarkIT, Paccosi, Palmero Aprosio, Tonelli (CC BY 4.0, https://github.com/UniversalDependencies/UD_Italian-MarkIT); OpenAssistant oasst1, messaggi in italiano (Apache-2.0, LAION/OpenAssistant). Selezionate e pulite («neural/affinity-tatoeba.14.json» e «.15.json»).
-v1.18 · Grammatica di Aehtra (affinity-grammatica.json): 50 voci di grammatica italiana scritte appositamente per Aehtra (testo originale, nessuna fonte copiata).
+v1.18 · Grammatica di Surrexi (affinity-grammatica.json): 50 voci di grammatica italiana scritte appositamente per Surrexi (testo originale, nessuna fonte copiata).
 Nota 1.18b: le regole di LanguageTool (LGPL) e la libreria GF (LGPL) sono state solo consultate per capire quali errori sono frequenti; nessun testo o dato copiato, i controlli sono scritti da zero.
-v1.19 · Livello 16: 2500 frasi italiane originali, generate con regole grammaticali scritte per Aehtra (nessuna fonte esterna).
+v1.19 · Livello 16: 2500 frasi italiane originali, generate con regole grammaticali scritte per Surrexi (nessuna fonte esterna).
 Nota: il corpus Mitads (aggregato di OpenSubtitles, TED, Wikiquote e altre fonti) NON è stato caricato perché le licenze delle fonti non sono libere per uso commerciale.
-v1.20 · Grammatica di Aehtra ampliata a 63 voci (frase minima, valenza, coerenza di senso, complementi, passivo, pronomi, tempi composti, connettivi) e 3500 modelli di frasi costruite con struttura (soggetto, predicato, complementi): tutto testo originale scritto per Aehtra.
-v1.21 · Livello 17: 3000 frasi originali ampliate (essere + aggettivo, verbi modali, coordinate, causali, relative, temporali, natura) e costruttore con 8700 modelli analizzati: tutto testo scritto per Aehtra, nessuna fonte esterna.
-v1.22 · Aehtra riconosce il tipo di domanda (chi, dove, quando, perché, quanto, come, cosa, sì/no) e risponde pescando dai suoi ricordi (dizionario, fatti, frasi lette, grammatica) o dice di non saperlo. Codice originale.
-v1.23 · Aehtra risponde alle domande su di sé (età, livello di studio, parole conosciute), 'ritenta', e non inventa più frasi a caso quando non capisce.
-v1.24 · Aehtra memorizza i fatti che le dici («ricordati che…», «sei nata il…») e li ritrova quando glieli chiedi.
-v1.25 · Aehtra riconosce solo il creatore (parola segreta salvata come impronta), impara da tutto ciò che il creatore le scrive e propone idee per gli enigmi.
+v1.20 · Grammatica di Surrexi ampliata a 63 voci (frase minima, valenza, coerenza di senso, complementi, passivo, pronomi, tempi composti, connettivi) e 3500 modelli di frasi costruite con struttura (soggetto, predicato, complementi): tutto testo originale scritto per Surrexi.
+v1.21 · Livello 17: 3000 frasi originali ampliate (essere + aggettivo, verbi modali, coordinate, causali, relative, temporali, natura) e costruttore con 8700 modelli analizzati: tutto testo scritto per Surrexi, nessuna fonte esterna.
+v1.22 · Surrexi riconosce il tipo di domanda (chi, dove, quando, perché, quanto, come, cosa, sì/no) e risponde pescando dai suoi ricordi (dizionario, fatti, frasi lette, grammatica) o dice di non saperlo. Codice originale.
+v1.23 · Surrexi risponde alle domande su di sé (età, livello di studio, parole conosciute), 'ritenta', e non inventa più frasi a caso quando non capisce.
+v1.24 · Surrexi memorizza i fatti che le dici («ricordati che…», «sei nata il…») e li ritrova quando glieli chiedi.
+v1.25 · Surrexi riconosce solo il creatore (parola segreta salvata come impronta), impara da tutto ciò che il creatore le scrive e propone idee per gli enigmi.
 v1.26 · Codice di recupero per la parola segreta del creatore.
 v1.27 · Tolte le frasi preimpostate della chat: risposte brevi e solo da ricordi e regole.
-v1.28 · Tolti il messaggio di benvenuto e i suggerimenti fissi dalla chat di Aehtra.
-v1.29 (28/11): indizi enigmi — senso scelto in base alla rete (scartati rissa=gabbiano, miseria=pianta), categorie WordNet e parole vicine più severe, coda vecchia ripulita; età di Aehtra letta anche da date tipo 27/11/26.
+v1.28 · Tolti il messaggio di benvenuto e i suggerimenti fissi dalla chat di Surrexi.
+v1.29 (28/11): indizi enigmi — senso scelto in base alla rete (scartati rissa=gabbiano, miseria=pianta), categorie WordNet e parole vicine più severe, coda vecchia ripulita; età di Surrexi letta anche da date tipo 27/11/26.
 v1.30 (28/11): livello 18 — estratto di 8 pagine di «Cuore» (De Amicis, 1889, pubblico dominio), 1003 frasi pulite dall'OCR. Non caricato: Pinocchio (la trascrizione Wikisource dichiara CC BY-SA 4.0).
 v1.31 (28/11): livello 19 — 11.340 frasi da 111 romanzi e novelle italiani 1850-1920 (CLiGS textbox, github.com/cligs/textbox: testi di pubblico dominio, marcatura CC BY 4.0, Schöch/Betz/Henny-Krahmer et al.).
 v1.32 (28/11): livello 20 — Pirandello, «Come prima meglio di prima» e «Arte e scienza» (Liber Liber, DIRITTI D'AUTORE: no). Escluso «Il fu Mattia Pascal» (edizione Mondadori 1986 con apparato curato, dichiarata «diritti d'autore: sì»).
@@ -65,8 +65,8 @@ v1.34 (28/11): livello 21 — 20.000 frasi Tatoeba (CC BY 2.0 FR) non ancora let
 v1.35 (28/11): livello 22 — altre 2.000 frasi Tatoeba (CC BY 2.0 FR) con parole nuove; «a che punto sei» ora confronta frasi e parole con l'ultima volta che è stato chiesto.
 v1.35b: il contatore «parole» di «a che punto sei» conta le parole diverse incontrate nei testi.
 v1.36 (28/11): rete neurale linguistica propria (affinity-nlm): perceptron a più strati addestrato con Adam sulle frasi lette (perplessità 8.000 → 36), pesi int8 (3,8 MB); compone le frasi al posto dei trigrammi. Addestrata da zero con le fonti già elencate; nessun modello esterno.
-v1.37 — NOVA, ATLAS e LOKI parlano solo attraverso Aehtra (Direttore): scelta del personaggio e della frase, voti, frasi imparate e rapporti nel suo stato e nell'export. Nessuna nuova fonte di dati.
-v1.38 — Aehtra inventa le frasi dei personaggi da conoscenza (vicini nella rete, definizioni del dizionario, punteggio) e carattere di NOVA/ATLAS/LOKI; frasi libere della rete spente finche' non sono abbastanza buone. Nessuna nuova fonte di dati.
+v1.37 — NOVA, ATLAS e LOKI parlano solo attraverso Surrexi (Direttore): scelta del personaggio e della frase, voti, frasi imparate e rapporti nel suo stato e nell'export. Nessuna nuova fonte di dati.
+v1.38 — Surrexi inventa le frasi dei personaggi da conoscenza (vicini nella rete, definizioni del dizionario, punteggio) e carattere di NOVA/ATLAS/LOKI; frasi libere della rete spente finche' non sono abbastanza buone. Nessuna nuova fonte di dati.
 v1.39 — versione app per iPhone (PWA): icona, schermo intero, copia offline (service worker rete-prima). Icona disegnata da zero, nessuna nuova fonte di dati.
 v1.40 — livello 23: altre 20.000 frasi Tatoeba (CC BY 2.0 FR, solo frasi semplici a punto, mai lette prima), lette una volta sola dal gioco. Nessuna altra fonte.
 v1.41 — invio automatico dei dati di gioco al server del proprietario (con interruttore), pulsante Condividi, ritocchi grafici. Nessuna nuova fonte di dati.
@@ -78,16 +78,16 @@ v1.46 — schermata di gioco ridisegnata a tutta altezza: indizio grande al cent
 v1.47 — barra di navigazione in basso ridisegnata (vetro scuro a tutta larghezza, icone disegnate, voce Profilo) e pulsanti sotto la tastiera più discreti. Nessuna nuova fonte.
 v1.48 — barra azioni di gioco unica (Indizio, Rivela, Salta, Tastiera) sotto la tastiera; cerchio e indizio più grandi. Nessuna nuova fonte.
 v1.49 — nuova icona dell'app (disegnata da zero): lettera A dorata dentro un'orbita su cielo notturno. Nessuna nuova fonte.
-v1.50 Nessuna nuova fonte (interfaccia chat Aehtra)
-v1.51 Nessuna nuova fonte (Maestro: IA esterna opzionale che insegna ad Aehtra)
+v1.50 Nessuna nuova fonte (interfaccia chat Surrexi)
+v1.51 Nessuna nuova fonte (Maestro: IA esterna opzionale che insegna a Surrexi)
 v1.52 Nessuna nuova fonte (Maestro gratuito: Cloudflare Workers AI, Llama 3.1)
 v1.53 Nessuna nuova fonte (Maestro: supporto Gemini opzionale)
 v1.54 Nessuna nuova fonte (Maestro: Qwen3.8 di Alibaba via Workers AI)
 v1.55 Nessuna nuova fonte (Maestro: aggiunto Gemma 4 come riserva)
 v1.56 Nessuna nuova fonte (Maestro: diagnostica errori)
 v1.57 Nessuna nuova fonte (le coppie domanda-risposta del Maestro entrano nei dati di sync per il riaddestramento)
-v1.58 Nessuna nuova fonte (Maestro automatico quando Aehtra non ha ricordi)
-v1.59 Nessuna nuova fonte (Aehtra risponde da sola alle cose già imparate)
+v1.58 Nessuna nuova fonte (Maestro automatico quando Surrexi non ha ricordi)
+v1.59 Nessuna nuova fonte (Surrexi risponde da sola alle cose già imparate)
 v1.60 Nessuna nuova fonte (lezioni automatiche generate ogni 3 ore dal Maestro)
 v1.61 Nessuna nuova fonte (lezioni: un blocco ogni 5 minuti con Gemini, Qwen ogni ora)
 v1.62 Nessuna nuova fonte (Maestro: supporto Groq, Cerebras, Mistral, OpenRouter, NVIDIA con chiavi gratuite)
@@ -95,26 +95,26 @@ v1.63 Nessuna nuova fonte (diagnostica lezioni, chiavi Gemini Vertex)
 v1.64 Nessuna nuova fonte (modelli Cloudflare aggiornati: Qwen3.8, Gemma 4, gpt-oss, Llama 4)
 v1.65 Nessuna nuova fonte (pagina riservata per vedere gli account)
 v1.66 Nessuna nuova fonte (aggiornamento automatico dei contenuti per l'app nativa)
-v1.67 Lezioni di base per l'app Aehtra generate con Qwen2.5-3B-Instruct. CORREZIONE (1/12/2026): quel modello ha la licenza Qwen Research (solo uso non commerciale), non Apache 2.0; le lezioni sono state sostituite il 1/12/2026 con risposte verificate e non sono più distribuite.
+v1.67 Lezioni di base per l'app Surrexi generate con Qwen2.5-3B-Instruct. CORREZIONE (1/12/2026): quel modello ha la licenza Qwen Research (solo uso non commerciale), non Apache 2.0; le lezioni sono state sostituite il 1/12/2026 con risposte verificate e non sono più distribuite.
 v1.68 Nessuna nuova fonte (nuovi argomenti per le lezioni del Maestro: programmazione e sicurezza difensiva)
 v1.69 Nessuna nuova fonte (generazione lezioni ogni minuto, 2 blocchi per esecuzione)
 v1.70 Nessuna nuova fonte (nuovi argomenti: parlare meglio, comprensione testo, enigmi semplici e complessi, indizi AFFINITY)
-v1.71 Nessuna nuova fonte (archivio feedback che si accumula: /api/fb/eventi, letto da Aehtra quando si accende)
-v1.72 Nessuna nuova fonte (magazzino enigmi di Aehtra /api/enigmi; script di avvio automatico del pod in /pod)
-v1.73 Nessuna nuova fonte (allineamento: /api/aehtra/salute; enigmi a lotti di 3; riaddestramento in 4-bit; nome Aehtra nel server del pod)
+v1.71 Nessuna nuova fonte (archivio feedback che si accumula: /api/fb/eventi, letto da Surrexi quando si accende)
+v1.72 Nessuna nuova fonte (magazzino enigmi di Surrexi /api/enigmi; script di avvio automatico del pod in /pod)
+v1.73 Nessuna nuova fonte (allineamento: /api/aehtra/salute; enigmi a lotti di 3; riaddestramento in 4-bit; nome Surrexi nel server del pod)
 v1.74 Nessuna nuova fonte (pagina /api/admin: progressi dell'app nativa per ogni account)
 v1.75 Nessuna nuova fonte (segreti AFFINITY_TOKEN e RUNPOD_API_KEY su Cloudflare, non più nel codice; tolto il Maestro: /api/maestro, /insegna, lezioni automatiche ogni minuto)
 v1.76 Nessuna nuova fonte (pagina admin: regali di monete, cornici e titoli a un giocatore o a tutti; /api/acc/regali per l'app)
-v1.77 Nessuna nuova fonte (ruolo admin sugli account; /api/gestione per revisione enigmi di Aehtra e regali dall'app; enigmi scartati esclusi; gettoni indizio nei regali)
-v1.78 Nessuna nuova fonte (enigmi di Aehtra opt-in: ai giocatori solo quelli approvati; indizi segnalati dall'admin rivisti da Aehtra; correzioni approvate diventano esempi di addestramento ed errori da non ripetere)
+v1.77 Nessuna nuova fonte (ruolo admin sugli account; /api/gestione per revisione enigmi di Surrexi e regali dall'app; enigmi scartati esclusi; gettoni indizio nei regali)
+v1.78 Nessuna nuova fonte (enigmi di Surrexi opt-in: ai giocatori solo quelli approvati; indizi segnalati dall'admin rivisti da Surrexi; correzioni approvate diventano esempi di addestramento ed errori da non ripetere)
 v1.79 Nessuna nuova fonte (Mappa universale: contatori mondiali per parola, sblocco a 5, scopritore, obiettivo della settimana)
-v1.80 Nessuna nuova fonte (chat di gioco breve per Aehtra; scudi serie nei regali)
+v1.80 Nessuna nuova fonte (chat di gioco breve per Surrexi; scudi serie nei regali)
 v1.81 Nessuna nuova fonte (segnalazioni dei giocatori, cruscotto admin, statistiche per parola, nickname vietati, rinomina/blocca account, filtro contenuti inadatti nel pod)
-v1.82 Nessuna nuova fonte (difficoltà vera delle parole, Daily dagli enigmi nuovi di Aehtra con anti-trucchi e classifica del giorno, pagella di Aehtra, stime di difficoltà nel pod)
-v1.83 Nessuna nuova fonte (amici e sfide dirette, inviti con premio, leghe settimanali con anti-trucchi, Filo condiviso, recupero password via email (Resend, da attivare), diario settimanale di Aehtra)
+v1.82 Nessuna nuova fonte (difficoltà vera delle parole, Daily dagli enigmi nuovi di Surrexi con anti-trucchi e classifica del giorno, pagella di Surrexi, stime di difficoltà nel pod)
+v1.83 Nessuna nuova fonte (amici e sfide dirette, inviti con premio, leghe settimanali con anti-trucchi, Filo condiviso, recupero password via email (Resend, da attivare), diario settimanale di Surrexi)
 
 --- Modelli (aggiornato 1/12/2026) ---
-Aehtra: Qwen3.5-9B (Alibaba Cloud, Apache 2.0), sul pod RedHatAI/Qwen3.5-9B-quantized.w4a16 (Apache 2.0). Voce: Qwen3-TTS-12Hz-1.7B-Base (Apache 2.0).
+Surrexi: Qwen3.5-9B (Alibaba Cloud, Apache 2.0), sul pod RedHatAI/Qwen3.5-9B-quantized.w4a16 (Apache 2.0). Voce: Qwen3-TTS-12Hz-1.7B-Base (Apache 2.0).
 Le attribuzioni sono anche nell'app: Impostazioni → Crediti e licenze.
 
 Musica ambient e segnali di gioco: composizione e montaggio per AFFINITY con campioni VSCO 2 Community Edition (Versilian Studios e collaboratori, CC0 1.0). https://github.com/sgossner/VSCO-2-CE

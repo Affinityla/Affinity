@@ -43,7 +43,7 @@ ok(e.saldo.monete === 450 && e.saldo.xp === 2400, "saldo 600 − 150, XP migrata
 // proposta
 const pr = await api("/api/enigma-proponi", { t: b.t, corpo: { parola: "farfalla" + suf.replace(/\d/g, ""), indizi: ["ali", "colori", "bruco", "volo", "fiori"] } });
 ok(pr.s === 200 && pr.j.id.startsWith("prop-"), "proposta in coda admin");
-ok(!(await api("/api/enigmi?da=0&tutti=1&k=" + K)).j.enigmi.some((x) => x.parola.startsWith("farfalla")), "Aethra non la vede");
+ok(!(await api("/api/enigmi?da=0&tutti=1&k=" + K)).j.enigmi.some((x) => x.parola.startsWith("farfalla")), "Surrexi non la vede");
 ok((await api("/api/gestione/proposta-decidi", { t: ad.t, corpo: { id: pr.j.id, azione: "rifiuta" } })).s === 400, "rifiuto senza motivo respinto");
 ok((await api("/api/gestione/proposta-decidi", { t: ad.t, corpo: { id: pr.j.id, azione: "rifiuta", motivoCodice: "fatti", motivo: "il bruco non è un indizio corretto" } })).s === 200, "rifiutata con motivo");
 ok((await api("/api/acc/proposte", { t: b.t })).j.proposte[0].stato === "rifiutata", "l'autore vede lo stato");

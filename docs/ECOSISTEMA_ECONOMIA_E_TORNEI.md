@@ -67,10 +67,10 @@ Una Classica tra due persone conclusa con una soluzione verificata accredita 20 
 
 Per simulare trenta giorni di premi con tre frequenze di gioco eseguire `node strumenti/simula-economia.mjs`.
 
-## Espansioni di Aethra
+## Espansioni di Surrexi
 
 - **Pool**: enigmi che l'admin approva con `POST /api/gestione/enigma {id, stato:"ok", destinazione:"espansioni"}`. La destinazione si sceglie **solo al momento dell'approvazione**: un enigma già gratuito non diventa mai di un'espansione (409). Gli enigmi riservati non compaiono in `/api/enigmi` (né nuova né vecchia versione), nel Daily né nei tornei.
-- Il record `q:` resta identico, compresi gli eventi per Aethra all'approvazione. Riserva (`ris:`) e assegnazione (`pa:`) stanno in chiavi separate.
+- Il record `q:` resta identico, compresi gli eventi per Surrexi all'approvazione. Riserva (`ris:`) e assegnazione (`pa:`) stanno in chiavi separate.
 - **Taglie**: piccolo 5, medio 10, grande 20. Prezzi di partenza: 150, 280 e 500 monete, modificabili sulla bozza fra 10 e 5000.
 - **Generazione**: solo se gli enigmi liberi bastano, altrimenti 409 e nessuna modifica. Varia le categorie e parte dai più vecchi. Crea sempre una **bozza**, mai un pacchetto pubblicato.
 - **Job automatico**: si accende con `POST /api/gestione/espansioni-auto {auto:true}` e gira con la sveglia della Raccolta ogni 15 minuti. Crea al massimo una bozza per taglia, solo con il pool sufficiente e solo se non ce n'è già una aperta.
@@ -98,12 +98,12 @@ Per simulare trenta giorni di premi con tre frequenze di gioco eseguire `node st
   | `gestione/enigmi` | le mostra in testa, con `proposta:true` |
   | `gestione/enigma` con stato `ok` | approva |
   | `gestione/enigma` con stato `no` | rifiuta (serve il motivo) |
-  | `gestione/rifai` | invia ad Aethra |
+  | `gestione/rifai` | invia a Surrexi |
   | `gestione/elimina` | rifiuta (serve il motivo) |
 
 - **Approva**: crea l'enigma `q:` approvato e dà +50 monete all'autore una sola volta.
-- **Invia ad Aethra**: crea l'enigma e chiama lo stesso `rifaiEnigma` di prima. Quando torna, l'admin decide con le rotte di sempre e la proposta segue l'esito.
-- **Rifiuta**: il motivo è obbligatorio. La proposta **non arriva ad Aethra**: niente eventi, niente `qErrori`.
+- **Invia a Surrexi**: crea l'enigma e chiama lo stesso `rifaiEnigma` di prima. Quando torna, l'admin decide con le rotte di sempre e la proposta segue l'esito.
+- **Rifiuta**: il motivo è obbligatorio. La proposta **non arriva a Surrexi**: niente eventi, niente `qErrori`.
 - Restano salvati la proposta originale, ogni decisione con l'admin e l'ora, la motivazione, l'enigma collegato e la decisione finale.
 - **Autore**:
   - `GET /api/acc/proposte` → stato (`in_attesa_admin`, `in_revisione_aethra`, `in_attesa_admin_dopo_aethra`, `approvata`, `rifiutata`, `cancellata`), motivo pubblico e cronologia **senza** il nome dell'admin.
@@ -180,13 +180,13 @@ Regole versionate (`ECO_VERSIONE = 2`):
 | Monete solo sul telefono | `partita-esito` con ID stabile; `salva` con `x-economia: 2`; saldo da `io.economia` | collegare dopo l'accensione |
 | Regali sempre aggiunti dal telefono | `accreditato:true` = già nel saldo del server | non sommarli due volte |
 | — | `gestione/espansione-modifica`, `-pubblica`, `-ritira`, `espansioni-auto`, `gestione/enigma` con `destinazione:"espansioni"` | pulsanti nel pannello admin |
-| Proposte nella coda di Aethra | Coda separata; `gestione/proposte`, `proposta-decidi`; `acc/proposte`, `acc/proposta-ritira` | pagina «Le mie proposte» |
+| Proposte nella coda di Surrexi | Coda separata; `gestione/proposte`, `proposta-decidi`; `acc/proposte`, `acc/proposta-ritira` | pagina «Le mie proposte» |
 | 503 | `{errore, attivo:false}` finché le scritture sono spente | messaggio «in arrivo» |
 
 ## Cosa non tocca
 
 - Non tocca gli eventi di addestramento (`e:`), le lezioni (`l:`), `qErrori`, `qEliminati`, export, feedback, adattatore e file del pod.
-- Gli enigmi di Aethra (`q:`) restano identici. Le uniche nuove scritture su `q:` sono le proposte approvate o inviate ad Aethra dall'admin, come succedeva prima.
+- Gli enigmi di Surrexi (`q:`) restano identici. Le uniche nuove scritture su `q:` sono le proposte approvate o inviate a Surrexi dall'admin, come succedeva prima.
 - Rotte del pod invariate: `enigmi?tutti=1`, `enigmi-da-rivedere`, `enigmi-rivisto`, `fb/eventi`.
 
 ## Aggiornamento 1/12/2026 sera: rotte per la Home nuova e i tornei

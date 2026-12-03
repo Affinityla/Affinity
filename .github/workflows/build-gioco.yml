@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
       - name: Chiave per scaricare aehtra_core
         working-directory: .
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
       - name: Chiave per scaricare aehtra_core
         working-directory: .
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/checkout@v4
       # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
-      # qualunque sia la visibilità di Aehtra in quel momento. Il segreto è la
+      # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
       - name: Chiave per scaricare aehtra_core
         working-directory: .
@@ -149,7 +149,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.affinityla.affinity" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string affinity" $P
-          # accesso con Google (client iOS com.affinityla.affinity, indipendente da Aethra Lab)
+          # accesso con Google (client iOS com.affinityla.affinity, indipendente da Surrexi Lab)
           /usr/libexec/PlistBuddy -c "Add :GIDClientID string 35793393749-4i2ici3lrdvmfvk9urg3l8l2kncometa.apps.googleusercontent.com" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" $P
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" $P

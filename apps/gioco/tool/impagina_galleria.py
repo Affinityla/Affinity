@@ -14,7 +14,7 @@ NAMES = {
     "SchermataRuota": "Ruota delle stelle", "ParoleInPartita": "Partita con tentativi", "SchermataNegozio": "Shop",
     "SchermataAltreModalita": "Altre modalità", "SchermataModalita": "Solo Mode",
     "SchermataPartyHub": "Modalità Party", "SchermataParty": "Preparazione Party",
-    "SchermataParlaAethra": "Aethra", "Esito": "Risultato della partita",
+    "SchermataParlaAethra": "Surrexi", "Esito": "Risultato della partita",
     "SchermataDuello": "Arena del duello", "SchermataProfilo": "Profilo",
     "SchermataClub": "Club", "SchermataAdmin": "Pannello amministratore",
     "SchermataCompetizioni": "Competizioni", "SchermataPartita": "Inizio partita",

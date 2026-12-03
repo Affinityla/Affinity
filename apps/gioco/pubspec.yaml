@@ -25,7 +25,7 @@ dependencies:
   motore_gioco:
     path: ../../packages/motore_gioco
   aehtra_core:
-    # Sta nella repo di Aehtra: Allusive lo usa da lì, senza copie.
+    # Sta nella repo di Surrexi: Allusive lo usa da lì, senza copie.
     git:
       url: git@github.com:Affinityla/Aehtra.git
       path: packages/aehtra_core
