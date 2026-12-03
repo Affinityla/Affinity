@@ -1103,6 +1103,26 @@ test("Rivincita consensuale tra due avversari e richieste contemporanee", async 
   const inviti=(await api(ricevente,"duello-inviti",{})).j.inviti;
   assert.equal(inviti.filter(i=>i.codice===nuovo).length,1);
   assert.equal((await api(ricevente,"duello-entra",{codice:nuovo})).j.duello.iniziato,true);
+  const vista = async u => (await api(u,"duello-stato",{codice:nuovo})).j.duello;
+  assert.deepEqual((await vista(x)).serie,{io:1,rivale:0});
+  assert.deepEqual((await vista(y)).serie,{io:0,rivale:1});
+  await api(y,"duello-mossa",{codice:nuovo,risolta:true,parola:risposte[secondo][0],tentativi:1});
+  const terzo=(await api(y,"duello-rivincita",{codice:nuovo,enigma:primo})).j.duello.codice;
+  const pari=await api(x,"duello-entra",{codice:terzo});
+  assert.deepEqual(pari.j.duello.serie,{io:1,rivale:1});
+});
+
+test("Quattro weekend distinti, un ticket per vincitore anche con letture concorrenti",async()=>{
+  const a=crea(),x=await a.giocatore("orione"),y=await a.giocatore("perseo");
+  const st=a.U.ctx.storage;
+  const leggi=async u=>(await a.chiama("/api/acc/tornei",{token:u.token})).j.circuito_annuale.ticket_settimanali;
+  for(const giorno of ["2026-11-07","2026-11-14","2026-11-21","2026-11-28","2026-12-05"]){
+    await st.put("tn:"+giorno,{membri:{[x.id]:{p:50,fatti:[0,1]},[y.id]:{p:50,fatti:[0]}}});
+    await st.put("ticket-pendente:"+giorno,true);
+  }
+  assert.deepEqual(await Promise.all([leggi(x),leggi(x),leggi(y)]),[4,4,0]);
+  assert.equal(await leggi(x),4);
+  assert.equal(await st.get("ticket-pendente:2026-12-05"),true);
 });
 
 test("Atlante condiviso: una stella al giorno, autori unici e archivio dopo cinque giorni", async () => {
@@ -1130,7 +1150,16 @@ test("Enigma giornaliero del club: una soluzione verificata accende il cielo com
   assert.equal((await api(x,"club-enigma",{id,risolta:true,parola:"errata"})).status,409);
   const r=await api(x,"club-enigma",{id,risolta:true,parola:risposte[id][0]});
   assert.equal(r.status,200,JSON.stringify(r.j));
-  const vista=(await api(y,"club",{})).j.club.atlante;
+  const club=(await api(y,"club",{})).j.club;
+  assert.deepEqual(club.enigma.autori,["altair"]);
+  assert.equal(club.enigma.chiusaDaMe,false);
+  assert.equal(r.j.club.enigma.chiusaDaMe,true);
+  const doppi = await Promise.all([y,y].map(u=>api(u,"club-enigma",{id,risolta:true,parola:risposte[id][0]})));
+  assert.ok(doppi.every(r=>r.status===200));
+  const dopo=(await api(x,"club",{})).j.club;
+  assert.deepEqual(dopo.enigma.autori,["altair","vega"]);
+  assert.equal(dopo.xp,club.xp);
+  const vista=club.atlante;
   assert.deepEqual(Object.values(vista.corrente.giorni).flat(),["altair"]);
 });
 

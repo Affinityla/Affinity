@@ -1,10 +1,10 @@
 import '../widget/scena_destinazione.dart';
-import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../servizi/stagioni.dart';
 import 'lega.dart';
+import 'tornei_online.dart';
 import 'online.dart' show SchermataClassifica, SchermataTorneo;
 import 'stagione.dart';
 
@@ -22,12 +22,7 @@ class SchermataCompetizioni extends StatelessWidget {
         Expanded(child: Text('Competizioni', style: serif(23))),
       ])),
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
-        CartaDestinazione(titolo: 'L’arena dei tornei', principale: true,
-          sigillo: const SigilloStellare(Emblema.arena, kOroChiaro, 42),
-          descrizione: 'Scegli una competizione, controlla le quote e scopri i premi prima di iscriverti.',
-          arte: kImgArte('arena'), icona: Icons.emoji_events_rounded,
-          azione: 'Esplora i tornei',
-          onTap: () => Navigator.push(context, MaterialPageRoute(
+        TorneiOnline(gioco: gioco, esplora: () => Navigator.push(context, MaterialPageRoute(
             builder: (_) => SchermataTorneo(gioco: gioco)))),
         const SizedBox(height: 14),
         CartaDestinazione(titolo: 'Lega settimanale', descrizione: 'Ogni enigma contribuisce alla tua corsa verso il podio.',

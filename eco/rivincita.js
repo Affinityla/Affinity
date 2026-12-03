@@ -21,7 +21,11 @@ export function rivincita(st, uid, codice, enigma, ora) {
       if (!vecchio || ora-vecchio.t>3600000) {nuovo=candidato; break;}
     }
     if (!nuovo) return {errore:"Arena piena. Riprova.", status:503};
-    const match = {codice:nuovo, origine:codice, enigma, t:ora, amichevole:true,
+    // La serie conserva le vittorie prima del nuovo incontro, per ID stabile.
+    const serie = Object.fromEntries([io, altro].map(g => [
+      g.id, (d.serie?.[g.id] || 0) + (d.vincitore === g.nick ? 1 : 0),
+    ]));
+    const match = {serie, codice:nuovo, origine:codice, enigma, t:ora, amichevole:true,
       invitato:altro.id, invitatoNick:altro.nick, a:{id:uid,nick:io.nick,best:0,tent:0,risolta:false,visto:ora}, b:null, vincitore:""};
     const chiave="dinv:"+altro.id;
     const attivi=((await txn.get(chiave)) || []).filter(x=>ora-x.t<180000);

@@ -45,6 +45,7 @@ class _SchermataClubState extends State<SchermataClub> {
   int _sezione = 0;
   bool _occupato = false;
   bool _sempre = false;
+  String? _chiusuraAppenaVista;
   List<Map<String, dynamic>>? _risultati;
   final _nome = TextEditingController(), _sigla = TextEditingController(), _cerca = TextEditingController();
 
@@ -145,7 +146,11 @@ class _SchermataClubState extends State<SchermataClub> {
     final e = _enigma(id);
     if (e == null || !mounted) return;
     final p = await _gioca(e, 'ENIGMA DEL CLUB');
-    if (p != null) await _fai('club-enigma', {'risolta': p.risolta, 'id': e.id, if(p.risolta) 'parola':e.parola});
+    if (p != null && mounted) {
+      final prima = (c['enigma'] as Map?)?['bonus'] == true;
+      if (p.risolta && !prima) _chiusuraAppenaVista = (_c?['enigma'] as Map?)?['giorno']?.toString();
+      await _fai('club-enigma', {'risolta': p.risolta, 'id': e.id, if(p.risolta) 'parola':e.parola});
+    }
   }
 
   Future<void> _giocaGuerra(int i, String id) async {
@@ -374,14 +379,14 @@ class _SchermataClubState extends State<SchermataClub> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: ScenaDestinazione(arte: kImgArte('castello'), accento: kCiano,
-        altezzaArte: 80,
+        altezzaArte: 45,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 84, height: 84, alignment: Alignment.center, decoration: BoxDecoration(
+          Container(width: 62, height: 62, alignment: Alignment.center, decoration: BoxDecoration(
             shape: BoxShape.circle, border: Border.all(color: kOro),
             image: DecorationImage(image: AssetImage(kImgArte('castello')), fit: BoxFit.cover,
               colorFilter: const ColorFilter.mode(Color(0x66301645), BlendMode.srcATop))),
-            child: Stemma(dati: c['stemma'] as Map?, dimensione: 62, animato: acq.contains('stemma_animato'))),
+            child: Stemma(dati: c['stemma'] as Map?, dimensione: 46, animato: acq.contains('stemma_animato'))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -401,26 +406,6 @@ class _SchermataClubState extends State<SchermataClub> {
         ]),
         const SizedBox(height: 6),
         _barra((xp - base) / math.max(1, prossimo - base), colore: kCiano, altezza: 6),
-        if ((c['motto'] ?? '').toString().isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text('«${c['motto']}»', style: const TextStyle(color: kSmorto, fontStyle: FontStyle.italic))),
-        if ((c['annuncio'] ?? '').toString().isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 10),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x22E9C88D), border: Border.all(color: const Color(0x66E9C88D))),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.campaign_outlined, color: kOro, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text(c['annuncio'].toString(), style: const TextStyle(color: kTesto, height: 1.35))),
-            ]),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Text.rich(TextSpan(children: [
-            const TextSpan(text: 'AETHRA  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
-            TextSpan(text: ((c['aethra'] as Map?)?['motto'] ?? '').toString()),
-          ]), style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic, fontSize: 13.5)),
-        ),
       ])),
     );
   }
@@ -429,10 +414,24 @@ class _SchermataClubState extends State<SchermataClub> {
   List<Widget> _sezioneClub(Map<String, dynamic> c) {
     final punti = (c['punti'] as num).toInt(), obiettivo = (c['obiettivo'] as num).toInt();
     final en = c['enigma'] as Map?;
+    final servono = (en?['servono'] as num?)?.toInt() ?? (((c['membri'] as List?)?.length ?? 0) / 2).ceil();
+    final risolti = (en?['risolti'] as num?)?.toInt() ?? 0;
+    final mancano = math.max(0, servono - risolti);
+    final quanti = math.max(servono, risolti);
+    final autori = en?['autori'] as List? ?? const [];
+    String etichetta(int i) => i >= risolti ? 'Stella da accendere' :
+      i < autori.length && autori[i] != null ? 'Stella di @${autori[i]}' : 'Contributo del club';
     final boost = (c['boostFino'] as num? ?? 0).toInt() > DateTime.now().millisecondsSinceEpoch;
     return [
       _titolo('Enigma del club'),
-      Text(en == null ? 'Lo stesso enigma per tutti i membri.' : 'Risolto da ${en['risolti']} su ${en['servono']} necessari'),
+      Text(en?['bonus'] == true ? (en?['chiusaDaMe'] == true ? 'La tua stella ha completato la figura' : 'Costellazione completata')
+          : servono == 0 ? 'Gioca insieme al club' : mancano == 1 ? 'Manca una stella' : 'Mancano $mancano stelle', style: serif(20, color: kOroChiaro)),
+      FiguraAtlante(identita: '${c['nome']} · ${en?['giorno'] ?? en?['id'] ?? ''}', altezza: 100,
+        accese: [for (var i = 0; i < quanti; i++) i < risolti], chiusa: en?['bonus'] == true,
+        animaChiusura: en?['chiusaDaMe'] == true && _chiusuraAppenaVista != null && _chiusuraAppenaVista == en?['giorno'],
+        etichette: List.generate(quanti, etichetta),
+        toccaStella: (i) => _avviso(context, etichetta(i))),
+      Text("${risolti == 1 ? '1 contributo' : '$risolti contributi'} · Obiettivo $servono", style: const TextStyle(color: kSmorto)),
       const SizedBox(height: 8),
       if (en?['fatto'] == true)
         const Text('Completato ✓', style: TextStyle(color: kCiano))
@@ -590,6 +589,27 @@ class _SchermataClubState extends State<SchermataClub> {
     if (_sempre) membri.sort((a, b) => (b['sempre'] as num).compareTo(a['sempre'] as num));
     const medaglie = [Color(0xFFE9C88D), Color(0xFFC9D1E0), Color(0xFFCD8B5A)];
     return [
+      _titolo('Il club'),
+        if ((c['motto'] ?? '').toString().isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text('«${c['motto']}»', style: const TextStyle(color: kSmorto, fontStyle: FontStyle.italic))),
+        if ((c['annuncio'] ?? '').toString().isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x22E9C88D), border: Border.all(color: const Color(0x66E9C88D))),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.campaign_outlined, color: kOro, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(c['annuncio'].toString(), style: const TextStyle(color: kTesto, height: 1.35))),
+            ]),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text.rich(TextSpan(children: [
+            const TextSpan(text: 'AETHRA  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
+            TextSpan(text: ((c['aethra'] as Map?)?['motto'] ?? '').toString()),
+          ]), style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic, fontSize: 13.5)),
+        ),
       _titolo('Classifica interna', destra: SegmentedButton<bool>(
         segments: const [ButtonSegment(value: false, label: Text('Settimana')), ButtonSegment(value: true, label: Text('Sempre'))],
         selected: {_sempre},

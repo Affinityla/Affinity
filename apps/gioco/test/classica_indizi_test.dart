@@ -15,6 +15,7 @@ import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/schermate/sblocco_classica.dart';
 import 'package:affinity/schermate/party_hub.dart';
+import 'package:affinity/schermate/competizioni_hub.dart';
 import 'package:affinity/schermate/benvenuto.dart';
 import 'package:affinity/schermate/parla_aethra.dart';
 import 'package:affinity/servizi/dati.dart';
@@ -658,6 +659,63 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+  testWidgets('Arena: quota confermata, rientro e diretta della finale', (tester) async {
+    var iscritto = false, finale = false, addebiti = 0;
+    final g = await preparaGioco(tester, server: MockClient((req) async {
+      final rotta = req.url.path.split('/').last;
+      final t = {'id':'t1', 'formato':'eliminazione', 'visibilita':'pubblico', 'quota':30,
+        'posti':2, 'capienza':4, 'creatore':'Vega', 'montepremi':54, 'iscritto':iscritto,
+        'stato':finale ? 'in_corso' : 'iscrizioni', 'iscrizioniFino':'2026-12-05T19:00:00Z',
+        if (finale) 'tabellone':{'turno':2,'turni':2}};
+      Map dati = {};
+      if (rotta == 'tornei') dati = {'tornei':[t], 'scritture':true,
+        'partite_live':[if (finale) {'id':'t1'}], 'circuito_annuale':{'ticket_settimanali':2}};
+      if (rotta == 'torneo-preventivo-iscrizione') dati = {'id':'t1','quota':30,'nonce':'preventivo'};
+      if (rotta == 'torneo-unisciti') { addebiti++; iscritto = true; dati = {'ok':true}; }
+      return http.Response(jsonEncode(dati),200);
+    }));
+    g.account.token = 'sessione';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataCompetizioni(gioco:g)));
+    await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('2 su 4'), findsOneWidget);
+    Future<void> premi(String testo) async {
+      final f = find.text(testo).last;
+      await tester.ensureVisible(f); await tester.tap(f);
+      await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+    }
+    await premi('Iscriviti');
+    expect(addebiti,0);
+    await premi('Annulla');
+    expect(addebiti,0);
+    await premi('Iscriviti'); await premi('Iscriviti');
+    expect(addebiti,1);
+    expect(find.text('Rientra'), findsOneWidget);
+    finale = true; iscritto = false;
+    await tester.pump(const Duration(seconds: 13)); await tester.pump();
+    await premi('Guarda la finale');
+    expect(find.text('Partita in diretta'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Party online: entra con codice e accendi il posto al tavolo', (tester) async {
+    final s = {'codice':'12345','modo':'2v2','ioHost':false,'host':'Nova','round':-1,
+      'totale':3,'esiti':[], 'giocatori':[
+        {'nick':'Nova','squadra':'A','punti':0}, {'nick':'Luna','squadra':'B','io':true,'punti':0}]};
+    final g = await preparaGioco(tester, server:MockClient((_) async => http.Response(jsonEncode({'stanza':s}),200)));
+    g.account.token = 'sessione';
+    await tester.pumpWidget(MaterialApp(theme:temaAffinity,home:SchermataPartyHub(gioco:g)));
+    expect(find.text('Un telefono sul tavolo'), findsOneWidget);
+    await tester.tap(find.text('Ognuno dal suo telefono'));
+    await tester.pump(); await tester.pump(const Duration(milliseconds:500));
+    await tester.tap(find.text('Entra con codice')); await tester.pump();
+    await tester.enterText(find.byType(TextField),'12345'); await tester.tap(find.text('Entra'));
+    await tester.pump(); await tester.pump(const Duration(milliseconds:400));
+    expect(find.text('2/4'), findsOneWidget);
+    expect(find.byTooltip('@Luna'), findsOneWidget);
+    expect(find.text('Avvia la partita'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Decima Classica online: dal risultato con Loki la Home si trasforma',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);

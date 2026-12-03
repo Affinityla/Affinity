@@ -133,6 +133,7 @@ function vistaTorneo(t, uid, ora) {
     iscritto: !!io, creatoreIo: t.creatore === uid, ...(t.visibilita === "party" && (io || t.creatore === uid) ? { codice: t.codice } : {}),
     ...(t.annullato ? { annullato: t.annullato } : {}), versione: t.versioneRegole };
   if (t.stato === "iscrizioni") return base;
+  base.iniziato = t.iniziato;
   base.iscrittiNick = t.iscritti.map((x) => x.nick);
   if (t.formato === "punteggio") {
     base.enigmiTotali = t.enigmi.length; base.fine = t.fine;
@@ -143,6 +144,30 @@ function vistaTorneo(t, uid, ora) {
 }
 
 // --- preventivi firmati
+// Il primo classificato del weekend riceve un ticket. La data di sabato
+// identifica il premio anche se il primo accesso avviene settimane dopo.
+async function ticketWeekend(st, uid, ora) {
+  const oggi = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Rome"}).format(new Date(ora));
+  for (const [chiave] of await st.list({prefix: "ticket-pendente:"})) {
+    const sabato = chiave.slice("ticket-pendente:".length);
+    const lunedi = new Date(Date.parse(sabato + "T12:00:00Z") + 2 * 86400000).toISOString().slice(0, 10);
+    if (oggi < lunedi) continue;
+    await st.transaction(async txn => {
+      if (!await txn.get(chiave)) return;
+      const tn = await txn.get("tn:" + sabato);
+      const podio = Object.entries(tn?.membri || {}).filter(([, m]) => m.p > 0)
+        .sort((a, b) => b[1].p - a[1].p || b[1].fatti.length - a[1].fatti.length);
+      if (podio.length && await txn.get("u:" + podio[0][0])) {
+        const k = "ticket-weekend:" + podio[0][0];
+        const settimane = await txn.get(k) || [];
+        if (!settimane.includes(sabato)) await txn.put(k, [...settimane, sabato]);
+      }
+      await txn.delete(chiave);
+    });
+  }
+  return (await st.get("ticket-weekend:" + uid) || []).length;
+}
+
 export async function tornei(cx) {
   const { st, uid, ora } = cx;
   await avanzaTutti(cx);
@@ -169,9 +194,9 @@ export async function tornei(cx) {
     partite_live.push({ id: t.id, giocatori: t.iscritti.slice(0, 6).map((x) => "@" + x.nick),
       formato: (t.formato === "eliminazione" ? "Eliminazione" : "Punteggio") + " · " + t.iscritti.length + " giocatori" });
   }
-  // circuito annuale (ticket settimanali e finale): non ancora attivo sul server, quindi «circuito_annuale» non c'è
+  const ticket = await ticketWeekend(st, uid, ora);
   return J({ regole, capienze, capienzePer: C.CAPIENZE, dettaglio: C.regolePubbliche(), versione: C.ECO_VERSIONE, tornei: out, scritture: await scrittureAttive(st),
-    regoleGioco: REGOLE_PUBBLICHE, partite_live });
+    regoleGioco: REGOLE_PUBBLICHE, circuito_annuale: { ticket_settimanali: ticket }, partite_live });
 }
 export const REGOLE_PUBBLICHE = [
   "Gli enigmi li sceglie il server; nessuno vede la soluzione prima di aver finito il proprio enigma.",

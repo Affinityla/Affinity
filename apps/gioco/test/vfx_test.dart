@@ -173,6 +173,7 @@ void main() {
             'nome': 'Le Sinapsi', 'sigla': 'SIN', 'livello': 4, 'xp': 41,
             'xpProssimo': 64, 'lega': 1, 'posizione': 3, 'punti': 1530,
             'obiettivo': 2400, 'serie': 0, 'ruolo': 'membro',
+            'enigma': {'id': 'e', 'autori': ['Nova'], 'servono': 2, 'risolti': 1},
             'stelle': [{'p': 'luna'}, {'p': 'mare'}],
           },
         }),
@@ -180,6 +181,10 @@ void main() {
     ));
     expect(find.text('Le Sinapsi'), findsOneWidget);
     expect(find.text('Enigma del club'), findsOneWidget);
+    expect(find.text('Manca una stella'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Stella di @Nova'));
+    await tester.tap(find.byTooltip('Stella di @Nova')); await tester.pump();
+    expect(find.text('Stella di @Nova'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Membri'));
     await tester.pump();

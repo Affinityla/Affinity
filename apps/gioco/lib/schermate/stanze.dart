@@ -28,7 +28,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
   Map<String, dynamic>? _s;
   String? _errore;
   Timer? _t;
-  bool _inPartita = false;
+  bool _inPartita = false, _conCodice = false;
   int _roundGiocato = -1;
 
   Gioco get g => widget.gioco;
@@ -144,6 +144,13 @@ class _SchermataStanzeState extends State<SchermataStanze> {
   }
 
   Widget _inizio() => ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final (codice, titolo) in [(false, 'Crea stanza'), (true, 'Entra con codice')])
+            ChoiceChip(label: Text(titolo), selected: _conCodice == codice,
+              onSelected: (_) => setState(() => _conCodice = codice)),
+        ]),
+        const SizedBox(height: 12),
+        if (!_conCodice) ...[
         CartaDestinazione(titolo: '2 contro 2', principale: true,
           descrizione: 'Quattro giocatori, due squadre, 3 enigmi. Vince la squadra che somma più punti.',
           arte: kImgArte('lanterne'), icona: Icons.groups_2_rounded, accento: kCiano,
@@ -152,8 +159,8 @@ class _SchermataStanzeState extends State<SchermataStanze> {
         CartaDestinazione(titolo: 'Battaglia', descrizione: 'Da 3 a 10 giocatori, 5 enigmi. Ogni posizione assegna punti.',
           arte: kImgArte('arena'), icona: Icons.military_tech_rounded,
           azione: 'Crea la battaglia', onTap: () => _crea('battaglia')),
-        const SizedBox(height: 10),
-        Text('Hai un codice?', style: serif(18)),
+        ] else ...[
+        Text('Codice della stanza', style: serif(18)),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
@@ -175,6 +182,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
           const SizedBox(width: 8),
           SizedBox(width: 110, child: PulsanteOro('Entra', altezza: 50, dimensione: 15, onTap: _entra)),
         ]),
+        ],
       ]);
 
   Widget _riga(Map g0, {String? destra}) => Padding(
@@ -190,7 +198,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
               child: Text('${g0['squadra']}', style: const TextStyle(color: kTesto, fontWeight: FontWeight.w800)),
             ),
           Expanded(
-              child: Text('@${g0['nick']}${g0['io'] == true ? ' (tu)' : ''}${g0['uscito'] == true ? ' · uscito' : ''}',
+              child: Text('@${g0['nick']}${g0['bot'] == true ? ' · bot' : ''}${g0['io'] == true ? ' (tu)' : ''}${g0['uscito'] == true ? ' · uscito' : ''}',
                   style: TextStyle(color: kTesto, fontWeight: g0['io'] == true ? FontWeight.w800 : FontWeight.w500))),
           if (destra != null) Text(destra, style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
         ]),
@@ -203,6 +211,8 @@ class _SchermataStanzeState extends State<SchermataStanze> {
     final esiti = [for (final x in s['esiti'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     final ord = [...gioc]..sort((a, b) => (b['punti'] as num).compareTo(a['punti'] as num));
     final due = s['modo'] == '2v2';
+    final presenti = gioc.where((x) => x['uscito'] != true).toList();
+    final mancanti = math.max(0, (due ? 4 : 3) - presenti.length);
     int squadra(String q) => gioc.where((x) => x['squadra'] == q).fold<int>(0, (t, x) => math.max(t, (x['punti'] as num).toInt()));
     return ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
       Pannello(
@@ -243,11 +253,16 @@ class _SchermataStanzeState extends State<SchermataStanze> {
               textAlign: TextAlign.center, style: TextStyle(color: kOroChiaro)),
         ),
       if (due && round >= 0) Text('Squadra A ${squadra('A')}  ·  Squadra B ${squadra('B')}  (enigmi vinti)', textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro)),
+      if (round < 0) _TavoloStellare(giocatori: presenti, posti: due ? 4 : 10),
       Text(round < 0 ? 'Nella stanza' : 'Classifica', style: serif(18)),
       for (final x in round < 0 ? gioc : ord)
         _riga(x, destra: round < 0 ? null : (due ? null : '${x['punti']} pt')),
       if (round < 0 && s['ioHost'] == true) ...[
         const SizedBox(height: 14),
+        Text(mancanti == 0 ? 'Il tavolo è pronto' :
+          'Mancano $mancanti ${mancanti == 1 ? 'giocatore' : 'giocatori'}. Se avvii ora, i bot completano il tavolo.',
+          textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro)),
+        const SizedBox(height: 7),
         PulsanteOro('Avvia la partita', onTap: () => _chiama('stanza-avvia')),
       ],
       if (round < 0 && s['ioHost'] != true)
@@ -290,6 +305,32 @@ class _SchermataStanzeState extends State<SchermataStanze> {
           ),
         ),
       );
+}
+
+class _TavoloStellare extends StatelessWidget {
+  final List<Map<String, dynamic>> giocatori;
+  final int posti;
+  const _TavoloStellare({required this.giocatori, required this.posti});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: 160, child: Stack(alignment: Alignment.center, children: [
+    FractionallySizedBox(widthFactor: .82, heightFactor: .78, child: DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(80), border: Border.all(color: kBordoOro),
+        image: DecorationImage(image: AssetImage(kImgArte('osservatorio')), fit: BoxFit.cover,
+          colorFilter: const ColorFilter.mode(Color(0xBB17132C), BlendMode.srcATop))))),
+    Text('${giocatori.length}/$posti', style: serif(21, color: kOroChiaro)),
+    for (var i = 0; i < posti; i++)
+      Align(alignment: Alignment(.87 * math.sin(2 * math.pi * i / posti), -.88 * math.cos(2 * math.pi * i / posti)),
+        child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 320),
+          child: Tooltip(key: ValueKey((i, i < giocatori.length ? giocatori[i]['nick'] : null)),
+            message: i < giocatori.length ? '@${giocatori[i]['nick']}' : 'Posto libero',
+            child: Container(width: 30, height: 30, alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: kInchiostro,
+                border: Border.all(color: i < giocatori.length ? kOroChiaro : kSmorto),
+                boxShadow: [if (i < giocatori.length) const BoxShadow(color: kOro, blurRadius: 8)]),
+              child: Icon(i < giocatori.length ? Icons.star_rounded : Icons.star_border_rounded,
+                color: i < giocatori.length ? kOroChiaro : kSmorto, size: 18))))),
+  ]));
 }
 
 /// Sopra la partita: come vanno gli altri nella stanza (aggiornato ogni 3 secondi).

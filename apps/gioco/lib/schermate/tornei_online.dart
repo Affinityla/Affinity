@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
+import '../widget/scena_destinazione.dart';
 
 /// Tornei personalizzati: tutti i dati e i movimenti di monete arrivano dal server.
 class TorneiOnline extends StatefulWidget {
   final Gioco gioco;
-  const TorneiOnline({super.key, required this.gioco});
+  final VoidCallback? esplora;
+  const TorneiOnline({super.key, required this.gioco, this.esplora});
   @override
   State<TorneiOnline> createState() => _TorneiOnlineState();
 }
@@ -39,9 +41,12 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => _SchermataSpettatoreTorneo(gioco: widget.gioco, partitaId: id)));
   }
 
+  bool _leggendo = false;
   Future<void> _carica() async {
-    if (!widget.gioco.account.registrato) return;
+    if (_leggendo || !widget.gioco.account.registrato) return;
+    _leggendo = true;
     final (j, e) = await widget.gioco.account.acc('tornei');
+    _leggendo = false;
     if (!mounted || e != null || j == null) return;
     setState(() {
       _dati = j;
@@ -116,6 +121,15 @@ class _TorneiOnlineState extends State<TorneiOnline> {
 
   Future<void> _entra(Map<String, dynamic> torneo, {String? codice}) async {
     if (_occupato) return;
+    setState(() => _occupato = true);
+    try {
+      await _confermaIngresso(torneo, codice);
+    } finally {
+      if (mounted) setState(() => _occupato = false);
+    }
+  }
+
+  Future<void> _confermaIngresso(Map<String, dynamic> torneo, String? codice) async {
     final (preventivo, errorePreventivo) = await widget.gioco.account.acc('torneo-preventivo-iscrizione', {
       if (torneo['id'] != null) 'id': torneo['id'],
       if (codice != null) 'codice': codice,
@@ -142,11 +156,9 @@ class _TorneiOnlineState extends State<TorneiOnline> {
       ),
     );
     if (si != true || !mounted) return;
-    setState(() => _occupato = true);
     final (j, e) = await widget.gioco.account.acc('torneo-unisciti', {'id': preventivo['id'], 'preventivo': preventivo['nonce']});
     if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
     if (!mounted) return;
-    setState(() => _occupato = false);
     _avvisa(e ?? (j == null ? 'Iscrizione non riuscita.' : 'Iscrizione confermata.'));
     _carica();
   }
@@ -164,12 +176,72 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     if (mounted) _carica();
   }
 
+  Widget _arena(List<Map<String, dynamic>> tornei) {
+    final live = {for (final p in (_dati?['partite_live'] as List? ?? []).whereType<Map>()) p['id']};
+    bool finale(Map t) {
+      final tab = t['tabellone'] as Map?;
+      return live.contains(t['id']) && tab?['turno'] != null && tab!['turno'] == tab['turni'];
+    }
+    bool giocaFinale(Map t) {
+      final turni = (t['tabellone'] as Map?)?['sfide'] as List?;
+      return ((turni?.lastOrNull as List?) ?? []).whereType<Map>().any((sfida) =>
+          sfida['mia'] is Map && sfida['mia']['finito'] != true && sfida['vincitore'] == null);
+    }
+    final t = tornei.where((t) => t['stato'] == 'in_corso' && t['iscritto'] == true &&
+          (!finale(t) || giocaFinale(t))).firstOrNull ??
+        tornei.where(finale).firstOrNull ??
+        tornei.where((t) => t['iscritto'] == true && t['stato'] == 'iscrizioni').firstOrNull ??
+        tornei.where((t) => t['stato'] == 'iscrizioni' && t['visibilita'] == 'pubblico' &&
+          (_dati?['scritture'] == true || t['quota'] == 0)).firstOrNull ??
+        tornei.where((t) => live.contains(t['id'])).firstOrNull;
+    final biglietti = ((_dati?['circuito_annuale'] as Map?)?['ticket_settimanali'] as num?)?.toInt();
+    String quando(Map t) {
+      final aperto = t['stato'] == 'iscrizioni';
+      final ora = DateTime.tryParse((t[aperto ? 'iscrizioniFino' : 'iniziato'] ?? '').toString())?.toLocal();
+      if (ora == null) return aperto ? 'Parte al completo o alla chiusura delle iscrizioni' : 'In corso';
+      String due(int n) => n.toString().padLeft(2, '0');
+      final data = '${due(ora.day)}/${due(ora.month)} alle ${due(ora.hour)}:${due(ora.minute)}';
+      return aperto ? 'Parte al completo · Iscrizioni fino al $data' : 'Iniziato il $data';
+    }
+    final guarda = t != null && live.contains(t['id']) && (t['iscritto'] != true || finale(t) && !giocaFinale(t));
+    return ScenaDestinazione(arte: kImgArte('arena'), altezzaArte: 118,
+      simbolo: const Icon(Icons.emoji_events_rounded, color: kOroChiaro),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t == null ? 'Arena dei tornei' :
+          '${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Torneo a punteggio'} · @${t['creatore']}',
+          style: serif(24, color: kOroChiaro)),
+        if (t != null) ...[
+          Text(quando(t), style: const TextStyle(color: kTesto)),
+          Text("${t['posti']}/${t['capienza']} posti · Quota ${t['quota']} monete"),
+          Text("Montepremi ${t['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
+          const SizedBox(height: 8),
+          PulsanteOro(guarda ? (finale(t) ? 'Guarda la finale' : 'Guarda live') :
+              t['iscritto'] == true ? 'Rientra' : 'Iscriviti',
+            onTap: _occupato ? null : () {
+              if (guarda) { _guarda(t['id'].toString()); }
+              else if (t['iscritto'] == true) { _apri(t); }
+              else { _entra(t); }
+            }),
+        ],
+        TextButton(onPressed: widget.esplora, child: const Text('Esplora i tornei')),
+        const Divider(), Text('Qualificazione · 4 ticket', style: serif(18)),
+        Semantics(label: biglietti == null ? 'Saldo ticket non disponibile' : '$biglietti ticket settimanali',
+          child: Row(children: [for (var i = 0; i < 4; i++) Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(biglietti != null && biglietti > i ? Icons.confirmation_number : Icons.confirmation_number_outlined,
+              color: biglietti != null && biglietti > i ? kOroChiaro : kSmorto))])),
+        Text(biglietti == null ? 'Ticket in attesa di conferma' : biglietti >= 4 ? 'Soglia di qualificazione raggiunta · $biglietti ticket'
+          : '$biglietti su 4 · Il primo del weekend vince un ticket', style: const TextStyle(color: kSmorto)),
+      ]));
+  }
+
   static const _stati = {'iscrizioni': 'iscrizioni aperte', 'in_corso': 'in corso', 'concluso': 'concluso', 'annullato': 'annullato'};
 
   @override
   Widget build(BuildContext context) {
     final capienze = _capienze;
     final tornei = [for (final x in _dati?['tornei'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    if (widget.esplora != null) return _arena(tornei);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Arena dei tornei', style: serif(23, color: kOroTitolo)),
       const SizedBox(height: 8),
@@ -189,7 +261,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
             return const Text('Ticket e accessi verranno mostrati solo dopo la conferma del server.',
               style: TextStyle(color: kSmorto, fontSize: 11.5));
           }
-          return Text('I tuoi ticket: ${c['ticket_settimanali'] ?? 0} · ${c['ticket_mondiali'] ?? 0} ticket mondiale',
+          return Text('Ticket settimanali: ${c['ticket_settimanali']}' ,
             style: const TextStyle(color: kCiano, fontWeight: FontWeight.w700));
         }),
         const SizedBox(height: 4),

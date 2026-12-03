@@ -1,5 +1,4 @@
 import '../widget/scena_destinazione.dart';
-import '../widget/sigillo_stellare.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -23,20 +22,14 @@ class SchermataPartyHub extends StatelessWidget {
         Expanded(child: Text('Party Mode', style: serif(23))),
       ])),
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
-        CartaDestinazione(titolo: 'La vostra serata', principale: true,
-          sigillo: const SigilloStellare(Emblema.festa, Color(0xFFFF9ACD), 42),
-          descrizione: 'Un telefono, fino a 6 giocatori. Scegliete i round e passatevi il dispositivo.',
-          arte: kImgArte('lanterne'), icona: Icons.celebration_rounded,
-          accento: const Color(0xFFFF9ACD), azione: 'Prepara il Party',
-          onTap: () => Navigator.push(context, MaterialPageRoute(
-            builder: (_) => SchermataParty(gioco: gioco)))),
-        const SizedBox(height: 14),
-        CartaDestinazione(titolo: 'Stanze online', descrizione: 'Ognuno dal proprio dispositivo. Entrate nella stessa stanza e giocate insieme.',
-          arte: 'assets/studio/banner/caos.webp', icona: Icons.meeting_room_rounded,
-          accento: kCiano, azione: 'Trova una stanza',
-          onTap: () => Navigator.push(context, MaterialPageRoute(
-            builder: (_) => SchermataStanze(gioco: gioco)))),
-        const SizedBox(height: 14),
+        _SceltaParty(titolo: 'Un telefono sul tavolo', dettaglio: 'Scegli giocatori e round',
+          scena: 'lanterne', icona: Icons.groups_rounded, tinta: const Color(0xFFFF9ACD),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataParty(gioco: gioco)))),
+        const SizedBox(height: 12),
+        _SceltaParty(titolo: 'Ognuno dal suo telefono', dettaglio: 'Crea stanza o entra con codice',
+          scena: 'osservatorio', icona: Icons.public_rounded, tinta: kCiano,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStanze(gioco: gioco)))),
+        const SizedBox(height: 16),
         CartaDestinazione(titolo: 'Sfida tra amici', descrizione: 'Un enigma in diretta, uno contro uno.',
           arte: 'assets/studio/banner/finale.webp', icona: Icons.sports_kabaddi_rounded,
           azione: 'Crea la sfida',
@@ -56,4 +49,33 @@ class SchermataPartyHub extends StatelessWidget {
       ])),
     ]))),
   );
+}
+
+class _SceltaParty extends StatelessWidget {
+  final String titolo, dettaglio, scena;
+  final IconData icona;
+  final Color tinta;
+  final VoidCallback onTap;
+  const _SceltaParty({required this.titolo, required this.dettaglio, required this.scena,
+    required this.icona, required this.tinta, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    clipBehavior: Clip.antiAlias, borderRadius: BorderRadius.circular(20), child: Ink(
+      decoration: BoxDecoration(border: Border.all(color: tinta.withValues(alpha: .7)),
+        borderRadius: BorderRadius.circular(20),
+        image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover)),
+      child: InkWell(onTap: onTap, child: Container(
+        constraints: const BoxConstraints(minHeight: 128),
+        padding: const EdgeInsets.all(16),
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.bottomLeft, end: Alignment.topRight,
+          colors: [Color(0xFF171629), Color(0xDA211D36), Color(0x4425243B)])),
+        child: Row(children: [
+          Icon(icona, color: tinta, size: 31), const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titolo, style: serif(23, color: kOroChiaro)),
+            const SizedBox(height: 4), Text(dettaglio, style: const TextStyle(color: kTesto)),
+          ])), Icon(Icons.chevron_right, color: tinta),
+        ])))));
 }

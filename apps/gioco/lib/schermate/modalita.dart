@@ -535,6 +535,10 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       await g.sincronizzaPercorso();
       if (!mounted) return;
     }
+    final serie = stato['serie'] as Map?;
+    final mioNick = (stato['io'] as Map?)?['nick'];
+    final mie = ((serie?['io'] as num?)?.toInt() ?? 0) + (esito == mioNick ? 1 : 0);
+    final sue = ((serie?['rivale'] as num?)?.toInt() ?? 0) + (esito == nome ? 1 : 0);
     final sbloccoInHome = classica && g.scenaClassificataInAttesa != null;
     _inArena = false;
     setState(() => _d = null);
@@ -545,6 +549,10 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       title: Text(esito.isEmpty ? 'Risultato in attesa di conferma' : esito=='-' ? 'Nessun vincitore' :
         esito.toLowerCase()==g.account.nick.toLowerCase() ? 'Hai vinto il duello' : 'Vince @$esito',style:serif(21)),
       content: SizedBox(width: 350, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (serie != null && esito.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
+            mie == sue ? '$mie–$sue, siete pari' : mie > sue ? '$mie–$sue per te' : '$sue–$mie per @$nome',
+            style: serif(22, color: kOroChiaro), textAlign: TextAlign.center)),
         if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi),
         if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
       ])),
@@ -841,6 +849,8 @@ class _BarraDuelloState extends State<_BarraDuello> {
         borderRadius: BorderRadius.circular(14), border: Border.all(color: kBordoOro)),
       child: Column(children: [
         PistaDuello(mio: ((_d?['io'] as Map?)?['best'] as num?)?.toDouble() ?? 0,
+          vinteIo: ((_d?['serie'] as Map?)?['io'] as num?)?.toInt(),
+          vinteRivale: ((_d?['serie'] as Map?)?['rivale'] as num?)?.toInt(),
           altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : '@${a['nick']}'),
         if (vincitore.isNotEmpty || a?['arreso'] == true)
           Text(vincitore == '-' ? 'Nessun vincitore' : vincitore.isNotEmpty ? 'Vince @$vincitore' : 'Il rivale si è arreso',

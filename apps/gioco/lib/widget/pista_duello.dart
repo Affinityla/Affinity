@@ -8,11 +8,12 @@ class PistaDuello extends StatefulWidget {
   final double mio;
   final double? altro;
   final String rivale;
+  final int? vinteIo, vinteRivale;
   const PistaDuello(
       {super.key,
       required this.mio,
       required this.altro,
-      required this.rivale});
+      required this.rivale, this.vinteIo, this.vinteRivale});
 
   @override
   State<PistaDuello> createState() => _PistaDuelloState();
@@ -57,13 +58,13 @@ class _PistaDuelloState extends State<PistaDuello> {
     return Column(children: [
       Stack(alignment: Alignment.center, children: [
         Row(children: [
-          _Stemma(attivo: leader > 0, tinta: kOroChiaro),
+          _Stemma(attivo: leader > 0, tinta: kOroChiaro, vittorie: widget.vinteIo),
           const SizedBox(width: 6),
           Expanded(child: _Corsia('Tu', widget.mio, kOroChiaro, false)),
           const SizedBox(width: 12),
           Expanded(child: _Corsia(widget.rivale, widget.altro, kCiano, true)),
           const SizedBox(width: 6),
-          _Stemma(attivo: leader < 0, tinta: kCiano),
+          _Stemma(attivo: leader < 0, tinta: kCiano, vittorie: widget.vinteRivale),
         ]),
         if (mostraScia && animato)
           Positioned.fill(child: IgnorePointer(child: TweenAnimationBuilder<double>(
@@ -88,15 +89,21 @@ class _PistaDuelloState extends State<PistaDuello> {
 class _Stemma extends StatelessWidget {
   final bool attivo;
   final Color tinta;
-  const _Stemma({required this.attivo, required this.tinta});
+  final int? vittorie;
+  const _Stemma({required this.attivo, required this.tinta, this.vittorie});
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [DecoratedBox(
     decoration: BoxDecoration(shape: BoxShape.circle,
       border: Border.all(color: attivo ? kOroChiaro : tinta.withValues(alpha: .3),
         width: attivo ? 2 : 1)),
     child: Padding(padding: const EdgeInsets.all(4), child: SigilloStellare(Emblema.scudo, tinta, 23)),
-  );
+  ), if (vittorie != null) Semantics(label: '$vittorie vittorie nella serie',
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(vittorie! > 0 ? Icons.star_rounded : Icons.star_outline_rounded, size: 14,
+        color: vittorie! > 0 ? kOroChiaro : kSmorto),
+      if (vittorie! > 1) Text('$vittorie', style: const TextStyle(fontSize: 12)),
+    ]))]);
 }
 
 class _Corsia extends StatelessWidget {

@@ -171,7 +171,7 @@ void main() {
             'richieste': [], 'indovinelli': [], 'donazioni': [],
             'rivale': {'nome': 'Via Lattea', 'punti': 1710, 'sigla': 'VLT'},
             'guerra': {'id': 'x', 'cerca': false, 'avversario': 'Via Lattea', 'noi': 340, 'loro': 280, 'enigmi': ['a', 'b', 'c'], 'fatti': [85, 0, 0], 'fine': 1893456000000, 'chiusa': false, 'vince': ''},
-            'stanza': null, 'enigma': {'id': 'x', 'risolti': 1, 'servono': 2, 'fatto': false, 'bonus': false}, 'evento': null,
+            'stanza': null, 'enigma': {'id': 'x', 'giorno': '2026-12-03', 'autori': ['giulia.b'], 'risolti': 1, 'servono': 2, 'fatto': false, 'bonus': false}, 'evento': null,
             'torneo': {'attivo': false, 'classifica': []}, 'fusione': null,
             'aethra': {'motto': 'Ogni parola trovata accende una stella in più.', 'commento': ''}, 'gettoni': 74, 'acquisti': ['titolo_club'],
           },
