@@ -11,7 +11,7 @@ open source Qwen3.5-9B (© Alibaba Cloud; sul pod nella versione quantizzata
 RedHatAI/Qwen3.5-9B-quantized.w4a16), rilasciato sotto licenza
 Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>), poi
 sottoposto a un ulteriore addestramento e affinamento specifico per
-diventare Aehtra. Il nome "Aehtra", l'app AFFINITY, il suo codice, i suoi
+diventare Aehtra. Il nome "Aehtra", l'app Allusive, il suo codice, i suoi
 contenuti e il resto dell'addestramento sono opera originale di Andrei e
 non sono affiliati né sponsorizzati da Alibaba Cloud o dal progetto Qwen.
 

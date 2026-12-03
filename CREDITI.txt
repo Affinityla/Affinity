@@ -1,4 +1,4 @@
-AFFINITY · crediti dei dati usati per generare gli enigmi
+Allusive · crediti dei dati usati per generare gli enigmi
 - Paesi, confini, capitali, superfici: "countries" di mledoze, licenza ODbL 1.0 (github.com/mledoze/countries). Chi riusa il database derivato deve mantenere la stessa licenza.
 - Regioni, province e comuni italiani: "comuni-italiani" di Michele Locati, dati ISTAT, licenza CC BY 4.0 (github.com/mlocati/comuni-italiani).
 - Frasi enciclopediche in italiano: SQuAD-it, Università di Roma Tor Vergata, licenza CC BY-SA 4.0 (github.com/crux82/squad-it).
@@ -30,7 +30,7 @@ Solo commenti e documentazione da: DuckDB, Godot, React Native, FastAPI, FAISS, 
 Flutter, rdflib (BSD-3-Clause); SQLite (pubblico dominio).
 
 --- Autore (v0.79) ---
-Addestrato sugli enigmi del gioco AFFINITY e sui voti umani dei semi dei bot. Nessun dato esterno.
+Addestrato sugli enigmi del gioco Allusive e sui voti umani dei semi dei bot. Nessun dato esterno.
 
 --- Modello di linguaggio (v0.80) ---
 Addestrato da zero su: SQuAD-it (CC BY-SA 4.0, derivato da Wikipedia), Wikizionario (CC BY-SA), frasi Wikipedia del dialettometro (CC BY-SA), MDN italiano (CC BY-SA 2.5), corso di C (CC BY 4.0), un testo di prova di pubblico dominio. Il modello pubblicato eredita la condizione "stessa licenza" (CC BY-SA).
