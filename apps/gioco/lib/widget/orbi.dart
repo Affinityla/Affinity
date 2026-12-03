@@ -241,13 +241,14 @@ class OrbAffinita extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(
                           parola == null ? '—' : valore.toStringAsFixed(2).replaceAll('.', ','),
+                          maxLines: 1,
                           style: serif(d * (vinto ? .22 : .24), color: const Color(0xFFFFF4D2), spacing: -.03).copyWith(
                             shadows: const [Shadow(color: Color(0xFF9865EF), blurRadius: 12), Shadow(color: kInchiostro, blurRadius: 5)],
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
-                        ),
+                        )),
                         didascalia!,
                       ]),
                     ),

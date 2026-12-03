@@ -326,6 +326,19 @@ export async function weekend(tx,tn,ora,crea=false) {
   return tn;
 }
 
+// Il profilo pubblico usa gli stessi identificatori della classifica, anche dopo una rinomina.
+export async function profiloGioco(st, nick, id) {
+  const tutti = await leggiRivali(st,{conArchiviati:true});
+  const p = id ? tutti.find(p=>p.id===id) : tutti.find(p=>p.nick===nick);
+  if (!p) return null;
+  const [circuito, contro, rating] = await Promise.all([
+    st.get('rivali:circuito'),st.get('rivali:contro-giocatori'),st.get('de:bot:'+p.id)]);
+  const c=circuito?.stat[p.id] ?? statVuote(), h=contro?.[p.id] ?? statVuote();
+  return {...profilo(p),duello:rating ?? RATING_INIZIALE, partite:c.partite+h.partite,
+    vittorie:c.vinte+h.vinte, puntiCircuito:c.vinte*3+c.pari, partiteCircuito:c.partite,
+    partiteControGiocatori:h.partite, pareggi:c.pari+h.pari};
+}
+
 export async function quadro(st,admin=false) {
   const [profili,c,bilancio]=await Promise.all([leggiRivali(st,{conArchiviati:admin}),st.get('rivali:circuito'),st.get('rivali:contro-giocatori')]);
   const rivali=profili.map(p=>{

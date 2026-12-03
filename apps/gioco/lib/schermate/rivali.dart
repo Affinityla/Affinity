@@ -1,48 +1,20 @@
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
-
-const _ritratti = {
-  'nora': 'bibliotecaria',
-  'milo': 'pilota',
-  'bea': 'astronoma',
-  'teo': 'cartografo',
-  'lia': 'viaggiatrice',
-  'nico': 'alchimista',
-  'ada': 'astronoma', 'elia': 'pilota', 'iris': 'bibliotecaria',
-  'leo': 'viaggiatrice', 'gine': 'gufo', 'ario': 'monaco',
-  'maia': 'sirena', 'remo': 'cartografo', 'clea': 'volpe',
-  'enzo': 'alchimista', 'zita': 'drago', 'aldo': 'cartografo',
-  'ines': 'sirena', 'noe': 'robot', 'dina': 'drago',
-  'ivan': 'pilota', 'vera': 'viaggiatrice', 'ugo': 'gufo',
-};
+import '../widget/avatar.dart';
+import 'sociale.dart';
 
 Widget _ritratto(Map p, double raggio) {
-  final id = (p['rivale'] ?? p['id']).toString();
-  final nome = _ritratti[id] ?? _ritratti.values.elementAt(id.codeUnits.fold<int>(0,(somma,c) => somma+c) % _ritratti.length);
+  final nome = ritrattoRivale((p['rivale'] ?? p['id']).toString());
   return CircleAvatar(
       radius: raggio,
       backgroundColor: kBordoOro,
-      backgroundImage: AssetImage('assets/grafica/avatar/avatar_$nome.webp'));
+      backgroundImage: AssetImage('assets/grafica/avatar/$nome.webp'));
 }
 
-Future<void> mostraProfiloRivale(BuildContext context, Map p) => showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        scrollable: true,
-        backgroundColor: const Color(0xFF201B38),
-        title: Text(p['nome'], style: serif(24)),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          _ritratto(p, 40),
-          const SizedBox(height: 12),
-          Text('@${p['nick']}', style: const TextStyle(color: kOroChiaro)),
-          const Text('Rivale simulato di AFFINITY', style: TextStyle(color: kSmorto)),
-          const SizedBox(height: 12),
-          Text(p['bio'], textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Chiudi'))],
-      ),
-    );
+Future<void> mostraProfiloRivale(BuildContext context, Gioco gioco, Map p) => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: gioco,
+      nick:p['nick'].toString(),rivale:(p['rivale'] ?? p['id']).toString())));
 
 class RivaliClassica extends StatefulWidget {
   final Gioco gioco;
@@ -139,7 +111,7 @@ class _RivaliClassicaState extends State<RivaliClassica> {
                         subtitle: Text(
                             "${p['punti']} pt · ${p['partite']} sfide · ${p['vinte']} vinte\n${widget.admin ? "Contro giocatori: ${p['umani']['vinte']} vinte su ${p['umani']['partite']}" : p['nome']}",
                             style: const TextStyle(color: kSmorto)),
-                        onTap: () => mostraProfiloRivale(context, p),
+                        onTap: () => mostraProfiloRivale(context, widget.gioco, p),
                         trailing: widget.admin
                             ? IconButton(
                                 tooltip: 'Calibra ${p['nome']}',

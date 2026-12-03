@@ -512,6 +512,17 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       await riepilogoRipresa(d);
       return;
     }
+    if (dati['resaInAttesa'] == true) {
+      final (r, _) = await g.account.acc('duello-mossa',{'codice':d['codice'],'arreso':true});
+      if (!mounted) return;
+      final stato = r?['duello'];
+      if (stato is Map && (stato['vincitore'] ?? '').toString().isNotEmpty) {
+        await riepilogoRipresa(stato);
+      } else {
+        await _riepilogo('');
+      }
+      return;
+    }
     final parole = (dati['parole'] as List? ?? const []).whereType<Map>();
     if (parole.isNotEmpty) {
       final ultima = parole.last;
@@ -593,15 +604,17 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       ),
     ));
     await invii;
-    if (!risolta && vincitore == null) {
+    if (!risolta && vincitore == null && (stato['vincitore'] ?? '').toString().isEmpty) {
+      if (d['creato'] != null) {
+        final salvato = SchermataDuello.salvato(g) ?? base;
+        await g.prefs.setString(chiave,jsonEncode({...salvato,'resaInAttesa':true}));
+      }
       final (j, _) = await g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
       if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
     }
     if (!mounted) return;
     final nome = (stato['avversario'] as Map?)?['nick']?.toString();
     final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
-
-    if (!mounted) return;
     if (classica && g.vittorieClassiche < 10 && esito.isNotEmpty && esito.toLowerCase() == g.account.nick.toLowerCase()) {
       await g.sincronizzaPercorso();
       if (!mounted) return;
@@ -949,7 +962,7 @@ class _BarraDuelloState extends State<_BarraDuello> {
         gradient: const LinearGradient(colors: [Color(0xFF37263A), Color(0xFF17162F), Color(0xFF163544)]),
         borderRadius: BorderRadius.circular(14), border: Border.all(color: kBordoOro)),
       child: Column(children: [
-        InkWell(onTap: a?['simulato'] == true ? () => mostraProfiloRivale(context, a!) : null,
+        InkWell(onTap: a?['simulato'] == true ? () => mostraProfiloRivale(context, widget.gioco, a!) : null,
           child: PistaDuello(mio: ((_d?['io'] as Map?)?['best'] as num?)?.toDouble() ?? 0,
           vinteIo: ((_d?['serie'] as Map?)?['io'] as num?)?.toInt(),
           vinteRivale: ((_d?['serie'] as Map?)?['rivale'] as num?)?.toInt(),
@@ -1237,7 +1250,7 @@ class _Tema extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          if (medaglia > 0) Text(['', '🥉 ', '🥈 ', '🥇 '][medaglia], style: const TextStyle(fontSize: 17)),
+          if (medaglia > 0) MedagliaPodio(4-medaglia,lato:22),
           Expanded(child: Text(tema, style: serif(17, color: kOroTitolo, spacing: .02))),
           Text('${presi.length}/${enigmi.length}', style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
         ]),

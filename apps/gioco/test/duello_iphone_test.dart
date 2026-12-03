@@ -11,8 +11,10 @@ import 'classica_indizi_test.dart' show preparaGioco;
 void main() => proveDuello();
 
 void proveDuello({bool suDispositivo = false}) {
-  for (final giaConcluso in [false,true]) {
-    testWidgets('Duello iPhone: indizi, tastiera e soluzione (ripresa conclusa: $giaConcluso)', (t) async {
+  for (final scenario in ['resa','ripresa conclusa','conferma differita']) {
+    testWidgets('Duello iPhone: indizi, tastiera e soluzione ($scenario)', (t) async {
+      final giaConcluso = scenario == 'ripresa conclusa';
+      final differita = scenario == 'conferma differita';
       if (!suDispositivo) {
         t.view.physicalSize=const Size(375,667);
         t.view.devicePixelRatio=1;
@@ -27,6 +29,7 @@ void proveDuello({bool suDispositivo = false}) {
         if (rotta=='duello-mossa' && jsonDecode(req.body)['arreso']==true) {
           rese++;
           concluso=true;
+          if (differita && rese==1) return http.Response('{"errore":"Connessione interrotta"}',503);
         }
         final risposta=rotta=='duello-mossa' || rotta=='duello-stato' ? {'duello':{
           'codice':'D123','creato':creato,'enigma':id,'iniziato':true,'vincitore':concluso?'lira':'',
@@ -37,7 +40,9 @@ void proveDuello({bool suDispositivo = false}) {
       g.account.token='sessione-di-prova'; g.account.codice='AFF-TEST'; g.account.nick='vega';
       await g.prefs.setString(SchermataDuello.chiaveRipresa(g),jsonEncode({
         'codice':'D123','creato':creato,'enigma':id,'indizi':3,'parole':[{'parola':'acqua','affinita':34.0}]}));
-      await t.pumpWidget(MaterialApp(theme:temaAffinity,home:SchermataDuello(gioco:g,riprendi:true,classificata:false)));
+      Future<void> apri() => t.pumpWidget(MaterialApp(key:UniqueKey(),theme:temaAffinity,
+          home:SchermataDuello(gioco:g,riprendi:true,classificata:false)));
+      await apri();
       Future<void> tempo() async {
         for (var i=0;i<8;i++) {await t.pump(const Duration(milliseconds:90));}
       }
@@ -64,7 +69,18 @@ void proveDuello({bool suDispositivo = false}) {
         expect(rese,0);
         await t.tap(find.text('Abbandona')); await tempo();
         await t.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Abbandona'))); await tempo();
+        for (var i=0; i<30 && find.text('Continua').evaluate().isEmpty; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds:80)));
+          await tempo();
+        }
         expect(rese,1);
+        if (differita) {
+          expect(find.text('Risultato in attesa di conferma'),findsOneWidget);
+          expect(find.text('LATTUGA'),findsNothing);
+          expect(SchermataDuello.salvato(g)?['resaInAttesa'],true);
+          await t.tap(find.text('Continua')); await tempo();
+          await apri(); await tempo();
+        }
       }
       expect(find.text('LATTUGA').hitTestable(),findsOneWidget);
       await tempo();

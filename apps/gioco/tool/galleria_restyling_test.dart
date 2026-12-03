@@ -283,6 +283,9 @@ void main() {
         'sfide': [{'tipo':'enigma','avversario':'giocatrice_12345','mio':null,'suo':{'fatto':true}}]}),
       'LegaConMembri': (g) => SchermataLega(gioco:g, prova: const {
         'lega':3,'posizione':1,'membri':[{'nick':'giocatrice_12345','punti':320,'partite':10,'io':true}]}),
+      'ProfiloRivale': (g) => SchermataProfiloPubblico(gioco:g,nick:'nora-di-carta',prova:const {
+        'nick':'nora-di-carta','nome':'Nora','id':'nora','bio':'Libraia di Orione. Segue il filo degli indizi.',
+        'simulato':true,'duello':1030,'partiteCircuito':8,'partiteControGiocatori':5,'vittorie':4,'pareggi':1,'puntiCircuito':10}),
       'Graduatoria': (g) => SchermataClassifica(gioco:g, prova: const {
         'classifica':[{'pos':1,'nick':'giocatrice_12345','valore':1030,'io':true}], 'mia':{'pos':1,'valore':1030}, 'totale':1}),
     });
@@ -463,6 +466,13 @@ void main() {
         for (final state in scroll) {
           if (!state.mounted || state.widget.axisDirection != AxisDirection.down) continue;
           final posizione = state.position;
+          if (cartella != null && voce.key == 'SchermataParty' && posizione.hasContentDimensions) {
+            posizione.jumpTo(400.0.clamp(0, posizione.maxScrollExtent));
+            await tester.pump(const Duration(milliseconds: 100));
+            await foto('tavolo');
+            posizione.jumpTo(0);
+            await tester.pump();
+          }
           // Una pagina alla volta per visitare anche i riquadri costruiti su richiesta.
           while (state.mounted && posizione.hasContentDimensions &&
               posizione.maxScrollExtent.isFinite && posizione.extentAfter > .5) {

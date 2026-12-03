@@ -427,6 +427,33 @@ class PulsanteOro extends StatelessWidget {
       );
 }
 
+/// Una montatura in smalto per i glifi dei comandi e degli stati di pagina.
+class IconaAffinity extends StatelessWidget {
+  final IconData icona;
+  final Color colore;
+  final double lato;
+  const IconaAffinity(this.icona, {super.key,this.colore=kOroChiaro,this.lato=26});
+  @override
+  Widget build(BuildContext context) => Container(
+    width:lato,height:lato,alignment:Alignment.center,
+    decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:kBordoOro),
+      gradient:const RadialGradient(center:Alignment.topLeft,radius:1.6,
+        colors:[Color(0xFF425A7A),Color(0xFF241E43),kInchiostro])),
+    child:Icon(icona,size:lato*.74,color:colore));
+}
+
+class MedagliaPodio extends StatelessWidget {
+  final int posto;
+  final double lato;
+  const MedagliaPodio(this.posto,{super.key,this.lato=30});
+  @override
+  Widget build(BuildContext context) {
+    final metallo = const ['oro','argento','bronzo'][posto-1];
+    return Image.asset('assets/grafica/medaglie/medaglia_stagione_$metallo.webp',
+        width:lato,height:lato,semanticLabel:'$posto° posto');
+  }
+}
+
 /// Pulsante secondario: viola scuro con bordo, come «Indizio · Rivela · Salta» nel web.
 class PulsanteScuro extends StatelessWidget {
   final IconData icona;
@@ -451,7 +478,7 @@ class PulsanteScuro extends StatelessWidget {
                 border: Border.all(color: evidenziato ? kOro : const Color(0xFF4E4392), width: evidenziato ? 1.5 : 1),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icona, color: evidenziato ? kOroChiaro : const Color(0xFFD7D0F5), size: 22),
+                IconaAffinity(icona,colore:evidenziato ? kOroChiaro : kCiano,lato:24),
                 const SizedBox(height: 3),
                 Text(testo,
                     style: TextStyle(
@@ -521,7 +548,7 @@ class MessaggioScena extends StatelessWidget {
     constraints: const BoxConstraints(maxWidth: 450),
     child: Pannello(opaco: true, margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(children: [
-        ExcludeSemantics(child: Icon(icona, color: kOroChiaro, size: 25)),
+        ExcludeSemantics(child: IconaAffinity(icona,lato:30)),
         const SizedBox(width: 14), Expanded(child: child),
       ]))));
 }

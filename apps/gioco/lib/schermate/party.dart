@@ -1,4 +1,4 @@
-import '../widget/scena_destinazione.dart';
+import '../widget/sigillo_stellare.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -63,15 +63,27 @@ class _SchermataPartyState extends State<SchermataParty> {
     ('finale', 'Gran finale'),
   ];
 
+  static const ritmi = [
+    ('Rapido','arena',Icons.bolt_rounded,Color(0xFFFFC67E)),
+    ('Cosmico','osservatorio',Icons.auto_awesome_rounded,Color(0xFF81E5FA)),
+    ('Caos','carte',Icons.casino_rounded,Color(0xFFEEA6D8)),
+  ];
+
+  List<String> _roundPreset(String nome) => [
+    if (nome!='Caos') ...['classic','telepatia'],
+    if (nome!='Rapido') 'bomba',
+    if (nome=='Cosmico' && _nomi.length>=3) 'impostore',
+    if (nome!='Rapido') 'caos',
+    'finale',
+  ];
+  bool _scelto(String nome) {
+    final round=_roundPreset(nome);
+    return _imp.secondi==(nome=='Rapido'?15:20) && _imp.round.length==round.length && round.every(_imp.round.contains);
+  }
   void _preset(String nome) => setState(() {
-        _imp.round = switch (nome) {
-          'Rapido' => ['classic', 'telepatia', 'finale'],
-          'Caos' => ['bomba', 'caos', 'finale'],
-          _ => ['classic', 'telepatia', 'bomba', 'impostore', 'caos', 'finale'],
-        };
-        _imp.secondi = nome == 'Rapido' ? 15 : 20;
-        if (_nomi.length < 3) _imp.round.remove('impostore');
-      });
+    _imp.round=_roundPreset(nome);
+    _imp.secondi=nome=='Rapido'?15:20;
+  });
 
   @override
   void dispose() {
@@ -129,86 +141,64 @@ class _SchermataPartyState extends State<SchermataParty> {
         body: Cosmo(scena: 'lanterne', 
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-              TestataScena(arte: 'lanterne', child: Row(children: [
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: kOroChiaro)),
-                Expanded(child: Text('Party', style: serif(26))),
+              ClipRRect(borderRadius:BorderRadius.circular(22),child:Stack(children:[
+                Positioned.fill(child:Image.asset(kImgArte('lanterne'),fit:BoxFit.cover,alignment:const Alignment(0,-.25))),
+                const Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
+                  begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x35120D26),Color(0xED15132D)])))),
+                Padding(padding:const EdgeInsets.fromLTRB(13,10,16,16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  IconButton(tooltip:'Indietro',onPressed:()=>Navigator.maybePop(context),
+                      icon:const IconaAffinity(Icons.arrow_back_rounded,lato:34)),
+                  const SizedBox(height:24),
+                  Row(children:[const SigilloStellare(Emblema.festa,kOroChiaro,42),const SizedBox(width:10),
+                    Expanded(child:Text('Party',style:serif(34,color:kOroChiaro)))]),
+                  const SizedBox(height:3),
+                  const Text('Da 2 a 6 giocatori su un solo telefono',style:TextStyle(color:kTesto)),
+                ]))
               ])),
-              const SizedBox(height: 14),
-              ScenaDestinazione(arte: kImgArte('lanterne'),
-                accento: Color(0xFFFF9ACD), altezzaArte: 100,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Il tavolo è vostro', style: serif(25)),
-                  const SizedBox(height: 6),
-                  const Text('Da 2 a 6 giocatori sullo stesso telefono. Aethra conduce i round.',
-                    style: TextStyle(color: kSmorto, height: 1.4)),
-                ])),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(colors: [Color(0xFF49337F), Color(0xFF22265D)]),
-                  border: Border.all(color: kOroChiaro),
-                  boxShadow: const [BoxShadow(color: Color(0x55452A93), blurRadius: 18)],
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Scegli il ritmo', style: serif(20)),
-                  const SizedBox(height: 4),
-                  const Text('Tre serate già pronte. Puoi cambiare i round qui sotto.', style: TextStyle(color: kTesto, fontSize: 12.5)),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 7, children: [
-                    for (final (nome, icona) in const [('Rapido', Icons.bolt), ('Cosmico', Icons.auto_awesome), ('Caos', Icons.casino)])
-                      ActionChip(
-                        avatar: Icon(icona, color: kOroChiaro, size: 18),
-                        label: Text(nome, style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
-                        backgroundColor: const Color(0xFF30265D),
-                        side: const BorderSide(color: kCiano),
-                        onPressed: () => _preset(nome),
-                      ),
-                  ]),
-                ]),
-              ),
-              const SizedBox(height: 18),
-              Text('Giocatori', style: serif(19)),
-              const SizedBox(height: 6),
-              for (var i = 0; i < _nomi.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(children: [
-                    GestureDetector(
-                      onTap: () => setState(() {
-                        final l = Ritratto.tutti;
-                        final k = l.indexWhere((r) => r.id == _ritratti[i]);
-                        _ritratti[i] = l[(k + 1) % l.length].id;
-                      }),
-                      child: AvatarCornice(cornice: 'nessuna', ritratto: _ritratti[i], dimensione: 46),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _nomi[i],
-                        maxLength: 14,
-                        style: const TextStyle(color: kTesto),
-                        decoration: InputDecoration(
-                          counterText: '',
-                          isDense: true,
-                          filled: true,
-                          fillColor: const Color(0xCC110E26),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                    ),
-                    if (_nomi.length > 2)
-                      IconButton(
-                        onPressed: () => setState(() {
-                          _nomi.removeAt(i).dispose();
-                          _ritratti.removeAt(i);
-                          if (_nomi.length < 3) _imp.round.remove('impostore');
-                        }),
-                        icon: const Icon(Icons.remove_circle_outline, color: kSmorto),
-                      ),
-                  ]),
-                ),
+              const SizedBox(height:16),
+              _SezioneParty(titolo:'Scegli il ritmo',emblema:Emblema.atlante,children:[
+                LayoutBuilder(builder:(context,box) {
+                  final colonne=MediaQuery.textScalerOf(context).scale(14)>20 ? 1 : 3;
+                  return Wrap(spacing:6,runSpacing:6,children:[
+                    for(final r in ritmi) SizedBox(width:(box.maxWidth-6*(colonne-1))/colonne,
+                      child:_CartaRitmo(nome:r.$1,arte:r.$2,icona:r.$3,colore:r.$4,
+                        scelto:_scelto(r.$1),tocca:()=>_preset(r.$1)))
+                  ]);
+                }),
+              ]),
+              _SezioneParty(titolo:'Giocatori',emblema:Emblema.festa,children:[
+                LayoutBuilder(builder:(context,box) {
+                  final colonne=MediaQuery.textScalerOf(context).scale(14)>22 ? 1 : 2;
+                  return Wrap(spacing:8,runSpacing:8,children:[
+                    for(var i=0;i<_nomi.length;i++) SizedBox(width:(box.maxWidth-8*(colonne-1))/colonne,
+                      child:Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),
+                        border:Border.all(color:const Color(0xFF554A69)),
+                        gradient:const RadialGradient(center:Alignment.topCenter,radius:1.25,
+                          colors:[Color(0xFF514161),Color(0xFF202039),Color(0xFF17172D)])),
+                        child:Stack(children:[
+                          Padding(padding:const EdgeInsets.fromLTRB(5,12,5,4),child:Column(children:[
+                            Center(child:Tooltip(message:'Cambia ritratto di ${_nomi[i].text}',child:InkWell(
+                              customBorder:const CircleBorder(),onTap:()=>setState(() {
+                                final scelte=Ritratto.tutti;
+                                final k=scelte.indexWhere((r)=>r.id==_ritratti[i]);
+                                _ritratti[i]=scelte[(k+1)%scelte.length].id;
+                              }),child:AvatarCornice(cornice:'nessuna',ritratto:_ritratti[i],dimensione:56)))),
+                            TextField(controller:_nomi[i],maxLength:14,textAlign:TextAlign.center,
+                              style:const TextStyle(color:kTesto,fontSize:14,fontWeight:FontWeight.w600),
+                              decoration:InputDecoration(counterText:'',isDense:true,filled:false,
+                                hintText:'Nome',contentPadding:const EdgeInsets.symmetric(vertical:9),
+                                enabledBorder:InputBorder.none,
+                                focusedBorder:const UnderlineInputBorder(borderSide:BorderSide(color:kCiano)))),
+                          ])),
+                          if(_nomi.length>2) Positioned(right:0,top:0,child:IconButton(
+                            tooltip:'Rimuovi giocatore',icon:const Icon(Icons.close_rounded,size:16,color:kOroChiaro),
+                            onPressed:()=>setState(() {
+                              _nomi.removeAt(i).dispose(); _ritratti.removeAt(i);
+                              if(_nomi.length<3) _imp.round.remove('impostore');
+                            }))),
+                        ])))
+                  ]);
+                }),
               if (_nomi.length < 6)
                 TextButton.icon(
                   onPressed: () => setState(() {
@@ -218,44 +208,41 @@ class _SchermataPartyState extends State<SchermataParty> {
                   icon: const Icon(Icons.person_add_alt, color: kOroChiaro),
                   label: const Text('Aggiungi giocatore', style: TextStyle(color: kOroChiaro)),
                 ),
-              const Text('Tocca il ritratto per cambiarlo.', style: TextStyle(color: kSmorto, fontSize: 12)),
-              const SizedBox(height: 14),
-              Text('Round della serata', style: serif(19)),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final r in _tuttiRound)
-                  FilterChip(
-                    label: Text(r.$2, style: const TextStyle(fontFamily: 'AffinitySans')),
-                    selected: _imp.round.contains(r.$1),
-                    showCheckmark: false,
-                    selectedColor: kOro,
-                    backgroundColor: const Color(0xFF1B1738),
-                    labelStyle: TextStyle(color: _imp.round.contains(r.$1) ? const Color(0xFF21132A) : kTesto),
-                    onSelected: r.$1 == 'impostore' && _nomi.length < 3
-                        ? null
-                        : (v) => setState(() => v ? _imp.round.add(r.$1) : _imp.round.remove(r.$1)),
-                  ),
               ]),
-              if (_nomi.length < 3 && _imp.round.contains('impostore'))
-                const Padding(
-                    padding: EdgeInsets.only(top: 4), child: Text('Impostore serve almeno 3 giocatori.', style: TextStyle(color: kSmorto, fontSize: 12))),
-              const SizedBox(height: 14),
-              Text('Tempo per turno: ${_imp.secondi} secondi', style: const TextStyle(color: kTesto)),
-              Slider(
-                  value: _imp.secondi.toDouble(),
-                  min: 10,
-                  max: 40,
-                  divisions: 6,
-                  activeColor: kOro,
-                  onChanged: (v) => setState(() => _imp.secondi = v.round())),
-              Text('Difficoltà: ${_imp.difficolta < 0 ? 'facile' : _imp.difficolta > 0 ? 'difficile' : 'normale'}', style: const TextStyle(color: kTesto)),
-              Slider(
-                  value: _imp.difficolta,
-                  min: -150,
-                  max: 150,
-                  divisions: 2,
-                  activeColor: kOro,
-                  onChanged: (v) => setState(() => _imp.difficolta = v)),
-              const SizedBox(height: 6),
+              _SezioneParty(titolo:'Round della serata',emblema:Emblema.arena,children:[
+                LayoutBuilder(builder:(context,box) {
+                  final colonne=box.maxWidth<240 || MediaQuery.textScalerOf(context).scale(14)>18 ? 1 : 2;
+                  return Wrap(spacing:7,runSpacing:7,children:[
+                    for (final (i,r) in _tuttiRound.indexed)
+                      SizedBox(width:(box.maxWidth-(colonne-1)*7)/colonne,child:_SceltaRound(
+                        nome:r.$2,icona:const [Icons.auto_stories_rounded,Icons.psychology_rounded,Icons.timer_rounded,
+                          Icons.theater_comedy_rounded,Icons.casino_rounded,Icons.stars_rounded][i],
+                        scelto:_imp.round.contains(r.$1),bloccato:r.$1=='impostore' && _nomi.length<3,
+                        tocca:()=>setState(() {
+                          if (!_imp.round.remove(r.$1)) _imp.round.add(r.$1);
+                        }))),
+                  ]);
+                }),
+                if (_nomi.length<3) const Padding(padding:EdgeInsets.only(top:8),
+                  child:Text('Impostore si sblocca con 3 giocatori.',style:TextStyle(color:kSmorto,fontSize:12))),
+              ]),
+              _SezioneParty(titolo:'Regole del tavolo',emblema:Emblema.scudo,children:[
+                Row(children:[
+                  const Expanded(child:Text('Tempo per turno',style:TextStyle(color:kTesto))),
+                  IconButton(tooltip:'Riduci di 5 secondi',onPressed:_imp.secondi<=10 ? null :
+                    ()=>setState(()=>_imp.secondi-=5),icon:const Icon(Icons.remove_circle_outline_rounded)),
+                  Text('${_imp.secondi} s',style:serif(20,color:kOroChiaro)),
+                  IconButton(tooltip:'Aumenta di 5 secondi',onPressed:_imp.secondi>=40 ? null :
+                    ()=>setState(()=>_imp.secondi+=5),icon:const Icon(Icons.add_circle_outline_rounded)),
+                ]),
+                const Divider(color:kBordoTasto),
+                const Text('Difficoltà',style:TextStyle(color:kTesto)),
+                Wrap(spacing:6,runSpacing:4,children:[
+                  for (final (valore,nome) in const [(-150.0,'Facile'),(0.0,'Normale'),(150.0,'Difficile')])
+                    ChoiceChip(label:Text(nome),selected:_imp.difficolta==valore,
+                      onSelected:(_)=>setState(()=>_imp.difficolta=valore)),
+                ]),
+              ]),
               Material(
                 color: const Color(0xFF1B1738),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF6B2D5C))),
@@ -264,7 +251,7 @@ class _SchermataPartyState extends State<SchermataParty> {
                   SwitchListTile(
                     value: _imp.afterDark,
                     activeColor: const Color(0xFFFF6FA8),
-                    secondary: const Icon(Icons.nightlife, color: Color(0xFFFF6FA8)),
+                    secondary: const IconaAffinity(Icons.nightlife_rounded,colore:Color(0xFFFF9EC7),lato:32),
                     title: const Text('After Dark · 18+', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
                     subtitle: const Text('Verità o obbligo per chi va peggio', style: TextStyle(color: kSmorto, fontSize: 12.5)),
                     onChanged: _afterDark,
@@ -324,6 +311,64 @@ class _SchermataPartyState extends State<SchermataParty> {
 }
 
 // ================================================================ la serata (sequenza dei round)
+
+class _SezioneParty extends StatelessWidget {
+  final String titolo;
+  final Emblema emblema;
+  final List<Widget> children;
+  const _SezioneParty({required this.titolo,required this.emblema,required this.children});
+  @override
+  Widget build(BuildContext context) => Container(
+    margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.fromLTRB(14,12,14,14),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:kBordoOro),
+      gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Color(0xFF242744),Color(0xFF13162E),Color(0xFF211934)])),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Row(children:[SigilloStellare(emblema,kOroChiaro,29),const SizedBox(width:9),
+        Expanded(child:Text(titolo,style:serif(21,color:kOroChiaro)))]),
+      const SizedBox(height:10),...children]));
+}
+
+class _CartaRitmo extends StatelessWidget {
+  final String nome,arte;
+  final IconData icona;
+  final Color colore;
+  final bool scelto;
+  final VoidCallback tocca;
+  const _CartaRitmo({required this.nome,required this.arte,required this.icona,required this.colore,required this.scelto,required this.tocca});
+  @override
+  Widget build(BuildContext context) => Semantics(button:true,selected:scelto,
+    child:Material(color:kInchiostro,clipBehavior:Clip.antiAlias,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13),side:BorderSide(color:scelto?colore:kBordoOro,width:scelto?2:1)),
+      borderOnForeground:true,
+      child:InkWell(onTap:tocca,child:Stack(children:[
+        Positioned.fill(child:Image.asset(kImgArte(arte),fit:BoxFit.cover)),
+        const Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
+          begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x18141632),Color(0xFF131329)])))),
+        Padding(padding:const EdgeInsets.fromLTRB(5,8,5,8),child:Column(children:[
+          Align(alignment:Alignment.centerRight,child:Icon(scelto?Icons.check_circle:Icons.circle_outlined,
+            color:scelto?colore:kSmorto,size:14)),const SizedBox(height:14),
+          IconaAffinity(icona,colore:colore,lato:27),const SizedBox(height:5),
+          FittedBox(fit:BoxFit.scaleDown,child:Text(nome,maxLines:1,style:const TextStyle(color:kTesto,fontSize:14,fontWeight:FontWeight.w700))),
+        ])),
+      ]))));
+}
+
+class _SceltaRound extends StatelessWidget {
+  final String nome;
+  final IconData icona;
+  final bool scelto,bloccato;
+  final VoidCallback tocca;
+  const _SceltaRound({required this.nome,required this.icona,required this.scelto,required this.bloccato,required this.tocca});
+  @override
+  Widget build(BuildContext context) => Semantics(button:true,selected:scelto,enabled:!bloccato,
+    child:Material(color:scelto?const Color(0xFF29354B):const Color(0xFF17182C),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(11),side:BorderSide(color:scelto?kBordoOro:const Color(0xFF49445B))),
+      child:InkWell(onTap:bloccato?null:tocca,child:Padding(padding:const EdgeInsets.symmetric(vertical:11,horizontal:6),
+        child:Row(children:[Icon(icona,color:scelto?kOroChiaro:kSmorto,size:16),const SizedBox(width:4),
+          Expanded(child:Text(nome,style:TextStyle(fontSize:13,color:scelto?kTesto:kSmorto))),
+          Icon(bloccato?Icons.lock_outline:scelto?Icons.check_rounded:Icons.add_rounded,size:14,color:scelto?kCiano:kSmorto)])))));
+}
 
 class _Serata extends StatefulWidget {
   final Gioco gioco;

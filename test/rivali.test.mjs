@@ -352,3 +352,15 @@ test('nessun rivale attivo: coda aperta alle persone, circuito e weekend senza b
   const evento=await st.transaction(tx=>weekend(tx,{enigmi:[],membri:{}},a.orologio.ora,true));
   assert.deepEqual(evento.weekendRivali,{});
 });
+
+test('profilo pubblico di un rivale: nickname aggiornato, Elo e conteggi delle partite registrate',async()=>{
+  const a=crea(), st=a.U.ctx.storage, u=await a.giocatore('Profilo',{admin:true});
+  await st.put('rivali:circuito',{stat:{nora:{partite:5,vinte:3,pari:1}},recenti:[]});
+  await st.put('rivali:contro-giocatori',{nora:{partite:3,vinte:1,pari:0}});
+  await st.put('de:bot:nora',1042);
+  const p=(await api(a,u,'profilo-pubblico',{nick:'@nora-di-carta'})).j;
+  assert.deepEqual([p.partite,p.vittorie,p.pareggi,p.puntiCircuito,p.duello],[8,4,1,10,1042]);
+  assert.equal(p.ritmo,undefined);
+  assert.equal((await api(a,u,'profilo-pubblico',{rivale:'nora',nick:'nome-precedente'})).j.nick,p.nick);
+  assert.equal((await api(a,u,'profilo-pubblico',{nick:'inesistente'})).status,404);
+});

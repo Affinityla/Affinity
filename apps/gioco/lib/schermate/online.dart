@@ -147,13 +147,13 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                                       child: Row(children: [
                                         SizedBox(
                                           width: 40,
-                                          child: Text(
-                                              switch (x['pos']) { 1 => '🥇', 2 => '🥈', 3 => '🥉', _ => '${x['pos']}°' },
-                                              style: TextStyle(fontSize: (x['pos'] as num) <= 3 ? 22 : 15, color: kOroChiaro)),
+                                          child: x['pos'] is int && x['pos'] >= 1 && x['pos'] <= 3
+                                              ? MedagliaPodio(x['pos'] as int)
+                                              : Text("${x['pos']}°",style:const TextStyle(color:kOroChiaro)),
                                         ),
                                         Expanded(
                                             child: GestureDetector(
-                                          onTap: x['simulato'] == true ? () => mostraProfiloRivale(context, x) : () => Navigator.of(context).push(
+                                          onTap: x['simulato'] == true ? () => mostraProfiloRivale(context, g, x) : () => Navigator.of(context).push(
                                               MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: g, nick: x['nick'].toString()))),
                                           child: Text.rich(TextSpan(children: [
                                             if ((x['sigla'] ?? '').toString().isNotEmpty)

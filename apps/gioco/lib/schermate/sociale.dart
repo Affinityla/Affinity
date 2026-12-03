@@ -23,8 +23,9 @@ String _quando(String iso) {
 class SchermataProfiloPubblico extends StatefulWidget {
   final Gioco gioco;
   final String nick;
+  final String? rivale;
   final Map<String, dynamic>? prova;
-  const SchermataProfiloPubblico({super.key, required this.gioco, required this.nick, this.prova});
+  const SchermataProfiloPubblico({super.key, required this.gioco, required this.nick, this.rivale, this.prova});
   @override
   State<SchermataProfiloPubblico> createState() => _SchermataProfiloPubblicoState();
 }
@@ -44,7 +45,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
   }
 
   Future<void> _carica() async {
-    final (j, e) = await widget.gioco.account.acc('profilo-pubblico', {'nick': widget.nick});
+    final (j, e) = await widget.gioco.account.acc('profilo-pubblico', {'nick': widget.nick, if (widget.rivale != null) 'rivale':widget.rivale});
     if (mounted) {
       setState(() {
         _d = j;
@@ -98,7 +99,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
       body: Cosmo(scena: 'lanterne', 
         child: SafeArea(
           child: Column(children: [
-            Intestazione(gioco: widget.gioco, titolo: '@${widget.nick}'),
+            Intestazione(gioco: widget.gioco, titolo: '@${d?['nick'] ?? widget.nick}'),
             Expanded(
               child: d == null
                   ? Center(
@@ -109,7 +110,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
                       Center(
                         child: AvatarCornice(
                             cornice: (d['cornice'] ?? '').toString().isEmpty ? 'nessuna' : d['cornice'].toString(),
-                            ritratto: (d['ritratto'] ?? '').toString().isEmpty ? 'avatar' : d['ritratto'].toString(),
+                            ritratto: d['simulato']==true ? ritrattoRivale(d['id'].toString()) : (d['ritratto'] ?? '').toString().isEmpty ? 'avatar' : d['ritratto'].toString(),
                             dimensione: 110),
                       ),
                       const SizedBox(height: 8),
@@ -117,6 +118,10 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
                       if ((d['titolo'] ?? '').toString().isNotEmpty)
                         Center(child: Text(d['titolo'].toString(), style: const TextStyle(color: kOroChiaro, fontStyle: FontStyle.italic))),
                       const SizedBox(height: 6),
+                      if (d['simulato'] == true) ...[
+                        Center(child: Text(d['nome'].toString(),style:serif(20,color:kOroChiaro))),
+                        Text(d['bio'].toString(),textAlign:TextAlign.center,style:const TextStyle(color:kSmorto)),
+                      ] else
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Image.asset(kImgEmblema((d['gradoIndice'] as num? ?? 0).toInt()), height: 34),
                         const SizedBox(width: 6),
@@ -128,6 +133,11 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
                       const SizedBox(height: 14),
                       Pannello(
                         child: Column(children: [
+                          if (d['simulato']==true) ...[
+                            Row(children:[_dato("${d['duello']}",'Elo duelli'),_dato("${d['vittorie']}",'vittorie'),_dato("${d['pareggi']}",'pareggi')]),
+                            const SizedBox(height:12),
+                            Row(children:[_dato("${d['partiteCircuito']}",'duelli nel circuito'),_dato("${d['partiteControGiocatori']}",'duelli con giocatori'),_dato("${d['puntiCircuito']}",'punti circuito')]),
+                          ] else ...[
                           Row(children: [
                             _dato('${d['livello']}', 'livello'),
                             _dato('${d['elo']}', 'livello onesto'),
@@ -145,6 +155,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
                             _dato('${d['mese']}', 'punti stagione'),
                             _dato(_quando((d['ultimo'] ?? '').toString()), 'ultima partita'),
                           ]),
+                          ],
                         ]),
                       ),
                       const SizedBox(height: 16),

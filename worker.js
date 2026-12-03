@@ -3573,7 +3573,12 @@ export class Utenti extends DurableObject {
     }
     // ---- idea 1: profilo pubblico di un giocatore
     if (p === "profilo-pubblico") {
-      const id = await st.get("n:" + String(b.nick || u.searchParams.get("nick") || "").trim().toLowerCase().replace(/^@/, ""));
+      const nick = String(b.nick || u.searchParams.get("nick") || "").trim().toLowerCase().replace(/^@/, "");
+      const id = !b.rivale && await st.get("n:" + nick);
+      if (!id) {
+        const profilo = await Rivali.profiloGioco(st,nick,b.rivale);
+        return profilo ? J(profilo) : J({errore:"Giocatore non trovato."},404);
+      }
       const v = id && await st.get("u:" + id);
       if (!v || v.bloccato) return J({ errore: "Giocatore non trovato." }, 404);
       const d = await st.get("d:" + id), n = (d && d.dati && d.dati.nativa) || {};

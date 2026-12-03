@@ -82,6 +82,24 @@ class Titolo {
 }
 
 /// Un ritratto da usare come avatar (i personaggi del gioco).
+const _ritratti = {
+  'nora': 'bibliotecaria',
+  'milo': 'pilota',
+  'bea': 'astronoma',
+  'teo': 'cartografo',
+  'lia': 'viaggiatrice',
+  'nico': 'alchimista',
+  'ada': 'astronoma', 'elia': 'pilota', 'iris': 'bibliotecaria',
+  'leo': 'viaggiatrice', 'gine': 'gufo', 'ario': 'monaco',
+  'maia': 'sirena', 'remo': 'cartografo', 'clea': 'volpe',
+  'enzo': 'alchimista', 'zita': 'drago', 'aldo': 'cartografo',
+  'ines': 'sirena', 'noe': 'robot', 'dina': 'drago',
+  'ivan': 'pilota', 'vera': 'viaggiatrice', 'ugo': 'gufo',
+};
+
+String ritrattoRivale(String id) =>
+    'avatar_${_ritratti[id] ?? _ritratti.values.elementAt(id.codeUnits.fold<int>(0,(somma,c) => somma+c) % _ritratti.length)}';
+
 class Ritratto {
   final String id, nome, immagine;
   final int prezzo;

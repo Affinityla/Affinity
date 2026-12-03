@@ -105,6 +105,8 @@ void main() {
       'ritmo':14,'pazienza':2,'precisione':75,'curiosita':18};
     Map? salvato;
     final g = await preparaGioco(tester,server:MockClient((req) async {
+      if (req.url.path.endsWith('/profilo-pubblico')) return http.Response(jsonEncode({
+        ...profilo,'simulato':true,'duello':1040,'pareggi':0,'vittorie':3,'partiteCircuito':2,'partiteControGiocatori':3,'puntiCircuito':6}),200);
       if (req.url.path.endsWith('/rivali-calibra') && req.method == 'POST') {
         salvato = jsonDecode(req.body) as Map;
       }
@@ -115,8 +117,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('@nora-di-carta'));
     await tester.pumpAndSettle();
-    expect(find.text('Rivale simulato di AFFINITY'),findsOneWidget);
-    await tester.tap(find.text('Chiudi'));
+    expect(find.text('Elo duelli'),findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Calibra Nora'));
     await tester.pumpAndSettle();
@@ -133,7 +135,10 @@ void main() {
   });
 
   testWidgets('La Classificata mostra il rivale insieme al giocatore e apre la scheda corretta', (tester) async {
-    final g=await preparaGioco(tester);
+    final g=await preparaGioco(tester,server:MockClient((req) async => http.Response(jsonEncode({
+      'nick':'milo-blu','id':'milo','nome':'Milo','bio':'Musicista delle Pleiadi.','simulato':true,
+      'duello':984,'partiteCircuito':0,'partiteControGiocatori':1,'vittorie':0,'pareggi':0,'puntiCircuito':0}),200)));
+    g.account.token='sessione';
     final righe=[
       {'nick':'luna','pos':1,'valore':1016,'io':true},
       {'nick':'milo-blu','id':'milo','nome':'Milo','bio':'Musicista delle Pleiadi.',
@@ -147,7 +152,7 @@ void main() {
     await tester.tap(rivale);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Rivale simulato di AFFINITY'),findsOneWidget);
+    expect(find.text('Elo duelli'),findsOneWidget);
     expect(find.text('Musicista delle Pleiadi.'),findsOneWidget);
   });
 
@@ -926,7 +931,7 @@ void main() {
     expect(find.text('Hai vinto il duello'), findsOneWidget);
     expect(find.text('La tua costellazione'), findsOneWidget);
     expect(find.textContaining('LOKI ·'), findsOneWidget);
-    await tester.tap(find.text('Torna alla Home'));
+    await tester.tap(find.text('Continua'));
     await avanza();
     expect(find.byType(SchermataHome), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
