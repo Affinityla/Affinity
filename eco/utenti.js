@@ -2,6 +2,7 @@
 // cx = { st, ora, token, uid, nick, rac(percorso, corpo?) }  — rac parla con la Raccolta con la chiave interna.
 import { rispostaEsatta } from "./percorsi.js";
 import { percentualeTorneo } from "./affinita.js";
+import {regolaSerie, riservaSerie, nuovaSerie, chiudiManche} from "./serie_torneo.js";
 import * as C from "./config.js";
 import { aggiornaPlus, statoPlus } from "./pagamenti.js";
 import * as L from "./ledger.js";
@@ -127,7 +128,7 @@ async function segnaAttivo(txn, id, si) {
 }
 function vistaTorneo(t, uid, ora) {
   const io = t.iscritti.find((x) => x.id === uid);
-  const base = { id: t.id, ...(t.finaleCircuito ? {finaleCircuito: true} : {}), formato: t.formato, visibilita: t.visibilita, capienza: t.capienza, posti: t.iscritti.length, stato: t.stato,
+  const base = { id: t.id, ...(t.mondiale ? {mondiale:true} : {}), ...(t.finaleCircuito ? {finaleCircuito: true} : {}), formato: t.formato, visibilita: t.visibilita, capienza: t.capienza, posti: t.iscritti.length, stato: t.stato,
     quota: t.quota, costoCreazione: t.costo, montepremi: t.visibilita === "pubblico" ? C.montepremiDa(t.escrow) : 0, montepremiMassimo: t.montepremiMassimo,
     premiati: t.premiPrevisti.length, premi: t.premiPrevisti, creatore: t.creatoreNick, creato: t.creato, iscrizioniFino: t.iscrizioniFino,
     iscritto: !!io, creatoreIo: t.creatore === uid, ...(t.visibilita === "party" && (io || t.creatore === uid) ? { codice: t.codice } : {}),
@@ -138,7 +139,7 @@ function vistaTorneo(t, uid, ora) {
   if (t.formato === "punteggio") {
     base.enigmiTotali = t.enigmi.length; base.fine = t.fine;
     if (io) base.mio = vistaGiocatorePunteggio(t, uid, ora);
-  } else base.tabellone = vistaTabellone(t, uid, ora);
+  } else if (t.tabellone) base.tabellone = vistaTabellone(t, uid, ora);
   if (t.risultato) base.risultato = t.risultato;
   return base;
 }
@@ -168,49 +169,114 @@ async function ticketWeekend(st, uid, ora) {
   return (await st.get("ticket-weekend:" + uid) || []).length;
 }
 
-// Il primo sabato del mese alle 18 UTC, indipendente dal fuso del telefono.
-function prossimaFinale(ora) {
+// Le iscrizioni aprono al quarto qualificato. Il sabato scelto resta stabile durante i rientri.
+async function calendarioFinale(st, ora) {
+  return st.transaction(async txn => {
+    const saldi = await txn.list({prefix:"ticket-weekend:"});
+    const qualificati = new Set([...saldi].filter(([,v]) => v.length >= 4).map(([k]) => k.slice("ticket-weekend:".length)));
+    let f = await txn.get("circuito:prossima");
+    if (!f) {
+      // Conserva una finale della versione 601 con prenotazioni ancora valide.
+      for (const id of await attivi(txn)) if (id.startsWith("finale")) {
+        const t = await txn.get(TK(id));
+        if (t?.finaleCircuito && t.stato === "iscrizioni") { f = {id, inizio:t.iscrizioniFino}; break; }
+      }
+    }
+    if (f && Date.parse(f.inizio) > ora) {
+      const t = await txn.get(TK(f.id));
+      if (!t || t.stato === "iscrizioni") {
+        for (const g of t?.iscritti || []) qualificati.add(g.id);
+        return {...f, qualificati: qualificati.size};
+      }
+    }
+    if (qualificati.size < 4) return {qualificati: qualificati.size};
+    const sabato = new Date(ora + 48*3600000);
+    sabato.setUTCHours(18,0,0,0);
+    sabato.setUTCDate(sabato.getUTCDate() + (6 - sabato.getUTCDay() + 7) % 7);
+    if (+sabato < ora + 48*3600000) sabato.setUTCDate(sabato.getUTCDate()+7);
+    let id = "finale" + iso(sabato).slice(0,10).replaceAll("-","");
+    // Una finale annullata dall'admin conserva il suo storico.
+    while (await txn.get(TK(id))) { sabato.setUTCDate(sabato.getUTCDate()+7); id = "finale" + iso(sabato).slice(0,10).replaceAll("-",""); }
+    f = {id, inizio:iso(sabato)};
+    await txn.put("circuito:prossima", f);
+    return {...f, qualificati:qualificati.size};
+  });
+}
+
+function calendarioMondiale(ora) {
   const d = new Date(ora);
-  function primoSabato(mese) {
-    const primo = new Date(Date.UTC(d.getUTCFullYear(), mese, 1, 18));
-    primo.setUTCDate(1 + (6 - primo.getUTCDay() + 7) % 7);
-    return primo;
+  function ultimaData(anno) {
+    const ultimo = new Date(Date.UTC(anno,11,31,18));
+    ultimo.setUTCDate(31 - (ultimo.getUTCDay()+1)%7);
+    return ultimo;
   }
-  let data = primoSabato(d.getUTCMonth());
-  if (data.getTime() <= ora) data = primoSabato(d.getUTCMonth() + 1);
-  return { id: "finale" + iso(data).slice(0, 7).replace("-", ""), inizio: iso(data) };
+  let inizio = ultimaData(d.getUTCFullYear());
+  if (+inizio <= ora) inizio = ultimaData(d.getUTCFullYear()+1);
+  return {id: "mondiale"+inizio.getUTCFullYear(), inizio:iso(inizio)};
+}
+
+export async function collezioneMondiale(cx) {
+  const p = await cx.st.get("podio-circuito:"+cx.uid) || {};
+  const biglietti = [];
+  for (const id of p.mondiali || []) {
+    const t = await cx.st.get(TK(id));
+    const podio = t?.risultato?.classifica?.slice(0,3) || [];
+    biglietti.push({id, nome:podio[0]?.nick || cx.nick, data:t?.risultato?.quando || null, podio,
+      usatoPer:p.utilizzati?.[id] || null});
+  }
+  return J({biglietti});
 }
 
 async function restituisciTicket(txn, g) {
+  if (g.passMondiale) {
+    const k = "podio-circuito:"+g.id, p = await txn.get(k);
+    if (p?.utilizzati) { delete p.utilizzati[g.passMondiale]; await txn.put(k,p); }
+    return;
+  }
   if (!g.ticket?.length) return;
   const k = "ticket-weekend:" + g.id;
   await txn.put(k, [...new Set([...(await txn.get(k) || []), ...g.ticket])]);
 }
 
 export async function finaleIscriviti(cx, b) {
-  const {st, uid, ora} = cx, f = prossimaFinale(ora);
-  if (b.id !== f.id) return no("Le iscrizioni per questa finale sono chiuse.", 409);
+  const {st, uid, ora} = cx;
+  await avanzaTutti(cx);
   await ticketWeekend(st, uid, ora);
+  const mondiale = String(b.id || "").startsWith("mondiale");
+  const f = mondiale ? calendarioMondiale(ora) : await calendarioFinale(st, ora);
+  if (!f.id || b.id !== f.id) return no("Le iscrizioni per questa finale sono chiuse.", 409);
   const k = "ticket-weekend:" + uid;
   const corrente = await st.get(TK(f.id));
   if (corrente?.iscritti.some(g => g.id === uid)) return J({iscritto: true});
-  if ((await st.get(k) || []).length < 4) return no("Servono quattro ticket del weekend.", 409);
-  const n = C.ENIGMI_PUNTEGGIO;
+  const passLibero = p => p?.mondiali?.find(id => !p.utilizzati?.[id]);
+  if (mondiale && !passLibero(await st.get("podio-circuito:"+uid))) return no("Serve un ticket mondiale disponibile.",409);
+  if (!mondiale && (await st.get(k) || []).length < 4) return no("Servono quattro ticket del weekend.", 409);
+  const n = mondiale ? riservaSerie(8,true) : C.ENIGMI_PUNTEGGIO;
   const riserva = corrente ? null : await cx.rac("torneo-enigmi?pubblico=1&n=" + n + "&min=" + n + "&finale=" + f.id);
   if (!corrente && riserva?.enigmi?.length !== n) return no("La finale attende gli enigmi riservati. I tuoi ticket sono al sicuro.", 503);
   const esito = await st.transaction(async txn => {
     const t = await txn.get(TK(f.id)) || {
-      id: f.id, finaleCircuito: true, formato: "punteggio", visibilita: "pubblico", capienza: 32, costo: 0, quota: 0,
+      id: f.id, finaleCircuito: !mondiale, mondiale, serieAttive: mondiale, formato: mondiale ? "eliminazione" : "punteggio", visibilita: "pubblico", capienza: mondiale ? 8 : 32, costo: 0, quota: 0,
       premiPrevisti: [], montepremiMassimo: 0, escrow: 0, creatore: "sistema", creatoreNick: "AFFINITY",
       creato: iso(ora), iscrizioniFino: f.inizio, stato: "iscrizioni", iscritti: [], eventi: [],
       enigmiRiserva: riserva.enigmi, enigmi: [], versioneRegole: C.ECO_VERSIONE
     };
     if (t.iscritti.some(g => g.id === uid)) return null;
     if (t.stato !== "iscrizioni" || t.iscritti.length >= t.capienza || ora >= Date.parse(f.inizio)) return "Iscrizioni chiuse.";
-    const ticket = await txn.get(k) || [];
-    if (ticket.length < 4) return "Servono quattro ticket del weekend.";
-    t.iscritti.push({id: uid, nick: cx.nick, ordine: t.iscritti.length + 1, t: iso(ora), ticket: ticket.slice(0,4)});
-    await txn.put(k, ticket.slice(4));
+    const g = {id: uid, nick: cx.nick, ordine:t.iscritti.length+1, t:iso(ora)};
+    if (mondiale) {
+      const pk = "podio-circuito:"+uid, p = await txn.get(pk);
+      g.passMondiale = passLibero(p);
+      if (!g.passMondiale) return "Serve un ticket mondiale disponibile.";
+      p.utilizzati = {...p.utilizzati, [g.passMondiale]:f.id};
+      await txn.put(pk,p);
+    } else {
+      const ticket = await txn.get(k) || [];
+      if (ticket.length < 4) return "Servono quattro ticket del weekend.";
+      g.ticket = ticket.slice(0,4);
+      await txn.put(k,ticket.slice(4));
+    }
+    t.iscritti.push(g);
     await txn.put(TK(f.id), t);
     await txn.put("trm:" + uid + ":" + f.id, 1);
     await segnaAttivo(txn, f.id, true);
@@ -248,11 +314,14 @@ export async function tornei(cx) {
       formato: (t.formato === "eliminazione" ? "Eliminazione" : "Punteggio") + " · " + t.iscritti.length + " giocatori" });
   }
   const ticket = await ticketWeekend(st, uid, ora);
-  const f = prossimaFinale(ora), prenotata = out.find(t => t.id === f.id);
-  const finale = {...f, iscritto: !!prenotata?.iscritto, aperta: !prenotata || prenotata.stato === "iscrizioni" && prenotata.posti < prenotata.capienza};
+  const f = await calendarioFinale(st, ora), prenotata = out.find(t => t.id === f.id);
+  const finale = {...f, iscritto: !!prenotata?.iscritto, aperta: !!f.id && (!prenotata || prenotata.stato === "iscrizioni" && prenotata.posti < prenotata.capienza)};
   const premio = await st.get("podio-circuito:" + uid);
+  const m = calendarioMondiale(ora), tab = out.find(t=>t.id===m.id);
+  const mondiale = {...m, iscritto:!!tab?.iscritto, disponibile:!!premio?.mondiali?.some(id=>!premio.utilizzati?.[id]),
+    aperta: !tab || tab.stato === "iscrizioni" && tab.posti < tab.capienza};
   return J({ regole, capienze, capienzePer: C.CAPIENZE, dettaglio: C.regolePubbliche(), versione: C.ECO_VERSIONE, tornei: out, scritture: await scrittureAttive(st),
-    regoleGioco: REGOLE_PUBBLICHE, circuito_annuale: { ticket_settimanali: ticket, finale, premio }, partite_live });
+    regoleGioco: REGOLE_PUBBLICHE, circuito_annuale: { ticket_settimanali: ticket, finale, mondiale, premio }, partite_live });
 }
 export const REGOLE_PUBBLICHE = [
   "Gli enigmi li sceglie il server; nessuno vede la soluzione prima di aver finito il proprio enigma.",
@@ -260,7 +329,8 @@ export const REGOLE_PUBBLICHE = [
   "Riconnessione: rientrando ritrovi l'enigma dove l'avevi lasciato, con il tempo che resta.",
   "Abbandono: chi esce dal torneo resta in classifica con i punti già fatti e non riprende la quota.",
   "Punteggio: vince chi fa più punti; a parità chi ha risolto più enigmi, poi chi ha impiegato meno tempo; se resta tutto uguale è pari merito e i premi di quelle posizioni si dividono (il resto della divisione va a chi si è iscritto prima).",
-  `Eliminazione: in ogni sfida vince chi risolve con meno indizi, poi meno tentativi, poi meno tempo; se resta pari si gioca uno spareggio (massimo ${C.SPAREGGI_MAX}), poi passa chi si è iscritto prima. Chi non apre l'enigma entro il tempo perde la sfida.`,
+  "Nei nuovi tabelloni si gioca al meglio di 3, in semifinale e finale di 5. Nel Mondiale si gioca al meglio di 5, in semifinale di 7 e in finale di 10. A parità nella serie si confrontano indizi, tentativi e tempo totali, poi ordine di iscrizione.",
+  `Tabelloni precedenti: in ogni sfida vince chi risolve con meno indizi, poi meno tentativi, poi meno tempo; se resta pari si gioca uno spareggio (massimo ${C.SPAREGGI_MAX}), poi passa chi si è iscritto prima. Chi non apre l'enigma entro il tempo perde la sfida.`,
   `Iscrizioni aperte ${C.ISCRIZIONI_ORE} ore: il torneo parte appena è pieno; alla scadenza parte con almeno ${C.MINIMO_PARTENZA.punteggio} iscritti, altrimenti è annullato e tutti sono rimborsati (anche il costo di creazione).`,
   "Il creatore può annullare finché nessuno si è iscritto (gli torna il costo di creazione). Dopo, solo l'admin può annullare: tutte le quote e il costo tornano indietro.",
   "Il Party con amici non ha quota né montepremi e non cambia il rating.",
@@ -296,11 +366,11 @@ export async function torneoCrea(cx, b) {
   if (!p || p.costo !== c.costo || p.quota !== c.quota || p.montepremi !== c.mp) return no("I costi sono cambiati: richiedi un nuovo preventivo.", 409);
   if (p.costo > 0 && !(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
   // enigmi scelti dal server (tenuti nascosti nel torneo); fuori dalla transazione perché stanno nella Raccolta
-  const quanti = p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO : p.capienza + 2 * C.SPAREGGI_MAX + 2;
-  const minimo = p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO : p.capienza;
+  const quanti = p.formato === "punteggio" ? C.ENIGMI_PUNTEGGIO
+    : p.visibilita === "party" ? (p.capienza === 8 ? 13 : 10) : riservaSerie(p.capienza, false);
   // tornei pubblici (monete in palio): enigmi che i telefoni non hanno; Party: enigmi approvati del gioco
-  const e = await cx.rac("torneo-enigmi?n=" + quanti + "&min=" + minimo + (p.visibilita === "pubblico" ? "&pubblico=1" : ""));
-  if (!e.enigmi || e.enigmi.length < minimo) return no(p.visibilita === "pubblico" ? "Ora non ci sono abbastanza enigmi riservati ai tornei: riprova più tardi." : "Non ci sono abbastanza enigmi approvati per un torneo ora.", 503);
+  const e = await cx.rac("torneo-enigmi?n=" + quanti + "&min=" + quanti + (p.visibilita === "pubblico" ? "&pubblico=1" : ""));
+  if (!e.enigmi || e.enigmi.length < quanti) return no(p.visibilita === "pubblico" ? "Ora non ci sono abbastanza enigmi riservati ai tornei: riprova più tardi." : "Non ci sono abbastanza enigmi approvati per un torneo ora.", 503);
   const r = await st.transaction(async (txn) => {
     const ancora = await txn.get(nk);
     if (ancora) return { gia: true, id: ancora };
@@ -309,7 +379,7 @@ export async function torneoCrea(cx, b) {
       const m = await L.muoviTxn(txn, uid, { chiave: "tc:" + uid + ":" + id, tipo: "torneo-creazione", monete: -p.costo, rif: id }, ora);
       if (!m.ok) return m;
     }
-    const t = { id, formato: p.formato, visibilita: p.visibilita, capienza: p.capienza, costo: p.costo, quota: p.quota, premiPrevisti: p.premi, montepremiMassimo: p.montepremi,
+    const t = { id, serieAttive: p.formato === "eliminazione", formato: p.formato, visibilita: p.visibilita, capienza: p.capienza, costo: p.costo, quota: p.quota, premiPrevisti: p.premi, montepremiMassimo: p.montepremi,
       creatore: uid, creatoreNick: cx.nick, creato: iso(ora), iscrizioniFino: iso(ora + C.ISCRIZIONI_ORE * 3600000), stato: "iscrizioni", iscritti: [], escrow: 0,
       enigmiRiserva: e.enigmi, enigmi: [], versioneRegole: C.ECO_VERSIONE, eventi: [{ t: iso(ora), cosa: "creato da @" + cx.nick }] };
     if (p.visibilita === "party") { t.codice = codiceParty(); t.iscritti.push({ id: uid, nick: cx.nick, ordine: 1, t: iso(ora) }); await txn.put("trc:" + t.codice, id); }
@@ -331,7 +401,7 @@ export async function torneoPreventivoIscrizione(cx, b) {
   await avanzaTutti(cx);
   const t = await trovaTorneo(st, b);
   if (!t) return no("Torneo non trovato.", 404);
-  if (t.finaleCircuito) return no("Questa finale richiede quattro ticket.", 409);
+  if (t.finaleCircuito || t.mondiale) return no("Per questo torneo serve l’ingresso con ticket.", 409);
   if (t.stato !== "iscrizioni") return no("Le iscrizioni sono chiuse.", 409);
   if (t.iscritti.some((x) => x.id === uid)) return no("Sei già iscritto.", 409);
   if (t.iscritti.length >= t.capienza) return no("Il torneo è pieno.", 409);
@@ -350,7 +420,7 @@ export async function torneoUnisciti(cx, b) {
     const t = await txn.get(TK(c.t));
     if (!t) return { errore: "Torneo non trovato.", status: 404 };
     if (t.iscritti.some((x) => x.id === uid)) return { ok: true, gia: true };
-    if (t.finaleCircuito) return {errore: "Questa finale richiede quattro ticket.", status: 409};
+    if (t.finaleCircuito || t.mondiale) return {errore: "Per questo torneo serve l’ingresso con ticket.", status: 409};
     if (c.exp < ora) return { errore: "Preventivo scaduto: richiedine uno nuovo.", status: 409 };
     if (t.stato !== "iscrizioni") return { errore: "Le iscrizioni sono chiuse.", status: 409 };
     if (t.iscritti.length >= t.capienza) return { errore: "Il torneo è pieno.", status: 409 };
@@ -380,7 +450,7 @@ export async function torneoUnisciti(cx, b) {
 
 // --- avvio, annullamento, rimborsi, premi
 async function rimborsaTutti(txn, t, ora, motivo, rimborsaCreazione) {
-  if (t.finaleCircuito) for (const g of t.iscritti) await restituisciTicket(txn, g);
+  if (t.finaleCircuito || t.mondiale) for (const g of t.iscritti) await restituisciTicket(txn, g);
   for (const g of t.iscritti) if (t.quota > 0)
     await L.muoviTxn(txn, g.id, { chiave: "rq:" + g.id + ":" + t.id + ":" + (g.volta || 1), tipo: "torneo-rimborso", monete: t.quota, rif: t.id, nota: motivo }, ora);
   if (rimborsaCreazione && t.costo > 0)
@@ -418,7 +488,7 @@ export async function avanza(cx, id) {
     if (!t || t.stato === "annullato" || t.stato === "concluso") { if (t) await segnaAttivo(txn, id, false); return; }
     if (t.stato === "iscrizioni") {
       const pieno = t.iscritti.length >= t.capienza, scaduto = ora >= Date.parse(t.iscrizioniFino);
-      if (!scaduto && (t.finaleCircuito || !pieno)) return;
+      if (!scaduto && (t.finaleCircuito || t.mondiale || !pieno)) return;
       if (!pieno && t.iscritti.length < C.MINIMO_PARTENZA[t.formato]) {
         await rimborsaTutti(txn, t, ora, "iscritti insufficienti alla scadenza", true);
         t.stato = "annullato"; t.annullato = { quando: iso(ora), motivo: "iscritti insufficienti", da: "sistema" };
@@ -540,14 +610,24 @@ function mossaPunteggio(t, uid, b, ora) {
 }
 
 // --- formato a eliminazione: sfide 1 contro 1, tabellone tenuto dal server
-function nuovaSfida(t, a, b, ora, spareggio = 0) {
-  const e = prendiEnigma(t);
-  return { a, b, enigma: e ? t.enigmi.length - 1 : -1, inizio: ora, scade: ora + (C.SECONDI_ENIGMA + C.SECONDI_RICONNESSIONE) * 1000, spareggio, g: {}, vincitore: null };
+function nuovaSfida(t, a, b, ora, spareggio = 0, indiceParty) {
+  const indice = indiceParty ?? (prendiEnigma(t) ? t.enigmi.length - 1 : -1);
+  return { a, b, enigma: indice, inizio: ora, scade: ora + (C.SECONDI_ENIGMA + C.SECONDI_RICONNESSIONE) * 1000, spareggio, g: {}, vincitore: null };
 }
 function apriTurno(t, coppie, ora) {
-  t.tabellone.sfide.push(coppie.map((c) => {
+  // Nei Party privati ogni tavolo del turno usa la stessa batteria, in ordine ruotato.
+  let batteria;
+  if (t.serieAttive && t.visibilita === "party") {
+    batteria = Array.from({length: regolaSerie(false,coppie.length).limite}, () => {
+      prendiEnigma(t); return t.enigmi.length-1;
+    });
+  }
+  t.tabellone.sfide.push(coppie.map((c, i) => {
     if (!c.a || !c.b) return { a: c.a, b: c.b, bye: true, vincitore: c.a || c.b, motivo: "bye" };
-    const s = nuovaSfida(t, c.a, c.b, ora);
+    const sequenza = batteria && batteria.map((_,j) => batteria[(i+j)%batteria.length]);
+    const s = nuovaSfida(t, c.a, c.b, ora, 0, sequenza?.[0]);
+    if (t.serieAttive) s.serie = nuovaSerie(!!t.mondiale, coppie.length);
+    if (sequenza) s.serie.sequenza = sequenza;
     if (s.enigma < 0) { s.vincitore = ordineDi(t, c.a) < ordineDi(t, c.b) ? c.a : c.b; s.motivo = "nessun enigma disponibile: passa chi si è iscritto prima"; }
     return s;
   }));
@@ -575,7 +655,18 @@ function avanzaEliminazione(t, ora) {
   const tab = t.tabellone, turno = tab.sfide[tab.sfide.length - 1];
   for (let i = 0; i < turno.length; i++) {
     const s = turno[i];
+    if (s.bye || s.vincitore) continue;
+    if (s.serie && s.inizio > ora && !s.g[s.a]?.uscito && !s.g[s.b]?.uscito) continue;
     decidiSfida(t, s, ora);
+    if (s.serie) {
+      if (!s.vincitore && !s.pari && !s.g[s.a]?.uscito && !s.g[s.b]?.uscito) continue;
+      const prima = ordineDi(t,s.a) < ordineDi(t,s.b) ? s.a : s.b;
+      if (s.motivo === "assenza di entrambi") s.vincitore = null;
+      const r = chiudiManche(s, ora, C.SECONDI_ENIGMA, prima);
+      if (r.vincitore) { s.vincitore = r.vincitore; s.motivo = r.motivo; }
+      else turno[i] = {...nuovaSfida(t, s.a, s.b, r.ripresa, 0, s.serie.sequenza?.[s.serie.giocate]), serie: s.serie};
+      continue;
+    }
     if (s.pari && !s.vincitore) {
       // uno spareggio solo se restano enigmi anche per tutte le sfide dei turni successivi
       if (s.spareggio < C.SPAREGGI_MAX && t.enigmiRiserva.length > turno.length - 1) { const n = nuovaSfida(t, s.a, s.b, ora, s.spareggio + 1); n.precedente = { ...s, g: undefined }; turno[i] = n; }
@@ -608,9 +699,12 @@ function vistaTabellone(t, uid, ora) {
   const nick = (id) => id ? (t.iscritti.find((x) => x.id === id) || {}).nick : null;
   return { turno: t.tabellone.turno, turni: t.tabellone.turni, sfide: t.tabellone.sfide.map((r) => r.map((s) => {
     const out = { a: nick(s.a), b: nick(s.b), vincitore: nick(s.vincitore), motivo: s.motivo || null, bye: !!s.bye, spareggio: s.spareggio || 0 };
+    if (s.serie) Object.assign(out, {limite: s.serie.limite, manche: Math.min(s.serie.giocate + (s.vincitore ? 0 : 1), s.serie.limite),
+      vinteA: s.serie.a.vinte, vinteB: s.serie.b.vinte, ripresa: iso(s.inizio),
+      ...(s.vincitore ? {totaliA:s.serie.a, totaliB:s.serie.b} : {})});
     if ((s.a === uid || s.b === uid) && !s.bye && s.enigma >= 0) {
       const e = t.enigmi[s.enigma], x = s.g[uid];
-      out.mia = { scade: iso(s.scade), indizi: x ? e.indizi.slice(0, x.indizi) : [], tentativi: x ? x.tentativi : 0, finito: !!(x && x.finito), risolto: !!(x && x.risolto),
+      out.mia = { ...(s.serie ? {mano:s.enigma, pausaSecondi:Math.max(0,Math.ceil((s.inizio-ora)/1000))} : {}), scade: iso(s.scade), indizi: x ? e.indizi.slice(0, x.indizi) : [], tentativi: x ? x.tentativi : 0, finito: !!(x && x.finito), risolto: !!(x && x.risolto),
         ...(x && !x.finito ? { secondiRimasti: Math.max(0, C.SECONDI_ENIGMA - Math.floor((ora - x.inizio) / 1000)) } : {}),
         ...(x && x.finito ? { soluzione: e.parola } : {}) };
     }
@@ -621,6 +715,8 @@ function mossaEliminazione(t, uid, b, ora) {
   const turno = t.tabellone.sfide[t.tabellone.sfide.length - 1];
   const s = turno.find((x) => !x.bye && !x.vincitore && (x.a === uid || x.b === uid));
   if (!s) return { errore: "Non hai una sfida in corso: aspetta il prossimo turno.", status: 409 };
+  if (s.serie && ora < s.inizio) return {errore: "Pausa ufficiale in corso.", status: 409};
+  if (s.serie && b.mano != null && b.mano !== s.enigma) return {errore: "L’enigma è cambiato. Aggiorna il tabellone.", status: 409};
   const e = t.enigmi[s.enigma], azione = String(b.azione || "prova");
   let x = s.g[uid];
   if (!x) { if (ora >= s.scade) return { errore: "Tempo scaduto per questa sfida.", status: 409 }; x = s.g[uid] = { inizio: ora, indizi: 1, tentativi: 0, finito: false }; }
@@ -628,13 +724,13 @@ function mossaEliminazione(t, uid, b, ora) {
   if (ora - x.inizio > C.SECONDI_ENIGMA * 1000) { x.finito = true; x.scaduto = true; x.secondi = C.SECONDI_ENIGMA; return { ok: true, finito: true }; }
   if (azione === "apri") return { ok: true };
   if (azione === "indizio") { if (x.indizi < Math.min(5, e.indizi.length)) x.indizi++; return { ok: true }; }
-  if (azione === "arrenditi") { x.finito = true; x.secondi = Math.round((ora - x.inizio) / 1000); return { ok: true }; }
+  if (azione === "arrenditi") { x.msFine = Math.min(C.SECONDI_ENIGMA*1000, ora-x.inizio); x.finito = true; x.secondi = Math.round((ora - x.inizio) / 1000); return { ok: true }; }
   if (x.tentativi >= 200) return { errore: "Troppi tentativi.", status: 429 };
   const parola = String(b.parola || "").trim();
   if (!parola || parola.length > 64) return {errore: "Inserisci una parola di massimo 64 caratteri.", status: 400};
   x.tentativi++;
   const traccia = {chiave: "cielo-duello:" + t.id + ":" + s.enigma, enigma: s.enigma, ordine: x.tentativi, parola};
-  if (giusta(e, parola)) { x.finito = true; x.risolto = true; x.secondi = Math.max(1, Math.round((ora - x.inizio) / 1000)); return { ok: true, giusta: true, traccia }; }
+  if (giusta(e, parola)) { x.msFine = Math.min(C.SECONDI_ENIGMA*1000, ora-x.inizio); x.finito = true; x.risolto = true; x.secondi = Math.max(1, Math.round((ora - x.inizio) / 1000)); return { ok: true, giusta: true, traccia }; }
   return { ok: true, giusta: false, parolaSegreta: e.parola, traccia };
 }
 
@@ -694,7 +790,7 @@ export async function torneoEsci(cx, b) {
       if (!g) return { ok: true, gia: true };
       if (t.stato !== "iscrizioni") return { errore: "Il torneo è già iniziato.", status: 409 };
       if (t.quota > 0) { await L.muoviTxn(txn, uid, { chiave: "rq:" + uid + ":" + id + ":" + (g.volta || 1), tipo: "torneo-rimborso", monete: t.quota, rif: id, nota: "uscito prima dell'inizio" }, ora); t.escrow -= t.quota; }
-      if (t.finaleCircuito) await restituisciTicket(txn, g);
+      if (t.finaleCircuito || t.mondiale) await restituisciTicket(txn, g);
       t.iscritti = t.iscritti.filter((x) => x.id !== uid).map((x, i) => ({ ...x, ordine: i + 1 }));
       t.eventi.push({ t: iso(ora), cosa: "@" + cx.nick + " esce prima dell'inizio" });
       await txn.put(TK(id), t);
@@ -996,10 +1092,10 @@ function cieloSfida(s, mosse, nick) {
     if (avanti && leader && leader !== avanti) sorpasso = nick(avanti);
     if (avanti) leader = avanti;
   }
-  return {enigma: s.enigma, chiusa: !!s.vincitore, vincitore: s.vincitore ? nick(s.vincitore) : null,
+  return {enigma: s.enigma, chiusa: !!s.vincitore || !!s.mancheChiusa, vincitore: s.vincitore ? nick(s.vincitore) : null,
     sorpasso, giocatori: [s.a, s.b].map(id => ({
       nick: nick(id), migliore: best[id], tentativi: s.g[id]?.tentativi || 0,
-      ...(s.vincitore ? {parole: (mosse || []).filter(m => m.uid === id).map(m => m.parola)} : {})
+      ...(s.vincitore || s.mancheChiusa ? {parole: (mosse || []).filter(m => m.uid === id).map(m => m.parola)} : {})
     }))};
 }
 
@@ -1030,7 +1126,13 @@ export async function torneoSpettatore(cx, b) {
   } else {
     for (const round of [...t.tabellone.sfide].reverse()) {
       for (const s of round) if (!s.bye && s.enigma >= 0) {
-        duelli.push(cieloSfida(s, await st.get("cielo-duello:" + id + ":" + s.enigma), nick));
+        for (const mano of s.serie?.storia || []) if (mano.enigma !== s.enigma) {
+          const g = {[s.a]: {tentativi:mano.tentativi[0]}, [s.b]: {tentativi:mano.tentativi[1]}};
+          duelli.push(cieloSfida({...s, g, enigma:mano.enigma, vincitore:mano.vincitore, mancheChiusa:true}, await st.get("cielo-duello:" + id + ":" + mano.enigma), nick));
+        }
+        const ultima = s.serie?.storia.at(-1);
+        const live = ultima?.enigma === s.enigma ? {...s, vincitore:ultima.vincitore, mancheChiusa:true} : s;
+        duelli.push(cieloSfida(live, await st.get("cielo-duello:" + id + ":" + s.enigma), nick));
       }
     }
     turno = "Turno " + t.tabellone.turno + " di " + t.tabellone.turni;

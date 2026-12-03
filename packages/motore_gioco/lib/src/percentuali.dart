@@ -37,6 +37,30 @@ class Percentuali {
     idsEditoriali = Set<String>.from(j['ids'] as List);
   }
 
+  /// Una spiegazione dopo la partita richiede la coppia revisionata nel senso dell'enigma.
+  String? spiegaLegame(String id, String soluzione, String parola) {
+    if (!idsEditoriali.contains(id)) return null;
+    final tipo = (_relazioni[soluzione] as Map?)?[parola];
+    if (tipo == null) return null;
+    if (soluzione == 'violino' && parola == 'archetto' && tipo == 'strumento') {
+      return 'L’archetto sfrega le corde del violino e le fa vibrare.';
+    }
+    return switch (tipo) {
+      'parte' || 'componente' => '«$parola» indica una parte di «$soluzione».',
+      'materiale' || 'materia' || 'tessuto' => '«$parola» è un materiale con cui si può realizzare «$soluzione».',
+      'contenuto' || 'carico' => '«$soluzione» può contenere o trasportare «$parola».',
+      'ingrediente' => '«$parola» è un ingrediente usato per preparare «$soluzione».',
+      'habitat' || 'rifugio' => '«$parola» è un luogo in cui si può trovare «$soluzione».',
+      'strumento' || 'attrezzatura' => '«$parola» e «$soluzione» si usano insieme.',
+      'variante' => '«$parola» indica un tipo particolare di «$soluzione».',
+      'piccolo' => '«$parola» è il nome del piccolo di «$soluzione».',
+      'scopo' => '«$parola» e «$soluzione» servono allo stesso scopo.',
+      'contenitore' => '«$parola» può contenere «$soluzione».',
+      'suono' => '«$parola» è il suono associato a «$soluzione».',
+      _ => null,
+    };
+  }
+
   // Solo coppie direzionali revisionate per il significato del catalogo.
   String? legame(String id, String soluzione, String tentativo) {
     if (!idsEditoriali.contains(id)) return null;

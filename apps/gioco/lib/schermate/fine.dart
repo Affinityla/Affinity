@@ -121,7 +121,7 @@ class _Fine extends StatelessWidget {
           ],
           if (p.tentativi.isNotEmpty) ...[
             const SizedBox(height: 8),
-            CostellazioneFinale(tentativi: p.tentativi),
+            CostellazioneFinale(tentativi: p.tentativi, spiega: (parola) => g.sasd.percentuali?.spiegaLegame(e.id, e.parola, parola)),
           ],
           if (percorsoSolo && p.risolta) ...[
             const SizedBox(height: 12),

@@ -3193,6 +3193,7 @@ export class Utenti extends DurableObject {
     if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null, economia: EcoL.vista(await EcoL.leggi(st, s.id)) });
     {
       const ECO = { "finale-iscriviti": () => req.method === "POST" ? EcoU.finaleIscriviti(cx, b) : J({errore: "Usa POST."}, 405),
+        "collezione-mondiale": () => EcoU.collezioneMondiale(cx),
         "premio-circuito": async () => J((await st.get("podio-circuito:" + s.id)) || {}), "economia": () => EcoU.economia(cx), "partita-esito": () => EcoU.partitaEsito(cx, b), "espansioni": () => EcoU.espansioni(cx),
         "espansione-acquista": () => EcoU.espansioneAcquista(cx, b), "tornei": () => EcoU.tornei(cx), "torneo-preventivo": () => EcoU.torneoPreventivo(cx, b),
         "torneo-crea": () => EcoU.torneoCrea(cx, b), "torneo-preventivo-iscrizione": () => EcoU.torneoPreventivoIscrizione(cx, b), "torneo-unisciti": () => EcoU.torneoUnisciti(cx, b),

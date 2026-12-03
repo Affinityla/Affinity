@@ -241,12 +241,23 @@ class _StelleTentativi extends CustomPainter {
 /// I nodi seguono l'ordine delle parole realmente inviate dal giocatore.
 class CostellazioneFinale extends StatelessWidget {
   final List<Tentativo> tentativi;
-  const CostellazioneFinale({super.key, required this.tentativi});
+  final String? Function(String parola)? spiega;
+  const CostellazioneFinale({super.key, required this.tentativi, this.spiega});
 
   @override
   Widget build(BuildContext context) {
     final tappe = tappeCostellazione(tentativi);
     if (tappe.isEmpty) return const SizedBox.shrink();
+    final migliore = tentativi.where((t) => t.percentuale < 100).fold<Tentativo?>(null,
+      (a, t) => a == null || t.percentuale > a.percentuale ? t : a);
+    final frase = migliore == null ? null : spiega?.call(migliore.parola);
+    if (frase != null && migliore != null && !tappe.any((x) => x.tentativo == migliore)) {
+      tappe.add((titolo:'Pista migliore', tentativo:migliore, salto:0));
+      tappe.sort((a,b) => a.tentativo.ordine.compareTo(b.tentativo.ordine));
+    }
+    void apriLegame() => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('La pista di «${migliore!.parola}»'), content: Text(frase!),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Chiudi'))]));
     final svolta = tappe.where((t) => t.salto > 0).firstOrNull;
     final animato = !MediaQuery.disableAnimationsOf(context) &&
         !MediaQuery.accessibleNavigationOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco;
@@ -262,8 +273,10 @@ class CostellazioneFinale extends StatelessWidget {
             final luce = (fase * tappe.length - i).clamp(0.0, 1.0);
             final decisiva = tappe[i].salto > 0 || tappe.length == 1 && t.percentuale == 100;
             final colore = Color.lerp(kSmorto, decisiva || i == tappe.length - 1 ? kOroChiaro : kCiano, luce)!;
-            return Semantics(label: '${tappe[i].titolo}, ${t.parola}, ${formattaPct(t.percentuale)}',
-              excludeSemantics: true, child: Column(children: [
+            final apribile = frase != null && migliore == t;
+            return Semantics(button: apribile, label: '${tappe[i].titolo}, ${t.parola}, ${formattaPct(t.percentuale)}',
+              excludeSemantics: true, onTap: apribile ? apriLegame : null,
+              child: InkWell(onTap: apribile ? apriLegame : null, child: Column(children: [
                 Row(children: [
                   Expanded(child: Divider(color: i == 0 ? Colors.transparent : colore, thickness: 1)),
                   Icon(decisiva ? Icons.star_rounded : Icons.auto_awesome,
@@ -274,10 +287,13 @@ class CostellazioneFinale extends StatelessWidget {
                 Text(tappe[i].titolo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kSmorto)),
                 Text(t.parola, textAlign: TextAlign.center, style: TextStyle(color: colore, fontWeight: FontWeight.bold)),
                 Text(formattaPct(t.percentuale), style: const TextStyle(fontSize: 12, color: kTesto)),
-              ]));
+              ])));
           })),
         ]),
       ),
+      if (frase != null)
+        TextButton.icon(onPressed: apriLegame, icon: const Icon(Icons.star, color:kOroChiaro),
+          label: Text('Il legame di «${migliore!.parola}»')),
       if (svolta != null)
         Padding(padding: const EdgeInsets.only(top: 8),
           child: Text('La svolta è stata «${svolta.tentativo.parola}» · +${svolta.salto.toStringAsFixed(2).replaceAll(".", ",")} punti',

@@ -553,7 +553,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
             mie == sue ? '$mie–$sue, siete pari' : mie > sue ? '$mie–$sue per te' : '$sue–$mie per @$nome',
             style: serif(22, color: kOroChiaro), textAlign: TextAlign.center)),
-        if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi),
+        if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi, spiega: (parola) => g.sasd.percentuali?.spiegaLegame(e.id, e.parola, parola)),
         if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
       ])),
       actions:[

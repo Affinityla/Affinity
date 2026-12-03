@@ -15,7 +15,7 @@ class SchermataBacheca extends StatelessWidget {
     final p = gioco.progressi;
     final vinti = premiBacheca.where((x) => x.vinto(p)).length;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       initialIndex: scheda,
       child: Scaffold(
         body: Cosmo(scena: 'castello',
@@ -34,13 +34,14 @@ class SchermataBacheca extends StatelessWidget {
                 labelColor: kOroChiaro,
                 unselectedLabelColor: kSmorto,
                 dividerColor: Colors.transparent,
-                tabs: [Tab(text: 'Badge'), Tab(text: 'Medaglie'), Tab(text: 'Trofei')],
+                tabs: [Tab(text: 'Badge'), Tab(text: 'Medaglie'), Tab(text: 'Trofei'), Tab(text: 'Ticket')],
               ),
               Expanded(
                 child: TabBarView(children: [
                   _Griglia(p: p, premi: premiBadge),
                   _Griglia(p: p, premi: premiMedaglie),
                   _Griglia(p: p, premi: premiTrofei),
+                  _TicketMondiali(gioco: gioco),
                 ]),
               ),
             ]),
@@ -167,4 +168,38 @@ void mostraPremio(BuildContext context, Progressi p, PremioStudio x) {
       ),
     ),
   );
+}
+
+class _TicketMondiali extends StatefulWidget {
+  final Gioco gioco;
+  const _TicketMondiali({required this.gioco});
+  @override
+  State<_TicketMondiali> createState() => _TicketMondialiState();
+}
+
+class _TicketMondialiState extends State<_TicketMondiali> {
+  late var carica = widget.gioco.account.acc('collezione-mondiale');
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.gioco.account.registrato) return const Center(child: Text('Accedi per vedere i tuoi ticket mondiali.'));
+    return FutureBuilder(future: carica, builder: (context, snap) {
+      if (!snap.hasData && !snap.hasError) return const Center(child: CircularProgressIndicator());
+      final dati = snap.data?.$1;
+      if (dati == null) return Center(child: TextButton(onPressed: () => setState(() => carica = widget.gioco.account.acc('collezione-mondiale')), child: const Text('Ricarica i ticket')));
+      final tickets = (dati['biglietti'] as List? ?? const []).whereType<Map>();
+      return ListView(padding: const EdgeInsets.all(16), children: [
+        if (tickets.isEmpty) const Pannello(child: Text('Vinci la finale del circuito per conquistare il tuo primo ticket mondiale.')),
+        for (final t in tickets) Pannello(child: ExpansionTile(
+          leading: const Icon(Icons.workspace_premium, color:kOroChiaro),
+          title: Text('Ticket mondiale · ${t['nome']}',style:serif(18)),
+          subtitle: Text('Finale del circuito · ${_data(t['data'])}\n${t['usatoPer'] == null ? 'Disponibile' : 'Usato per il Mondiale'}'),
+          children: [for (final g in (t['podio'] as List? ?? const []).whereType<Map>())
+            ListTile(title:Text("${g['posizione']}° · ${g['nick']}"), trailing:Text("${g['punti'] ?? 0} punti"))])),
+      ]);
+    });
+  }
+  String _data(dynamic valore) {
+    final d = DateTime.tryParse(valore.toString())?.toLocal();
+    return d == null ? 'Data non disponibile' : '${d.day}/${d.month}/${d.year}';
+  }
 }

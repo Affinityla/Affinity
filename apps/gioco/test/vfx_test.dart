@@ -70,6 +70,19 @@ void main() {
     expect(tappeCostellazione([parole.last]).single.titolo, 'Al primo colpo');
     expect(tappeCostellazione(parole.take(2).toList()).map((t) => t.titolo), ['Prima parola', 'Ultima parola']);
   });
+  testWidgets('La stella migliore spiega soltanto una coppia revisionata', (tester) async {
+    const parole = [Tentativo('mare',41,1), Tentativo('acqua',60,2),
+      Tentativo('archetto',67,3), Tentativo('violino',100,4)];
+    Widget cielo(String? frase) => MaterialApp(home:Scaffold(body:CostellazioneFinale(
+      tentativi:parole, spiega:(parola) => parola == 'archetto' ? frase : null)));
+    const frase = 'L’archetto sfrega le corde del violino e le fa vibrare.';
+    await tester.pumpWidget(cielo(frase)); await tester.pumpAndSettle();
+    await tester.tap(find.text('archetto')); await tester.pumpAndSettle();
+    expect(find.text(frase), findsOneWidget);
+    await tester.tap(find.text('Chiudi')); await tester.pumpAndSettle();
+    await tester.pumpWidget(cielo(null)); await tester.pumpAndSettle();
+    expect(find.textContaining('Il legame di'),findsNothing);
+  });
   test('La cartolina produce un PNG anche con un unico tentativo', () async {
     final dati = await cartolinaPartita([100], 1, true);
     expect(dati.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);

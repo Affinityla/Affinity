@@ -124,7 +124,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     if (_occupato) return;
     setState(() => _occupato = true);
     try {
-      if (torneo['finaleCircuito'] == true) { await _confermaFinale(torneo); }
+      if (torneo['finaleCircuito'] == true || torneo['mondiale'] == true) { await _confermaFinale(torneo); }
       else { await _confermaIngresso(torneo, codice); }
     } finally {
       if (mounted) setState(() => _occupato = false);
@@ -139,14 +139,15 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   }
 
   Future<void> _confermaFinale(Map f) async {
+    final mondiale = f['mondiale'] == true;
     final si = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-      scrollable: true, title: const Text('Finale del circuito'),
-      content: Text('${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\n'
+      scrollable: true, title: Text(mondiale ? 'Torneo mondiale' : 'Finale del circuito'),
+      content: Text(mondiale ? "${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\nTabellone da 4 a 8 giocatori. Quarti al meglio di 5. Semifinali al meglio di 7 con 90 secondi di pausa dopo il quarto enigma. Finale al meglio di 10 con tre minuti di pausa dopo il quinto. Sul 5–5 contano indizi, tentativi e tempo totali, poi l’ordine di iscrizione. Il ticket torna disponibile se esci prima dell’inizio o il torneo viene annullato." : '${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\n'
         'Torneo a punteggio da 4 a 32 giocatori. A parità di punti contano soluzioni, tempo e ordine di iscrizione. '
         'Il podio richiede almeno una soluzione. Il primo vince il ticket mondiale e 30 giorni senza video. Il secondo ne vince 7, il terzo 3. '
         'I quattro ticket vengono restituiti se la finale viene annullata o se esci prima dell’inizio.'),
       actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Indietro')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Iscriviti con 4 ticket'))],
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(mondiale ? 'Usa il ticket mondiale' : 'Iscriviti con 4 ticket'))],
     ));
     if (si != true || !mounted) return;
     final (j, e) = await widget.gioco.account.acc('finale-iscriviti', {'id': f['id']});
@@ -158,13 +159,21 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   Widget _sigilloFinale() {
     final circuito = _dati?['circuito_annuale'] as Map?;
     final f = circuito?['finale'] as Map?;
+    final m = circuito?['mondiale'] as Map?;
     if (f == null) return const SizedBox.shrink();
     final pronto = (circuito?['ticket_settimanali'] ?? 0) >= 4;
     final iscritto = f['iscritto'] == true;
     final mondiali = (circuito?['premio']?['mondiali'] as List?)?.length ?? 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (mondiali > 0) Text('Ticket mondiali conquistati · $mondiali', style: const TextStyle(color: kOroChiaro)),
-      if (pronto || iscritto) ...[
+      if (m != null && (m['disponibile'] == true || m['iscritto'] == true)) ...[
+        Text("Mondiale · ${_dataFinale(m['inizio'])}", style: serif(18)),
+        TextButton(onPressed: _occupato ? null : m['iscritto'] == true ? () => _apri(Map<String,dynamic>.from(m))
+          : m['aperta'] == false ? null : () => _entra({...Map<String,dynamic>.from(m), 'mondiale':true}),
+          child: Text(m['iscritto'] == true ? 'Apri il Mondiale' : 'Ingresso al Mondiale')),
+      ],
+      if (f['qualificati'] != null) Text("Qualificati · ${f['qualificati']}. Le iscrizioni aprono al quarto giocatore con quattro ticket.", style: const TextStyle(color:kSmorto)),
+      if ((pronto || iscritto) && f['id'] != null) ...[
         Semantics(label: 'Sigillo della finale', child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.0, end: 1.0), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 720),
           builder: (_, v, __) => SizedBox(height: 52, child: Stack(alignment: Alignment.center, children: [
@@ -258,13 +267,13 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     return ScenaDestinazione(arte: kImgArte('arena'), altezzaArte: 118,
       simbolo: const Icon(Icons.emoji_events_rounded, color: kOroChiaro),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(t == null ? 'Arena dei tornei' : t['finaleCircuito'] == true ? 'Finale del circuito' :
+        Text(t == null ? 'Arena dei tornei' : t['mondiale'] == true ? 'Torneo mondiale' : t['finaleCircuito'] == true ? 'Finale del circuito' :
           '${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Torneo a punteggio'} · @${t['creatore']}',
           style: serif(24, color: kOroChiaro)),
         if (t != null) ...[
-          Text(t['finaleCircuito'] == true && t['stato'] == 'iscrizioni' ? 'Inizio · ${_dataFinale(t['iscrizioniFino'])}' : quando(t), style: const TextStyle(color: kTesto)),
-          Text(t['finaleCircuito'] == true ? "${t['posti']}/${t['capienza']} posti · 4 ticket" : "${t['posti']}/${t['capienza']} posti · Quota ${t['quota']} monete"),
-          if (t['finaleCircuito'] != true) Text("Montepremi ${t['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
+          Text((t['mondiale'] == true || t['finaleCircuito'] == true) && t['stato'] == 'iscrizioni' ? 'Inizio · ${_dataFinale(t['iscrizioniFino'])}' : quando(t), style: const TextStyle(color: kTesto)),
+          Text(t['mondiale'] == true ? "Ingresso · 1 ticket mondiale" : t['finaleCircuito'] == true ? "${t['posti']}/${t['capienza']} posti · 4 ticket" : "${t['posti']}/${t['capienza']} posti · Quota ${t['quota']} monete"),
+          if (t['mondiale'] != true && t['finaleCircuito'] != true) Text("Montepremi ${t['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
           const SizedBox(height: 8),
           PulsanteOro(guarda ? (finale(t) ? 'Guarda la finale' : 'Guarda live') :
               t['iscritto'] == true ? 'Rientra' : 'Iscriviti',
@@ -421,10 +430,11 @@ class _TorneiOnlineState extends State<TorneiOnline> {
         if (tornei.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Nessun torneo aperto ora.', style: TextStyle(color: kSmorto))),
         for (final t in tornei)
           Pannello(margin: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t['finaleCircuito'] == true ? 'Finale del circuito' : '${t['visibilita'] == 'party' ? 'Party' : 'Torneo'} ${t['formato'] == 'eliminazione' ? 'a eliminazione' : 'a punteggio'} di @${t['creatore'] ?? ''}',
+            Text(t['mondiale'] == true ? 'Torneo mondiale' : t['finaleCircuito'] == true ? 'Finale del circuito' : '${t['visibilita'] == 'party' ? 'Party' : 'Torneo'} ${t['formato'] == 'eliminazione' ? 'a eliminazione' : 'a punteggio'} di @${t['creatore'] ?? ''}',
                 style: serif(18)),
             Text('${t['posti'] ?? 0}/${t['capienza'] ?? 0} giocatori · ${_stati[t['stato']] ?? t['stato']}', style: const TextStyle(color: kSmorto)),
-            if (t['finaleCircuito'] == true) const Text('Ingresso · 4 ticket')
+            if (t['mondiale'] == true) const Text('Ingresso · Ticket mondiale')
+            else if (t['finaleCircuito'] == true) const Text('Ingresso · 4 ticket')
             else if (t['visibilita'] != 'party')
               Text('Quota ${t['quota'] ?? 0} · Montepremi ${t['montepremi'] ?? 0} (fino a ${t['montepremiMassimo'] ?? 0})',
                   style: const TextStyle(color: kOroChiaro)),
@@ -497,7 +507,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
     if (_occupato) return;
     setState(() => _occupato = true);
     final (j, e) = await widget.gioco.account.acc('torneo-mossa', {
-      'id': widget.id, 'azione': azione, if (indice != null) 'indice': indice, if (parola != null) 'parola': parola,
+      'id': widget.id, 'azione': azione, if (_attuale.$1?['mano'] case final int mano) 'mano': mano, if (indice != null) 'indice': indice, if (parola != null) 'parola': parola,
     });
     if (!mounted) return;
     setState(() {
@@ -517,7 +527,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
         backgroundColor: const Color(0xFF211A45),
         title: Text('Uscire dal torneo?', style: serif(20)),
         content: Text(_t?['stato'] == 'iscrizioni'
-            ? (_t?['finaleCircuito'] == true ? 'I quattro ticket torneranno al tuo account.' : 'Il torneo non è iniziato: la quota ti torna indietro.')
+            ? (_t?['mondiale'] == true ? 'Il ticket mondiale tornerà disponibile.' : _t?['finaleCircuito'] == true ? 'I quattro ticket torneranno al tuo account.' : 'Il torneo non è iniziato: la quota ti torna indietro.')
             : 'Resti in classifica con quello che hai fatto, ma non puoi più giocare e la quota non torna.',
             style: const TextStyle(color: kTesto)),
         actions: [
@@ -555,6 +565,8 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
 
   Widget _gioco(Map<String, dynamic> e, int? indice) {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
+    final pausa = (e['pausaSecondi'] as num?)?.toInt() ?? 0;
+    if (pausa > 0) return Pannello(child: Text("Pausa ufficiale · ${pausa ~/ 60}:${(pausa % 60).toString().padLeft(2,'0')}", style: serif(21, color:kOroChiaro)));
     final daAprire = e['stato'] == 'da_aprire' || (indizi.isEmpty && e['finito'] != true);
     return Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(indice != null ? 'Enigma ${indice + 1}' : 'La tua sfida', style: serif(20)),
@@ -595,7 +607,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         flexibleSpace: Image.asset(kImgArte('anfiteatro'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
-        title: Text(t?['finaleCircuito'] == true ? 'Finale del circuito' : 'Torneo', style: serif(21)),
+        title: Text(t?['mondiale'] == true ? 'Torneo mondiale' : t?['finaleCircuito'] == true ? 'Finale del circuito' : 'Torneo', style: serif(21)),
         actions: [if (t != null && t['iscritto'] == true && (t['stato'] == 'iscrizioni' || t['stato'] == 'in_corso')) TextButton(onPressed: _esci, child: const Text('Esci'))],
       ),
       body: Cosmo(scena: 'anfiteatro', child: t == null
@@ -603,11 +615,12 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
           : ListView(padding: const EdgeInsets.all(14), children: [
               Text('${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Punteggio'} · ${t['posti']}/${t['capienza']} · ${t['stato']}',
                   style: const TextStyle(color: kSmorto)),
-              if (t['finaleCircuito'] == true) const Text('Podio · Ticket mondiale e giorni senza video', style: TextStyle(color: kOroChiaro))
+              if (t['mondiale'] == true) const Text('Torneo mondiale · Eliminazione diretta')
+              else if (t['finaleCircuito'] == true) const Text('Podio · Ticket mondiale e giorni senza video', style: TextStyle(color: kOroChiaro))
               else if (t['visibilita'] != 'party') Text('Montepremi: ${t['montepremi']} monete', style: const TextStyle(color: kOroChiaro)),
               const SizedBox(height: 10),
               if (t['stato'] == 'iscrizioni')
-                Text(t['finaleCircuito'] == true ? "Sei iscritto · Inizio ${DateTime.tryParse(t['iscrizioniFino'])?.toLocal().toString().substring(0,16)}" : 'In attesa degli iscritti. Parte appena è pieno o alla scadenza delle iscrizioni (${t['iscrizioniFino']}).',
+                Text(t['mondiale'] == true || t['finaleCircuito'] == true ? "Inizio del torneo · ${DateTime.tryParse(t['iscrizioniFino'])?.toLocal().toString().substring(0,16)}" : 'In attesa degli iscritti. Parte appena è pieno o alla scadenza delle iscrizioni (${t['iscrizioniFino']}).',
                     style: const TextStyle(color: kTesto)),
               if (attuale != null) _gioco(attuale, indice),
               if (t['stato'] == 'in_corso' && attuale == null)
@@ -626,6 +639,8 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                   Text('Turno ${i + 1}', style: const TextStyle(color: kOroChiaro)),
                   for (final s in turno as List)
                     Text('${(s as Map)['a'] ?? '—'} contro ${s['b'] ?? '—'}${s['vincitore'] != null ? ' → ${s['vincitore']}' : ''}'
+                        "${s['limite'] == null ? '' : ' · ${s['vinteA']}–${s['vinteB']} · Enigma ${s['manche']}/${s['limite']}'}"
+                        "${s['vincitore'] != null && s['limite'] != null ? ' · ${s['motivo']}' : ''}"
                         '${s['spareggio'] != null && (s['spareggio'] as num) > 0 ? ' (spareggio)' : ''}',
                         style: const TextStyle(color: kTesto)),
                 ],
@@ -640,7 +655,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                       style: const TextStyle(color: kTesto)),
               ],
               if (t['annullato'] is Map)
-                Text("Annullato: ${(t['annullato'] as Map)['motivo']}. ${t['finaleCircuito'] == true ? 'Ticket restituiti' : 'Monete restituite'}.", style: const TextStyle(color: kArancio)),
+                Text("Annullato: ${(t['annullato'] as Map)['motivo']}. ${(t['mondiale'] == true || t['finaleCircuito'] == true) ? 'Ticket restituiti' : 'Monete restituite'}.", style: const TextStyle(color: kArancio)),
               const SizedBox(height: 14),
               ExpansionTile(
                 title: const Text('Regole', style: TextStyle(color: kOroChiaro)),
@@ -748,7 +763,7 @@ class _CieloDuello extends StatelessWidget {
     final nome = delta > 0 ? primo['nick'] : secondo['nick'];
     String numero(num n) => n.toStringAsFixed(2).replaceAll('.', ',');
     return Pannello(margin: const EdgeInsets.only(bottom: 10), child: Column(children: [
-      Text(duello['chiusa'] == true ? "Vince ${duello['vincitore']}" :
+      Text(duello['chiusa'] == true ? (duello['vincitore'] == null ? "Enigma in parità" : "Vince ${duello['vincitore']}") :
         delta == 0 ? 'Affinità in parità' : '$nome avanti di ${numero(delta.abs())} punti di affinità', style: serif(17)),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final g in giocatori) Expanded(child: Column(children: [

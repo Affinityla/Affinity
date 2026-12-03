@@ -414,7 +414,7 @@ test("tornei a eliminazione: tabellone con bye, abbandono, spareggio e premi", a
     tr = await a.U.ctx.storage.get("tr:" + t.id);
   }
   assert.equal(tr.stato, "concluso");
-  assert.ok(tr.tabellone.sfide.flat().some((s) => s.spareggio > 0), "c'è stato uno spareggio");
+  assert.ok(tr.tabellone.sfide.flat().some(s => s.serie?.storia.some(m => !m.vincitore)), "La manche pari viene registrata");
   const cl = tr.risultato.classifica;
   assert.equal(cl.filter((x) => x.posizione === 1).length, 1);
   assert.equal(cl.filter((x) => x.posizione === 3).length, 2, "semifinalisti a pari merito");
@@ -1468,16 +1468,20 @@ test("web: risposte personali fuori dalla cache, risorse del gioco disponibili o
   assert.equal(await (await gestita(modulo)).text(), "gioco");
 });
 
-test("Finale mensile: prenotazione atomica, rimborso, orario e podio", async () => {
+test("Circuito su quattro qualificati: prenotazione atomica, rimborso, orario e podio", async () => {
   const a = crea(), st = a.U.ctx.storage;
   const g = await Promise.all(["bellatrix","deneb","arturo","polare"].map(n => a.giocatore(n)));
   const api = (u, route, corpo) => a.chiama("/api/acc/" + route, {token:u.token, corpo});
   const circuito = async () => (await api(g[0],"tornei")).j.circuito_annuale;
-  const {finale} = await circuito(), id = finale.id;
+  let {finale} = await circuito(), id = finale.id;
+  assert.equal(id,undefined);
   const entra = u => api(u, "finale-iscriviti", {id});
   const settimane = ["2026-11-07","2026-11-14","2026-11-21","2026-11-28"];
   assert.equal((await entra(g[0])).status,409);
-  for (const u of g) await st.put("ticket-weekend:"+u.id, settimane);
+  for (const u of g.slice(0,3)) await st.put("ticket-weekend:"+u.id, settimane);
+  assert.deepEqual((await circuito()).finale,{qualificati:3, iscritto:false, aperta:false});
+  await st.put("ticket-weekend:"+g[3].id, settimane);
+  finale=(await circuito()).finale; id=finale.id; assert.ok(id);
   assert.equal((await entra(g[0])).status,503);
   assert.equal((await circuito()).ticket_settimanali,4);
   await a.riservaTornei(C.ENIGMI_PUNTEGGIO);
@@ -1507,6 +1511,10 @@ test("Finale mensile: prenotazione atomica, rimborso, orario e podio", async () 
     assert.deepEqual(p.mondiali || [],i === 0 ? [id] : []);
   }
   assert.equal((await circuito()).premio.mondiali.length,1);
+  const tessera = (await api(g[0],"collezione-mondiale")).j.biglietti[0];
+  assert.equal(tessera.nome,g[0].nick);
+  assert.deepEqual(tessera.podio.map(v=>v.nick),g.slice(0,3).map(u=>u.nick));
+  assert.equal(tessera.data,new Date(a.orologio.ora).toISOString());
 });
 
 test("Diretta eliminazione: stelle dai tentativi, parole solo a sfida conclusa", async () => {
