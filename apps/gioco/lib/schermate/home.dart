@@ -255,7 +255,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   @override
   void initState() {
     super.initState();
-    g.sincronizzaPercorso().then((_) { if (mounted) setState(() {}); });
+    final sincronizzato = g.sincronizzaPercorso().then((_) { if (mounted) setState(() {}); });
     g.feedback.invia();
     Diagnostica.versioneNuova().then((v) {
       if (mounted && v != null) setState(() => _versioneNuova = v);
@@ -265,10 +265,12 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (g.prossimoSolo == null && g.account.registrato && g.prefs.getBool('affinity-prima-sfida') == true) {
+      if (g.account.registrato && g.prefs.getBool('affinity-prima-sfida') == true) {
+        await sincronizzato;
+        if (!mounted) return;
         await g.prefs.remove('affinity-prima-sfida');
         if (!mounted) return;
-        await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
+        if (g.prossimoSolo == null) await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
         if (!mounted) return;
       }
       if (!Platform.environment.containsKey('FLUTTER_TEST') && SchermataTutorial.daMostrare(g)) {
@@ -397,6 +399,16 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (!mounted) return;
       setState(() {});
       if (altro != true) break;
+      if (g.prossimoSolo == null && e.id == g.catalogo.solo.last) {
+        if (g.account.registrato) {
+          await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
+        } else {
+          await g.prefs.setBool('affinity-prima-sfida', true);
+          if (!mounted) return;
+          await Navigator.of(context).pushAndRemoveUntil(rottaBenvenuto(g), (_) => false);
+        }
+        return;
+      }
     }
     await g.sincronizzaPercorso();
     if (mounted) setState(() {});

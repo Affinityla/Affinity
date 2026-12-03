@@ -10,6 +10,8 @@ import 'package:affinity/widget/orbi.dart';
 import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
+import 'package:affinity/schermate/sblocco_classica.dart';
+import 'package:affinity/schermate/benvenuto.dart';
 import 'package:affinity/schermate/parla_aethra.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/servizi/voci_classica.dart';
@@ -69,8 +71,8 @@ void main() {
     for (final id in g.catalogo.solo) {
       final e = g.catalogo.perId(id)!;
       expect(g.prossimoSolo!.id, id);
-      await g.risoltoInSolo(e, e.forme.last);
-      await g.risoltoInSolo(e, e.forme.last);
+      expect(await g.risoltoInSolo(e, e.forme.last), id == g.catalogo.solo.last);
+      expect(await g.risoltoInSolo(e, e.forme.last), isFalse);
     }
     expect(g.soloRisolti, 10);
     expect(g.prossimoSolo, isNull);
@@ -140,6 +142,94 @@ void main() {
     expect(g.soloRisolti, 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
+  });
+
+  for (final (ospite, riepilogo) in [(false, false), (true, false), (true, true)]) {
+    testWidgets('Decima soluzione, ingresso Classica (ospite: $ospite, riepilogo: $riepilogo)', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var ricerche = 0;
+      final server = MockClient((req) async {
+        if (req.url.path.endsWith('/io')) return http.Response('{}', 503);
+        if (req.url.path.endsWith('/duello-classica-cerca')) ricerche++;
+        return http.Response(jsonEncode({'ok': true, 'duello': {'codice': '4261', 'iniziato': false}}), 200);
+      });
+      final g = await preparaGioco(tester, server: server);
+      if (!ospite) {
+        g.account.token = 'sessione';
+        g.account.codice = 'TEST';
+      }
+      for (final id in g.catalogo.solo.take(9)) {
+        final e = g.catalogo.perId(id)!;
+        await g.risoltoInSolo(e, e.parola);
+      }
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataHome(gioco: g)));
+      await tester.tap(find.byType(OrbGioca));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!(g.prossimoSolo!.parola);
+      for (var i = 0; i < 80 && find.byType(SbloccoClassica).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(find.byType(SbloccoClassica), findsOneWidget);
+      expect(g.soloRisolti, 10);
+      expect(g.progressi.partite, 1);
+      expect(find.text('Cerca un avversario'), findsNothing);
+      if (ospite) {
+        final ripreso = await tester.runAsync(Gioco.carica);
+        expect(ripreso!.soloRisolti, 10);
+        await tester.tap(find.text('Salta animazione'));
+      } else {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
+      await tester.pump();
+      expect(find.bySemanticsLabel('Classica 1v1 sbloccata'), findsOneWidget);
+      if (riepilogo) {
+        await tester.tap(find.text('Riepilogo partita'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Hai trovato la parola'), findsOneWidget);
+        await tester.tap(find.text('Home'));
+      } else {
+        await tester.tap(find.text('Cerca un avversario'));
+      }
+      for (var i = 0; i < 7; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (riepilogo) {
+        expect(find.byType(SchermataHome), findsOneWidget);
+        expect(find.byType(SbloccoClassica), findsNothing);
+        expect(g.soloRisolti, 10);
+        expect(g.progressi.partite, 1);
+      } else if (ospite) {
+        expect(find.byType(SchermataBenvenuto), findsOneWidget);
+        expect(g.prefs.getBool('affinity-prima-sfida'), isTrue);
+      } else {
+        expect(find.byType(SchermataDuello), findsOneWidget);
+        expect(ricerche, 1);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
+
+  testWidgets('Riduci movimento apre il finale accessibile anche a schermo piccolo', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var uscite = 0;
+    await tester.pumpWidget(MaterialApp(home: MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: SbloccoClassica(parole: const ['bicchiere'], onHome: () => uscite++, onRiepilogo: () {}, onCerca: () {}),
+    )));
+    expect(find.text('Salta animazione'), findsNothing);
+    expect(find.text('Cerca un avversario'), findsOneWidget);
+    await tester.tap(find.text('Torna alla Home'));
+    expect(uscite, 1);
   });
 
   testWidgets('Digitazione con 25 tentativi e nuovo record', (tester) async {

@@ -48,6 +48,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
 
   Future<void> _ospite() async {
     if (!g.account.registrato) {
+      await g.prefs.remove('affinity-prima-sfida');
       g.progressi.nome = 'Ospite';
       await g.progressi.salva();
     }

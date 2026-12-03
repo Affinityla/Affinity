@@ -19,6 +19,7 @@ import '../widget/vfx_cosmici.dart';
 import '../widget/tastiera.dart';
 import '../widget/voto_enigma.dart';
 import 'fine.dart';
+import 'sblocco_classica.dart';
 
 /// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
 /// e tutti i tentativi restano sempre a vista sopra la tastiera.
@@ -397,10 +398,16 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (_p.finita) await _concludi();
   }
 
+  Ricompensa? _premioSblocco;
+  bool _conclusioneAvviata = false;
+
   Future<void> _concludi({bool mostraFine = true}) async {
+    if (_conclusioneAvviata) return;
+    _conclusioneAvviata = true;
     _timerCommento?.cancel();
     _codaCommenti.clear();
-    if (widget.percorsoSolo && _p.risolta) await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola);
+    final sbloccata = widget.percorsoSolo && _p.risolta &&
+        await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola);
     final r = await widget.gioco.fine(_p, avventura: widget.avventura);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');
@@ -408,6 +415,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!mounted) return;
     if (!mostraFine || widget.duelloConcluso != null) {
       await _chiudi(true);
+      return;
+    }
+    if (sbloccata) {
+      setState(() => _premioSblocco = r);
       return;
     }
     await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -694,6 +705,19 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   @override
   Widget build(BuildContext context) {
+    final premio = _premioSblocco;
+    if (premio != null) {
+      final g = widget.gioco;
+      return SbloccoClassica(
+        parole: [for (final id in g.catalogo.solo) g.catalogo.perId(id)!.parola],
+        onCerca: () => _chiudi(true),
+        onHome: () => _chiudi(false),
+        onRiepilogo: () async {
+          final cerca = await mostraFineGioco(context, _p, g, premio, continua: 'Cerca un avversario');
+          if (mounted) await _chiudi(cerca);
+        },
+      );
+    }
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
     final pr = widget.gioco.progressi;
     final migliore = _p.tentativi.isEmpty ? null : _p.classifica.first;

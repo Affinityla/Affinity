@@ -504,10 +504,12 @@ class Gioco {
   static const avvisoPercorsoSolo = 'Completa i dieci enigmi iniziali in Solo per giocare a questa modalità.';
   Enigma? get prossimoSolo => soloRisolti < catalogo.solo.length ? catalogo.perId(catalogo.solo[soloRisolti]) : null;
 
-  Future<void> risoltoInSolo(Enigma e, String tentativo) async {
-    if (prossimoSolo?.id != e.id || !sasd.formeEsatte(e).contains(normalizza(tentativo))) return;
+  /// Restituisce true solo per la soluzione che apre la Classica.
+  Future<bool> risoltoInSolo(Enigma e, String tentativo) async {
+    if (prossimoSolo?.id != e.id || !sasd.formeEsatte(e).contains(normalizza(tentativo))) return false;
     final k = _chiavePercorso;
-    await prefs.setString('$k-risposte', jsonEncode({..._risposteSolo(k), e.id: tentativo}));
+    final salvato = await prefs.setString('$k-risposte', jsonEncode({..._risposteSolo(k), e.id: tentativo}));
+    return salvato && e.id == catalogo.solo.last;
   }
 
   /// Si inviano le risposte realmente giocate. Il server riconosce i replay
