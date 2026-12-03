@@ -127,7 +127,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
         const SizedBox(height: 8),
         Text(
             incluso
-                ? 'Aethra è inclusa in AFFINITY Plus. Oggi hai a disposizione ${s['tettoGiorno']} messaggi.'
+                ? 'Aethra è inclusa in AFFINITY Plus. ${_quotaPlus(s)}. La quota si rinnova a mezzanotte, ora italiana.'
                 : pass
                 ? 'Hai il pass di questa stagione. Messaggi: ${s['crediti']}${s['senzaLimitiFino'] != null ? ' · senza limiti fino al ${s['senzaLimitiFino'].toString().substring(0, 10)}' : ''}.'
                 : 'Per parlare con Aethra serve il pass Aethra di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',
@@ -158,6 +158,13 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
     ]);
   }
 
+  String _quotaPlus(Map<String, dynamic> stato) {
+    final tetto = stato['tettoGiorno'];
+    final rimasti = stato['rimastiOggi'];
+    if (rimasti is! int || tetto is! int) return 'Inclusa in Plus';
+    return '$rimasti di $tetto rimasti oggi';
+  }
+
   bool _vediOfferte = false;
 
   @override
@@ -174,7 +181,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
           if (parla)
             TextButton(
               onPressed: () => setState(() => _vediOfferte = true),
-              child: Text(s['inclusoInPlus'] == true ? 'Inclusa in Plus'
+              child: Text(s['inclusoInPlus'] == true ? _quotaPlus(s)
                   : s['senzaLimitiFino'] != null ? 'Senza limiti' : '${s['crediti']} messaggi', style: const TextStyle(color: kOroChiaro)),
             ),
         ],

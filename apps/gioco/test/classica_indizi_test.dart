@@ -187,8 +187,13 @@ void main() {
         'passAttivo': false,
         'puoParlare': true,
         'crediti': 0,
-        'tettoGiorno': 200,
+        'tettoGiorno': 50,
+        'rimastiOggi': 49,
         'offerte': {'pass': {'tipo': 'pass', 'nome': 'Pass di stagione', 'monete': 100}},
+      },
+      if (req.url.path == '/api/aethra-gioco/parla') ...{
+        'risposta': 'Ti spiego come si gioca.',
+        'accesso': {'tettoGiorno': 50, 'rimastiOggi': 48},
       },
     }), 200));
     final g = await preparaGioco(tester, server: server);
@@ -196,8 +201,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Inclusa in Plus'), findsOneWidget);
-    await tester.tap(find.text('Inclusa in Plus'));
+    expect(find.text('49 di 50 rimasti oggi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Come si gioca?');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('48 di 50 rimasti oggi'), findsOneWidget);
+    await tester.tap(find.text('48 di 50 rimasti oggi'));
     await tester.pump();
     expect(find.textContaining('Aethra è inclusa in AFFINITY Plus.'), findsOneWidget);
     expect(find.text('Pass di stagione'), findsNothing);

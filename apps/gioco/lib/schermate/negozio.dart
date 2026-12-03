@@ -729,7 +729,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     const Row(children: [
                       Icon(Icons.check_circle, color: kCiano, size: 18),
                       SizedBox(width: 8),
-                      Expanded(child: Text('Chat con Aethra inclusa', style: TextStyle(color: kTesto, fontSize: 14.5))),
+                      Expanded(child: Text('Aethra inclusa con 50 messaggi al giorno', style: TextStyle(color: kTesto, fontSize: 14.5))),
                     ]),
                     const SizedBox(height: 12),
                     ListenableBuilder(

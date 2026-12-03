@@ -5849,7 +5849,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return stub.fetch(new Request("https://x/api/aehtra/file-da-studiare", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/aethra-gioco/parla" && req.method === "POST") {
-      // dicembre 2026: «Parla con Aethra» dalla barra del gioco. Serve il pass di stagione e un messaggio (o un periodo senza limiti).
+      // La chat dalla barra del gioco riserva un messaggio dal piano del giocatore.
       let b; try { b = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
       const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti")), auth = { authorization: req.headers.get("authorization") || "" };
       const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
@@ -5865,14 +5865,16 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const pren = await ut.fetch(new Request("https://x/api/acc/aethra-consuma", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
       const pj = await pren.json().catch(() => ({}));
       if (!pren.ok) return J(pj, pren.status);
+      if (pj.duplicato) return J({ errore: "Questo messaggio è già stato inviato." }, 409);
       // Aethra è un servizio a parte: il gioco gli passa i messaggi e riceve testo, risposta pronta o «fuori servizio».
       // Non sa nulla di pod né di RunPod (vedi parlaConAethra).
       const ris = await parlaConAethra(env, ctx, auth, messaggi);
       if (ris.fuori || ris.pronta || !ris.testo) {
-        await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+        const rimborso = await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
+        const { accesso } = await rimborso.json().catch(() => ({}));
         if (ris.fuori) return J({ errore: ris.errore || "Aethra è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
         const rp = ris.pronta ? ris : rispostaPronta(messaggi[messaggi.length - 1].content, messaggi.length + Math.floor(Date.now() / 60000));
-        return J({ risposta: rp.risposta, pronta: true, argomento: rp.argomento, restituito: true, accesso: pj });
+        return J({ risposta: rp.risposta, pronta: true, argomento: rp.argomento, restituito: true, accesso: accesso || pj });
       }
       return J({ risposta: ris.testo, accesso: pj });
     }
@@ -6314,6 +6316,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return new Response(html, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
     }
     if (u.pathname === "/api/acc/config") return J({ google: GOOGLE_CLIENT_ID || null });
+    if (u.pathname === "/api/acc/aethra-consuma" || u.pathname === "/api/acc/aethra-rimborsa") {
+      return J({ errore: "Operazione interna." }, 403);
+    }
     if (u.pathname.startsWith("/api/acc/")) {
       const len = +(req.headers.get("content-length") || 0);
       if (len > 1600000) return J({ errore: "grande" }, 413);

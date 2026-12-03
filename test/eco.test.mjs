@@ -623,13 +623,20 @@ test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non 
   assert.equal((await lp({ parola: "altra", enigma: id })).j.contata, false, "risposta non dell'enigma");
 });
 
+async function usoAethraInterno(a, token, azione, chiave) {
+  const r = await a.U.fetch(new Request("https://interno/api/acc/aethra-" + azione, {
+    method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify({ chiave }),
+  }));
+  return { status: r.status, j: await r.json() };
+}
+
 test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messaggio restituito se non risponde", async () => {
   const a = crea();
   const admin = await a.giocatore("admin1", { admin: true });
   const g = await a.giocatore("ines", { monete: 9000 });
   const stato = async () => (await a.chiama("/api/acc/aethra-stato", { token: g.token })).j;
   const compra = (offerta, chiave) => a.chiama("/api/acc/aethra-acquista", { token: g.token, corpo: { offerta, chiave: chiave || "acq-" + Math.random().toString(36).slice(2) } });
-  const usa = (chiave) => a.chiama("/api/acc/aethra-consuma", { token: g.token, corpo: { chiave } });
+  const usa = (chiave) => usoAethraInterno(a, g.token, "consuma", chiave);
   assert.equal((await stato()).puoParlare, false);
   assert.equal((await usa("msg-00001")).status, 402, "senza pass non si parla");
   assert.equal((await compra("pass")).status, 503, "con le monete spente non si compra");
@@ -642,8 +649,8 @@ test("Aethra dal gioco: pass di stagione, messaggi, tempo, regali admin, messagg
   let s = await stato(); assert.equal(s.passAttivo, true); assert.equal(s.crediti, 30);
   await usa("msg-00002"); await usa("msg-00002");
   assert.equal((await stato()).crediti, 29, "stesso messaggio: un credito");
-  await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
-  await a.chiama("/api/acc/aethra-rimborsa", { token: g.token, corpo: { chiave: "msg-00002" } });
+  await usoAethraInterno(a, g.token, "rimborsa", "msg-00002");
+  await usoAethraInterno(a, g.token, "rimborsa", "msg-00002");
   assert.equal((await stato()).crediti, 30, "restituito una volta");
   await compra("tempo-7");
   await usa("msg-00003");
@@ -711,7 +718,7 @@ test("acquisti App Store: verificati con Apple, una volta per transazione, mai p
 
 test("AFFINITY Plus comprende Aethra finché Apple conferma l’abbonamento", async () => {
   const { generateKeyPairSync } = await import("node:crypto");
-  const { PRODOTTO_PLUS, AETHRA_TETTO_GIORNO } = await import("../eco/config.js");
+  const { PRODOTTO_PLUS, AETHRA_PLUS_TETTO_GIORNO } = await import("../eco/config.js");
   const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   const app = "com.affinityla.affinity";
@@ -759,27 +766,45 @@ test("AFFINITY Plus comprende Aethra finché Apple conferma l’abbonamento", as
   assert.equal(stato.inclusoInPlus, true);
   assert.equal(stato.passAttivo, false);
   assert.equal(stato.puoParlare, true);
+  assert.equal(stato.tettoGiorno, 50);
+  assert.equal(stato.rimastiOggi, 50);
   assert.equal((await acc("aethra-acquista", { offerta: "pass", chiave: "non-serve-piu" })).status, 409);
 
   const giornoRoma = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
   await st.put("ae:" + g.id, { crediti: 7, pass: 0, finoA: 0 });
-  await st.put("aeg:" + giornoRoma + ":" + g.id, AETHRA_TETTO_GIORNO - 1);
+  await st.put("aeg:" + giornoRoma + ":" + g.id, AETHRA_PLUS_TETTO_GIORNO - 1);
   const chiave = "messaggio-plus-1";
-  const messaggio = await acc("aethra-consuma", { chiave });
+  const prenota = chiave => usoAethraInterno(a, g.token, "consuma", chiave);
+  const parla = chiave => a.chiama("/api/aethra-gioco/parla", {
+    token: g.token, corpo: { chiave, messaggi: [{ role: "user", content: "Come si gioca?" }] },
+  });
+  const messaggio = await prenota(chiave);
   assert.equal(messaggio.j.usato, "plus");
   assert.equal(messaggio.j.crediti, 7);
-  assert.equal((await acc("aethra-consuma", { chiave })).j.duplicato, true);
-  assert.equal((await acc("aethra-consuma", { chiave: "oltre-il-tetto" })).status, 429);
-  await acc("aethra-rimborsa", { chiave });
-  assert.equal((await acc("aethra-stato")).j.oggi, AETHRA_TETTO_GIORNO - 1);
+  assert.equal(messaggio.j.rimastiOggi, 0);
+  assert.equal((await parla(chiave)).status, 409);
+  assert.equal((await parla("oltre-il-tetto")).status, 429);
+  const commento = await a.chiama("/api/aehtra/chat", {
+    token: g.token, corpo: { gioco: true, messages: [{ role: "user", content: "Commento breve di partita." }] },
+  });
+  assert.equal(commento.status, 503, "pod spento nell'ambiente di prova, indipendentemente dalla quota Plus");
+  assert.equal((await acc("aethra-stato")).j.rimastiOggi, 0);
+  assert.equal((await acc("aethra-rimborsa", { chiave })).status, 403);
+  const rimborso = await usoAethraInterno(a, g.token, "rimborsa", chiave);
+  assert.equal(rimborso.j.accesso.rimastiOggi, 1);
+  const pronta = await parla("risposta-pronta");
+  assert.equal(pronta.j.restituito, true);
+  assert.equal(pronta.j.accesso.rimastiOggi, 1);
 
   appleCorrente = transazioni.get(rinnovo);
   a.orologio.ora = ora + giorno + 1;
-  assert.equal((await acc("aethra-stato")).j.plusFino, new Date(ora + 2 * giorno).toISOString());
+  const rinnovato = (await acc("aethra-stato")).j;
+  assert.equal(rinnovato.plusFino, new Date(ora + 2 * giorno).toISOString());
+  assert.equal(rinnovato.rimastiOggi, AETHRA_PLUS_TETTO_GIORNO);
   appleStato = 2;
   a.orologio.ora = ora + 2 * giorno + 1;
   assert.equal((await acc("aethra-stato")).j.inclusoInPlus, false);
-  assert.equal((await acc("aethra-consuma", { chiave: "plus-scaduto" })).status, 402);
+  assert.equal((await parla("plus-scaduto")).status, 402);
   assert.equal((await compra(originale)).j.duplicato, true);
   assert.equal((await acc("aethra-stato")).j.crediti, 7);
   assert.equal((await acc("aethra-stato")).j.inclusoInPlus, false);

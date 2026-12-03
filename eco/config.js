@@ -270,6 +270,7 @@ export const AETHRA_OFFERTE = {
   "tempo-7": { tipo: "tempo", monete: 3000, giorni: 7, euro: "2,99 €", nome: "7 giorni senza limiti" },
   "tempo-28": { tipo: "tempo", monete: 7000, giorni: 28, euro: "6,99 €", nome: "28 giorni senza limiti" },
 };
+export const AETHRA_PLUS_TETTO_GIORNO = 50;
 export const AETHRA_TETTO_GIORNO = 200; // anche «senza limiti» ha un tetto di sicurezza al giorno
 
 // ---- acquisti con soldi veri (App Store): prodotti da creare in App Store Connect con questi ID
