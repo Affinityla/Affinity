@@ -12,7 +12,7 @@ import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/schermate/sblocco_classica.dart';
-import 'package:affinity/schermate/sblocco_classificata.dart';
+import 'package:affinity/schermate/party_hub.dart';
 import 'package:affinity/schermate/benvenuto.dart';
 import 'package:affinity/schermate/parla_aethra.dart';
 import 'package:affinity/servizi/dati.dart';
@@ -399,56 +399,64 @@ void main() {
     }
   });
 
-  testWidgets('Classificata con Riduci movimento mostra subito i quattro orbi', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: const MediaQuery(
-      data: MediaQueryData(disableAnimations: true), child: SbloccoClassificata())));
-    expect(find.text('Continua'), findsOneWidget);
-    expect(find.byType(OrbGioca), findsNWidgets(4));
-    expect(find.text('Salta'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('La decima vittoria confermata presenta la scena una volta per profilo', (tester) async {
-    var vittorie = 9;
-    final server = MockClient((req) async => http.Response(jsonEncode({
-      'solo': <String>[], 'vittorie': vittorie,
-    }), 200));
-    final g = await preparaGioco(tester, server: server);
-    g.account.token = 'sessione';
-    g.account.codice = 'ALFA';
-    await g.sincronizzaPercorso();
-    expect(g.scenaClassificataInAttesa, isNull);
-    vittorie = 10;
-    await Future.wait([g.sincronizzaPercorso(), g.sincronizzaPercorso()]);
-    expect(g.scenaClassificataInAttesa, isNotNull);
-    g.account.codice = 'BETA';
-    await g.sincronizzaPercorso(); // Un profilo importato con la Classificata già aperta.
-    expect(g.scenaClassificataInAttesa, isNull);
-    g.account.codice = 'ALFA';
-    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Builder(
-      builder: (context) => TextButton(onPressed: () {
-        mostraSbloccoClassificata(context, g);
-        mostraSbloccoClassificata(context, g);
-      }, child: const Text('Apri')),
-    )));
-    await tester.tap(find.text('Apri'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.byType(SbloccoClassificata), findsOneWidget);
-    await tester.tap(find.text('Salta'));
-    await tester.pump();
-    expect(find.text('Classificata 1v1'), findsOneWidget);
-    await tester.tap(find.text('Continua'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Apri'), findsOneWidget);
-    await g.sincronizzaPercorso();
-    expect(g.scenaClassificataInAttesa, isNull);
-    await tester.pumpWidget(const SizedBox());
-  });
+  for (final riduci in [false, true]) {
+    testWidgets('La Home evolve al decimo successo sullo stesso percorso (riduci: $riduci)', (tester) async {
+      tester.view.physicalSize = Size(riduci ? 320 : 390, riduci ? 568 : 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late Gioco g;
+      var vittorie = 9;
+      final server = MockClient((req) async => http.Response(jsonEncode(
+        req.url.path.endsWith('/percorso') ? {'solo': g.catalogo.solo, 'vittorie': vittorie} : {}), req.url.path.endsWith('/io') ? 503 : 200));
+      g = await preparaGioco(tester, server: server);
+      g.account.token = 'sessione';
+      g.account.codice = 'ALFA';
+      await g.sincronizzaPercorso();
+      vittorie = 10;
+      await Future.wait([g.sincronizzaPercorso(), g.sincronizzaPercorso()]);
+      expect(g.scenaClassificataInAttesa, isNotNull);
+      g.account.codice = 'BETA';
+      await g.sincronizzaPercorso();
+      expect(g.scenaClassificataInAttesa, isNull);
+      g.account.codice = 'ALFA';
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Builder(builder: (context) =>
+        MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: riduci), child: SchermataHome(gioco: g)))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      final centrale = find.byType(OrbGioca).first;
+      final centro = tester.getCenter(centrale);
+      if (!riduci) {
+        expect(find.byType(MedaglioneHome), findsNWidgets(3));
+        await tester.pump(const Duration(seconds: 6));
+        expect(find.byType(MedaglioneHome), findsNothing);
+        expect(find.byType(OrbGioca), findsOneWidget);
+        expect(tester.getCenter(centrale), centro);
+        await tester.pump(const Duration(milliseconds: 2200));
+        expect(find.byType(OrbGioca), findsNWidgets(2));
+        await tester.pump(const Duration(milliseconds: 1550));
+        expect(find.byType(OrbGioca), findsNWidgets(3));
+        await tester.pump(const Duration(seconds: 6));
+      }
+      await tester.pump();
+      expect(g.scenaClassificataInAttesa, isNull);
+      expect(find.byType(OrbGioca), findsNWidgets(4));
+      final titolo = tester.getRect(find.text('CLASSIFICATA'));
+      final diametro = tester.widget<OrbGioca>(centrale).dimensione;
+      for (final angolo in [titolo.topLeft,titolo.topRight,titolo.bottomLeft,titolo.bottomRight]) {
+        expect((angolo - centro).distance, lessThan(diametro / 2));
+      }
+      expect(ModalRoute.of(tester.element(centrale))!.isFirst, isTrue);
+      final party = find.byType(OrbGioca).last;
+      await tester.ensureVisible(party);
+      await tester.pump();
+      await tester.tap(party);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SchermataPartyHub), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
 
   for (final size in [const Size(390, 844), const Size(320, 690)]) {
     testWidgets('Classica ${size.width}: errore, doppio tocco e premio finale',
@@ -594,7 +602,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
-  testWidgets('Decima Classica online: la scena precede il risultato con Loki',
+  testWidgets('Decima Classica online: dal risultato con Loki la Home si trasforma',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -605,7 +613,7 @@ void main() {
       if (req.url.path.endsWith('/percorso')) {
         return http.Response(jsonEncode({'solo': g.catalogo.solo, 'vittorie': risolta ? 10 : 9}), 200);
       }
-      if (!req.url.path.contains('/duello-')) return http.Response('{}', 200);
+      if (!req.url.path.contains('/duello-')) return http.Response('{}', req.url.path.endsWith('/io') ? 503 : 200);
       final dati = req.body.isEmpty ? {} : jsonDecode(req.body);
       if (req.url.path.endsWith('/duello-mossa') && dati['risolta'] == true)
         risolta = true;
@@ -624,10 +632,10 @@ void main() {
     g.account.token = 'sessione-di-test';
     g.account.codice = 'TEST';
     g.account.nick = 'alice';
-    await tester.pumpWidget(MaterialApp(
-        theme: temaAffinity,
-        home:
-            SchermataDuello(gioco: g, classificata: false, cercaSubito: true)));
+    await g.sincronizzaPercorso();
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataHome(gioco: g)));
+    await tester.pump();
+    await tester.tap(find.byType(OrbGioca).first);
     Future<void> avanza() async {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 300));
@@ -641,7 +649,7 @@ void main() {
     expect(find.textContaining('Base al prossimo tentativo'), findsOneWidget);
     tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!('candela');
     for (var i = 0;
-        i < 30 && find.byType(SbloccoClassificata).evaluate().isEmpty;
+        i < 30 && find.text('Hai vinto il duello').evaluate().isEmpty;
         i++) {
       // Gioco.fine registra l'esito su disco prima di chiudere la rotta.
       await tester.runAsync(
@@ -650,13 +658,16 @@ void main() {
     }
     await avanza();
     expect(risolta, isTrue);
-    expect(find.byType(SbloccoClassificata), findsOneWidget);
-    await tester.pump(const Duration(seconds: 15));
-    await tester.tap(find.text('Continua'));
-    await avanza();
     expect(find.text('Hai vinto il duello'), findsOneWidget);
     expect(find.text('La tua costellazione'), findsOneWidget);
     expect(find.textContaining('LOKI ·'), findsOneWidget);
+    await tester.tap(find.text('Torna alla Home'));
+    await avanza();
+    expect(find.byType(SchermataHome), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(find.text('CLASSIFICATA'), findsOneWidget);
+    expect(g.scenaClassificataInAttesa, isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

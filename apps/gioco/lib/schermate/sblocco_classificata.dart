@@ -1,78 +1,100 @@
 import 'dart:async';
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-
-import '../servizi/dati.dart';
 import '../servizi/sonoro_sblocco.dart';
-import '../widget/sigillo_stellare.dart';
 import '../tema.dart';
 import '../widget/orbi.dart';
+import '../widget/sigillo_stellare.dart';
 
-Future<void> mostraSbloccoClassificata(BuildContext context, Gioco gioco) async {
-  final percorso = gioco.scenaClassificataInAttesa;
-  if (percorso == null || ModalRoute.of(context)?.isCurrent != true) return;
-  // push rende subito non corrente la rotta chiamante, anche con due sync simultanee.
-  final vista = await Navigator.of(context).push<bool>(MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => const SbloccoClassificata(),
-  ));
-  if (vista == true) await gioco.concludiScenaClassificata(percorso);
-}
-
-const _colori = [kOroChiaro, kViola, Color(0xFFFF9ACD)];
-const _icone = [Emblema.arena, Emblema.atlante, Emblema.festa];
-const _trame = ['anfiteatro', 'atlante', 'lanterne'];
 const _durata = Duration(seconds: 15);
-const _giro = math.pi * 2;
+const _giro = 2 * math.pi;
+const _colori = [kOroChiaro, kViola, Color(0xFFFF9ACD)];
 
-double _fase(double t, double a, double b) {
-  final x = ((t - a) / (b - a)).clamp(0.0, 1.0);
-  return x * x * (3 - 2 * x);
+double faseOrbita(double t, double inizio, double fine) {
+  final u = ((t - inizio) / (fine - inizio)).clamp(0.0, 1.0);
+  return u * u * (3 - 2 * u);
 }
 
+// Il pozzo successivo lascia l'orbita solo dopo l'accensione del precedente.
+double _partenza(int g) => 6.85 + 1.55 * g;
+double _rinascita(double t, int g) => faseOrbita(t, _partenza(g) + .89, _partenza(g) + 1.52);
+
+/// L'orologio appartiene alla Home. Nessuna rotta intermedia né fotogramma video.
 class SbloccoClassificata extends StatefulWidget {
-  const SbloccoClassificata({super.key});
+  final String? percorso;
+  final ValueChanged<String> concludi;
+  final Widget Function(BuildContext, double?, VoidCallback) builder;
+  const SbloccoClassificata(
+      {super.key, required this.percorso, required this.concludi, required this.builder});
   @override
   State<SbloccoClassificata> createState() => _StatoClassificata();
 }
 
 class _StatoClassificata extends State<SbloccoClassificata>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final _tempo = AnimationController(vsync: this, duration: _durata)
-    ..addStatusListener((stato) {
-      if (stato == AnimationStatus.completed) _sonoro.termina();
-    });
-  bool _avviata = false;
-  late final SonoroSblocco _sonoro = SonoroSblocco(_tempo, 'orbite_classificata.mp3');
+  late final _tempo = AnimationController(vsync: this, duration: _durata)..addStatusListener(_stato);
+  late final _sonoro = SonoroSblocco(_tempo, 'orbite_classificata.mp3');
+  bool _iniziata = false, _visibile = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final stato = WidgetsBinding.instance.lifecycleState;
+    _visibile = stato == null || stato == AppLifecycleState.resumed;
+  }
+
+  void _stato(AnimationStatus stato) {
+    final percorso = widget.percorso;
+    if (stato != AnimationStatus.completed || percorso == null) return;
+    _sonoro.termina();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.percorso == percorso) widget.concludi(percorso);
+    });
+  }
+
+  void _allinea() {
+    if (widget.percorso == null || _tempo.isCompleted) return;
+    if (MediaQuery.disableAnimationsOf(context) || MediaQuery.accessibleNavigationOf(context)) {
+      _tempo.value = 1;
+      return;
+    }
+    final attiva = _visibile && TickerMode.of(context) && ModalRoute.isCurrentOf(context) != false;
+    if (attiva && !_tempo.isAnimating) {
+      _tempo.forward();
+      if (!_iniziata) {
+        _iniziata = true;
+        unawaited(_sonoro.avvia());
+      } else {
+        _sonoro.primoPiano(true);
+      }
+    } else if (!attiva && _tempo.isAnimating) {
+      _tempo.stop();
+      _sonoro.primoPiano(false);
+    }
+  }
+
+  @override
+  void didUpdateWidget(SbloccoClassificata old) {
+    super.didUpdateWidget(old);
+    if (old.percorso != widget.percorso) {
+      _sonoro.termina();
+      _tempo.reset();
+      _iniziata = false;
+      _allinea();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || MediaQuery.accessibleNavigationOf(context)) {
-      _tempo.value = 1;
-    } else if (!_avviata && !_tempo.isCompleted) {
-      _avviata = true;
-      _tempo.forward();
-      unawaited(_sonoro.avvia());
-    }
+    _allinea();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_tempo.isCompleted) return;
-    if (state == AppLifecycleState.resumed) {
-      _tempo.forward();
-    } else {
-      _tempo.stop();
-    }
-    _sonoro.primoPiano(state == AppLifecycleState.resumed);
+    _visibile = state == AppLifecycleState.resumed;
+    _allinea();
   }
 
   @override
@@ -84,97 +106,86 @@ class _StatoClassificata extends State<SbloccoClassificata>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-      canPop: false,
-      child: Scaffold(
-        backgroundColor: kInchiostro,
-        body: Stack(fit: StackFit.expand, children: [
-          Image.asset(kImgNebulosa, fit: BoxFit.cover),
-          const DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xA8040718), Color(0x92090B22), Color(0xE8080919)]))),
-          SafeArea(child: LayoutBuilder(builder: (context, limiti) {
-            final size = limiti.biggest;
-            final centro = Offset(size.width / 2, size.height * .36);
-            final sedi = [
-              for (final x in [.17, .50, .83]) Offset(size.width * x, size.height * .67)
-            ];
-            final d = math.min(size.width * .224, size.height * .16);
-            Widget sfera(Offset p, double diametro, int? gruppo, {bool iniziale = false}) {
-              if (iniziale && gruppo != null)
-                return Positioned(
-                    left: p.dx - diametro / 2,
-                    top: p.dy - diametro / 2,
-                    child: MedaglioneHome(
-                        lato: diametro,
-                        scena: _trame[gruppo],
-                        segno: _icone[gruppo],
-                        colore: _colori[gruppo]));
-              return Positioned(
-                  left: p.dx - diametro * .75,
-                  top: p.dy - diametro * .56,
-                  child: IgnorePointer(
-                      child: ExcludeSemantics(
-                          child: OrbGioca(
-                    dimensione: diametro,
-                    onTap: null,
-                    soloSfera: true,
-                    colore: gruppo == null ? null : _colori[gruppo],
-                    simbolo: gruppo == null ? null : _icone[gruppo],
-                    trama: gruppo == null && Aspetto.orbe != kImgSfondo
-                        ? Aspetto.orbe
-                        : kImgArte(gruppo == null ? 'osservatorio' : _trame[gruppo]),
-                  ))));
-            }
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: _tempo,
+      builder: (context, _) => widget.builder(context,
+          widget.percorso == null ? null : _tempo.value * _durata.inSeconds, () => _tempo.value = 1));
+}
 
-            return AnimatedBuilder(
-                animation: _tempo,
-                builder: (context, _) {
-                  final t = _tempo.value * _durata.inSeconds;
-                  final fine = _tempo.isCompleted;
-                  return Stack(fit: StackFit.expand, children: [
-                    sfera(
-                        centro,
-                        d * (1.45 - .45 * _fase(t, 7.5, 10.8) + .09 * math.sin(math.pi * _fase(t, 5.8, 8.3))),
-                        null),
-                    for (var g = 0; g < 3; g++) ...[
-                      if (t < 2.25)
-                        sfera(
-                            sedi[g],
-                            d *
-                                .78 *
-                                (1 - _fase(t, 1.64, 2.25)) *
-                                (1 + .21 * math.pow(math.sin(math.pi * t / .82), 2)),
-                            g,
-                            iniziale: true),
-                      if (t > 8.05 + g * .92) sfera(sedi[g], d * _fase(t, 8.05 + g * .92, 9.15 + g * .92), g),
-                    ],
-                    IgnorePointer(child: CustomPaint(painter: _StelleClassificate(t, centro, sedi, d))),
-                    if (!fine)
-                      Positioned(
-                          top: 6,
-                          right: 12,
-                          child: TextButton(
-                              onPressed: () => _tempo.value = 1,
-                              child: const Text('Salta', style: TextStyle(color: kTesto)))),
-                    if (fine) ...[
-                      Align(
-                          alignment: const Alignment(0, -.77),
-                          child: Text('Classificata 1v1', textAlign: TextAlign.center, style: serif(32))),
-                      Align(
-                          alignment: const Alignment(0, .87),
-                          child: PulsanteOro('Continua', onTap: () {
-                            if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context, true);
-                          })),
-                    ],
-                  ]);
-                });
-          })),
-        ]),
-      ));
+class OrbeInFormazione extends StatelessWidget {
+  final double? tempo;
+  final int gruppo;
+  final bool evoluta;
+  final String scena;
+  final Emblema segno;
+  final Color colore;
+  const OrbeInFormazione(
+      {super.key,
+      required this.tempo,
+      required this.gruppo,
+      required this.evoluta,
+      required this.scena,
+      required this.segno,
+      required this.colore});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tempo;
+    final nuova = t == null ? (evoluta ? 1.0 : 0.0) : _rinascita(t, gruppo);
+    if (nuova > 0) {
+      return Transform.scale(
+          scale: nuova,
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: OrbGioca(
+                  dimensione: 68,
+                  onTap: null,
+                  soloSfera: true,
+                  simbolo: segno,
+                  colore: colore,
+                  trama: kImgArte(scena))));
+    }
+    final globo = MedaglioneHome(lato: 76, scena: scena, segno: segno, colore: colore);
+    if (t == null) return Center(child: globo);
+    final locale = t - gruppo * .13;
+    if (locale < 1.25) {
+      final battito = math.sin(math.max(0, locale) / .64 * math.pi);
+      return Transform.scale(scale: 1 + .14 * battito * battito, child: Center(child: globo));
+    }
+    final u = faseOrbita(locale, 1.25, 2.67);
+    if (u == 1) return const SizedBox.shrink();
+    return Center(
+        child: SizedBox.square(
+            dimension: 76,
+            child: Stack(clipBehavior: Clip.none, children: [
+              for (var i = 0; i < 6; i++)
+                Transform.translate(
+                    offset: Offset.fromDirection(_angolo(i), u * (31 + i % 3 * 6)),
+                    child: Transform.rotate(
+                        angle: u * (i.isEven ? .39 : -.45),
+                        child: Opacity(
+                            opacity: 1 - faseOrbita(u, .52, 1),
+                            child: ClipPath(clipper: _Spicchio(i), child: globo)))),
+            ])));
+  }
+}
+
+double _angolo(int i) => (i + .5) * _giro / 6 - math.pi / 2;
+
+class _Spicchio extends CustomClipper<Path> {
+  final int i;
+  const _Spicchio(this.i);
+  @override
+  Path getClip(Size size) {
+    final c = size.center(Offset.zero);
+    return Path()
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(Rect.fromCircle(center: c, radius: size.width), _angolo(i) - _giro / 12, _giro / 6, false)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_Spicchio old) => i != old.i;
 }
 
 // Punti di luce del titolo. Le stesse stelle partono dagli orbi e vi rientrano.
@@ -207,138 +218,152 @@ List<Offset> _lettere(String scritta, double y) {
 
 final _titolo = [..._lettere('CLASSIFICATA', 0), ..._lettere('1V1', 7)];
 
-class _StelleClassificate extends CustomPainter {
-  final double t, d;
-  final Offset centro;
-  final List<Offset> sedi;
-  _StelleClassificate(this.t, this.centro, this.sedi, this.d);
+// Posizioni lette al paint dopo il layout. Font grandi, chip su due righe e
+// dispositivi stretti spostano insieme sia i pulsanti sia le loro orbite.
+class OrbiteClassificate extends CustomPainter {
+  final double t;
+  final GlobalKey campo, orbe;
+  final List<GlobalKey> sedi;
+  OrbiteClassificate(this.t, this.campo, this.orbe, this.sedi);
 
-  Offset _orbita(double tempo, int i) {
-    final dt = math.max(0.0, tempo - 3.65);
-    final angolo = i * 2.39996 + .68 * dt + .35 * dt * dt * dt;
-    final r = d * (.77 + .36 * ((i * 17) % 31) / 31);
-    final chiudi = 1 - _fase(tempo, 6 + (i ~/ 2) * .083, 6.62 + (i ~/ 2) * .083);
-    return centro +
-        Offset(r * math.cos(angolo),
-                r * (.40 + (i % 5) * .038) * math.sin(angolo) - .21 * r * math.cos(angolo)) *
-            chiudi;
+  Offset _orbita(Offset c, double d, double tempo, double fase, double raggio) {
+    final a = fase + tempo;
+    return c + Offset(math.cos(a), .50 * math.sin(a) - .22 * math.cos(a)) * (d * raggio);
   }
 
-  Offset _scheggia(double tempo, int i) {
-    final sede = sedi[i % 3];
-    final a = i * 2.39996;
-    final frammento = sede + Offset.fromDirection(a, d * (.28 + i % 7 * .09)) * _fase(tempo, 2.18, 2.78);
-    final v = _fase(tempo, 2.72 + (i % 5) * .06, 4.12 + (i % 5) * .06);
-    return Offset.lerp(frammento, _orbita(tempo, i), v)! +
-        Offset(math.sin(math.pi * v) * math.cos(a) * d * .66, 0);
+  Offset _buco(Offset c, Offset sede, double d, double tempo, int g) {
+    final eta = math.max(0.0, tempo - 4.65 - g * .23);
+    final r = .55 * faseOrbita(eta, 0, .85);
+    final satellite = _orbita(c, d, eta * 2.35, g * _giro / 3, r);
+    final posa = faseOrbita(tempo, _partenza(g), _partenza(g) + .68);
+    return Offset.lerp(satellite, sede, posa)! + Offset(math.sin(math.pi * posa) * (g - 1) * d * .14, 0);
   }
 
-  void _astro(Canvas c, Offset p, Color colore, double r, double luce) {
-    if (luce <= 0 || r <= 0) return;
-    final pennello = Paint()..color = colore.withValues(alpha: .16 * luce);
-    c.drawCircle(p, r * 2.9, pennello);
-    c.drawCircle(p, r * 1.25, pennello..color = colore.withValues(alpha: .85 * luce));
-    c.drawCircle(p, r * .63, pennello..color = Colors.white.withValues(alpha: luce));
+  Offset _stella(Offset c, Offset sede, double d, double tempo, int i) {
+    final g = i % 3;
+    final j = i ~/ 3;
+    final inizio = 1.25 + .13 * g;
+    final a = _angolo(j % 6) + math.sin(j * 3.2) * .28;
+    final scheggia =
+        sede + Offset.fromDirection(a, 21 + (26 + j % 4 * 4) * faseOrbita(tempo, inizio, inizio + 1.35));
+    final levita = faseOrbita(tempo, inizio + .60 + j % 4 * .07, 3.85 + j % 5 * .09);
+    final dt = math.max(0.0, tempo - 3.6);
+    final giro = .6 * dt + .72 * dt * dt;
+    final r = .48 + (i % 7) * .013;
+    // Tre piani inclinati: i flussi scavalcano il nucleo a profondità diverse.
+    final theta = i * 2.39996 + giro * (.85 + .15 * g);
+    final inclinazione = const [-.52, -.16, .43][g];
+    final x = r * d * math.cos(theta), y = r * d * (.38 + g * .065) * math.sin(theta);
+    final anello = c +
+        Offset(x * math.cos(inclinazione) - y * math.sin(inclinazione),
+            x * math.sin(inclinazione) + y * math.cos(inclinazione));
+    final lancio = _partenza(g) + .67 + (j ~/ 2) * .021;
+    final richiamo = faseOrbita(tempo, lancio, lancio + .45);
+    final arrivo = sede + Offset.fromDirection(a + _giro * richiamo, 25 * (1 - richiamo));
+    final p = Offset.lerp(scheggia, anello, levita)! +
+        Offset(d * .22 * math.sin(levita * math.pi) * math.cos(a), 0);
+    return Offset.lerp(p, arrivo, richiamo)! +
+        Offset(math.sin(a + richiamo * 3.5) * d * .16, -d * .12) * math.sin(math.pi * richiamo);
+  }
+
+  void _luce(Canvas canvas, Offset p, Color col, double r, double alfa) {
+    if (alfa <= 0) return;
+    final brush = Paint()..color = col.withValues(alpha: .18 * alfa);
+    canvas.drawCircle(p, r * 2.7, brush);
+    canvas.drawCircle(p, r * 1.25, brush..color = col.withValues(alpha: .84 * alfa));
+    canvas.drawCircle(p, r * .60, brush..color = Colors.white.withValues(alpha: alfa));
+  }
+
+  void _pozzo(Canvas c, Offset centro, Offset sede, double d, int g) {
+    final inizio = 4.65 + .23 * g;
+    final vita = faseOrbita(t, inizio, inizio + .55) * (1 - _rinascita(t, g));
+    if (vita <= 0) return;
+    final p = _buco(centro, sede, d, t, g);
+    final col = _colori[g];
+    final r = d * .057 * vita;
+    final cerchio = Rect.fromCircle(center: p, radius: 1.64 * r);
+    c.drawOval(
+        cerchio,
+        Paint()
+          ..shader = RadialGradient(
+              colors: [const Color(0xFF030313), Colors.black, col, col.withValues(alpha: 0)],
+              stops: const [0, .55, .63, 1]).createShader(cerchio));
+    c.save();
+    c.translate(p.dx, p.dy);
+    c.rotate(-.43 + .26 * math.sin(t * 3 + g));
+    c.scale(1, .34);
+    for (var k = 0; k < 5; k++) {
+      final anello = Rect.fromCircle(center: Offset.zero, radius: r * (1.23 + k * .20));
+      c.drawArc(
+          anello,
+          t * (2.8 + k * .15) + k * 2,
+          4.4,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * vita
+            ..color = Color.lerp(col, Colors.white, .5)!.withValues(alpha: .9 - k * .13));
+    }
+    c.restore();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
+    final area = campo.currentContext?.findRenderObject() as RenderBox?;
+    final centrale = orbe.currentContext?.findRenderObject() as RenderBox?;
+    if (area == null || centrale == null || !centrale.hasSize) return;
+    Offset centroDi(RenderBox b) => b.localToGlobal(b.size.center(Offset.zero), ancestor: area);
+    final c = centroDi(centrale);
+    final d = centrale.size.height / 1.12;
+    final posizioni = <Offset>[];
+    for (final k in sedi) {
+      final b = k.currentContext?.findRenderObject() as RenderBox?;
+      if (b == null || !b.hasSize) return;
+      posizioni.add(centroDi(b));
+    }
+    final penna = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 96; i++) {
+      final g = i % 3, j = i ~/ 3;
+      final sede = posizioni[g], col = _colori[g];
+      final start = 1.71 + g * .13 + j % 4 * .045;
+      final fine = _partenza(g) + 1.12 + (j ~/ 2) * .021;
+      final luce = faseOrbita(t, start, start + .4) * (1 - faseOrbita(t, fine - .13, fine));
+      if (luce <= 0) continue;
+      final p = _stella(c, sede, d, t, i);
+      final scia = Path()..moveTo(p.dx, p.dy);
+      for (var h = 1; h <= 5; h++) {
+        final q = _stella(c, sede, d, t - h * .014, i);
+        scia.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(
+          scia,
+          penna
+            ..strokeWidth = .9 + j % 3 * .32
+            ..color = col.withValues(alpha: luce * .55));
+      _luce(canvas, p, col, 1.05 + j % 4 * .45, luce);
+    }
     for (var g = 0; g < 3; g++) {
-      final sede = sedi[g];
-      final arrivo = 7.85 + .92 * g;
-      final r = d * .27 * _fase(t, 2.28, 4.0) * (1 - _fase(t, arrivo + .20, arrivo + .98));
-      if (r > .5) {
-        final bagliore = Rect.fromCircle(center: sede, radius: r * 1.75);
-        canvas.drawOval(
-            bagliore,
-            Paint()
-              ..shader = RadialGradient(colors: [
-                Colors.black,
-                const Color(0xFF03030D),
-                _colori[g],
-                _colori[g].withValues(alpha: .0)
-              ], stops: const [
-                0,
-                .49,
-                .56,
-                1
-              ]).createShader(bagliore));
-        canvas.save();
-        canvas.translate(sede.dx, sede.dy);
-        canvas.rotate(-.27);
-        canvas.scale(1, .32);
-        canvas.drawCircle(
-            Offset.zero,
-            r * 1.56,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.5
-              ..color = _colori[g].withValues(alpha: .85));
-        for (var filo = 0; filo < 5; filo++) {
-          final anello = r * (1.07 + filo * .16);
-          canvas.drawArc(
-              Rect.fromCircle(center: Offset.zero, radius: anello),
-              t * (1.5 + filo * .13) + filo * 2.4,
-              1.8 + .17 * filo,
-              false,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 1.2
-                ..color = Color.lerp(_colori[g], Colors.white, .48)!.withValues(alpha: .8 - .1 * filo));
-        }
-        canvas.restore();
-      }
-      final esplosione = _fase(t, 2.19, 2.89);
-      if (esplosione > 0 && esplosione < 1) {
-        canvas.drawCircle(
-            sede,
-            d * .75 * esplosione,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2 * (1 - esplosione)
-              ..color = _colori[g].withValues(alpha: 1 - esplosione));
-      }
+      _pozzo(canvas, c, posizioni[g], d, g);
     }
-    if (t >= 2.18 && t < 8.0) {
-      for (var i = 0; i < 36; i++) {
-        final p = _scheggia(t, i);
-        final luce = 1 - _fase(t, 6.49 + (i ~/ 2) * .083, 6.62 + (i ~/ 2) * .083);
-        final colore = _colori[i % 3];
-        final scia = Path()..moveTo(p.dx, p.dy);
-        for (var j = 1; j <= 5; j++) {
-          final q = _scheggia(math.max(2.18, t - j * .019), i);
-          scia.lineTo(q.dx, q.dy);
-        }
-        canvas.drawPath(
-            scia,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..color = colore.withValues(alpha: luce * .77));
-        _astro(canvas, p, colore, d * (.019 + i % 4 * .005), luce);
+    // La scritta occupa il 76% del diametro e rimane nel disco a qualsiasi risoluzione.
+    if (t >= 11.4 && t < 14.8) {
+      for (var i = 0; i < _titolo.length; i++) {
+        final g = i % 3, ritardo = i % 11 * .019;
+        final sede = posizioni[g] + Offset.fromDirection(i * 2.39996, 27);
+        final s = faseOrbita(t, 11.4 + ritardo, 12.52 + ritardo);
+        final ritorno = faseOrbita(t, 13.42 + ritardo, 14.55 + ritardo);
+        final parola = s * (1 - ritorno);
+        final punto = c + (_titolo[i] - const Offset(0, 5.5)) * (d * .0135);
+        final p =
+            Offset.lerp(sede, punto, parola)! + Offset(d * .16 * math.sin(i), 0) * math.sin(math.pi * parola);
+        _luce(canvas, p, Color.lerp(_colori[g], kOroChiaro, parola)!, d * .006,
+            faseOrbita(t, 11.4 + ritardo, 11.75 + ritardo) * (1 - ritorno));
       }
-    }
-    for (var i = 0; i < _titolo.length; i++) {
-      final g = i % 3;
-      final sede = sedi[g];
-      final a = i * 2.39996;
-      final bordo = sede + Offset.fromDirection(a + t * .23, d * (.37 + (i % 4) * .032));
-      final ritardo = (i % 17) / 17 * .27;
-      final via = 8.06 + .92 * g + ritardo;
-      if (t < via) continue;
-      final viaggio = _fase(t, via, via + .70);
-      final punto = _titolo[i] * math.min(size.width * .0154, size.height * .018) +
-          Offset(size.width / 2, size.height * .42);
-      final parola =
-          _fase(t, 11.02 + ritardo, 12.22 + ritardo) * (1 - _fase(t, 13.65 + ritardo, 14.66 + ritardo));
-      final p = Offset.lerp(Offset.lerp(centro, bordo, viaggio)!, punto, parola)! +
-          Offset.fromDirection(a + viaggio * _giro, d * .39 * math.sin(math.pi * viaggio)) +
-          Offset.fromDirection(a, d * .22 * math.sin(parola * math.pi));
-      final luce = (1 - viaggio) * _fase(t, via, via + .10) + viaggio * (.22 + .78 * parola);
-      _astro(canvas, p, Color.lerp(_colori[g], kOroChiaro, parola * .81)!, d * (.010 + .008 * parola), luce);
     }
   }
 
   @override
-  bool shouldRepaint(_StelleClassificate old) => old.t != t || old.centro != centro || old.d != d;
+  bool shouldRepaint(OrbiteClassificate old) => t != old.t || old.campo != campo;
 }

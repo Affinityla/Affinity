@@ -155,7 +155,7 @@ def sblocco_classificata():
         suona(bus, t, 'arpa', [57, 62, 65, 69][i % 4], .85, .13 + .009 * i,
               .42 * np.sin(i * 1.8))
     for g, nota in enumerate([50, 57, 62]):
-        t = 8.04 + .92 * g
+        t = 7.74 + 1.55 * g
         suona(bus, t, 'piano', nota, 2.25, .32, (g - 1) * .32)
         suona(bus, t + .07, 'arpa', nota + 12, 1.62, .22, (g - 1) * .25)
     suona(bus, 10.74, 'cello', 50, 3.9, .25, -.18, .66, 1.2)

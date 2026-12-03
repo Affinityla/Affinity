@@ -1,4 +1,3 @@
-import 'sblocco_classificata.dart';
 import '../widget/pista_duello.dart';
 import '../widget/costellazione_tentativi.dart';
 import '../widget/sigillo_stellare.dart';
@@ -540,8 +539,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       await g.sincronizzaPercorso();
       if (!mounted) return;
     }
-    if (classica) await mostraSbloccoClassificata(context, g);
-    if (!mounted) return;
+    final sbloccoInHome = classica && g.scenaClassificataInAttesa != null;
     _inArena = false;
     setState(() => _d = null);
     if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -555,11 +553,16 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
       ])),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Esci')),
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(sbloccoInHome ? 'Torna alla Home' : 'Esci')),
         if (nome!=null && esito.isNotEmpty && stato['rivincitaDisponibile']==true)
           TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Rivincita amichevole')),
       ]));
-    if (ancora==true && mounted && nome!=null) await _invita(nome,ritorno:codice,precedente:e.id);
+    if (!mounted) return;
+    if (ancora == true && nome != null) {
+      await _invita(nome, ritorno: codice, precedente: e.id);
+    } else if (sbloccoInHome) {
+      await Navigator.of(context).maybePop();
+    }
   }
 
   @override

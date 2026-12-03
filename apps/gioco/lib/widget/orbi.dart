@@ -62,9 +62,11 @@ class OrbGioca extends StatefulWidget {
   final Color? colore;
   final Emblema? simbolo;
   final bool soloSfera;
+  final double opacitaTitolo, fusione, carica;
+  final String? secondaTrama;
   final String sotto, titolo;
   final String? trama;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.opacitaTitolo = 1, this.secondaTrama, this.fusione = 0, this.carica = 0, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -123,12 +125,15 @@ class _OrbGiocaState extends State<OrbGioca> {
                   BoxShadow(color: (tinta ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
                 ],
               ),
-              child: Container(
+              child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle,
+                image: widget.secondaTrama == null ? null : DecorationImage(
+                  image: AssetImage(widget.secondaTrama!), fit: BoxFit.cover, opacity: widget.fusione)),
+                child: Container(
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
                 ),
-                child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Opacity(opacity: widget.opacitaTitolo, child: Padding(padding: EdgeInsets.symmetric(horizontal: d * .075), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -140,12 +145,12 @@ class _OrbGiocaState extends State<OrbGioca> {
                   ),
                   const SizedBox(height: 6),
                   FittedBox(fit: BoxFit.scaleDown, child: Text(widget.titolo, maxLines: 1, softWrap: false, style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02))),
-                  Text(widget.sotto,
-                      style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6))),
-                ]),
-              ),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(widget.sotto,
+                      style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6)))),
+                ]))),
+              )),
             ),
-            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: tinta ?? const Color(0xFFE9C88D))),
+            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: tinta ?? const Color(0xFFE9C88D), potenza: .4 + .55 * widget.carica)),
             IgnorePointer(
               child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
             ),
