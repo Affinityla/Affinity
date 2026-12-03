@@ -7,9 +7,9 @@
   const lput = (k, v) => { try { LS().setItem(k, v) } catch (e) {} };
   let A = null; try { A = JSON.parse(lget('affinity-acc') || 'null'); } catch (e) {}
   const save = () => lput('affinity-acc', JSON.stringify(A));
-  async function api(p, body, get) {
+  async function api(p, body, get, base = '/api/acc/') {
     const h = { 'content-type': 'application/json' }; if (A && A.token) h.authorization = 'Bearer ' + A.token;
-    const r = await fetch('/api/acc/' + p, { method: get ? 'GET' : 'POST', headers: h, body: get ? undefined : JSON.stringify(body || {}) });
+    const r = await fetch(base + p, { method: get ? 'GET' : 'POST', headers: h, cache: 'no-store', body: get ? undefined : JSON.stringify(body || {}) });
     let j = {}; try { j = await r.json(); } catch (e) {}
     if (!r.ok) { if (r.status === 401 && A && A.token && p !== 'entra') { A = null; lput('affinity-acc', 'null'); } throw new Error(j.errore || 'Errore di rete (' + r.status + ')'); }
     return j;
@@ -73,6 +73,10 @@
         const b2 = E('button', 'btn sec', 'Salva i progressi nel cloud ora'); b2.onclick = async () => { b2.textContent = 'Salvataggio…'; const okk = await salvaCloud(true); b2.textContent = okk ? 'Salvato ✓' : 'Non riuscito, riprova'; }; sh.append(b2);
         const b3 = E('button', 'btn sec', 'Ripristina dal cloud'); b3.onclick = async () => { try { const r = await api('io', null, true); if (!r.salvataggio) return err('Nessun salvataggio nel cloud.'); if (confirm('Sostituire i dati di questo dispositivo con il salvataggio del ' + new Date(r.salvataggio.quando).toLocaleString('it-IT') + '?')) ripristina(r.salvataggio); } catch (e) { err(e.message); } }; sh.append(b3);
         const b4 = E('button', 'btn sec', 'Esci dall\'account'); b4.onclick = async () => { try { await salvaCloud(true); await api('esci', {}); } catch (e) {} A = null; lput('affinity-acc', 'null'); aggiornaMenu(); close(); }; sh.append(b4);
+        const admin = E('button', 'btn sec', 'Admin · Enigmi'); admin.hidden = true;
+        admin.onclick = () => { close(); apriEnigmi(); };
+        sh.append(admin);
+        api('io', null, true).then(r => { admin.hidden = r.profilo?.admin !== true; }).catch(() => {});
         const b5 = E('button', 'btn sec', 'Chiudi'); b5.onclick = close; sh.append(b5); return;
       }
       sh.append(E('h3', null, 'Account AFFINITY'), E('p', 'sub', 'Crea il tuo profilo permanente: nome, nickname e progressi restano tuoi su ogni dispositivo.'));
@@ -93,6 +97,79 @@
       tR.onclick = () => { tR.className = 'on'; tA.className = ''; msg.textContent = ''; vR(); }; tA.onclick = () => { tA.className = 'on'; tR.className = ''; msg.textContent = ''; vA(); };
       vR(); const x = E('button', 'btn sec', 'Chiudi'); x.onclick = close; sh.append(x);
       sh.append(E('p', 'sub', 'Facebook e Apple arriveranno più avanti.')); sh.lastChild.style.cssText = 'text-align:center;margin-top:12px;font-size:13px';
+    });
+  }
+  /* ---- Admin: bozze degli enigmi, nessuna approvazione o pubblicazione ---- */
+  function apriEnigmi() {
+    window.affSheet((sh, close) => {
+      const status = E('p', 'hint');
+      status.setAttribute('role', 'status');
+      const filtro = E('select');
+      filtro.setAttribute('aria-label', 'Filtra enigmi');
+      for (const [v, t] of [['nuovi', 'Nuovi'], ['tornati', 'Tornati da Aethra'], ['revisione', 'In revisione'],
+        ['tenuti', 'Approvati'], ['scartati', 'Scartati'], ['proposte', 'Proposte giocatori'], ['tutti', 'Tutti']]) {
+        const op = E('option', null, t); op.value = v; filtro.append(op);
+      }
+      const refresh = E('button', 'btn sec', 'Ricarica');
+      const x = E('button', 'btn sec', 'Chiudi'); x.onclick = close;
+      const esporta = E('button', 'btn sec', 'Scarica JSON'); esporta.disabled = true;
+      const elenco = E('div');
+      sh.append(E('h3', null, 'Admin · Enigmi'), E('p', 'sub', 'Puoi correggere gli indizi delle bozze di Aethra. Il salvataggio non approva né pubblica.'), x, filtro, refresh, esporta, status, elenco);
+      let dati = [], richieste = 0;
+      const gestione = (p, body, get) => api(p, body, get, '/api/gestione/');
+      esporta.onclick = () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(dati.map(({ id, parola, indizi, stato, difficolta }) =>
+          ({ id, parola, indizi, stato, difficolta })), null, 2)], { type: 'application/json' }));
+        const a = E('a'); a.href = url; a.download = 'affinity-enigmi-' + filtro.value + '.json';
+        sh.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      function scheda(e) {
+        const box = E('details', 'affrow');
+        box.append(E('summary', null, (e.parola || e.id) + ' · ' + (e.stato || 'nuovo')));
+        const indizi = Array.isArray(e.indizi) ? e.indizi : [];
+        const modifica = /^aehtra-[1-9]\d{0,8}$/.test(e.id) && e.stato === 'nuovo' && !e.propostaId &&
+          e.origine !== 'giocatore' && !e.segnalati?.length;
+        if (!modifica) {
+          const lista = E('ol'); for (const t of indizi) lista.append(E('li', null, t)); box.append(lista);
+          return box;
+        }
+        const campi = indizi.map((t, i) => {
+          const l = E('label', null, 'Indizio ' + (i + 1));
+          const f = E('textarea'); f.value = t; f.maxLength = Math.max(200, t.length); f.rows = 2; f.style.width = '100%';
+          l.append(f); box.append(l); return f;
+        });
+        const salva = E('button', 'btn', 'Salva indizi in bozza');
+        const esito = E('p', 'hint'); esito.setAttribute('role', 'status');
+        salva.onclick = async () => {
+          const dopo = campi.map((f, i) => f.value === e.indizi[i] ? f.value : f.value.trim());
+          if (dopo.some((t, i) => t !== e.indizi[i] && (t.length < 8 || t.length > 200 || /[<>\x00-\x1f]/.test(t)))) {
+            esito.textContent = 'Ogni indizio modificato deve avere da 8 a 200 caratteri, senza markup.'; return;
+          }
+          if (dopo.every((t, i) => t === e.indizi[i])) { esito.textContent = 'Nessuna modifica.'; return; }
+          salva.disabled = true; campi.forEach(f => f.disabled = true);
+          try {
+            await gestione('enigma-modifica-bozza', { id: e.id, prima: e.indizi, dopo });
+            e.indizi = dopo; campi.forEach((f, i) => f.value = dopo[i]);
+            esito.textContent = 'Indizi salvati. L’enigma resta da approvare.';
+          } catch (err) { esito.textContent = err.message; }
+          finally { salva.disabled = false; campi.forEach(f => f.disabled = false); }
+        };
+        box.append(salva, esito); return box;
+      }
+      async function carica() {
+        const ticket = ++richieste;
+        dati = []; esporta.disabled = true; elenco.replaceChildren(); status.textContent = 'Caricamento…';
+        try {
+          const r = await gestione('enigmi?filtro=' + encodeURIComponent(filtro.value), null, true);
+          if (ticket !== richieste) return;
+          dati = Array.isArray(r.enigmi) ? r.enigmi : [];
+          esporta.disabled = !dati.length;
+          status.textContent = dati.length ? dati.length + ' enigmi mostrati' : 'Nessun enigma per questo filtro.';
+          elenco.append(...dati.map(scheda));
+        } catch (err) { if (ticket === richieste) status.textContent = err.message; }
+      }
+      filtro.onchange = refresh.onclick = carica;
+      carica();
     });
   }
   /* ---- Google ---- */

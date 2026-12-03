@@ -1437,6 +1437,35 @@ export class Raccolta extends DurableObject {
       v.segnalati = []; v.stato = "nuovo"; v.rivisto = (v.rivisto || 0) + 1; v.tornato = true; v.tornatoQuando = ora; await st.put(k, v);
       return Response.json({ ok: true });
     }
+    if (pth === "/api/enigmi-modifica-bozza" && req.method === "POST") {
+      const errore = (errore, status) => Response.json({ errore }, { status });
+      if (!TOKEN || req.headers.get("x-admin") !== TOKEN) return errore("Solo per gli admin.", 403);
+      let b; try { b = await req.json(); } catch { return errore("Dati non validi.", 400); }
+      const id = typeof b?.id === "string" && /^aehtra-[1-9]\d{0,8}$/.test(b.id) ? b.id : null;
+      const prima = b?.prima, dopo = b?.dopo;
+      if (!id || !Array.isArray(prima) || !Array.isArray(dopo) || prima.length !== dopo.length ||
+          prima.length < 1 || prima.length > 8 || !prima.every(x => typeof x === "string" && x.length <= 300) ||
+          !dopo.every((x, i) => typeof x === "string" && (x === prima[i] || (x === x.trim() &&
+            x.length >= 8 && x.length <= 200 && !/[<>\x00-\x1f]/.test(x))))) {
+        return errore("Ogni indizio modificato deve avere da 8 a 200 caratteri, senza markup.", 400);
+      }
+      return this.ctx.storage.transaction(async st => {
+        const k = chiaveEnigma(id), v = await st.get(k);
+        if (!v || v.eliminato) return errore("Enigma non trovato.", 404);
+        if ((v.stato || "nuovo") !== "nuovo" || v.propostaId || v.origine === "giocatore" ||
+            (v.segnalati || []).length || JSON.stringify(v.indizi) !== JSON.stringify(prima)) {
+          return errore("Enigma non modificabile o cambiato. Ricarica la coda.", 409);
+        }
+        const quando = new Date().toISOString();
+        const modifiche = dopo.flatMap((testo, indice) => testo !== prima[indice]
+          ? [{ indice, prima: prima[indice], dopo: testo, quando, chi: b.chi }] : []);
+        if (!modifiche.length) return Response.json({ ok: true, invariato: true });
+        v.indizi = dopo;
+        v.modificheAdmin = [...(v.modificheAdmin || []), ...modifiche].slice(-60);
+        await st.put(k, v);
+        return Response.json({ ok: true });
+      });
+    }
     if (pth === "/api/enigmi-revisione") {
       const st = this.ctx.storage, f = new URL(req.url).searchParams.get("filtro") || "nuovi";
       const m = await st.list({ prefix: "q:", reverse: true, limit: 2000 });
@@ -6144,6 +6173,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/enigmi-proposta", { method: "POST",
         body: JSON.stringify({ parola: b.parola, indizi: b.indizi, autore: chi.profilo.nick, autoreId: chi.profilo.id || chi.profilo.nick }) }));
     }
+    if (u.pathname === "/api/enigmi-modifica-bozza") return J({ errore: "Rotta non trovata." }, 404);
     if (u.pathname.startsWith("/api/gestione/")) {
       // pannello admin dentro l'app: serve un account con il ruolo admin (dato dalla pagina /api/admin)
       const ut = env.UTENTI.get(env.UTENTI.idFromName("utenti"));
@@ -6154,6 +6184,15 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const cosa = u.pathname.slice("/api/gestione/".length);
       // ---- dicembre 2026: espansioni, proposte, economia e tornei (ogni azione registra chi l'ha fatta)
       const chiAdmin = chi.profilo.nick;
+      if (cosa === "enigma-modifica-bozza") {
+        if (req.method !== "POST") return J({ errore: "Metodo non consentito." }, 405);
+        const testo = await req.text();
+        if (testo.length > 8192) return J({ errore: "Dati troppo grandi." }, 413);
+        let b; try { b = JSON.parse(testo); } catch { return J({ errore: "Dati non validi." }, 400); }
+        return rac.fetch(new Request("https://x/api/enigmi-modifica-bozza", { method: "POST",
+          headers: { "x-admin": TOKEN }, body: JSON.stringify({ ...b, chi: chiAdmin }) }));
+      }
+
       const eco = async (percorso, metodo) => {
         let corpo = null;
         if (metodo === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }

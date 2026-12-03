@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import ./test/registra.mjs --test test/eco.test.mjs"
+    "test": "node --import ./test/registra.mjs --test test/eco.test.mjs test/admin-enigmi.test.mjs"
   }
 }
