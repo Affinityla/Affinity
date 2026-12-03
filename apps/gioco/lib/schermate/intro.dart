@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import 'allenamento.dart';
-import 'modalita.dart';
-import 'partita.dart';
 import 'tutorial.dart';
 
 class SchermataIntro extends StatefulWidget {
@@ -17,8 +14,9 @@ class SchermataIntro extends StatefulWidget {
 }
 
 class _SchermataIntroState extends State<SchermataIntro> {
+  late final enigma = widget.gioco.prossimoSolo ?? primoEnigma;
   bool uscita = false;
-  Future<void> chiudi([String? scelta]) async {
+  Future<void> chiudi() async {
     if (uscita) return;
     uscita = true;
     final g = widget.gioco;
@@ -27,32 +25,16 @@ class _SchermataIntroState extends State<SchermataIntro> {
       await SchermataTutorial.fatto(g);
       await g.progressi.guadagna('tutorial', 20);
     }
-    if (scelta == 'duello' && !g.account.registrato)
-      await g.prefs.setBool('affinity-prima-sfida', true);
     if (!mounted) return;
-    final nav = Navigator.of(context);
-    nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => widget.dopo));
-    if (scelta == 'solo') {
-      nav.push(MaterialPageRoute(
-          builder: (_) => SchermataPartita(
-              gioco: g, enigma: g.enigmaPerTe(), modo: Modo.classic, classica: true)));
-    } else if (scelta == 'duello' && g.account.registrato) {
-      nav.push(MaterialPageRoute(
-          builder: (_) => SchermataDuello(
-              gioco: g, classificata: false, cercaSubito: true)));
-    }
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => widget.dopo));
   }
 
   @override
   Widget build(BuildContext context) => Allenamento(
       gioco: widget.gioco,
-      enigma: primoEnigma,
+      enigma: enigma,
       titolo: 'La prima parola',
+      risolta: widget.gioco.risoltoInSolo,
       esci: chiudi,
-      azioni: (_) => Column(mainAxisSize: MainAxisSize.min, children: [
-            PulsanteOro('Ancora un enigma', onTap: () => chiudi('solo')),
-            TextButton(
-                onPressed: () => chiudi('duello'),
-                child: const Text('Sfida qualcuno')),
-          ]));
+      azioni: (_) => PulsanteOro('Continua', onTap: chiudi));
 }

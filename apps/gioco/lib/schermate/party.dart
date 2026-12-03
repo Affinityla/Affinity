@@ -673,9 +673,13 @@ class _RoundClassicState extends State<_RoundClassic> {
 
   int get _secondi => _evento == EventoCaos.tempoDimezzato ? math.max(5, widget.imp.secondi ~/ 2) : widget.imp.secondi;
 
+  bool _valutando = false;
   Future<void> _risposta(String? parola) async {
-    if (_finito || _passa) return;
-    final a = parola == null ? null : widget.gioco.sasd.valuta(_e, parola);
+    if (_finito || _passa || _valutando) return;
+    _valutando = true;
+    final a = parola == null ? null : await widget.gioco.valutaEnigma(_e, parola);
+    _valutando = false;
+    if (!mounted || _finito || _passa) return;
     final pct = a?.percentuale ?? 0;
     var punti = (pct / 10).round();
     String esito;
@@ -686,7 +690,7 @@ class _RoundClassicState extends State<_RoundClassic> {
       esito = 'Non conosco «$parola»';
       punti = 0;
     } else {
-      esito = '«${a!.parola}» · ${pct.toStringAsFixed(1).replaceAll('.', ',')}%';
+      esito = '«${a!.parola}» · ${formattaPct(pct)}';
       _chi.segna(a.parola, pct);
       _risposte.insert(0, (_chi.nome, a.parola, pct));
     }
@@ -804,7 +808,7 @@ class _RoundClassicState extends State<_RoundClassic> {
             if (_esito != null) Text(_esito!, style: const TextStyle(color: kCiano, fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(height: 6),
             for (final r in _risposte.take(8))
-              Text('${r.$1}: ${r.$2} · ${r.$3.toStringAsFixed(1).replaceAll('.', ',')}%', style: const TextStyle(color: kSmorto, fontSize: 13.5)),
+              Text('${r.$1}: ${r.$2} · ${formattaPct(r.$3)}', style: const TextStyle(color: kSmorto, fontSize: 13.5)),
           ]),
         ),
         _Scrivi(suggerimento: 'La tua parola…', onInvio: (w) => _risposta(w)),
@@ -842,12 +846,33 @@ class _RoundTelepatiaState extends State<_RoundTelepatia> {
     _tema = temi[widget.rnd.nextInt(temi.length)];
   }
 
-  void _risposta(String w) {
+  bool _valutando = false;
+  Future<void> _risposta(String w) async {
+    if (_passa || _valutando) return;
     final p = normalizza(w);
     if (!widget.gioco.sasd.conosce(p)) {
-      setState(() => _errore = 'Non conosco «$p»: prova un\'altra parola');
+      setState(() => _errore = 'Non conosco «$p»: prova un’altra parola');
       return;
     }
+    _valutando = true;
+    final g = widget.gioco;
+    final punti = <GiocatoreParty, double>{};
+    for (final precedente in _risposte.entries) {
+      final a = await g.valutaEnigma(g.perParola(precedente.value), p);
+      if (!mounted) return;
+      if (a.percentuale == null) {
+        setState(() { _valutando = false; _errore = 'Confronto non disponibile. Riprova tra poco.'; });
+        return;
+      }
+      punti[precedente.key] = a.percentuale!;
+    }
+    final attuale = _g[_turno];
+    _somme[attuale] = 0;
+    for (final voce in punti.entries) {
+      _somme[attuale] = _somme[attuale]! + voce.value;
+      _somme[voce.key] = _somme[voce.key]! + voce.value;
+    }
+    _valutando = false;
     _risposte[_g[_turno]] = p;
     setState(() {
       _errore = null;
@@ -857,17 +882,11 @@ class _RoundTelepatiaState extends State<_RoundTelepatia> {
     });
   }
 
+  final _somme = <GiocatoreParty, double>{};
   void _calcola() {
-    final s = widget.gioco.sasd;
     _punti = {};
     for (final a in _g) {
-      var tot = 0.0;
-      for (final b in _g) {
-        if (a == b) continue;
-        final x = _risposte[a]!, y = _risposte[b]!;
-        tot += x == y ? 100 : Sasd.scala((s.vicinanza(x, y) ?? 0) * 100);
-      }
-      final p = (tot / (_g.length - 1)).round();
+      final p = (_somme[a]! / (_g.length - 1)).round();
       final identiche = _g.where((b) => b != a && _risposte[b] == _risposte[a]).length;
       _punti![a] = p + identiche * 50;
       a.punti += _punti![a]!;
@@ -953,23 +972,27 @@ class _RoundBombaState extends State<_RoundBomba> {
     _miccia = 25 + widget.rnd.nextInt(30);
   }
 
-  void _risposta(String w) {
-    if (_esplosa || _passa) return;
-    final a = widget.gioco.sasd.valuta(widget.enigma, w);
+  bool _valutando = false;
+  Future<void> _risposta(String w) async {
+    if (_esplosa || _passa || _valutando) return;
+    _valutando = true;
+    final a = await widget.gioco.valutaEnigma(widget.enigma, w);
+    _valutando = false;
+    if (!mounted || _esplosa || _passa) return;
     final pct = a.percentuale ?? 0;
     if (a.percentuale != null) _g[_turno].segna(a.parola, pct);
     if (pct >= _soglia || a.esatta) {
       Effetti.suono('vicino');
       _g[_turno].punti += 20;
       setState(() {
-        _esito = '«${a.parola}» ${pct.toStringAsFixed(0)}%: la bomba passa!';
+        _esito = '«${a.parola}» ${formattaPct(pct)}: la bomba passa!';
         _passaggi++;
         _turno = (_turno + 1) % _g.length;
         _passa = true;
       });
     } else {
       Effetti.vibra(1);
-      setState(() => _esito = a.percentuale == null ? 'Non conosco «$w»' : '«${a.parola}» ${pct.toStringAsFixed(0)}%: serve almeno $_soglia%');
+      setState(() => _esito = a.percentuale == null ? 'Non conosco «$w»' : '«${a.parola}» ${formattaPct(pct)}: serve almeno $_soglia%');
     }
   }
 
@@ -1306,7 +1329,7 @@ class _Podio extends StatelessWidget {
             Pannello(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (migliore.first.migliore.isNotEmpty)
-                  Text('✨ Miglior risposta: «${migliore.first.migliore}» di ${migliore.first.nome} (${migliore.first.migliorePct.toStringAsFixed(1).replaceAll('.', ',')}%)',
+                  Text('✨ Miglior risposta: «${migliore.first.migliore}» di ${migliore.first.nome} (${formattaPct(migliore.first.migliorePct)})',
                       style: const TextStyle(color: kTesto, height: 1.5)),
                 if (telepate.first.telepatia > 0) Text('🧠 Mente telepatica: ${telepate.first.nome}', style: const TextStyle(color: kTesto, height: 1.5)),
                 if (bombarolo.first.bombe > 0) Text('💣 Calamita per bombe: ${bombarolo.first.nome}', style: const TextStyle(color: kTesto, height: 1.5)),

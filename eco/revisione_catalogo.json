@@ -1,0 +1,697 @@
+[
+  {
+    "id": "aehtra-25",
+    "parola": "atomo",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come enc-AFF-00065.",
+    "originali": [
+      "Una piccola sfera invisibile che sta alla base di tutta la materia.",
+      "È la piccolissima particella di cui è fatta la materia.",
+      "Il mio nome viene dal greco e significa la parte più piccola e indivisibile.",
+      "Le mie parti si legano tra loro per formare le molecole.",
+      "Un corpo e le sue particelle sono fatti di queste piccole sfere invisibili."
+    ]
+  },
+  {
+    "id": "aehtra-60",
+    "parola": "indizio",
+    "destinazione": "Il taccuino delle prove",
+    "motivo": "Distinto un indizio dalla prova conclusiva.",
+    "originali": [
+      "Nei casi più difficili posso essere un'ombra, un rumore, un'assenza.",
+      "Piccolo segno, ma con un grande potere.",
+      "Un segno, un rumore o un dettaglio possono già dire dove guardare.",
+      "Sono il segno leggero che fa sospettare qualcosa di strano.",
+      "Sono la traccia che guida chi vuole arrivare alla verità."
+    ],
+    "indizi": [
+      "Da solo posso portarti nella direzione sbagliata.",
+      "A volte esisto proprio perché manca qualcosa di atteso.",
+      "Il mio valore cambia quando mi confronti con altri dettagli.",
+      "Un’impronta sul davanzale può essere uno di me.",
+      "Sono un elemento da cui un investigatore ricava una pista."
+    ]
+  },
+  {
+    "id": "aehtra-120",
+    "parola": "albero",
+    "destinazione": "torneo-party",
+    "motivo": "Eliminate le generalizzazioni su vento e durata della vita.",
+    "originali": [
+      "Ricopro il suolo con le mie foglie e nascondo i miei frutti.",
+      "Seguo il sole con i rami quando c'e' vento.",
+      "Posso vivere per centinaia di anni e resistere a qualsiasi tempo.",
+      "Sono nato da un seme e cresco tra i sassi e i caldi raggi.",
+      "Sono un organismo che respira, cresce e ha un sistema radicale."
+    ],
+    "indizi": [
+      "Posso offrire ombra a più generazioni.",
+      "Le mie radici assorbono acqua e sali dal terreno.",
+      "Nel mio fusto il legno sostiene il mio peso.",
+      "La mia chioma è portata in alto da rami e tronco.",
+      "Sono una pianta legnosa che sviluppa un tronco principale."
+    ]
+  },
+  {
+    "id": "aehtra-166",
+    "parola": "libellula",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-3865bc91ac0c6af5e7d5.",
+    "originali": [
+      "Mi sposto con un movimento veloce e agile.",
+      "Mi trovo nei luoghi caldi del sole.",
+      "Ho un colore che mi fa notare nel cielo.",
+      "Ho un corpo sottile che mi rende leggero.",
+      "Sono un insetto che vive nella natura."
+    ]
+  },
+  {
+    "id": "aehtra-170",
+    "parola": "stella",
+    "destinazione": "Orizzonti in movimento",
+    "motivo": "Rimosso l’errore sul calore.",
+    "originali": [
+      "Non ho calore ma ho luce.",
+      "Mi trovo tra i cieli e i sogni.",
+      "Ero un corpo celeste gia' nei tempi dell'antico.",
+      "Non ho il volto di un dio.",
+      "Sono fatta di materia che attrae la stessa che emana."
+    ],
+    "indizi": [
+      "La mia luce può raggiungerti dopo anni di viaggio.",
+      "Da lontano sembro un punto anche se sono enorme.",
+      "Il mio colore dà indizi sulla temperatura.",
+      "Nel mio nucleo la fusione può liberare energia.",
+      "Il Sole è l’esempio più vicino alla Terra."
+    ]
+  },
+  {
+    "id": "aehtra-174",
+    "parola": "polvere",
+    "destinazione": "La città invisibile",
+    "motivo": "Distinta da cenere, sabbia e fumo.",
+    "originali": [
+      "Vivo leggera come un sospiro che danza nel vento.",
+      "Dopo la pioggia di estate, mi sveglio sui tuoi stivali.",
+      "Sono lì dove il bambino lascia il suo gioco per correre via.",
+      "Mi distinguo nell'aria più fresca di chi corre sotto il cielo azzurro.",
+      "Sono la fine delicata di ciò che il tempo porta via."
+    ],
+    "indizi": [
+      "Spesso mi noti dove nessuno passa da qualche giorno.",
+      "Un raggio di sole può rivelarmi mentre sono sospesa.",
+      "Mi accumulo anche al chiuso sopra una mensola.",
+      "Un panno umido raccoglie i miei minuscoli granelli.",
+      "Sono l’insieme di particelle fini che si depositano sulle superfici."
+    ]
+  },
+  {
+    "id": "aehtra-176",
+    "parola": "chiave",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-a93ec04de6759c85625d.",
+    "originali": [
+      "Senza di me, molte porte restano per sempre chiuse.",
+      "Il mio valore non sta nella grandezza, ma nel potere di apertura.",
+      "Spesso porto un segreto inciso sulla mia superficie.",
+      "Posso essere un semplice strumento per uscire o un simbolo di eredità.",
+      "Sono la parte metallica che gira, permettendoci di entrare."
+    ]
+  },
+  {
+    "id": "aehtra-181",
+    "parola": "server",
+    "destinazione": "La città invisibile",
+    "motivo": "Il server non coincide con la rete o con un armadio.",
+    "originali": [
+      "Non vivo in casa, ma spesso mi trovo in stanze fresche e isolate.",
+      "Sono il posto dove molti altri dispositivi aspettano la mia connessione.",
+      "Senza di me, la rete si interromperebbe e non potremmo inviare dati.",
+      "Il mio lavoro consiste nel gestire e distribuire le richieste del mondo esterno.",
+      "La mia immagine è quella di un grande armadio pieno di dischi veloci."
+    ],
+    "indizi": [
+      "Molte persone possono usare il mio lavoro nello stesso istante.",
+      "Resto in ascolto anche quando nessuno sta guardando uno schermo.",
+      "Posso conservare una pagina web e inviarla a chi la richiede.",
+      "Chi mi invia richieste in una rete prende il nome di client.",
+      "Sono il sistema che fornisce dati o servizi ai client."
+    ]
+  },
+  {
+    "id": "aehtra-184",
+    "parola": "valle",
+    "destinazione": "Orizzonti in movimento",
+    "motivo": "Cinque segnali diversi al posto di due descrizioni ripetute.",
+    "originali": [
+      "Mi stendo tra i monti come un respiro tra i fianchi alti.",
+      "Mi trovo in fondo ai pendii dove l'acqua corre verso il mare.",
+      "Mi trovo tra i monti come chi si ferma a godersi il fresco.",
+      "Il mio fondo accoglie i corsi d'acqua che scendono dalle montagne.",
+      "Terreno più basso che si trova tra i monti e i pendii."
+    ],
+    "indizi": [
+      "Posso offrire un passaggio naturale a una strada.",
+      "Due versanti si affacciano sul mio fondo.",
+      "L’acqua può scavarmi nel corso dei millenni.",
+      "Se un ghiacciaio mi ha modellata, la mia sezione ricorda spesso una U.",
+      "Sono una depressione allungata fra rilievi."
+    ]
+  },
+  {
+    "id": "aehtra-209",
+    "parola": "oceano",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-2f2ecfa61c1c8b1258b7.",
+    "originali": [
+      "Le mie onde accarezzano le coste per chilometri e chilometri.",
+      "Gli esploratori hanno navigato dentro di me per trovare nuovi mondi.",
+      "Le mie acque si mescolano senza confini verso l'orizzonte.",
+      "Le balene e i delfini trovano in me la loro casa.",
+      "Sono il vasto corpo d'acqua che circonda i continenti."
+    ]
+  },
+  {
+    "id": "aehtra-210",
+    "parola": "penna",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come p008.",
+    "originali": [
+      "Sono uno strumento di cultura usato da chi scrive.",
+      "Posso scrivere con inchiostro nero oppure con colore.",
+      "La mia punta tocca il foglio per lasciare traccia.",
+      "La mia forma è semplice, come quella di una bacchetta.",
+      "Senza di me, le parole non risulterebbero sulla carta."
+    ]
+  },
+  {
+    "id": "aehtra-247",
+    "parola": "matita",
+    "destinazione": "classica",
+    "motivo": "Distinta dalla penna con mina, temperino e gomma.",
+    "originali": [
+      "Spesso mi allineo sul legno lungo il quale scorrono i tuoi pensieri.",
+      "Il mio corpo si consuma man mano che ti aiuto a disegnare le tue idee.",
+      "Non posso scrivere forte come i miei fratelli, ma faccio linee morbide.",
+      "Una punta di gomma mi cura quando mi sbaglio nel tracciare la mia strada.",
+      "Sono un bastoncino di legno e grafite pronto per scrivere o disegnare."
+    ],
+    "indizi": [
+      "Quando lavoro lascio una parte di me sul foglio.",
+      "Con il tempo divento più corta.",
+      "Un temperino mi restituisce la punta.",
+      "Il mio tratto di grafite si cancella con una gomma.",
+      "Sono lo strumento da disegno con una mina racchiusa di solito nel legno."
+    ]
+  },
+  {
+    "id": "aehtra-260",
+    "parola": "dinastia",
+    "destinazione": "torneo-party",
+    "motivo": "Distinta dalla monarchia come forma di governo.",
+    "originali": [
+      "La mia storia si ripete nel tempo come una catena di nomi famosi.",
+      "I membri della mia famiglia regnarono per generazioni successive.",
+      "Spesso mi ritrovo associata a guerre civili o grandi rivoluzioni politiche.",
+      "Un mio ramo può portare al potere un regnante giovane o un monarca anziano.",
+      "Sono la successione ordinata di sovrani che condividono lo stesso sangue."
+    ],
+    "indizi": [
+      "Il mio nome può sopravvivere ai singoli governanti.",
+      "La mia storia spesso appare come un albero di nomi e parentele.",
+      "Posso interrompermi quando manca un erede.",
+      "I Tudor ne formarono una in Inghilterra.",
+      "Sono una successione di sovrani appartenenti alla stessa famiglia."
+    ]
+  },
+  {
+    "id": "aehtra-266",
+    "parola": "scala",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come enc-AFF-00084.",
+    "originali": [
+      "Sono un ponte che unisce due piani diversi.",
+      "Mi alzo verticalmente per portare un po' di ordine.",
+      "Spesso porto dei nomi di cose che non toccano il suolo.",
+      "Le mie stanzette si allineano su un asse preciso.",
+      "Sono un elemento architettonico fatto di gradini o ripiani."
+    ]
+  },
+  {
+    "id": "aehtra-270",
+    "parola": "grembiule",
+    "destinazione": "torneo-party",
+    "motivo": "Distinto dal camice.",
+    "originali": [
+      "Sono il compagno fedele di chi cucina o dipinge.",
+      "Protego il corpo bianco da macchie di colori o liquidi.",
+      "Mi lego spesso alla vita con uno spago o un cinturino.",
+      "Non mi sfilo mai se c'è il rischio di far danni al vestito.",
+      "Sono uno strato di stoffa che crea una barriera pulita."
+    ],
+    "indizi": [
+      "Spesso mi tolgo appena finito il lavoro.",
+      "Posso avere una tasca proprio davanti.",
+      "Mi allaccio intorno alla vita e talvolta anche al collo.",
+      "Un cuoco mi indossa sopra i vestiti contro schizzi e farina.",
+      "Sono l’indumento protettivo che copre soprattutto la parte anteriore del corpo."
+    ]
+  },
+  {
+    "id": "aehtra-272",
+    "parola": "sottosuolo",
+    "destinazione": "La città invisibile",
+    "motivo": "Corretti il genere e i riferimenti alle radici.",
+    "originali": [
+      "Rimango nascosta sotto i tuoi piedi mentre cammini.",
+      "Posso essere buia e silenziosa o piena di corridoi di luce.",
+      "Qui risiedono i segreti di ciò che le radici affondano.",
+      "Nel mio interno le linee si intrecciano per portare energia alle case.",
+      "Non ho cielo né sole, ma sostengo l'intera città sopra di me."
+    ],
+    "indizi": [
+      "Nelle mappe di una città spesso ho un disegno tutto mio.",
+      "Per conoscermi si possono estrarre carote di terreno.",
+      "Posso ospitare falde, gallerie e condotte.",
+      "Gli scavi mi rendono visibile sotto lo strato superficiale.",
+      "Sono la parte del terreno che si trova sotto la superficie."
+    ]
+  },
+  {
+    "id": "aehtra-277",
+    "parola": "tristezza",
+    "destinazione": "torneo-party",
+    "motivo": "Resa più precisa la distinzione tra emozione e nostalgia.",
+    "originali": [
+      "Posso crescere con la nostalgia o con una perdita.",
+      "Avvolgo i pensieri in una luce più grigia.",
+      "Mi sento anche quando nessuna parola basta a dirne la ragione.",
+      "Spesso rendo più difficile affrontare la giornata.",
+      "Sentimento di malinconia o dolore per qualcosa di assente o finito."
+    ],
+    "indizi": [
+      "Posso durare anche dopo che un momento difficile è passato.",
+      "Non occorre aver perso una persona per provarmi.",
+      "Posso accompagnarmi al pianto o al bisogno di conforto.",
+      "La gioia è l’emozione che più spesso mi viene opposta.",
+      "Sono lo stato d’animo di chi si sente abbattuto o addolorato."
+    ]
+  },
+  {
+    "id": "aehtra-285",
+    "parola": "cyberspazio",
+    "destinazione": "La città invisibile",
+    "motivo": "Eliminata la definizione circolare.",
+    "originali": [
+      "È un ambiente da cui molti si allontanano e a cui tornano senza staccare gli occhi.",
+      "Vi si vive attraverso schermi e connessioni.",
+      "Viaggio e tempo vi hanno un significato diverso che nella vita reale.",
+      "Vi si creano città, gallerie d’arte e chat che esistono solo nel virtuale.",
+      "Ambiente complessivo di spazi, reti e ambienti digitali."
+    ],
+    "indizi": [
+      "Attraversarmi non richiede un biglietto di viaggio.",
+      "Le distanze che contano per me dipendono anche dalle connessioni.",
+      "Posso ospitare una piazza in cui conversano persone lontanissime.",
+      "Le reti informatiche costituiscono la mia infrastruttura.",
+      "Sono lo spazio virtuale in cui si svolgono attività e interazioni digitali."
+    ]
+  },
+  {
+    "id": "aehtra-295",
+    "parola": "teoria",
+    "destinazione": "Il taccuino delle prove",
+    "motivo": "Una teoria scientifica non richiede necessariamente equazioni.",
+    "originali": [
+      "Spiego relazioni tra fenomeni in modo ordinato.",
+      "Posso diventare un modello per previsioni.",
+      "La relatività di Einstein è un mio esempio celebre.",
+      "Nella scienza una formula e le sue deduzioni fanno parte di me.",
+      "Insieme coerente di principi e equazioni che descrive un fenomeno naturale."
+    ],
+    "indizi": [
+      "Collego fatti che sembravano separati.",
+      "Posso suggerire cosa cercare nella prossima misura.",
+      "I miei risultati devono reggere al confronto con le evidenze.",
+      "L’evoluzione per selezione naturale e la relatività sono due miei esempi.",
+      "Sono un quadro coerente di principi che spiega una classe di fenomeni."
+    ]
+  },
+  {
+    "id": "aehtra-297",
+    "parola": "equinozio",
+    "destinazione": "Orizzonti in movimento",
+    "motivo": "Corretti lingua e ordine delle stagioni.",
+    "originali": [
+      "Nel mondo antico si celebrava la mia llegada con feste legate al raccolto.",
+      "Giorno e notte, come durata, si equivalgono approssimativamente in molte zone.",
+      "Segnalo l'inizio di una stagione quando mi guardi con un calendario astronomico.",
+      "Avviene due volte all'anno: nel secondo caso seguo il solstizio d'inverno.",
+      "Circa il 21 marzo e il 23 settembre, quando il Sole passa direttamente sopra l'equatore."
+    ],
+    "indizi": [
+      "Torno due volte durante un giro della Terra intorno al Sole.",
+      "Nello stesso istante ha inizio una stagione diversa nei due emisferi.",
+      "In molte regioni le ore di luce e di buio sono allora quasi uguali.",
+      "Cado in marzo e in settembre.",
+      "È l’istante in cui il Sole attraversa l’equatore celeste."
+    ]
+  },
+  {
+    "id": "aehtra-298",
+    "parola": "calendario",
+    "destinazione": "torneo-party",
+    "motivo": "Sostituita la frase sulla presunta invenzione dei mesi.",
+    "originali": [
+      "In certe culture conto il giorno a partire dal tramonto.",
+      "Mi servono regole periodiche per rispondere a «quando?».",
+      "Inventai forme con mesi e numeri, come quella giuliana.",
+      "Il mio aspetto varia a seconda di chi mi usa e della tradizione.",
+      "Sistema dei giorni in settimane, mesi e anni per ordinare il tempo."
+    ],
+    "indizi": [
+      "Mi consulta anche chi non vuole conoscere l’ora.",
+      "Una festa può tornare alla stessa posizione sulle mie pagine.",
+      "Talvolta devo ospitare un giorno aggiuntivo.",
+      "Giuliano e gregoriano sono nomi di due miei sistemi.",
+      "Organizzo il tempo in giorni, mesi e anni."
+    ]
+  },
+  {
+    "id": "aehtra-300",
+    "parola": "foresta",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-4f6fe19eb0c9771630e3.",
+    "originali": [
+      "È un mondo ricco di creature e di cicliche stagioni.",
+      "Accoglie molti ecosistemi con vita selvaggia.",
+      "Permette di riparo molte specie.",
+      "I suoi spazi sono dominati dalla crescita degli alberi nel corso dei secoli.",
+      "Ecossistema esteso caratterizzato da una coperta arborea e da un ciclo vitale che si tramanda tra gli alberi."
+    ]
+  },
+  {
+    "id": "aehtra-302",
+    "parola": "ecosistema",
+    "destinazione": "torneo-party",
+    "motivo": "Distinto dall’habitat attraverso scambi tra ambiente e organismi.",
+    "originali": [
+      "Comprende organismi viventi e i loro ambienti.",
+      "Consente scambi tra creature e condizioni del clima.",
+      "Contiene catene di cibo e cicli dell'acqua e dei nutrienti.",
+      "L'equilibrio è importante per la sua sopravvivenza.",
+      "Insieme di comunità biologiche e ambienti che interagiscono per sostenere la vita."
+    ],
+    "indizi": [
+      "Può stare in uno stagno o estendersi a una foresta.",
+      "La luce e i nutrienti ne condizionano il funzionamento.",
+      "Al suo interno la materia circola e l’energia passa lungo catene alimentari.",
+      "Ne fanno parte sia la comunità biologica sia i fattori fisici locali.",
+      "È il sistema formato dagli organismi e dall’ambiente con cui interagiscono."
+    ]
+  },
+  {
+    "id": "aehtra-327",
+    "parola": "crepuscolo",
+    "destinazione": "Orizzonti in movimento",
+    "motivo": "Distinto dall’equinozio: riguarda la luce, non la durata del giorno.",
+    "originali": [
+      "Annuncio il cambio tra due momenti del giorno.",
+      "La luce si fa più debole o, al contrario, più intensa.",
+      "È il momento in cui le ombre si allungano o si accorciano.",
+      "Con il mio arrivo i colori cambiano nel cielo.",
+      "Momento di luce e di buio quasi uguali, tra giorno e notte."
+    ],
+    "indizi": [
+      "Mi riconosci anche senza guardare l’orologio.",
+      "Posso precedere l’alba o seguire il tramonto.",
+      "Le stelle più brillanti diventano visibili mentre il cielo è ancora chiaro.",
+      "La luce diffusa dall’atmosfera arriva anche col Sole sotto l’orizzonte.",
+      "Sono il chiarore fra il giorno pieno e il buio della notte."
+    ]
+  },
+  {
+    "id": "aehtra-328",
+    "parola": "tsunami",
+    "destinazione": "Orizzonti in movimento",
+    "motivo": "Precisata la differenza tra un’onda del vento e lo spostamento della colonna d’acqua.",
+    "originali": [
+      "Mi muovo spesso a grande velocità a seguito di un evento terrestre.",
+      "Le mie creste possono essere invisibili fino a raggiungere la costa.",
+      "Sono un fenomeno oceanico che può causare disastri.",
+      "Mi sollevo vicino a un terremoto sottomarino.",
+      "Onda oceanica di grande energia generata da un cambiamento improvviso del fondale."
+    ],
+    "indizi": [
+      "Posso attraversare un oceano senza farmi notare da una nave.",
+      "Al largo le mie creste sono molto distanti tra loro.",
+      "Quando il fondale diventa basso posso crescere in altezza.",
+      "Spesso mi innesca lo spostamento del fondale durante un sisma.",
+      "Sono una serie di onde marine prodotte dallo spostamento improvviso di una grande massa d’acqua."
+    ]
+  },
+  {
+    "id": "aehtra-340",
+    "parola": "esame",
+    "destinazione": "Il taccuino delle prove",
+    "motivo": "Eliminato il passaggio obbligatorio di anno.",
+    "originali": [
+      "È un momento importante per ogni studente.",
+      "Si svolge in un contesto formale e controllato.",
+      "Consiste in domande o esercizi da svolgere.",
+      "Il risultato ne determina il grado o l'anno successivo.",
+      "Valutazione formale del sapere attraverso compiti e domande."
+    ],
+    "indizi": [
+      "Mi si può affrontare più di una volta.",
+      "Prima di me si ripassa, dopo di me si aspetta un esito.",
+      "A volte una commissione segue il mio svolgimento.",
+      "Posso avere una parte scritta, una orale o una prova pratica.",
+      "Sono una verifica formale della preparazione di un candidato."
+    ]
+  },
+  {
+    "id": "aehtra-352",
+    "parola": "autostrada",
+    "destinazione": "La città invisibile",
+    "motivo": "Sostituiti gli indizi generici con caratteristiche della strada.",
+    "originali": [
+      "Sono riservata principalmente al traffico veloce.",
+      "Molti miei tratti sono a più corsie.",
+      "Il servizio è un mio tratto distintivo in molte città.",
+      "I miei segnali indicano limiti di velocità e uscite.",
+      "Via di comunicazione riservata ai veicoli motorizzati, spesso a scorrimento libero."
+    ],
+    "indizi": [
+      "Chi mi progetta cerca di evitare interruzioni al viaggio.",
+      "Le mie uscite sono segnalate con largo anticipo.",
+      "Si entra in me tramite rampe e svincoli.",
+      "Le mie carreggiate sono separate e mancano incroci a raso.",
+      "Sono la strada ad accesso controllato dedicata al traffico veloce."
+    ]
+  },
+  {
+    "id": "aehtra-353",
+    "parola": "augurio",
+    "destinazione": "torneo-party",
+    "motivo": "Allargato oltre le sole feste di fine anno.",
+    "originali": [
+      "Mi rivolgo al futuro di chi mi riceve.",
+      "Aspetto che i dettagli della vita prendano il loro corso.",
+      "Posso rendere più dolce il Natale in attesa di un momento preciso.",
+      "Spesso parto da una persona e arrivo a un'altra con parole scritte o parlate.",
+      "Spirito di speranza e desiderio che accompagna le feste di fine anno."
+    ],
+    "indizi": [
+      "Posso viaggiare anche su un semplice biglietto.",
+      "Riguardo qualcosa che deve ancora accadere.",
+      "Chi mi esprime desidera un bene per un’altra persona.",
+      "«Buon viaggio» è un mio esempio.",
+      "Sono l’espressione di un desiderio favorevole rivolto a qualcuno."
+    ]
+  },
+  {
+    "id": "aehtra-355",
+    "parola": "globo",
+    "destinazione": "revisione",
+    "motivo": "Globo, sfera di neve e lampada risultano tutti plausibili.",
+    "originali": [
+      "Sono un ornamento appeso che può rimanere immobile.",
+      "Il mio corpo è di solito di vetro e contiene una sostanza trasparente.",
+      "Il più piccolo di me può essere appeso a un lampione.",
+      "Sono spesso trasparente e ricoperto di stelle o neve.",
+      "Sfera decorativa trasparente appesa che, quando si accende la luce, fa tremolare il giorno intero."
+    ]
+  },
+  {
+    "id": "aehtra-356",
+    "parola": "sultana",
+    "destinazione": "revisione",
+    "motivo": "La definizione confonde un titolo con la regina vedova. Va scelto un contesto storico preciso.",
+    "originali": [
+      "La mia origine è legata a un titolo e a una casa reale.",
+      "In questo contesto sono una persona distinta dalla vedova.",
+      "Posso essere menzionata in relazione a un marito.",
+      "Nella tradizione è associata a un costume di cortesia.",
+      "Donna di rango elevato che riceve una regina vedova come titolo onorifico."
+    ]
+  },
+  {
+    "id": "aehtra-379",
+    "parola": "osservazione",
+    "destinazione": "Il taccuino delle prove",
+    "motivo": "Sostituito il riferimento poco discriminante a Herschel.",
+    "originali": [
+      "È il primo passo di molte indagini scientifiche.",
+      "Comporta raccogliere informazioni senza modificarle ancora.",
+      "Può avvenire con i sensi o con strumenti potenti.",
+      "Herschel la fece quando capì che lo spettro visibile non era tutto.",
+      "Raccolta di dati e fatti ottenuta esaminando il mondo naturale."
+    ],
+    "indizi": [
+      "Posso iniziare prima che qualcuno abbia una spiegazione.",
+      "Un taccuino conserva l’ora e le condizioni in cui avvengo.",
+      "Una lente o un telescopio ampliano ciò che posso cogliere.",
+      "A differenza dell’esperimento, posso avvenire senza intervenire sul fenomeno.",
+      "Sono l’esame attento di ciò che accade per raccogliere dati."
+    ]
+  },
+  {
+    "id": "aehtra-385",
+    "parola": "pianoforte",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-f5e7b8d5ee77afee8674.",
+    "originali": [
+      "La mia tastiera è divisa in note bianche e nere.",
+      "Al tocco produco suoni grazie a piccoli martelletti.",
+      "Posso avere ottantotto tasti e venire suonato suonato in salotto.",
+      "È uno degli strumenti più noti e riconoscenti a tutto il mondo.",
+      "Strumento a tastiera in cui i tasti azionano martelletti per colpire le corde."
+    ]
+  },
+  {
+    "id": "aehtra-386",
+    "parola": "pignatelle",
+    "destinazione": "revisione",
+    "motivo": "La ricetta e la tradizione regionale richiedono una fonte verificabile.",
+    "originali": [
+      "Si mangiano a coppie durante la vigilia di Natale in molte case.",
+      "La loro polpa è dolce e si ottiene da un unico frutto appassito.",
+      "Nella tradizione piemontese ne servono tre: due per chi non ne mangia e una per tutte le persone in casa.",
+      "Spesso si servono dopo la cena, quando la casa è già animata dalla festa.",
+      "Dolce ottenuto dal fichi secchi, servito in famiglia prima di Natale."
+    ]
+  },
+  {
+    "id": "aehtra-396",
+    "parola": "candela",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come gen-0081176623181d6a7881.",
+    "originali": [
+      "La mia vita si accorcia mentre svolgo il mio compito.",
+      "Il calore trasforma parte del mio corpo in liquido.",
+      "Posso accompagnare un rito o un compleanno.",
+      "Una piccola fibra alimenta la mia fiamma.",
+      "Sono una fonte luminosa di cera e stoppino."
+    ]
+  },
+  {
+    "id": "aehtra-439",
+    "parola": "fotosintesi",
+    "destinazione": "duplicato",
+    "motivo": "La soluzione esiste già nel catalogo come enc-AFF-00067.",
+    "originali": [
+      "Serve alle piante a vivere senza mangiare.",
+      "Produce uno zucchero e libera un gas che respiriamo.",
+      "Richiede luce, acqua e anidride carbonica.",
+      "Con la clorofilla cattura l'energia del Sole.",
+      "È il processo con cui le piante fabbricano i propri nutrienti."
+    ]
+  },
+  {
+    "id": "aehtra-535",
+    "parola": "pialla",
+    "destinazione": "torneo-party",
+    "motivo": "Distinta dalla sola lama e anticipazione eliminata.",
+    "originali": [
+      "Sono uno strumento con un manico e una lama, per il lavoro di un falegname.",
+      "Il mio taglio va in una direzione sola, dritto e piano.",
+      "Con una mano la guida, con l'altra il legno diventa piano.",
+      "Il mio tocco rimuove lo spessore, e il legno resta liscio e uniforme.",
+      "Sono una lama piana che il falegname passa sul legno per renderlo liscio."
+    ],
+    "indizi": [
+      "Il materiale che tolgo è spesso più sottile di una foglia.",
+      "Lavoro seguendo di preferenza la direzione delle fibre.",
+      "Dietro di me possono restare trucioli arricciati.",
+      "La lama sporge appena dalla suola che scorre sulla tavola.",
+      "Sono l’attrezzo da falegname per spianare e lisciare il legno."
+    ]
+  },
+  {
+    "id": "aehtra-568",
+    "parola": "tecnica",
+    "destinazione": "Il taccuino delle prove",
+    "motivo": "Ancorata la risposta a un modo appreso di eseguire un compito.",
+    "originali": [
+      "Consento di fare bene senza dover rifare tutto da capo.",
+      "Chi mi padroneggia risolve molti problemi con uno stesso metodo.",
+      "Studio e pratica mi rendono precisa e sicura.",
+      "Il mio uso è fondamentale in arte e scienza.",
+      "Un insieme di procedure per risolvere problemi o realizzare un lavoro."
+    ],
+    "indizi": [
+      "L’allenamento può rendermi quasi automatica.",
+      "Due persone possono ottenere lo stesso risultato usandomi in modi diversi.",
+      "Un maestro può mostrarmi con le mani prima di spiegarmi a parole.",
+      "Nel disegno ho esempi come il tratteggio e lo sfumato.",
+      "Sono un insieme di procedimenti pratici propri di un’arte o di un mestiere."
+    ]
+  },
+  {
+    "id": "aehtra-599",
+    "parola": "astrologo",
+    "destinazione": "torneo-party",
+    "motivo": "Distinto dall’astronomo senza presentare l’oroscopo come scienza.",
+    "originali": [
+      "Mi fido dei cieli per capire i destini.",
+      "Cerco nei cieli ciò che non si vede con gli occhi.",
+      "Traduco le posizioni dei corpi celesti in parole.",
+      "Chi mi consulta vuole sapere qual è il suo domani.",
+      "Persona che studia l'influenza degli astri sugli eventi della vita."
+    ],
+    "indizi": [
+      "Una data di nascita è spesso il mio punto di partenza.",
+      "Uso una carta che raffigura il cielo per un certo momento.",
+      "Interpreto posizioni e segni dello zodiaco.",
+      "A volte firmo una rubrica di oroscopi.",
+      "Sono la persona che interpreta gli astri secondo la tradizione astrologica."
+    ],
+    "forme": [
+      "astrologo",
+      "astrologi",
+      "astrologa",
+      "astrologhe"
+    ]
+  },
+  {
+    "id": "aehtra-600",
+    "parola": "pavone",
+    "destinazione": "classica",
+    "motivo": "Corretti colore e funzione delle penne ornamentali.",
+    "originali": [
+      "Tutto l'anno mi tengo nascosto, poi io mi mostro al massimo.",
+      "Mi faccio bello per impressionare chi guarda.",
+      "Le mie piume blu, verdi e dorati si aprono come un grande aereo.",
+      "Sulla testa ho una corona nera con tante punte.",
+      "Uccello da giardino noto per la sua grande e colorata coda."
+    ],
+    "indizi": [
+      "Il mio richiamo si sente anche quando non mi vedi.",
+      "Vivo a terra, ma posso volare su un ramo per riposare.",
+      "Nel maschio le lunghe penne ornamentali portano macchie simili a occhi.",
+      "Durante il corteggiamento il maschio apre il suo ventaglio.",
+      "Sono l’uccello famoso per la ruota del maschio."
+    ]
+  }
+]

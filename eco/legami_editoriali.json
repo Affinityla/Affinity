@@ -1,0 +1,978 @@
+{
+  "situazioni": [
+    [
+      "apparecchiare",
+      "tavolo",
+      "bicchiere",
+      "tazza",
+      "bottiglia",
+      "forchetta",
+      "coltello",
+      "piatto",
+      "tovaglia",
+      "posata",
+      "acqua"
+    ],
+    [
+      "illuminazione",
+      "candela",
+      "lampada",
+      "lampadina",
+      "lanterna",
+      "luce",
+      "buio",
+      "fiamma"
+    ],
+    [
+      "temporale",
+      "pioggia",
+      "ombrello",
+      "nuvola",
+      "vento",
+      "fulmine",
+      "tuono",
+      "impermeabile"
+    ],
+    [
+      "colazione",
+      "caffè",
+      "tazza",
+      "latte",
+      "biscotto",
+      "pane",
+      "burro",
+      "miele"
+    ],
+    [
+      "cucina",
+      "pentola",
+      "padella",
+      "cuoco",
+      "fornello",
+      "mestolo",
+      "coperchio",
+      "pasta",
+      "riso"
+    ],
+    [
+      "scuola",
+      "matita",
+      "penna",
+      "gomma",
+      "quaderno",
+      "lavagna",
+      "zaino",
+      "astuccio"
+    ],
+    [
+      "orchestra",
+      "violino",
+      "viola",
+      "violoncello",
+      "tromba",
+      "tamburo",
+      "pianoforte",
+      "spartito",
+      "archetto"
+    ],
+    [
+      "viaggio",
+      "aeroporto",
+      "aereo",
+      "valigia",
+      "biglietto",
+      "passaporto",
+      "passeggero"
+    ],
+    [
+      "cantiere",
+      "martello",
+      "chiodo",
+      "pinza",
+      "cacciavite",
+      "vite",
+      "legno"
+    ],
+    [
+      "automobile",
+      "ruota",
+      "volante",
+      "strada",
+      "autista",
+      "motore",
+      "garage"
+    ],
+    [
+      "serratura",
+      "chiave",
+      "porta",
+      "lucchetto",
+      "scassinatore"
+    ],
+    [
+      "bagno",
+      "specchio",
+      "sapone",
+      "pettine",
+      "asciugamano",
+      "lavandino"
+    ],
+    [
+      "camera",
+      "letto",
+      "cuscino",
+      "materasso",
+      "coperta",
+      "sveglia"
+    ],
+    [
+      "biblioteca",
+      "libro",
+      "scaffale",
+      "lettura",
+      "prestito",
+      "bibliotecario"
+    ],
+    [
+      "batteria",
+      "pila",
+      "circuito",
+      "elettrodo",
+      "elettricità",
+      "ricarica"
+    ],
+    [
+      "calcio",
+      "gol",
+      "calciatore",
+      "pallone",
+      "stadio",
+      "porta"
+    ],
+    [
+      "mosca",
+      "cremlino",
+      "russia",
+      "capitale"
+    ],
+    [
+      "penna",
+      "inchiostro",
+      "foglio",
+      "scrittura",
+      "quaderno"
+    ],
+    [
+      "riso",
+      "chicco",
+      "risaia",
+      "risotto",
+      "cereale"
+    ],
+    [
+      "bilancia",
+      "pesare",
+      "massa",
+      "peso",
+      "piatto"
+    ],
+    [
+      "ancora",
+      "porto",
+      "fondale",
+      "nave",
+      "ormeggio"
+    ]
+  ],
+  "categorie": [
+    [
+      "bicchiere",
+      "bottiglia",
+      "tazza",
+      "brocca",
+      "caraffa",
+      "boccale"
+    ],
+    [
+      "candela",
+      "lampada",
+      "lampadina",
+      "lanterna",
+      "torcia"
+    ],
+    [
+      "forchetta",
+      "coltello",
+      "cucchiaio",
+      "cucchiaino"
+    ],
+    [
+      "viola",
+      "violino",
+      "violoncello",
+      "contrabbasso"
+    ],
+    [
+      "sedia",
+      "sgabello",
+      "poltrona",
+      "divano",
+      "panca"
+    ],
+    [
+      "orologio",
+      "cronometro",
+      "sveglia",
+      "clessidra"
+    ],
+    [
+      "chiave",
+      "grimaldello"
+    ],
+    [
+      "pavone",
+      "fagiano",
+      "tacchino"
+    ],
+    [
+      "matita",
+      "penna",
+      "pennarello",
+      "pastello"
+    ],
+    [
+      "limone",
+      "agrume"
+    ],
+    [
+      "valigia",
+      "bagaglio"
+    ],
+    [
+      "neve",
+      "precipitazione"
+    ],
+    [
+      "patata",
+      "tubero"
+    ],
+    [
+      "forchetta",
+      "posata"
+    ],
+    [
+      "mosca",
+      "capitale",
+      "roma",
+      "parigi",
+      "berlino"
+    ],
+    [
+      "riso",
+      "cereale",
+      "grano",
+      "orzo",
+      "avena"
+    ],
+    [
+      "calcio",
+      "sport",
+      "rugby",
+      "pallavolo"
+    ],
+    [
+      "batteria",
+      "pila",
+      "accumulatore"
+    ],
+    [
+      "penna",
+      "biro",
+      "stilografica"
+    ],
+    [
+      "bilancia",
+      "dinamometro",
+      "strumento"
+    ]
+  ],
+  "relazioni": {
+    "bicchiere": {
+      "vetro": "materiale",
+      "orlo": "parte",
+      "bere": "uso",
+      "acqua": "contenuto"
+    },
+    "ombrello": {
+      "pioggia": "protezione",
+      "stecca": "parte",
+      "manico": "parte",
+      "tela": "materiale"
+    },
+    "forchetta": {
+      "rebbio": "parte",
+      "acciaio": "materiale",
+      "infilzare": "uso"
+    },
+    "orologio": {
+      "lancetta": "parte",
+      "quadrante": "parte",
+      "ora": "misura",
+      "polso": "luogo"
+    },
+    "sedia": {
+      "schienale": "parte",
+      "seduta": "parte",
+      "legno": "materiale",
+      "sedersi": "uso"
+    },
+    "gatto": {
+      "fusa": "suono",
+      "miagolio": "suono",
+      "vibrissa": "parte"
+    },
+    "pane": {
+      "farina": "ingrediente",
+      "forno": "luogo",
+      "lievito": "ingrediente",
+      "mollica": "parte",
+      "crosta": "parte"
+    },
+    "chiave": {
+      "serratura": "azione",
+      "lucchetto": "azione",
+      "dente": "parte",
+      "aprire": "uso"
+    },
+    "specchio": {
+      "riflesso": "effetto",
+      "vetro": "materiale",
+      "luce": "fenomeno"
+    },
+    "candela": {
+      "stoppino": "parte",
+      "cera": "materiale",
+      "fiamma": "effetto",
+      "luce": "effetto"
+    },
+    "automobile": {
+      "volante": "parte",
+      "ruota": "parte",
+      "motore": "parte",
+      "strada": "luogo"
+    },
+    "martello": {
+      "chiodo": "uso",
+      "manico": "parte",
+      "testa": "parte"
+    },
+    "miele": {
+      "ape": "produttore",
+      "nettare": "materia",
+      "alveare": "luogo",
+      "melata": "materia"
+    },
+    "violino": {
+      "archetto": "strumento",
+      "corda": "parte",
+      "ponte": "parte"
+    },
+    "matita": {
+      "grafite": "materiale",
+      "mina": "parte"
+    },
+    "pavone": {
+      "penna": "parte",
+      "ruota": "esibizione",
+      "coda": "parte",
+      "piumaggio": "aspetto"
+    },
+    "pioggia": {
+      "goccia": "parte",
+      "nuvola": "origine",
+      "ombrello": "protezione"
+    },
+    "biscotto": {
+      "farina": "ingrediente",
+      "forno": "cottura"
+    },
+    "orso": {
+      "pelliccia": "rivestimento",
+      "tana": "rifugio"
+    },
+    "zebra": {
+      "strisce": "aspetto",
+      "savana": "habitat"
+    },
+    "lago": {
+      "riva": "margine",
+      "bacino": "sede"
+    },
+    "pentola": {
+      "coperchio": "parte",
+      "fornello": "luogo"
+    },
+    "cioccolato": {
+      "cacao": "ingrediente",
+      "tavoletta": "forma"
+    },
+    "quercia": {
+      "ghianda": "frutto",
+      "corteccia": "parte"
+    },
+    "tram": {
+      "rotaia": "guida",
+      "fermata": "luogo"
+    },
+    "formaggio": {
+      "latte": "materia",
+      "caglio": "coagulante"
+    },
+    "elicottero": {
+      "rotore": "parte",
+      "elica": "parte",
+      "decollo": "azione"
+    },
+    "aeroporto": {
+      "pista": "parte",
+      "terminal": "parte",
+      "aereo": "mezzo"
+    },
+    "telefono": {
+      "cornetta": "parte",
+      "chiamata": "funzione",
+      "microfono": "parte"
+    },
+    "farina": {
+      "grano": "materia",
+      "mulino": "luogo",
+      "macinazione": "produzione"
+    },
+    "uva": {
+      "acino": "parte",
+      "vite": "pianta",
+      "grappolo": "forma"
+    },
+    "ferro": {
+      "ruggine": "prodotto",
+      "acciaio": "lega",
+      "magnete": "interazione"
+    },
+    "autobus": {
+      "fermata": "luogo",
+      "biglietto": "accesso",
+      "passeggero": "utente"
+    },
+    "nave": {
+      "scafo": "parte",
+      "porto": "luogo",
+      "timone": "parte"
+    },
+    "limone": {
+      "scorza": "parte",
+      "succo": "prodotto"
+    },
+    "cuffie": {
+      "orecchio": "luogo",
+      "musica": "uso",
+      "archetto": "parte"
+    },
+    "microfono": {
+      "voce": "ingresso",
+      "suono": "ingresso",
+      "membrana": "parte"
+    },
+    "nebbia": {
+      "gocciolina": "componente",
+      "visibilità": "effetto"
+    },
+    "coccinella": {
+      "afide": "preda",
+      "elitra": "parte"
+    },
+    "imbuto": {
+      "beccuccio": "parte",
+      "bottiglia": "destinazione",
+      "travaso": "uso"
+    },
+    "fiume": {
+      "alveo": "luogo",
+      "sorgente": "origine",
+      "foce": "parte"
+    },
+    "arcobaleno": {
+      "luce": "origine",
+      "goccia": "mezzo",
+      "colore": "aspetto"
+    },
+    "valigia": {
+      "manico": "parte",
+      "viaggio": "uso"
+    },
+    "foresta": {
+      "albero": "componente",
+      "sottobosco": "parte"
+    },
+    "tennis": {
+      "racchetta": "strumento",
+      "pallina": "strumento",
+      "rete": "attrezzatura"
+    },
+    "fungo": {
+      "spora": "riproduzione",
+      "micelio": "parte",
+      "ifa": "parte"
+    },
+    "canoa": {
+      "pagaia": "strumento",
+      "scafo": "parte",
+      "fiume": "luogo"
+    },
+    "pinza": {
+      "ganascia": "parte",
+      "manico": "parte",
+      "presa": "uso"
+    },
+    "lasagna": {
+      "sfoglia": "parte",
+      "forno": "luogo",
+      "ragù": "ingrediente"
+    },
+    "lampada": {
+      "luce": "effetto",
+      "lampadina": "parte",
+      "paralume": "parte"
+    },
+    "elefante": {
+      "proboscide": "parte",
+      "zanna": "parte"
+    },
+    "tromba": {
+      "bocchino": "parte",
+      "pistone": "parte",
+      "ottone": "materiale"
+    },
+    "lampone": {
+      "arbusto": "pianta",
+      "drupeola": "parte",
+      "ricettacolo": "parte"
+    },
+    "portafoglio": {
+      "banconota": "contenuto",
+      "carta": "contenuto",
+      "tasca": "luogo"
+    },
+    "coniglio": {
+      "tana": "rifugio",
+      "incisivo": "parte"
+    },
+    "ciliegia": {
+      "nocciolo": "parte",
+      "picciolo": "parte",
+      "albero": "origine"
+    },
+    "pettine": {
+      "dente": "parte",
+      "capelli": "uso"
+    },
+    "stampante": {
+      "inchiostro": "materiale",
+      "toner": "materiale",
+      "carta": "supporto"
+    },
+    "melanzana": {
+      "buccia": "parte",
+      "orto": "luogo"
+    },
+    "forbici": {
+      "lama": "parte",
+      "perno": "parte",
+      "taglio": "uso"
+    },
+    "libro": {
+      "pagina": "parte",
+      "copertina": "parte",
+      "lettura": "uso"
+    },
+    "caffè": {
+      "chicco": "materia",
+      "tostatura": "lavorazione",
+      "tazzina": "contenitore"
+    },
+    "ciclismo": {
+      "bicicletta": "mezzo",
+      "pedale": "strumento"
+    },
+    "asciugamano": {
+      "spugna": "tessuto",
+      "cotone": "materiale",
+      "bagno": "luogo"
+    },
+    "tamburo": {
+      "membrana": "parte",
+      "bacchetta": "strumento",
+      "percussione": "azione"
+    },
+    "museo": {
+      "sala": "parte",
+      "collezione": "contenuto",
+      "mostra": "attività"
+    },
+    "zanzara": {
+      "puntura": "azione",
+      "larva": "stadio",
+      "proboscide": "parte"
+    },
+    "cuoco": {
+      "cucina": "luogo",
+      "ricetta": "istruzione",
+      "fornello": "strumento"
+    },
+    "zaino": {
+      "spallaccio": "parte",
+      "schiena": "luogo",
+      "cerniera": "parte"
+    },
+    "aereo": {
+      "ala": "parte",
+      "fusoliera": "parte",
+      "aeroporto": "luogo"
+    },
+    "tavolo": {
+      "piano": "parte",
+      "gamba": "parte",
+      "legno": "materiale"
+    },
+    "cipolla": {
+      "bulbo": "parte",
+      "orto": "luogo",
+      "soffritto": "uso"
+    },
+    "lievito": {
+      "impasto": "uso",
+      "fermentazione": "processo",
+      "pane": "prodotto"
+    },
+    "letto": {
+      "materasso": "parte",
+      "cuscino": "accessorio",
+      "sonno": "uso"
+    },
+    "cacciavite": {
+      "vite": "uso",
+      "punta": "parte",
+      "manico": "parte"
+    },
+    "padella": {
+      "manico": "parte",
+      "fornello": "luogo",
+      "frittura": "uso"
+    },
+    "lattuga": {
+      "foglia": "parte",
+      "orto": "luogo",
+      "insalata": "uso"
+    },
+    "delfino": {
+      "ecolocalizzazione": "funzione",
+      "pinna": "parte",
+      "mare": "habitat"
+    },
+    "pappagallo": {
+      "becco": "parte",
+      "piuma": "parte"
+    },
+    "formica": {
+      "formicaio": "habitat",
+      "colonia": "organizzazione",
+      "antenna": "parte"
+    },
+    "riso": {
+      "chicco": "parte",
+      "risaia": "luogo",
+      "risotto": "prodotto"
+    },
+    "tartaruga": {
+      "carapace": "parte",
+      "piastrone": "parte"
+    },
+    "neve": {
+      "ghiaccio": "materia",
+      "fiocco": "parte"
+    },
+    "pallavolo": {
+      "rete": "attrezzatura",
+      "battuta": "azione",
+      "schiacciata": "azione"
+    },
+    "frittata": {
+      "uovo": "ingrediente",
+      "padella": "strumento"
+    },
+    "gelato": {
+      "cono": "contenitore",
+      "gelatiera": "strumento"
+    },
+    "yogurt": {
+      "latte": "materia",
+      "fermentazione": "processo",
+      "fermento": "agente"
+    },
+    "cavallo": {
+      "zoccolo": "parte",
+      "sella": "attrezzatura",
+      "criniera": "parte"
+    },
+    "torta": {
+      "stampo": "strumento",
+      "forno": "cottura",
+      "fetta": "parte"
+    },
+    "nuoto": {
+      "piscina": "luogo",
+      "bracciata": "azione",
+      "stile": "tecnica"
+    },
+    "spaghetti": {
+      "grano": "materia",
+      "forchetta": "strumento",
+      "sugo": "condimento"
+    },
+    "teatro": {
+      "palcoscenico": "luogo",
+      "attore": "interprete",
+      "sipario": "parte"
+    },
+    "patata": {
+      "amido": "componente",
+      "buccia": "parte"
+    },
+    "stazione": {
+      "binario": "parte",
+      "treno": "mezzo",
+      "banchina": "parte"
+    },
+    "camion": {
+      "merce": "carico",
+      "cabina": "parte",
+      "autista": "conducente"
+    },
+    "fragola": {
+      "achenio": "parte",
+      "ricettacolo": "parte",
+      "pianta": "origine"
+    },
+    "anguria": {
+      "polpa": "parte",
+      "buccia": "parte",
+      "seme": "parte"
+    },
+    "scoiattolo": {
+      "coda": "parte",
+      "ghianda": "cibo",
+      "albero": "habitat"
+    },
+    "farfalla": {
+      "bruco": "stadio",
+      "crisalide": "stadio",
+      "ala": "parte"
+    },
+    "latte": {
+      "mammella": "origine",
+      "lattosio": "componente",
+      "formaggio": "prodotto"
+    },
+    "granchio": {
+      "chela": "parte",
+      "carapace": "parte"
+    },
+    "nuvola": {
+      "goccia": "componente",
+      "ghiaccio": "componente",
+      "cielo": "luogo"
+    },
+    "chitarra": {
+      "corda": "parte",
+      "plettro": "strumento",
+      "manico": "parte"
+    },
+    "biblioteca": {
+      "libro": "contenuto",
+      "prestito": "servizio",
+      "scaffale": "parte"
+    },
+    "trattore": {
+      "aratro": "attrezzatura",
+      "campo": "luogo"
+    },
+    "ragno": {
+      "seta": "prodotto",
+      "ragnatela": "prodotto",
+      "zampa": "parte"
+    },
+    "cuscino": {
+      "federa": "rivestimento",
+      "imbottitura": "parte",
+      "testa": "uso"
+    },
+    "aglio": {
+      "spicchio": "parte",
+      "bulbo": "parte",
+      "condimento": "uso"
+    },
+    "sapone": {
+      "lavaggio": "uso",
+      "grasso": "materia",
+      "schiuma": "effetto"
+    },
+    "carota": {
+      "radice": "parte",
+      "orto": "luogo",
+      "carotene": "componente"
+    },
+    "mosca": {
+      "cremlino": "luogo",
+      "russia": "paese",
+      "capitale": "ruolo"
+    },
+    "batteria": {
+      "elettrodo": "parte",
+      "carica": "funzione",
+      "elettricità": "effetto",
+      "ricarica": "processo",
+      "circuito": "uso"
+    },
+    "calcio": {
+      "pallone": "strumento",
+      "stadio": "luogo",
+      "gol": "obiettivo",
+      "piede": "parte"
+    },
+    "penna": {
+      "inchiostro": "contenuto",
+      "scrittura": "uso",
+      "punta": "parte",
+      "foglio": "supporto"
+    },
+    "ancora": {
+      "nave": "uso",
+      "fondale": "luogo",
+      "catena": "parte",
+      "ormeggio": "uso"
+    },
+    "bilancia": {
+      "massa": "misura",
+      "peso": "misura",
+      "piatto": "parte"
+    },
+    "cuore": {
+      "sangue": "fluido",
+      "ventricolo": "parte",
+      "atrio": "parte"
+    },
+    "mouse": {
+      "cursore": "effetto",
+      "computer": "uso",
+      "rotella": "parte"
+    },
+    "scala": {
+      "gradino": "parte",
+      "piolo": "parte",
+      "salita": "uso"
+    },
+    "equinozio": {
+      "equatore": "luogo",
+      "sole": "astro"
+    },
+    "sveglia": {
+      "allarme": "funzione",
+      "orario": "misura"
+    }
+  },
+  "altriSignificati": {
+    "mosca": [
+      "mosche",
+      "insetto",
+      "insetti",
+      "moscerino",
+      "zanzara",
+      "larva",
+      "ronzio",
+      "moscone",
+      "dittero"
+    ],
+    "calcio": [
+      "calcare",
+      "calcareo",
+      "metallo",
+      "minerale",
+      "elemento",
+      "ossa",
+      "osso",
+      "chimico",
+      "chimica"
+    ],
+    "bilancia": [
+      "segno",
+      "oroscopo",
+      "zodiaco",
+      "astrologia",
+      "ascendente",
+      "costellazione",
+      "zodiacale"
+    ],
+    "batteria": [
+      "tamburo",
+      "tamburi",
+      "piatto",
+      "piatti",
+      "percussione",
+      "percussioni",
+      "bacchetta",
+      "grancassa",
+      "rullante",
+      "orchestra"
+    ],
+    "penna": [
+      "uccello",
+      "ala",
+      "volatile",
+      "piumaggio",
+      "piuma",
+      "piume",
+      "gallina",
+      "cardellino"
+    ],
+    "riso": [
+      "risata",
+      "risate",
+      "ridere",
+      "sorriso",
+      "risatina",
+      "sghignazzo",
+      "umorismo"
+    ],
+    "ancora": [
+      "nuovamente",
+      "tuttora",
+      "perfino",
+      "persino",
+      "ancora_una_volta"
+    ],
+    "mouse": [
+      "topo",
+      "roditore",
+      "sorcio",
+      "roditori",
+      "topolino"
+    ],
+    "scala": [
+      "nota",
+      "accordo",
+      "orchestra",
+      "musica",
+      "melodia",
+      "musicale"
+    ]
+  }
+}

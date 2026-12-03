@@ -13,7 +13,7 @@ void main() {
     sasd = Sasd.daDati(
       vocabolario: File('$dati/vocabolario.txt').readAsStringSync(),
       vettori: File('$dati/vettori.bin').readAsBytesSync(),
-      relazioni: File('$dati/relazioni.json').readAsStringSync(),
+      archivioPercentuali: File('$dati/affinita.bin').readAsBytesSync(),
       plurali: File('$dati/plurali.json').readAsStringSync(),
       sinonimi: File('$dati/sinonimi.json').readAsStringSync(),
     );
@@ -42,11 +42,18 @@ void main() {
     expect(sasd.parole, greaterThan(70000));
   });
 
-  test('100% per parola, plurale, maiuscole e refusi', () {
+  test('100% per parola, plurale e maiuscole. Un refuso non risolve', () {
     expect(pct('candela', 'candela'), 100);
     expect(pct('candela', 'Candele '), 100);
-    expect(pct('candela', 'candla'), 100);
-    expect(sasd.valuta(per('candela'), 'candla').parola, 'candela');
+    expect(sasd.valuta(per('candela'), 'candla').percentuale, isNull);
+    expect(sasd.valuta(per('candela'), 'candla').parola, 'candla');
+  });
+
+  test('Le equivalenze seguono il significato degli indizi', () {
+    expect(pct('automobile', 'auto'), 100);
+    expect(pct('mosca', 'mosche'), lessThan(5));
+    expect(sasd.valuta(per('candela'), 'can1dela').esatta, isFalse);
+    expect(pct('calcio', 'pallone'), greaterThan(pct('calcio', 'metallo')));
   });
 
   test('sinonimi rigorosi valgono, i quasi-sinonimi no', () {
@@ -59,7 +66,8 @@ void main() {
   test('«case» non è il plurale di «caso»', () {
     const caso = Enigma(id: 'z', parola: 'caso', indizi: ['a', 'b', 'c'], forme: ['caso', 'casi']);
     expect(sasd.valuta(caso, 'casi').percentuale, 100);
-    expect(sasd.valuta(caso, 'case').percentuale, lessThan(100));
+    expect(sasd.valuta(caso, 'case').esatta, isFalse);
+    expect(sasd.formeEsatte(caso), isNot(contains('case')));
   });
 
   test('le percentuali seguono il significato, come nel gioco web', () {

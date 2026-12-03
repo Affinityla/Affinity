@@ -40,6 +40,7 @@ class SchermataPartita extends StatefulWidget {
   }
 
   final Gioco gioco;
+  final bool percorsoSolo;
   final Enigma enigma;
   final Modo modo;
 
@@ -62,7 +63,7 @@ class SchermataPartita extends StatefulWidget {
   final ValueNotifier<bool>? duelloConcluso;
   const SchermataPartita(
       {super.key,
-      required this.gioco,
+      required this.gioco, this.percorsoSolo = false,
       required this.enigma,
       required this.modo,
       this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false, this.classica = false,
@@ -258,7 +259,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       final tentativo = esito?.tentativo;
       frase = await aehtra.chiedi(
         'Sei Aethra, guida del gioco AFFINITY. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
-        '${tentativo == null ? "La partita sta iniziando: invitalo a leggere gli indizi." : "Ha provato «${tentativo.parola}» con affinità ${tentativo.percentuale.toStringAsFixed(0)}%."} '
+        '${tentativo == null ? "La partita sta iniziando: invitalo a leggere gli indizi." : "Ha provato «${tentativo.parola}» con affinità ${formattaPct(tentativo.percentuale)}."} '
         'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
         '${esito?.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
         'Non nominare la soluzione, non rivelare la risposta, non usare frasi generiche ripetute.',
@@ -316,10 +317,19 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     });
   }
 
+  bool _valutando = false;
   Future<void> _prova() async {
     final t = _scritto.trim();
-    if (t.isEmpty) return;
-    final e = _p.prova(t);
+    if (t.isEmpty || _valutando || _p.finita) return;
+    _valutando = true;
+    final a = await widget.gioco.valutaEnigma(widget.enigma, t);
+    _valutando = false;
+    if (!mounted || _p.finita) return;
+    if (a.datiMancanti) {
+      setState(() => _avviso = 'Percentuali non disponibili per questa parola. Riprova tra poco.');
+      return;
+    }
+    final e = _p.prova(t, valutazione: a);
     if (e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) _codaCommenti.clear();
     if (e.tipo == TipoEsito.sconosciuta) widget.gioco.segnaSconosciuta(t);
     setState(() {
@@ -360,6 +370,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Future<void> _concludi({bool mostraFine = true}) async {
     _timerCommento?.cancel();
     _codaCommenti.clear();
+    if (widget.percorsoSolo && _p.risolta) await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola);
     final r = await widget.gioco.fine(_p, avventura: widget.avventura);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');

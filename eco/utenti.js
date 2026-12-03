@@ -1,5 +1,7 @@
 // Lato Utenti (account): saldo del server, espansioni comprate e tornei online.
 // cx = { st, ora, token, uid, nick, rac(percorso, corpo?) }  — rac parla con la Raccolta con la chiave interna.
+import { rispostaEsatta } from "./percorsi.js";
+import { percentualeTorneo } from "./affinita.js";
 import * as C from "./config.js";
 import * as L from "./ledger.js";
 
@@ -412,9 +414,7 @@ function vistaGiocatorePunteggio(t, uid, ora) {
   return { enigmi, ...statPunteggio(t, uid), uscito: !!g.uscito };
 }
 function giusta(e, parola) {
-  const p = C.normalizza(parola);
-  if (!p) return false;
-  return [e.parola, ...(e.forme || [])].some((f) => C.normalizza(f) === p);
+  return rispostaEsatta([e.parola, ...(e.forme || [])], parola);
 }
 function mossaPunteggio(t, uid, b, ora) {
   const g = t.giocatori[uid];
@@ -437,7 +437,7 @@ function mossaPunteggio(t, uid, b, ora) {
     s.punti = s.secondi >= 4 ? C.puntiEnigmaTorneo(true, s.indizi, s.secondi) : 0;
     return { ok: true, giusta: true };
   }
-  return { ok: true, giusta: false };
+  return { ok: true, giusta: false, parolaSegreta: e.parola };
 }
 
 // --- formato a eliminazione: sfide 1 contro 1, tabellone tenuto dal server
@@ -533,7 +533,7 @@ function mossaEliminazione(t, uid, b, ora) {
   if (x.tentativi >= 200) return { errore: "Troppi tentativi.", status: 429 };
   x.tentativi++;
   if (giusta(e, b.parola)) { x.finito = true; x.risolto = true; x.secondi = Math.max(1, Math.round((ora - x.inizio) / 1000)); return { ok: true, giusta: true }; }
-  return { ok: true, giusta: false };
+  return { ok: true, giusta: false, parolaSegreta: e.parola };
 }
 
 export async function torneoStato(cx, b) {
@@ -560,9 +560,12 @@ export async function torneoMossa(cx, b) {
     return esito;
   });
   if (r.errore) return no(r.errore, r.status || 409);
+  const { parolaSegreta, ...esito } = r;
+  if (parolaSegreta) esito.percentuale = await percentualeTorneo(cx.env, parolaSegreta, String(b.parola || "").toLowerCase().trim());
+  if (esito.giusta) esito.percentuale = 100;
   await avanza(cx, id);
   const t = await st.get(TK(id));
-  return J({ ...r, torneo: vistaTorneo(t, uid, ora) });
+  return J({ ...esito, torneo: vistaTorneo(t, uid, ora) });
 }
 // Abbandono volontario: si resta in classifica con quanto fatto, la quota non torna
 export async function torneoEsci(cx, b) {

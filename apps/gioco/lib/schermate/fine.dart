@@ -306,7 +306,7 @@ class _Spiegazione extends StatelessWidget {
   Widget build(BuildContext context) {
     final migliore = p.tentativi.reduce((a, b) => a.percentuale >= b.percentuale ? a : b);
     final ponte = g.sasd.ponte(migliore.parola, p.enigma.parola, escludi: {for (final t in p.tentativi) t.parola});
-    final pct = migliore.percentuale.toStringAsFixed(0);
+    final pct = formattaPct(migliore.percentuale);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Text.rich(
@@ -314,8 +314,8 @@ class _Spiegazione extends StatelessWidget {
           const TextSpan(text: 'AETHRA  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
           TextSpan(
               text: ponte == null
-                  ? 'Ti sei fermato a «${migliore.parola}» ($pct%): eri sulla strada, mancava l\'ultimo passo.'
-                  : 'Ti sei fermato a «${migliore.parola}» ($pct%). Da lì la strada passava per «$ponte».'),
+                  ? 'Ti sei fermato a «${migliore.parola}» ($pct): eri sulla strada, mancava l\'ultimo passo.'
+                  : 'Ti sei fermato a «${migliore.parola}» ($pct). Da lì la strada passava per «$ponte».'),
         ]),
         textAlign: TextAlign.center,
         style: const TextStyle(color: kTesto, fontSize: 14.5, fontStyle: FontStyle.italic, height: 1.35),
@@ -403,7 +403,7 @@ class _RaccontoState extends State<_Racconto> {
 
   Partita get p => widget.p;
 
-  String _pct(double x) => '${x.round()}%';
+  String _pct(double x) => formattaPct(x);
 
   String _locale() {
     final t = p.tentativi;

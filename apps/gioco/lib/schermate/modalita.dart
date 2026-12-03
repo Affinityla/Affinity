@@ -333,7 +333,9 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       setState(() => _secondi++);
     });
     setState(() => _cerca = 0);
-    final (j, err) = await g.account.acc(widget.classificata ? 'duello-cerca' : 'duello-classica-cerca', {'enigma': g.enigmaPerTe().id, 'elo': g.progressi.livelloOnesto, if (!widget.classificata) 'classificata': false});
+    await g.sincronizzaPercorso();
+    if (!mounted || _cerca == null) return;
+    final (j, err) = await g.account.acc(widget.classificata ? 'duello-cerca' : 'duello-classica-cerca', {'enigma': g.enigmaDuello(classificata: widget.classificata).id, 'elo': g.progressi.livelloOnesto, if (!widget.classificata) 'classificata': false});
     if (!mounted) return;
     if (err != null) {
       setState(() => _cerca = null);
@@ -369,6 +371,10 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           _cerca = null;
           _d = null;
         });
+        if (!widget.classificata) {
+          _avviso(context, 'Nessun giocatore disponibile. Puoi riprovare la ricerca.');
+          return;
+        }
         final loki = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
@@ -389,7 +395,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   Future<void> _crea() async {
     setState(() => _occupato = true);
-    final (j, err) = await g.account.acc('duello-crea', {'enigma': g.enigmaPerTe().id});
+    final (j, err) = await g.account.acc('duello-crea', {'enigma': g.enigmaDuello(classificata: true).id});
     if (!mounted) return;
     setState(() => _occupato = false);
     if (err != null) {
@@ -412,8 +418,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   /// Invita un amico: l'invito gli compare nell'app; il duello parte quando accetta (al massimo 3 minuti).
   Future<void> _invita(String nick, {String? ritorno, String? precedente}) async {
     setState(() => _occupato = true);
-    var enigma = g.enigmaPerTe().id;
-    if (enigma == precedente) enigma = g.catalogo.base.firstWhere((e) => e.id != precedente).id;
+    var enigma = g.enigmaDuello(classificata: ritorno == null && !widget.amichevole).id;
+    if (enigma == precedente) enigma = g.catalogo.classica.firstWhere((id) => id != precedente);
     final (j, err) = await g.account.acc(ritorno == null ? 'duello-invita' : 'duello-rivincita', {
       'nick': nick, 'enigma': enigma, if (ritorno != null) 'codice': ritorno, if (widget.amichevole) 'amichevole': true});
 

@@ -75,7 +75,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
   }
 
   Future<void> _crea(String modo) async {
-    final base = [...g.catalogo.base.where((e) => !e.parola.contains(' '))]..shuffle(math.Random());
+    final base = [...g.catalogo.liberi.where((e) => !e.parola.contains(' '))]..shuffle(math.Random());
     final ord = base.take(40).toList()
       ..sort((a, b) => Progressi.valoreDifficolta(g.difficoltaDi(a)).compareTo(Progressi.valoreDifficolta(g.difficoltaDi(b))));
     final quanti = modo == 'battaglia' ? 5 : 3;
@@ -113,7 +113,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
     final s = _s!;
     final round = (s['round'] as num).toInt();
     if (_inPartita || s['finito'] == true || round < 0 || round == _roundGiocato || (s['attesa'] as num) > 0) return;
-    final e = g.catalogo.tutti.where((x) => x.id == s['enigma']).firstOrNull;
+    final e = g.catalogo.liberi.where((x) => x.id == s['enigma']).firstOrNull;
     if (e == null) return;
     _inPartita = true;
     _roundGiocato = round;
@@ -365,7 +365,7 @@ class _BarraStanzaState extends State<_BarraStanza> {
                   borderRadius: BorderRadius.circular(99),
                   color: x['squadra'] == 'B' ? const Color(0x33FF9B9B) : const Color(0x3371E1F4),
                 ),
-                child: Text('${x['nick']} ${x['risolta'] == true ? '✓' : '${(x['best'] as num).round()}%'}',
+                child: Text('${x['nick']} ${x['risolta'] == true ? '✓' : formattaPct((x['best'] as num).toDouble())}',
                     style: const TextStyle(color: kTesto, fontSize: 12.5)),
               ),
           ]),

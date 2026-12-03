@@ -1,3 +1,4 @@
+import { applicaRevisione, enigmi as base, soluzioneClassica, percorsi } from './percorsi.js';
 import * as Avventure from './avventure.js';
 // Lato Raccolta (contenuti): espansioni di Aethra e coda delle proposte dei giocatori.
 // Regola: niente di questo file scrive negli eventi di addestramento (e:), nelle lezioni (l:) o negli errori di Aethra
@@ -8,7 +9,7 @@ import * as Parole from "./parole.js";
 const pad9 = (n) => String(n).padStart(9, "0");
 const iso = (t) => new Date(t).toISOString();
 const pulisci = (t, n) => String(t == null ? "" : t).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, n);
-const chiaveQ = (id) => { const t = String(id || ""); if (!t.startsWith("aehtra-")) return null; const n = +t.slice(7); return n > 0 ? "q:" + pad9(n) : null; };
+const chiaveQ = (id) => { const t = String(id || ""); if (!t.startsWith("aehtra-")) return base.has(t) ? "base:" + t : null; const n = +t.slice(7); return n > 0 ? "q:" + pad9(n) : null; };
 
 // ======================= ESPANSIONI =======================
 // Un enigma è «riservato» quando l'admin lo approva con destinazione espansioni: è approvato (stato ok, identico per Aethra)
@@ -25,7 +26,7 @@ function enigmaValido(v) {
 export async function pool(st) {
   const out = [];
   for (const [k, r] of await st.list({ prefix: "ris:" })) {
-    if (r && r.dest === "tornei") continue; // riservati ai tornei, non alle espansioni
+    if (r && ["tornei", "torneo-party"].includes(r.dest)) continue; // riservati ai tornei, non alle espansioni
     const id = k.slice(4);
     if (await st.get("pa:" + id)) continue; // già in un pacchetto
     const qk = chiaveQ(id), v = qk && (await st.get(qk));
@@ -445,6 +446,7 @@ export async function rotte(rac, pth, req, token, ora) {
   const R = (x) => Response.json(x, { status: x && x.status && x.errore ? x.status : 200 });
   const chi = String(b.chi || u.searchParams.get("chi") || "admin");
   switch (cosa) {
+    case "catalogo-ripartisci": return R(await applicaRevisione(st, chi, ora));
     case "espansioni-pubblicate": return R({ pacchetti: await pubblicati(st) });
     case "espansione": { const s = await scheda(st, u.searchParams.get("id") || ""); return R(s ? { vista: s.vista } : { errore: "non trovato", status: 404 }); }
     case "espansione-contenuto": { const c = await contenuto(st, u.searchParams.get("id") || ""); return R(c || { errore: "non trovato", status: 404 }); }
@@ -463,7 +465,7 @@ export async function rotte(rac, pth, req, token, ora) {
             const id = k.slice(4);
             if (await txn.get("tu:" + id)) continue;
             const v = await txn.get(chiaveQ(id));
-            if (enigmaValido(v)) liberi.push(v);
+            if (enigmaValido(v) && !soluzioneClassica(v)) liberi.push(v);
           }
           const min = Math.max(1, Math.min(n, +(u.searchParams.get("min") || n)));
           if (liberi.length < min) return { enigmi: [], mancano: min - liberi.length };
@@ -473,19 +475,26 @@ export async function rotte(rac, pth, req, token, ora) {
           return { enigmi: scelti.map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) };
         }));
       }
-      const ris = await idsRiservati(st), escl = new Set([...((await st.get("dyCoda")) || []), (await st.get("dy:" + new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }))) || ""]);
-      const tutti = [];
-      for (const [, v] of await st.list({ prefix: "q:" })) if (enigmaValido(v) && !ris.has(v.id) && !escl.has(v.id)) tutti.push(v);
+      const tutti = percorsi.weekend.map(id => base.get(id));
+      for (const [k, r] of await st.list({ prefix: "ris:" })) {
+        if (r.dest !== "torneo-party") continue;
+        const v = await st.get(chiaveQ(k.slice(4)));
+        if (enigmaValido(v) && !soluzioneClassica(v)) tutti.push(v);
+      }
       for (let i = tutti.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [tutti[i], tutti[j]] = [tutti[j], tutti[i]]; }
       return R({ enigmi: tutti.slice(0, n).map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) });
     }
     // ---- admin espansioni
     case "tornei-pool": {
       let tot = 0, usati = 0;
-      for (const [k, r] of await st.list({ prefix: "ris:" })) if (r && r.dest === "tornei") { tot++; if (await st.get("tu:" + k.slice(4))) usati++; }
+      for (const [k, r] of await st.list({ prefix: "ris:" })) if (r && r.dest === "tornei") {
+        const id = k.slice(4), v = await st.get(chiaveQ(id));
+        if (!enigmaValido(v) || soluzioneClassica(v)) continue;
+        tot++; if (await st.get("tu:" + id)) usati++;
+      }
       return R({ riservati: tot, usati, liberi: tot - usati });
     }
-    case "espansioni-admin": return R({ disponibili: (await disponibili(st)).pacchetti, enigmiLiberi: (await disponibili(st)).enigmiLiberi, pacchetti: await elencoAdmin(st),
+    case "espansioni-admin": return R({ catalogoRevisionato: !!(await st.get('editoriale:catalogo-2026-12')), disponibili: (await disponibili(st)).pacchetti, enigmiLiberi: (await disponibili(st)).enigmiLiberi, pacchetti: await elencoAdmin(st),
       auto: !!((await st.get("cfg:espansioni")) || {}).auto, pubblicaDaSola: ((await st.get("cfg:espansioni")) || {}).pubblicaDaSola !== false, taglie: TAGLIE, prezzi: PREZZI_ESPANSIONI });
     case "espansioni-genera": return R(await generaBozza(st, String(b.taglia || ""), chi, ora));
     case "espansione-crea": return R(await crea(st, b, chi, ora));
@@ -547,7 +556,7 @@ export async function rotte(rac, pth, req, token, ora) {
         let ult = null;
         for (const eid of ids) {
           const k = chiaveQ(eid), v = k && (await txn.get(k)), r = await txn.get("ris:" + eid);
-          if (!v || v.stato !== "ok" || !r || r.dest === "tornei") return { errore: `L'enigma ${eid} non è approvato per le espansioni.`, status: 409 };
+          if (!v || v.stato !== "ok" || !r || r.dest !== "espansioni") return { errore: `L'enigma ${eid} non è approvato per le espansioni.`, status: 409 };
           ult = await aggiungiTxn(txn, String(b.id || ""), eid, chi);
           if (ult.errore) return ult;
         }

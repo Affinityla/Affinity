@@ -1,3 +1,4 @@
+import { percorsi } from "../eco/percorsi.js";
 // Ambiente di prova: storage in memoria con transazioni (una alla volta, scritture applicate solo alla fine, annullate se c'è un errore)
 import worker, { Raccolta, Utenti } from "../eco/worker_avventure.js";
 
@@ -56,11 +57,12 @@ export function crea(extra = {}) {
     return { status: r.status, j };
   };
   let n = 0;
-  async function giocatore(nick, { admin = false, monete = 0, punti = 0, duello = null } = {}) {
+  async function giocatore(nick, { admin = false, monete = 0, punti = 0, duello = null, esperto = true } = {}) {
     const r = await chiama("/api/acc/registra", { corpo: { email: nick + "@prova.it", password: "password-lunga", nick, nome: nick } });
     if (r.status !== 200) throw new Error("registrazione " + JSON.stringify(r.j));
     const id = r.j.profilo.id;
     const st = U.ctx.storage;
+    if (esperto) await st.put("percorso:" + id, {solo: percorsi.solo, vittorie: 10});
     if (admin) { const u = await st.get("u:" + id); u.admin = true; await st.put("u:" + id, u); }
     await st.put("d:" + id, { quando: new Date().toISOString(), dati: { nativa: { monete, punti, aggiornato: ++n } } });
     if (duello != null) await st.put("de:" + id, duello);

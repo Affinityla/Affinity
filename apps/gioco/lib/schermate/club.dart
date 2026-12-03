@@ -109,13 +109,13 @@ class _SchermataClubState extends State<SchermataClub> {
 
   // ---------------------------------------------------------------- partite del club
   List<String> _treEnigmi() {
-    final base = [...g.catalogo.base.where((e) => !e.parola.contains(' '))]..shuffle(math.Random());
+    final base = [...g.catalogo.liberi.where((e) => !e.parola.contains(' '))]..shuffle(math.Random());
     final ord = base.take(30).toList()
       ..sort((a, b) => Progressi.valoreDifficolta(g.difficoltaDi(a)).compareTo(Progressi.valoreDifficolta(g.difficoltaDi(b))));
     return [for (var i = 0; i < 3; i++) ord[(i * (ord.length - 1) / 2).round()].id];
   }
 
-  Enigma? _enigma(String id) => g.catalogo.tutti.where((x) => x.id == id).firstOrNull;
+  Enigma? _enigma(String id) => g.catalogo.liberi.where((x) => x.id == id).firstOrNull;
 
   Future<Partita?> _gioca(Enigma e, String titolo) async {
     Partita? fatta;
@@ -130,7 +130,7 @@ class _SchermataClubState extends State<SchermataClub> {
     var id = (c['enigma'] as Map?)?['id']?.toString();
     if (id == null) {
       // tutti i membri dello stesso club oggi ricevono lo stesso enigma
-      final base = g.catalogo.base.where((e) => !e.parola.contains(' ')).toList();
+      final base = g.catalogo.liberi.where((e) => !e.parola.contains(' ')).toList();
       final oggi = Progressi.giorno(DateTime.now());
       var h = 0;
       for (final ch in (oggi + c['nome'].toString()).codeUnits) {

@@ -1,3 +1,4 @@
+import { percorsi, enigmi as catalogoPercorsi, applicaRevisione } from "../eco/percorsi.js";
 // Prove automatiche di economia, espansioni, proposte e tornei.  Avvio:  node --import ./test/registra.mjs --test test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -608,7 +609,7 @@ test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non 
   const a = crea();
   const g = await a.giocatore("aldo"), h = await a.giocatore("bea");
   const RISP = (await import("../eco/risposte.js")).default;
-  const id = Object.keys(RISP)[0], giusta = RISP[id][0];
+  const id = percorsi.classificata[0], giusta = RISP[id][0];
   const c = (await a.chiama("/api/acc/duello-crea", { token: g.token, corpo: { enigma: id } })).j;
   const codice = c.codice || (c.duello && c.duello.codice);
   await a.chiama("/api/acc/duello-entra", { token: h.token, corpo: { codice } });
@@ -804,7 +805,7 @@ test("Classica online (rating invariato) e diretta dei tornei senza parole né i
   const x = await a.giocatore("xena", { duello: 1200 }), y = await a.giocatore("yuri", { duello: 1000 });
   await attiva(a, admin);
   const RISP = (await import("../eco/risposte.js")).default;
-  const id0 = Object.keys(RISP)[0];
+  const id0 = percorsi.classica[0];
   const c1 = (await a.chiama("/api/acc/duello-classica-cerca", { token: x.token, corpo: { enigma: id0, elo: 1200 } })).j.duello;
   assert.equal((await a.chiama("/api/acc/duello-cerca", { token: y.token, corpo: { enigma: id0, elo: 1000 } })).j.duello.codice !== c1.codice, true, "code separate");
   await a.chiama("/api/acc/duello-annulla", { token: y.token, corpo: {} });
@@ -979,7 +980,7 @@ test("Casi del Detective: il pod li prepara, l'admin li approva o li rimanda, i 
 test("Rivincita consensuale tra due avversari e richieste contemporanee", async () => {
   const a=crea(), x=await a.giocatore("orione"), y=await a.giocatore("perseo"), z=await a.giocatore("andromeda");
   const risposte=(await import("../eco/risposte.js")).default;
-  const [primo,secondo]=Object.keys(risposte);
+  const [primo,secondo]=percorsi.classica;
   const api=(utente,azione,corpo)=>a.chiama("/api/acc/"+azione,{token:utente.token,corpo});
   const codice=(await api(x,"duello-classica-cerca",{enigma:primo})).j.duello.codice;
   await api(y,"duello-classica-cerca",{enigma:primo});
@@ -1102,4 +1103,100 @@ test('avventure: importazione atomica e riservata, revisione, demo, acquisto, pr
   await acc('elimina-account', { conferma: 'ELIMINA' });
   assert.equal((await a.U.ctx.storage.list({ prefix: 'avv:' + g.id + ':' })).size, 0);
   assert.equal((await a.U.ctx.storage.list({ prefix: 'avv-premio:' + g.id + ':' })).size, 0);
+});
+
+test("Percorso di un nuovo account: ordine Solo, 10 vittorie umane e code separate", async () => {
+  const a = crea(), x = await a.giocatore("novizio", { esperto: false }), y = await a.giocatore("rivale");
+  const api = (u, route, corpo) => a.chiama("/api/acc/" + route, { token: u.token, corpo });
+  const risolti = Object.fromEntries(percorsi.solo.map(id => [id, catalogoPercorsi.get(id).parola]));
+  assert.equal((await api(x, "duello-classica-cerca", {})).status, 403);
+  for (const route of ["stanza-crea", "torneo-mossa", "club-enigma", "sfida-esito", "espansione-tappa"])
+    assert.equal((await api(x, route, {})).status,403);
+  const veterano = await a.giocatore("veterano", { esperto: false });
+  await a.U.ctx.storage.put("de:" + veterano.id, 1002);
+  assert.equal((await api(veterano, "percorso")).j.preesistente, true);
+  assert.equal((await api(veterano, "percorso")).j.vittorie, 10);
+  const classico = await a.giocatore("vecchiorivale", { esperto: false });
+  await a.U.ctx.storage.put("mv:" + classico.id + ":0000001", {tipo:"classica", chiave:"classica:1234:100:" + classico.id});
+  const storico = (await api(classico, "percorso")).j;
+  assert.equal(storico.solo.length, 10);
+  assert.equal(storico.vittorie, 0);
+  const fuoriOrdine = { ...risolti, [percorsi.solo[0]]: "risposta errata" };
+  assert.deepEqual((await api(x, "percorso", { soluzioni: fuoriOrdine, vittorie: 10 })).j.solo, []);
+  const nove = { ...risolti, [percorsi.solo[9]]: "" };
+  for (let n = 0; n < 2; n++) assert.equal((await api(x, "percorso", { soluzioni: nove })).j.solo.length, 9);
+  assert.equal((await api(x, "duello-classica-cerca", {})).status, 403);
+  assert.equal((await api(x, "percorso", { soluzioni: risolti })).j.solo.length, 10);
+  for (let n = 0; n < 10; n++) {
+    assert.equal((await api(x, "duello-cerca", {})).status, 403);
+    const match = (await api(x, "duello-classica-cerca", { enigma: percorsi.classificata[n] })).j.duello;
+    assert.ok(percorsi.classica.includes(match.enigma));
+    await api(y, "duello-classica-cerca", {});
+    const mossa = { codice: match.codice, risolta: true, tentativi: 1 };
+    await api(x, "duello-mossa", { ...mossa, parola: "errore" });
+    assert.equal((await api(x, "percorso")).j.vittorie, n);
+    for (let i = 0; i < 2; i++) await api(x, "duello-mossa", { ...mossa, parola: catalogoPercorsi.get(match.enigma).parola });
+    assert.equal((await api(x, "percorso")).j.vittorie, n + 1);
+  }
+  const esito = await api(x, "duello-cerca", { enigma: percorsi.classica[0] });
+  assert.ok(percorsi.classificata.includes(esito.j.duello.enigma));
+  const { registraVittoria } = await import("../eco/percorsi.js");
+  for (const extra of [{ b: { bot: true } }, { nonVerificata: true }, { motivo: "resa" }]) {
+    const st = a.U.ctx.storage;
+    await st.put('percorso:' + y.id, { solo: percorsi.solo, vittorie: 0 });
+    await registraVittoria(st, { a: x, b: y, codice: "1234", t: 1, enigma: percorsi.classica[0], classica: true, ...extra }, y.id);
+    assert.equal((await api(y, "percorso")).j.vittorie, 0);
+  }
+});
+
+test("Revisione del catalogo, blocco delle modifiche concorrenti e bozze pubblicabili", async () => {
+  const a = crea(), admin = await a.giocatore("editor", {admin: true}), st = a.R.ctx.storage;
+  const revisione = (await import("../eco/revisione_catalogo.json", {with: {type:"json"}})).default;
+  const revisioneApi = () => a.chiama("/api/gestione/catalogo-ripartisci", {token: admin.token, corpo: {}});
+  const q = id => 'q:' + id.slice(7).padStart(9, '0');
+  for (const r of revisione) await st.put(q(r.id), { id:r.id, parola:r.parola, indizi:r.originali, stato:"ok" });
+  await st.put("pa:" + revisione[0].id, "esp-esistente");
+  assert.equal((await revisioneApi()).status, 409);
+  assert.equal((await st.list({prefix:"pk:"})).size, 0);
+  await st.delete("pa:" + revisione[0].id);
+  assert.equal((await revisioneApi()).j.pacchetti, 23);
+  assert.equal((await revisioneApi()).j.gia, true);
+  assert.equal((await st.list({prefix:"q:"})).values().filter(v => v.stato === "no").toArray().length, 13);
+  const { pubblica, contenuto } = await import("../eco/raccolta.js");
+  const classiche = new Set(percorsi.classica.flatMap(id => catalogoPercorsi.get(id).forme));
+  assert.equal(percorsi.classica.length,100);
+  const gruppi = [percorsi.solo, percorsi.classica, percorsi.classificata, percorsi.weekend, ...Object.values(percorsi.espansioni)].flat();
+  assert.equal(new Set(gruppi).size, gruppi.length);
+  for (const id of [...percorsi.classificata,...percorsi.weekend]) assert.ok(!catalogoPercorsi.get(id).forme.some(w => classiche.has(w)));
+  for (const [, p] of await st.list({prefix:"pk:"})) {
+    assert.equal((await pubblica(st,p.id,"admin")).ok,true);
+    const c = await contenuto(st,p.id);
+    assert.equal(c.enigmi.length,p.enigmi.length);
+    assert.ok(c.enigmi.every(e => !classiche.has(e.parola) && e.indizi.length === 5));
+  }
+});
+
+test("Affinità: pesi, tetto, vettori reali e parità fra il Worker e l'archivio mobile", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { gunzipSync } = await import("node:zlib");
+  const { centesimi, percentualiHttp, percentualeTorneo } = await import("../eco/affinita.js");
+  assert.deepEqual([[100,0,0,0,0],[0,100,0,0,0],[0,0,100,0,0],[0,0,0,100,0],[0,0,0,0,100],[100,100,100,100,100]]
+    .map(v => centesimi(...v)),[3000,3000,2500,1000,500,9999]);
+  const root = new URL("../",import.meta.url);
+  const env = {ASSETS:{fetch:async req => new Response(await readFile(new URL(new URL(req.url).pathname.slice(1),root)))}};
+  const file = await readFile(new URL("apps/gioco/assets/dati/affinita.bin",root));
+  const size = file.readUInt32LE(0), h = JSON.parse(file.subarray(4,size+4));
+  const vocab = (await readFile(new URL("apps/gioco/assets/dati/vocabolario.txt",root),"utf8")).split("\n").concat(h.extra);
+  for (const [parola,tentativo] of [["candela","stoppino"],["bicchiere","bottiglia"],["mosca","mosche"]]) {
+    const response = await percentualiHttp(new Request("https://esempio.test/api/affinita/riga?parola="+parola),env);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("x-affinity-vocabolario"),h.vocabolario);
+    const [offset,length] = h.righe[parola];
+    const start = size + 4 + offset;
+    const mobile = gunzipSync(file.subarray(start,start+length));
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),mobile);
+    assert.equal(await percentualeTorneo(env,parola,tentativo),mobile.readUInt16LE(2*vocab.indexOf(tentativo))/100);
+  }
+  assert.ok(await percentualeTorneo(env,"candela","stoppino") >= 30);
+  assert.ok(await percentualeTorneo(env,"candela","automobile") <= 5);
 });

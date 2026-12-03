@@ -19,6 +19,7 @@ class Allenamento extends StatefulWidget {
   final Gioco gioco;
   final Enigma enigma;
   final String titolo;
+  final Future<void> Function(Enigma, String)? risolta;
   final VoidCallback esci;
   final Widget Function(BuildContext) azioni;
   const Allenamento(
@@ -26,7 +27,7 @@ class Allenamento extends StatefulWidget {
       required this.gioco,
       required this.enigma,
       required this.titolo,
-      required this.esci,
+      required this.esci, this.risolta,
       required this.azioni});
   @override
   State<Allenamento> createState() => _AllenamentoState();
@@ -40,6 +41,7 @@ class _AllenamentoState extends State<Allenamento> {
   void invia() {
     if (parola.trim().isEmpty) return;
     final esito = partita.prova(parola.trim());
+    if (esito.tipo == TipoEsito.risolto) widget.risolta?.call(widget.enigma, partita.tentativi.last.parola);
     setState(() {
       avviso = switch (esito.tipo) {
         TipoEsito.ripetuto => 'Hai già provato questa parola.',

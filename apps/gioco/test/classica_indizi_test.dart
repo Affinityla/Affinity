@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:affinity/schermate/home.dart';
+import 'package:affinity/widget/orbi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/servizi/dati.dart';
@@ -52,6 +54,57 @@ void main() {
       await font.load();
     }
   });
+  testWidgets('Percorso iniziale: dieci risposte distinte, salvataggio e Classica separata', (tester) async {
+    final g = await preparaGioco(tester);
+    final intro = g.prossimoSolo!;
+    expect(intro.parola, 'bicchiere');
+    await g.risoltoInSolo(intro, 'bicchierex');
+    await g.risoltoInSolo(g.catalogo.perId(g.catalogo.solo[1])!, 'ombrello');
+    expect(g.soloRisolti, 0);
+    for (final id in g.catalogo.solo) {
+      final e = g.catalogo.perId(id)!;
+      expect(g.prossimoSolo!.id, id);
+      await g.risoltoInSolo(e, e.forme.last);
+      await g.risoltoInSolo(e, e.forme.last);
+    }
+    expect(g.soloRisolti, 10);
+    expect(g.prossimoSolo, isNull);
+    expect(g.vittorieClassiche, 0);
+    final ripreso = await tester.runAsync(Gioco.carica);
+    expect(ripreso!.soloRisolti, 10);
+    for (var n=0; n<100; n++) {
+      expect(g.catalogo.classica, contains(g.enigmaDuello().id));
+      expect(g.catalogo.classificata, contains(g.enigmaDuello(classificata:true).id));
+    }
+  });
+
+  testWidgets('La Home apre il primo enigma Solo e registra la parola giocata', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = MockClient((req) async => http.Response('{}', 200));
+    final g = await preparaGioco(tester, server: server);
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataHome(gioco: g)));
+    expect(find.text('La tua prima costellazione'), findsOneWidget);
+    expect(find.byType(OrbGioca), findsOneWidget);
+    await tester.tap(find.byType(OrbGioca));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final partita = tester.widget<SchermataPartita>(find.byType(SchermataPartita));
+    expect(partita.percorsoSolo, isTrue);
+    expect(partita.enigma.parola, 'bicchiere');
+    for (final lettera in 'bicchiere'.split('')) {
+      await tester.tap(find.text(lettera).last);
+      await tester.pump();
+    }
+    await tester.tap(find.text('Invia'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(g.soloRisolti, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
   for (final size in [const Size(390, 844), const Size(320, 690)]) {
     testWidgets('Classica ${size.width}: errore, doppio tocco e premio finale',
         (tester) async {

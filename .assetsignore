@@ -7,7 +7,15 @@ eco/
 test/
 package.json
 docs/
-apps/
+apps/*
+!apps/gioco/
+apps/gioco/*
+!apps/gioco/assets/
+apps/gioco/assets/*
+!apps/gioco/assets/dati/
+apps/gioco/assets/dati/*
+!apps/gioco/assets/dati/vocabolario.txt
+!apps/gioco/assets/dati/vettori.bin
 packages/
 strumenti/collezione/
 strumenti/icona/

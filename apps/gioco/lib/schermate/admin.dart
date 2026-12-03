@@ -402,6 +402,8 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           ]),
         ),
       if (_dati != null) ...[
+        if (_dati?['catalogoRevisionato'] != true) TextButton.icon(icon: const Icon(Icons.library_books), label: const Text('Applica la revisione dei 39 enigmi e prepara le espansioni'),
+          onPressed: _occupato ? null : () => _azione('catalogo-ripartisci', {}, 'Catalogo revisionato. Le espansioni sono nelle bozze.')),
         PulsanteOro('Nuova espansione', onTap: _occupato
             ? null
             : () async {

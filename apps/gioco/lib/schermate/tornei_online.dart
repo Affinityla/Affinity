@@ -377,7 +377,9 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
     setState(() {
       _occupato = false;
       if (j != null) _t = Map<String, dynamic>.from(j['torneo'] as Map);
-      _esito = e ?? (j?['giusta'] == true ? 'Esatto!' : j?['giusta'] == false ? '«$parola» non è la risposta.' : null);
+      final percentuale = j?['percentuale'] as num?;
+      _esito = e ?? (j?['giusta'] == true ? 'Esatto! 100,00%' : percentuale != null
+          ? '«$parola» · ${formattaPct(percentuale.toDouble())}' : j?['giusta'] == false ? '«$parola» non è la risposta.' : null);
     });
     if (azione == 'prova') _parola.clear();
   }

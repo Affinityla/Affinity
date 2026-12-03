@@ -485,6 +485,90 @@ class Gioco {
   final Account account;
   late final AehtraGioco aehtra = AehtraGioco(server);
 
+  String get _chiavePercorso => 'affinity-percorso-${account.registrato ? account.codice : "ospite"}';
+  static const _ospitePercorso = 'affinity-percorso-ospite';
+  Map<String, String> _risposteSolo(String k) =>
+      Map<String, String>.from(jsonDecode(prefs.getString('$k-risposte') ?? '{}') as Map);
+
+  int get soloRisolti {
+    final k = _chiavePercorso;
+    var n = (prefs.getInt('$k-solo') ?? 0).clamp(0, catalogo.solo.length);
+    final risposte = _risposteSolo(k);
+    while (n < catalogo.solo.length && risposte.containsKey(catalogo.solo[n])) { n++; }
+    return n;
+  }
+
+  int get vittorieClassiche => prefs.getInt('$_chiavePercorso-vittorie') ?? 0;
+  Enigma? get prossimoSolo => soloRisolti < catalogo.solo.length ? catalogo.perId(catalogo.solo[soloRisolti]) : null;
+
+  Future<void> risoltoInSolo(Enigma e, String tentativo) async {
+    if (prossimoSolo?.id != e.id || !sasd.formeEsatte(e).contains(normalizza(tentativo))) return;
+    final k = _chiavePercorso;
+    await prefs.setString('$k-risposte', jsonEncode({..._risposteSolo(k), e.id: tentativo}));
+  }
+
+  /// Si inviano le risposte realmente giocate. Il server riconosce i replay
+  /// e restituisce anche i progressi accumulati su un altro telefono.
+  Future<void> sincronizzaPercorso() async {
+    if (!account.registrato) return;
+    final k = _chiavePercorso;
+    final risposte = {..._risposteSolo(_ospitePercorso), ..._risposteSolo(k)};
+    final (j, _) = await account.acc('percorso', risposte.isEmpty ? null : {'soluzioni': risposte});
+    if (j == null || k != _chiavePercorso || j['solo'] is! List || j['vittorie'] is! num) return;
+    final confermati = List<String>.from(j['solo'] as List);
+    await prefs.setInt('$k-solo', math.max(prefs.getInt('$k-solo') ?? 0, confermati.length));
+    await prefs.setInt('$k-vittorie', math.max(vittorieClassiche, (j['vittorie'] as num).toInt()));
+    for (final origine in [k, _ospitePercorso]) {
+      final locali = _risposteSolo(origine);
+      if (locali.isEmpty) continue;
+      locali.removeWhere((id, _) => confermati.contains(id));
+      await prefs.setString('$origine-risposte', jsonEncode(locali));
+    }
+  }
+
+  Enigma enigmaDuello({bool classificata = false}) {
+    final ids = classificata ? catalogo.classificata : catalogo.classica;
+    final possibili = ids.map(catalogo.perId).whereType<Enigma>().where((e) => !catalogoFermi.contains(e.id)).toList();
+    final nuovi = possibili.where((e) => !progressi.risolti.contains(e.id) && !progressi.recenti.contains(e.id)).toList();
+    return _sceltaPesata(nuovi.isEmpty ? possibili : nuovi, math.Random(), 0);
+  }
+
+  late final _perParola = {for (final e in [...catalogo.base, ...catalogo.extra]) e.parola: e};
+  Enigma perParola(String parola) => _perParola[parola] ??
+      Enigma(id: 'parola-$parola', parola: parola, indizi: const []);
+
+  Future<Affinita> valutaEnigma(Enigma e, String t) async {
+    final locale = sasd.valuta(e, t);
+    if (!locale.datiMancanti || !await caricaPercentuali(e.parola)) return locale;
+    return sasd.valuta(e, t);
+  }
+
+  final _caricamentiPercentuali = <String, Future<bool>>{};
+
+  Future<bool> caricaPercentuali(String parola) {
+    if (sasd.percentuali!.contiene(parola)) return Future.value(true);
+    return _caricamentiPercentuali.putIfAbsent(parola, () => _scaricaPercentuali(parola)
+        .whenComplete(() { _caricamentiPercentuali.remove(parola); }));
+  }
+
+  Future<bool> _scaricaPercentuali(String parola) async {
+    final archivio = sasd.percentuali!;
+    final nome = base64Url.encode(utf8.encode(parola));
+    final file = File('${cartella.path}/percentuali-v1-${archivio.firma}-$nome');
+    try {
+      if (await file.exists()) {
+        final dati = await file.readAsBytes();
+        if (dati.length == 2 * archivio.parole) { archivio.aggiungi(parola, dati); return true; }
+      }
+      final r = await server.get('/api/affinita/riga?parola=${Uri.encodeQueryComponent(parola)}',
+          attesa: const Duration(seconds: 8));
+      if (r.statusCode != 200 || r.headers['x-affinity-vocabolario'] != archivio.firma) return false;
+      archivio.aggiungi(parola, r.bodyBytes);
+      await file.writeAsBytes(r.bodyBytes);
+      return true;
+    } catch (_) { return false; }
+  }
+
   /// Tema di ogni parola del catalogo (per il Filo e i punti deboli).
   final Map<String, String> temi = {};
 
@@ -540,7 +624,7 @@ class Gioco {
   /// Quanti enigmi giocabili ci sono in una categoria (o sottocategoria) e quanti non sono ancora risolti.
   (int, int) quantiIn(String categoria, [String? sottocategoria]) {
     var tot = 0, liberi = 0;
-    for (final e in catalogo.tutti) {
+    for (final e in catalogo.liberi) {
       if (catalogoFermi.contains(e.id) || !categorie.corrisponde(e, categoria, sottocategoria)) continue;
       tot++;
       if (!progressi.risolti.contains(e.id)) liberi++;
@@ -701,17 +785,6 @@ class Gioco {
     return [for (final e in catalogo.aehtra) if (e.tema == f.$2 && !progressi.risolti.contains(e.id)) e];
   }
 
-  /// Idea 2: i 5 enigmi del torneo del weekend, uguali per tutti (scelti dal catalogo con il seme del weekend).
-  List<Enigma> enigmiTorneo(String weekend) {
-    final base = [...catalogo.base]..sort((a, b) => a.id.compareTo(b.id));
-    var seme = 0;
-    for (final c in weekend.codeUnits) {
-      seme = (seme * 31 + c) & 0x7fffffff;
-    }
-    base.shuffle(math.Random(seme));
-    return base.take(5).toList();
-  }
-
   /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo ad Aethra.
   Future<void> votaEnigma(Enigma e, int voto) async {
     if (progressi.votiEnigmi[e.id] == voto) return;
@@ -768,7 +841,7 @@ class Gioco {
     final caso = rnd ?? math.Random();
     if (categoria != null) {
       // scelta del giocatore: solo quella categoria; finiti i nuovi, si rigiocano quelli già risolti
-      final tutti = catalogo.tutti.where((e) => !catalogoFermi.contains(e.id) && categorie.corrisponde(e, categoria, sottocategoria)).toList();
+      final tutti = catalogo.liberi.where((e) => !catalogoFermi.contains(e.id) && categorie.corrisponde(e, categoria, sottocategoria)).toList();
       if (tutti.isNotEmpty) {
         final recenti = progressi.recenti.toSet();
         var scelta = tutti.where((e) => !progressi.risolti.contains(e.id) && !recenti.contains(e.id)).toList();
@@ -780,10 +853,10 @@ class Gioco {
     }
     final recenti = progressi.recenti.toSet();
     bool libero(Enigma e) => !progressi.risolti.contains(e.id) && !catalogoFermi.contains(e.id);
-    var pool = catalogo.tutti.where((e) => libero(e) && !recenti.contains(e.id)).toList();
-    if (pool.isEmpty) pool = catalogo.tutti.where(libero).toList();
-    if (pool.isEmpty) pool = catalogo.tutti.where((e) => !catalogoFermi.contains(e.id)).toList();
-    if (pool.isEmpty) pool = catalogo.base;
+    var pool = catalogo.liberi.where((e) => libero(e) && !recenti.contains(e.id)).toList();
+    if (pool.isEmpty) pool = catalogo.liberi.where(libero).toList();
+    if (pool.isEmpty) pool = catalogo.liberi.where((e) => !catalogoFermi.contains(e.id)).toList();
+    if (pool.isEmpty) pool = catalogo.liberi;
     // obiettivo: poco sopra il livello; chi ha giocato poco resta vicino al suo livello
     // allenamento (idea 6): solo il tema scelto, se ce ne sono abbastanza
     if (tema != null) {
@@ -818,7 +891,7 @@ class Gioco {
   /// Idea 18: i 3 enigmi della prova di grado, un po' sopra il livello onesto, mai risolti.
   List<Enigma> enigmiProva() {
     final obiettivo = progressi.elo + 120;
-    final liberi = catalogo.tutti.where((e) => !progressi.risolti.contains(e.id)).toList()..shuffle();
+    final liberi = catalogo.liberi.where((e) => !progressi.risolti.contains(e.id)).toList()..shuffle();
     liberi.sort((a, b) => (Progressi.valoreDifficolta(difficoltaDi(a)) - obiettivo)
         .abs()
         .compareTo((Progressi.valoreDifficolta(difficoltaDi(b)) - obiettivo).abs()));
@@ -848,7 +921,7 @@ class Gioco {
     final pr = progressi;
     if (pr.lokiSettimana != sett) {
       final debole = temaDebole;
-      final liberi = catalogo.tutti.where((e) => !pr.risolti.contains(e.id)).toList();
+      final liberi = catalogo.liberi.where((e) => !pr.risolti.contains(e.id)).toList();
       if (liberi.isEmpty) return null;
       final sulTema = debole == null ? <Enigma>[] : liberi.where((e) => temaDi(e) == debole).toList();
       final scelta = (sulTema.isNotEmpty ? sulTema : liberi)..shuffle();
@@ -859,7 +932,7 @@ class Gioco {
       pr.salva();
     }
     if (pr.lokiFatta) return null;
-    for (final e in catalogo.tutti) {
+    for (final e in catalogo.liberi) {
       if (e.id == pr.lokiEnigma) return e;
     }
     return null;
@@ -886,7 +959,7 @@ class Gioco {
     Future<String> testo(String f) => rootBundle.loadString('assets/dati/$f', cache: false);
     final voc = await testo('vocabolario.txt');
     final vet = (await rootBundle.load('assets/dati/vettori.bin')).buffer.asUint8List();
-    final rel = await testo('relazioni.json');
+    final aff = (await rootBundle.load('assets/dati/affinita.bin')).buffer.asUint8List();
     final plu = await testo('plurali.json');
     final sin = await testo('sinonimi.json');
     final cat = await testo('enigmi.json');
@@ -897,7 +970,7 @@ class Gioco {
     Effetti.carica(prefs);
     GraficaVfx.carica(prefs);
     await Stagioni.carica();
-    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, relazioni: rel, plurali: plu, sinonimi: sin));
+    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, plurali: plu, sinonimi: sin));
     final catalogo = Catalogo.daJson(cat);
     final server = Server();
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);

@@ -416,6 +416,9 @@ class Account {
   Future<String?> eliminaAccount() async {
     final (_, e) = await _chiama('elimina-account', {'conferma': 'ELIMINA'});
     if (e != null) return e;
+    for (final suffisso in ['solo','vittorie','risposte']) {
+      await _p.remove('affinity-percorso-$codice-$suffisso');
+    }
     await _dimentica();
     await _p.remove(_kCoda);
     progressi.applica({});

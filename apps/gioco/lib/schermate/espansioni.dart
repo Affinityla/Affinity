@@ -106,7 +106,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     final g=widget.gioco;
     final categorie=(dati['categorie'] as Map? ?? {}).keys.map((v)=>v.toString().toLowerCase()).toSet();
     final tema=_temaAlbum(dati).toLowerCase();
-    final base=g.catalogo.base.where((e)=>e.indizi.isNotEmpty && !g.catalogoFermi.contains(e.id)).toList();
+    final base=g.catalogo.liberi.where((e)=>e.indizi.isNotEmpty && !g.catalogoFermi.contains(e.id)).toList();
     final affini=base.where((e)=>g.temaDi(e)?.toLowerCase()==tema ||
       categorie.contains(e.categoria?.toLowerCase()) || categorie.contains(g.categorie.di(e)?.$1.toLowerCase())).toList();
     final lista=affini.isEmpty ? base : affini;

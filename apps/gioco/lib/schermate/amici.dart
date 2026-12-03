@@ -130,7 +130,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
     final avversario = sf['avversario'];
     Map<String, dynamic>? esito;
     if (sf['tipo'] == 'filo') {
-      final f = Filo.crea(g.catalogo.base, g.temaDi, {}, rnd: math.Random((sf['seme'] as num).toInt()));
+      final f = Filo.crea(g.catalogo.liberi, g.temaDi, {}, rnd: math.Random((sf['seme'] as num).toInt()));
       if (f == null) return;
       final inizio = DateTime.now();
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataFilo(gioco: g, filo: f)));

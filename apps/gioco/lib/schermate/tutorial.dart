@@ -29,9 +29,9 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
   @override
   void initState() {
     super.initState();
-    final facili = g.catalogo.base.where((e) => !e.parola.contains(' ') && Progressi.valoreDifficolta(g.difficoltaDi(e)) <= 850).toList()
+    final facili = g.catalogo.liberi.where((e) => !e.parola.contains(' ') && Progressi.valoreDifficolta(g.difficoltaDi(e)) <= 850).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
-    _e = facili.isNotEmpty ? facili.first : g.catalogo.base.first;
+    _e = g.prossimoSolo ?? (facili.isNotEmpty ? facili.first : g.catalogo.base.first);
   }
 
   // Le battute di NOVA, una per passo
@@ -48,8 +48,8 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
         _ => 'Ultima cosa: nel Party giocate in tanti sullo stesso telefono, nelle Stanze sfidi gli altri online. Buon divertimento!',
       };
 
-  void _invia() {
-    final w = normalizza(_scritto.trim());
+  Future<void> _invia() async {
+    final w = _scritto.trim();
     if (w.isEmpty) return;
     final a = g.sasd.valuta(_e, w);
     setState(() {
@@ -69,6 +69,7 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
         if (_tentativi.length >= 8) _passo = 4;
       }
     });
+    if (a.esatta) await g.risoltoInSolo(_e, w);
   }
 
   Future<void> _fine() async {

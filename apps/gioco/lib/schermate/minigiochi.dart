@@ -12,14 +12,14 @@ import 'negozio.dart' show Intestazione;
 
 /// Parole del catalogo adatte ai minigiochi (una sola parola, conosciuta dal SASD), con il loro tema.
 List<(String, String)> _parole(Gioco g) => [
-      for (final e in g.catalogo.tutti)
-        if (!e.parola.contains(' ') && g.sasd.conosce(e.parola)) (e.parola, g.temaDi(e) ?? 'Varie'),
+      for (final e in g.catalogo.liberi)
+        if (!e.parola.contains(' ') && g.sasd.percentuali!.contiene(e.parola)) (e.parola, g.temaDi(e) ?? 'Varie'),
     ];
 
 /// Somiglianza 0..100 come la vede il giocatore (stessa scala delle percentuali del gioco).
-double _sim(Gioco g, String a, String b) => normalizza(a) == normalizza(b) ? 100 : Sasd.scala((g.sasd.vicinanza(normalizza(a), normalizza(b)) ?? 0) * 100);
+double _sim(Gioco g, String a, String b) => g.sasd.valuta(g.perParola(a), b).percentuale ?? 0;
 
-String _pct(double p) => '${p.toStringAsFixed(0)}%';
+String _pct(double p) => formattaPct(p);
 
 /// Salva il record del minigioco; restituisce true se è nuovo.
 Future<bool> _salvaRecord(Gioco g, String gioco, int punti) async {
@@ -152,12 +152,18 @@ class _SchermataCatenaState extends State<SchermataCatena> {
     super.dispose();
   }
 
-  void _invia(String w) {
-    if (_fine) return;
+  bool _valutando = false;
+  Future<void> _invia(String w) async {
+    if (_fine || _valutando) return;
     final p = normalizza(w);
     if (!g.sasd.conosce(p)) return setState(() => _msg = 'Non conosco «$p»');
     if (_catena.any((x) => x.$1 == p)) return setState(() => _msg = '«$p» è già nella catena');
-    final s = _sim(g, _catena.last.$1, p);
+    _valutando = true;
+    final a = await g.valutaEnigma(g.perParola(_catena.last.$1), p);
+    _valutando = false;
+    if (!mounted || _fine || _resta <= 0) return;
+    if (a.percentuale == null) { setState(() => _msg = 'Percentuale non disponibile. Riprova.'); return; }
+    final s = a.percentuale!;
     if (s < _soglia) {
       Effetti.vibra(1);
       return setState(() => _msg = '«$p» è al ${_pct(s)} da «${_catena.last.$1}»: serve almeno ${_pct(_soglia)}');
@@ -389,7 +395,7 @@ class _SchermataPonteState extends State<SchermataPonte> {
     final p = normalizza(w);
     if (!g.sasd.conosce(p)) return setState(() => _msg = 'Non conosco «$p»');
     if (p == _a || p == _b) return setState(() => _msg = 'Non vale usare le due parole!');
-    final sa = _sim(g, p, _a), sb = _sim(g, p, _b), v = math.min(sa, sb);
+    final sa = _sim(g, _a, p), sb = _sim(g, _b, p), v = math.min(sa, sb);
     _tentativi++;
     if (v > _migliore) _migliore = v;
     setState(() => _msg = '«$p»: ${_pct(sa)} con $_a, ${_pct(sb)} con $_b → ponte ${_pct(v)}');
@@ -503,7 +509,18 @@ class _SchermataOrdinaState extends State<SchermataOrdina> {
         if (scelte.every((x) => (_vic[x]! - _vic[w]!).abs() >= 6)) scelte.add(w);
         if (scelte.length == 5) break;
       }
-      if (scelte.length == 5) {
+      if (tent == 29 && scelte.length < 5) {
+        for (final w in candidati) {
+          if (!scelte.any((x) => _vic[x] == _vic[w])) scelte.add(w);
+          if (scelte.length == 5) break;
+        }
+        for (final w in candidati) {
+          if (scelte.length >= 5) break;
+          if (!scelte.contains(w)) scelte.add(w);
+        }
+        scelte.sort((a,b) => _vic[b]!.compareTo(_vic[a]!));
+      }
+      if (scelte.length == 5 || tent == 29) {
         _giusto = scelte;
         _parole5 = [...scelte]..shuffle(_rnd);
         break;
@@ -515,7 +532,7 @@ class _SchermataOrdinaState extends State<SchermataOrdina> {
   Future<void> _controlla() async {
     var giusti = 0;
     for (var i = 0; i < 5; i++) {
-      if (_parole5[i] == _giusto[i]) giusti++;
+      if (_vic[_parole5[i]] == _vic[_giusto[i]]) giusti++;
     }
     setState(() {
       _controllato = true;
@@ -664,7 +681,7 @@ Future<void> giocaPersonale(BuildContext context, Gioco g) async {
   final p = g.progressi, oggi = Progressi.giorno(DateTime.now());
   final parti = (p.personale ?? '').split('|');
   Enigma? e;
-  if (parti.length >= 2 && parti[0] == oggi) e = g.catalogo.tutti.where((x) => x.id == parti[1]).firstOrNull;
+  if (parti.length >= 2 && parti[0] == oggi) e = g.catalogo.liberi.where((x) => x.id == parti[1]).firstOrNull;
   if (parti.length == 3 && parti[0] == oggi && parti[2] == 'fatto') {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('L\'enigma di oggi è già risolto: domani ne arriva un altro.')));
     return;

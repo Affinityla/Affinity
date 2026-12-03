@@ -148,11 +148,16 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
   bool get _ultimo => _capitolo == _caso!.capitoli.length - 1;
   bool get _tastiera => _caso != null && _fase == _Fase.lettura && !_trovata;
 
-  void _prova() {
+  bool _valutando = false;
+  Future<void> _prova() async {
     final t = _scritto.trim();
-    if (t.isEmpty || _trovata || _c.parola == null) return;
+    if (_valutando || t.isEmpty || _trovata || _c.parola == null) return;
     final e = Enigma(id: 'det-$_capitolo', parola: _c.parola!, indizi: [_c.aiuto], forme: [_c.parola!]);
-    final a = g.sasd.valuta(e, t);
+    _valutando = true;
+    final a = await g.valutaEnigma(e, t);
+    _valutando = false;
+    if (!mounted || _trovata || _c.parola != e.parola) return;
+    if (a.datiMancanti) { setState(() => _avviso = 'Percentuali non disponibili. Riprova tra poco.'); return; }
     setState(() => _scritto = '');
     if (a.esatta) {
       Effetti.vibra(3);

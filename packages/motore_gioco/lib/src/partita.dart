@@ -92,10 +92,10 @@ class Partita {
     if (!finita) arresa = true;
   }
 
-  Esito prova(String testo) {
+  Esito prova(String testo, {Affinita? valutazione}) {
     if (finita) return const Esito(TipoEsito.finita);
     if (testo.trim().isEmpty) return const Esito(TipoEsito.vuoto);
-    final a = sasd.valuta(enigma, testo);
+    final a = valutazione ?? sasd.valuta(enigma, testo);
     if (tentativi.any((t) => t.parola == a.parola)) {
       return Esito(TipoEsito.ripetuto, tentativo: tentativi.firstWhere((t) => t.parola == a.parola), correttaDa: a.correttaDa);
     }

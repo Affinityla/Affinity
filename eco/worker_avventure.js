@@ -1,5 +1,7 @@
 // Punto d’ingresso del Worker. Le avventure usano le classi e i dati esistenti
 // (stessi nomi dei Durable Object e stessi ID), con rotte editoriali dedicate.
+import { percorsoUtente } from './percorsi.js';
+import { percentualiHttp } from './affinita.js';
 import principale, { Utenti as Account } from '../worker.js';
 import { progresso, registraTappa } from './avventure.js';
 export { Raccolta, Archivio, Verifica } from '../worker.js';
@@ -28,6 +30,7 @@ export class Utenti extends Account {
     if (editor && !sessione?.u.admin) return no('Solo per gli admin.', 403);
     if (!sessione) return no('Accedi di nuovo.', 401);
     const uid = sessione.id, st = this.ctx.storage;
+    if (tappa && (await percorsoUtente(st, uid)).solo.length < 10) return no('Completa prima i dieci enigmi in Solo.', 403);
     if (rimuovi) {
       const r = await super.fetch(req);
       if (r.ok) for (const prefix of ['avv:' + uid + ':', 'avv-premio:' + uid + ':']) {
@@ -70,6 +73,7 @@ export class Utenti extends Account {
 export default {
   ...principale,
   fetch(req, env, ctx) {
+    if (new URL(req.url).pathname === '/api/affinita/riga') return percentualiHttp(req,env);
     if (admin.has(new URL(req.url).pathname)) return env.UTENTI.get(env.UTENTI.idFromName('utenti')).fetch(req);
     return principale.fetch(req, env, ctx);
   },

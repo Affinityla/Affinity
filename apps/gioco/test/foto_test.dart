@@ -126,14 +126,14 @@ void main() {
     await immagini();
     await aspetta();
     await foto('00_intro');
-    for (final l in 'spiaggia'.split('')) {
+    for (final l in 'bicchiere'.split('')) {
       await tester.tap(find.text(l).last);
       await tester.pump();
     }
     await tester.tap(find.text('Invia'));
     await tester.pump(const Duration(seconds: 1));
     await foto('00b_intro_prova');
-    await tester.tap(find.text('Sfida qualcuno'));
+    await tester.tap(find.text('Continua'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await aspetta();
@@ -149,6 +149,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back).first);
     await tester.pump(const Duration(seconds: 1));
 
+    await g.prefs.setInt('affinity-percorso-ospite-solo', 10);
+    await g.prefs.setInt('affinity-percorso-ospite-vittorie', 10);
     await tester.tap(find.text('Entra come ospite'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -495,7 +497,7 @@ void main() {
         '23_classifica');
     await schermata(
         SchermataTorneo(gioco: g, prova: {
-          'weekend': '2026-12-05',
+          'weekend': '2026-12-05', 'enigmi': g.catalogo.weekend.take(5).toList(),
           'attivo': true,
           'premi': [200, 120, 80],
           'mio': {'punti': 185, 'fatti': [0, 2]},

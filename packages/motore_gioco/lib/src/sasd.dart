@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'enigma.dart';
 import 'testo.dart';
+import 'percentuali.dart';
 
 /// Risultato del calcolo dell'affinità per un tentativo.
 class Affinita {
@@ -14,20 +15,18 @@ class Affinita {
 
   /// Vero se è la risposta (anche come plurale, forma flessa o sinonimo rigoroso).
   final bool esatta;
+  final bool datiMancanti;
 
   /// Se la parola è stata corretta, quella scritta davvero (per mostrare «bicchere → bicchiere»).
   final String? correttaDa;
 
-  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa});
+  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa, this.datiMancanti = false});
 }
 
 /// SASD (Sistema di Affinità Semantica Dinamica), versione leggera per il telefono.
 ///
-/// Segue la stessa formula del gioco web:
-///  - 100% per la parola esatta, i suoi plurali/forme flesse e i sinonimi rigorosi;
-///  - affinità semantica/neurale: vicinanza dei vettori a 300 dimensioni;
-///  - affinità relazionale/concettuale: legami del lessico per ogni enigma;
-///  - scala calibrata come nel web (ancore + partenza da 0), massimo 99,99%.
+/// Per gli enigmi legge i punteggi prodotti sul server. I vettori locali
+/// rimangono disponibili per parole ponte e ricerca dei minigiochi.
 class Sasd {
   static const dim = 300;
   static const _ancore = [
@@ -38,14 +37,15 @@ class Sasd {
   final Map<String, int> _indice;
   final Int8List _vettori;
   final Float32List _norme;
-  final Map<String, Map<String, int>> _relazioni;
+  final Percentuali? percentuali;
   final Map<String, Set<String>> _plurali;
   final Map<String, List<String>> _sinonimi;
 
-  Sasd._(this._indice, this._vettori, this._norme, this._relazioni, this._plurali, this._sinonimi);
+  Sasd._(this._indice, this._vettori, this._norme, this.percentuali, this._plurali, this._sinonimi);
 
   int get parole => _indice.length;
-  bool conosce(String parola) => _indice.containsKey(normalizza(parola)) || _equivalenze.containsKey(senzaAccenti(normalizza(parola)));
+  int? _indicePercentuale(String parola) => _indice[parola] ?? percentuali?.extra[parola];
+  bool conosce(String parola) => _indicePercentuale(normalizza(parola)) != null || _equivalenze.containsKey(senzaAccenti(normalizza(parola)));
 
   /// Parole che il gioco non aveva e che l'admin ha fatto valere come una parola conosciuta (da /api/parole-extra).
   final Map<String, String> _equivalenze = {};
@@ -63,7 +63,7 @@ class Sasd {
   factory Sasd.daDati({
     required String vocabolario,
     required Uint8List vettori,
-    String relazioni = '{}',
+    Uint8List? archivioPercentuali,
     String plurali = '[]',
     String sinonimi = '{}',
   }) {
@@ -79,10 +79,6 @@ class Sasd {
       }
       norme[i] = math.sqrt(s.toDouble());
     }
-    final rel = <String, Map<String, int>>{
-      for (final e in (jsonDecode(relazioni) as Map<String, dynamic>).entries)
-        e.key: {for (final r in (e.value as Map<String, dynamic>).entries) r.key: (r.value as num).toInt()}
-    };
     final pl = <String, Set<String>>{};
     for (final c in jsonDecode(plurali) as List) {
       final a = c[0] as String, b = c[1] as String;
@@ -93,7 +89,7 @@ class Sasd {
       for (final e in (jsonDecode(sinonimi) as Map<String, dynamic>).entries)
         e.key: [for (final x in e.value as List) x.toString()]
     };
-    return Sasd._(indice, v, norme, rel, pl, sin);
+    return Sasd._(indice, v, norme, archivioPercentuali == null ? null : Percentuali(archivioPercentuali, parole.length), pl, sin);
   }
 
   /// Vicinanza tra due parole (0..1), null se una delle due non è conosciuta.
@@ -191,32 +187,14 @@ class Sasd {
 
   /// Tutte le forme che valgono come risposta esatta.
   Set<String> formeEsatte(Enigma e) {
-    final f = <String>{};
-    for (final x in {e.parola, ...e.forme}) {
-      f.addAll(formeRegolari(x));
-      f.addAll(_plurali[x] ?? const {});
-      for (final s in _sinonimi[x] ?? const <String>[]) {
-        f.add(s);
-        f.addAll(_plurali[s] ?? const {});
-      }
+    final f = {e.parola, ...e.forme};
+    // Il catalogo editoriale include le forme valide per lo specifico significato.
+    // Es. Mosca è una città e «mosche» non è una sua forma plurale.
+    if (percentuali?.idsEditoriali.contains(e.id) != true && !e.id.startsWith('aehtra-') && e.autore != 'aehtra') {
+      f.addAll(_plurali[e.parola] ?? const {});
+      f.addAll(_sinonimi[e.parola] ?? const []);
     }
-    return {for (final x in f) senzaAccenti(x)};
-  }
-
-  /// Corregge i refusi vicini alla risposta (mai una parola valida diversa).
-  /// Gli errori tipici della tastiera (tasti vicini, lettere invertite, doppie) pesano la metà.
-  String _correggi(String t, Iterable<String> esatte) {
-    if (_indice.containsKey(t)) return t;
-    final st = senzaAccenti(t);
-    for (final f in esatte) {
-      final lim = f.length >= 8 ? 2.0 : (f.length >= 5 ? 1.0 : 0.0);
-      if (lim > 0 && distanzaTastiera(st, f, limite: lim) <= lim) return f;
-    }
-    // accento dimenticato o sbagliato: «perche» → «perché»
-    for (final v in [st, '${st.substring(0, math.max(0, st.length - 1))}${_accento(st)}']) {
-      if (_indice.containsKey(v)) return v;
-    }
-    return t;
+    return {for (final x in f) normalizza(x)};
   }
 
   /// Parole del vocabolario divise per lunghezza (solo lettere), preparate alla prima correzione.
@@ -260,42 +238,23 @@ class Sasd {
     return pari == 1 ? migliore : null;
   }
 
-  static String _accento(String s) {
-    if (s.isEmpty) return s;
-    const da = 'aeiou', a = 'àèìòù';
-    final i = da.indexOf(s[s.length - 1]);
-    return i >= 0 ? a[i] : s[s.length - 1];
-  }
-
-  /// Calcola l'affinità di un tentativo con l'enigma.
   Affinita valuta(Enigma e, String tentativo) {
-    final esatte = formeEsatte(e);
     final scritta = normalizza(tentativo);
+    final originale = tentativo.trim().toLowerCase().replaceAll('’', "'").replaceAll('`', "'").replaceAll(RegExp(r'\s+'), ' ');
+    if (scritta.isEmpty || scritta != originale) return Affinita(null, originale);
+    final esatte = formeEsatte(e);
+    if (esatte.contains(scritta)) return Affinita(100, scritta, esatta: true);
     var t = scritta;
-    if (t.isEmpty) return Affinita(null, t);
-    // parola approvata dall'admin: vale come quella conosciuta, ma si mostra com'è stata scritta
-    final eq = _equivalenze[senzaAccenti(t)];
-    if (eq != null) {
-      final r = valuta(e, eq);
-      return Affinita(r.percentuale, t, esatta: r.esatta);
+    final equivalente = _equivalenze[senzaAccenti(t)];
+    if (_indicePercentuale(t) == null) {
+      t = equivalente ?? correzioneSicura(t) ?? t;
+      if (esatte.contains(t)) return Affinita(null, scritta);
     }
-    t = _correggi(t, esatte);
-    if (!_indice.containsKey(t) && !esatte.contains(senzaAccenti(t))) t = correzioneSicura(t) ?? t;
-    // si mostra la correzione solo se ha cambiato lettere (non per un accento)
-    final da = senzaAccenti(t) != senzaAccenti(scritta) ? scritta : null;
-    if (esatte.contains(senzaAccenti(t))) return Affinita(100, t, esatta: true, correttaDa: da);
-
-    double? sim;
-    for (final f in {e.parola, ...e.forme}) {
-      final v = vicinanza(f, t);
-      if (v != null) sim = math.max(sim ?? 0, v);
-    }
-    final g = (_relazioni[e.id]?[t] ?? 0) / 100;
-    if (sim == null && g == 0) return Affinita(null, da ?? t);
-
-    var ext = sim == null ? g * .85 : math.max(.82 * sim + .18 * g, .85 * g);
-    if (g >= 1) ext = math.max(ext, .91);
-    return Affinita(scala(ext * 100), t, correttaDa: da);
+    final indice = _indicePercentuale(t);
+    if (indice == null) return Affinita(null, scritta);
+    final pct = percentuali?.leggi(e.parola, indice);
+    return Affinita(pct, equivalente == null ? t : scritta,
+        correttaDa: t != scritta && equivalente == null ? scritta : null, datiMancanti: pct == null);
   }
 
   /// Scala del gioco web: ancore di calibrazione, poi partenza da 0 (le parole senza legame vanno vicino a 0).

@@ -219,7 +219,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     final p = fatta;
     if (p != null) {
       final (j, _) = await g.account.acc('torneo-esito', {
-        'weekend': weekend,
+        'weekend': weekend, 'enigma': e.id, if (p.risolta) 'parola': p.tentativi.last.parola,
         'indice': i,
         'risolta': p.risolta,
         'indizi': p.indiziUsati,
@@ -235,7 +235,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     final d = _d;
     final attivo = d?['attivo'] == true;
     final fatti = {for (final x in (d?['mio'] as Map?)?['fatti'] as List? ?? const []) (x as num).toInt()};
-    final enigmi = d == null ? const <Enigma>[] : g.enigmiTorneo(d['weekend'].toString());
+    final enigmi = [for (final id in (d?['enigmi'] as List? ?? const [])) if (g.catalogo.perId(id.toString()) case final Enigma e) e];
     final lista = [for (final x in d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     return Scaffold(
       body: Cosmo(scena: 'anfiteatro', 
@@ -397,7 +397,7 @@ class _BarraLokiState extends State<_BarraLoki> {
         const Icon(Icons.bolt, color: Color(0xFFFF9B9B), size: 20),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(fatto ? '🏆 LOKI ha trovato la parola' : 'LOKI: ${pct.toStringAsFixed(1).replaceAll('.', ',')}%',
+          child: Text(fatto ? '🏆 LOKI ha trovato la parola' : 'LOKI: ${formattaPct(pct)}',
               style: const TextStyle(color: kTesto, fontSize: 14, fontWeight: FontWeight.w600)),
         ),
         SizedBox(

@@ -28,6 +28,7 @@ import 'diario.dart';
 import 'infinito.dart';
 import 'lega.dart';
 import 'modalita.dart';
+import 'benvenuto.dart' show rottaBenvenuto;
 import 'online.dart';
 import 'stagione.dart';
 import 'party.dart';
@@ -83,8 +84,9 @@ class _SchermataHomeState extends State<SchermataHome> {
       _avvisa(e ?? 'Amicizia fatta! Lo trovi in Amici.');
       _contaSfide();
     } else if (u.host == 'enigma' && valore.isNotEmpty) {
+      if (g.prossimoSolo != null) { _avvisa('Completa prima i dieci enigmi in Solo.'); return; }
       final e = g.catalogo.perId(valore);
-      if (e == null) {
+      if (e == null || !g.catalogo.liberi.any((x) => x.id == e.id)) {
         _avvisa('Non trovo questo enigma: aggiorna il gioco.');
         return;
       }
@@ -113,7 +115,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   bool _invitoAperto = false;
 
   Future<void> _controllaInviti() async {
-    if (!g.account.registrato || _invitoAperto || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (g.prossimoSolo != null || !g.account.registrato || _invitoAperto || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     // con l'app in sottofondo o lo schermo spento non si chiede niente al server
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final (j, _) = await g.account.acc('duello-inviti');
@@ -253,6 +255,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   @override
   void initState() {
     super.initState();
+    g.sincronizzaPercorso().then((_) { if (mounted) setState(() {}); });
     g.feedback.invia();
     Diagnostica.versioneNuova().then((v) {
       if (mounted && v != null) setState(() => _versioneNuova = v);
@@ -262,7 +265,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted) setState(() => _nuoviArrivati = n);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (g.account.registrato && g.prefs.getBool('affinity-prima-sfida') == true) {
+      if (g.prossimoSolo == null && g.account.registrato && g.prefs.getBool('affinity-prima-sfida') == true) {
         await g.prefs.remove('affinity-prima-sfida');
         if (!mounted) return;
         await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
@@ -306,7 +309,8 @@ class _SchermataHomeState extends State<SchermataHome> {
       final Enigma? e = switch (modo) {
         Modo.daily => await g.dailyDiOggi(),
         Modo.aehtra => g.catalogo.nuovoAehtra(g.progressi.risolti),
-        Modo.classic || Modo.filo => g.enigmaPerTe(),
+        Modo.classic => g.enigmaDuello(),
+        Modo.filo => g.enigmaPerTe(),
       };
       if (e == null) break;
       final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
@@ -383,9 +387,27 @@ class _SchermataHomeState extends State<SchermataHome> {
     return w == null ? const [] : [w, const SizedBox(height: 10)];
   }
 
+  Future<void> _soloIniziale() async {
+    while (mounted && g.prossimoSolo != null) {
+      final e = g.prossimoSolo!;
+      final numero = g.soloRisolti + 1;
+      final altro = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, classica: true,
+          percorsoSolo: true, titolo: 'SOLO · $numero/10')));
+      if (!mounted) return;
+      setState(() {});
+      if (altro != true) break;
+    }
+    await g.sincronizzaPercorso();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _apri(Widget pagina) async {
     Diagnostica.usa(pagina.runtimeType.toString().replaceFirst('Schermata', ''));
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pagina));
+    if (!mounted) return;
+    setState(() {});
+    await g.sincronizzaPercorso();
     if (!mounted) return;
     setState(() {});
     _contaSfide();
@@ -427,6 +449,23 @@ class _SchermataHomeState extends State<SchermataHome> {
   Widget build(BuildContext context) {
     final pr = g.progressi;
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
+    if (g.prossimoSolo != null) {
+      return Scaffold(body: Cosmo(scena: 'osservatorio', child: SafeArea(child: ListView(
+        padding: const EdgeInsets.all(24), children: [
+          const Center(child: MarchioAffinity(altezza: 48, scritta: true)),
+          const SizedBox(height: 32),
+          Center(child: OrbGioca(dimensione: 210, titolo: 'SOLO', sotto: 'ENIGMA ${g.soloRisolti + 1} DI 10',
+            trama: kImgArte('osservatorio'), onTap: _soloIniziale)),
+          const SizedBox(height: 24),
+          Text('La tua prima costellazione', textAlign: TextAlign.center, style: serif(24, color: kOroTitolo)),
+          const SizedBox(height: 8),
+          Text('${g.soloRisolti}/10 parole trovate. Completa la costellazione per sfidare un altro giocatore in Classica.',
+            textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
+          if (!g.account.registrato) TextButton(onPressed: () => Navigator.of(context)
+              .pushAndRemoveUntil(rottaBenvenuto(g), (_) => false), child: const Text('Accedi al tuo account')),
+          if (g.account.admin) TextButton(onPressed: _apriAdmin, child: const Text('Pannello amministratore')),
+        ]))));
+    }
     return Scaffold(
       backgroundColor: kInchiostro,
       body: Cosmo(scena: 'osservatorio', 
@@ -471,6 +510,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                 children: [
                   ApparizioneCosmica(
                     child: _Hero(
+                      vittorie: g.vittorieClassiche,
                       onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
                       onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
                       onStorie: () => _apri(SchermataStorie(gioco: g)),
@@ -613,7 +653,9 @@ class _Pallino extends StatelessWidget {
 /// Hub principale: una sola grande orbe online, con accessi rapidi alle attività.
 class _Hero extends StatefulWidget {
   final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onStorie;
+  final int vittorie;
   const _Hero({
+    required this.vittorie,
     required this.onClassificata,
     required this.onClassica,
     required this.onSolo,
@@ -626,7 +668,8 @@ class _Hero extends StatefulWidget {
 }
 
 class _HeroState extends State<_Hero> {
-  bool _classificata = true;
+  bool _preferisceClassificata = true;
+  bool get _classificata => _preferisceClassificata && widget.vittorie >= 10;
   @override
   // Nessuno sfondo proprio: orbe e accessi stanno direttamente sul cielo della home,
   // senza il riquadro con immagine che stonava col resto.
@@ -641,10 +684,13 @@ class _HeroState extends State<_Hero> {
             color: const Color(0xEB110D25), borderRadius: BorderRadius.circular(28),
             border: Border.all(color: kBordoOro)),
             child: Wrap(alignment: WrapAlignment.center, children: [
-              _ModalitaHomeChip(testo: 'Classificata', icona: Icons.emoji_events_rounded,
-                selezionata: _classificata, onTap: () => setState(() => _classificata = true)),
+              _ModalitaHomeChip(testo: widget.vittorie >= 10 ? 'Classificata' : 'Classificata · ${widget.vittorie}/10', icona: widget.vittorie >= 10 ? Icons.emoji_events_rounded : Icons.lock_outline,
+                selezionata: _classificata, onTap: () {
+                  if (widget.vittorie >= 10) { setState(() => _preferisceClassificata = true); return; }
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vinci 10 partite in Classica 1v1 per sbloccare la Classificata.')));
+                }),
               _ModalitaHomeChip(testo: 'Classica', icona: Icons.public_rounded,
-                selezionata: !_classificata, onTap: () => setState(() => _classificata = false)),
+                selezionata: !_classificata, onTap: () => setState(() => _preferisceClassificata = false)),
             ])),
           const SizedBox(height: 16),
           Row(children: [

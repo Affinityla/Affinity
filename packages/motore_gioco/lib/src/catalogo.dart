@@ -8,29 +8,41 @@ class Catalogo {
   final List<Enigma> base;
   final List<String> ordineDaily;
   final List<Enigma> aehtra = [];
+  final List<String> solo, classica, classificata, weekend;
+  final List<Enigma> extra;
+  final Set<String> aethraAssegnati;
+  late final Set<String> _gratuiti = {...solo, ...classica};
+  List<Enigma> get liberi => _gratuiti.isEmpty ? tutti :
+      [...base.where((e) => _gratuiti.contains(e.id)), ...extra, ...aehtra];
   final math.Random _rnd;
 
-  Catalogo(this.base, {this.ordineDaily = const [], math.Random? rnd}) : _rnd = rnd ?? math.Random();
+  Catalogo(this.base, {this.ordineDaily = const [], this.solo = const [], this.classica = const [],
+      this.classificata = const [], this.weekend = const [], this.extra = const [], this.aethraAssegnati = const {}, math.Random? rnd}) : _rnd = rnd ?? math.Random();
 
   factory Catalogo.daJson(String testo) {
     final j = jsonDecode(testo) as Map<String, dynamic>;
+    final percorsi = j['percorsi'] as Map? ?? {};
+    List<String> ids(String nome) => List<String>.from(percorsi[nome] as List? ?? const []);
     return Catalogo(
       [for (final e in j['enigmi'] as List) Enigma.daJson(e as Map<String, dynamic>)],
+      aethraAssegnati: ids('aethraAssegnati').toSet(),
+      solo: ids('solo'), classica: ids('classica'), classificata: ids('classificata'), weekend: ids('weekend'),
+      extra: [for (final e in j['classicaExtra'] as List? ?? const []) Enigma.daJson(e as Map<String, dynamic>)],
       ordineDaily: [for (final x in j['daily'] as List? ?? const []) x.toString()],
     );
   }
 
-  List<Enigma> get tutti => [...base, ...aehtra];
-  int get totale => base.length + aehtra.length;
+  List<Enigma> get tutti => [...base, ...extra, ...aehtra];
+  int get totale => base.length + extra.length + aehtra.length;
 
   /// Sostituisce gli enigmi di Aethra con quelli approvati dall'admin (anche con indizi corretti).
   /// Restituisce quanti sono nuovi rispetto a prima.
   int sostituisciAehtra(Iterable<Enigma> approvati) {
     final prima = {for (final e in aehtra) e.id};
-    final paroleBase = {for (final e in base) e.parola};
+    final paroleBase = {for (final e in [...base, ...extra]) e.parola};
     aehtra
       ..clear()
-      ..addAll(approvati.where((e) => e.indizi.length >= 3 && !paroleBase.contains(e.parola)));
+      ..addAll(approvati.where((e) => e.indizi.length >= 3 && !aethraAssegnati.contains(e.id) && !paroleBase.contains(e.parola)));
     return aehtra.where((e) => !prima.contains(e.id)).length;
   }
 
@@ -54,7 +66,7 @@ class Catalogo {
     final parole = {for (final e in tutti) e.parola};
     var n = 0;
     for (final e in nuovi) {
-      if (e.indizi.length < 3 || parole.contains(e.parola)) continue;
+      if (e.indizi.length < 3 || aethraAssegnati.contains(e.id) || parole.contains(e.parola)) continue;
       aehtra.add(e);
       parole.add(e.parola);
       n++;
@@ -73,9 +85,10 @@ class Catalogo {
   Enigma classic(Set<String> risolti, {int livello = 1}) {
     const ordine = ['easy', 'normal', 'hard', 'expert', 'legendary', 'mythic', 'impossible'];
     final massimo = (1 + livello ~/ 3).clamp(1, ordine.length);
-    var scelta = base.where((e) => !risolti.contains(e.id) && ordine.indexOf(e.difficolta) < massimo).toList();
-    if (scelta.isEmpty) scelta = base.where((e) => !risolti.contains(e.id)).toList();
-    if (scelta.isEmpty) scelta = base;
+    final disponibili = classica.isEmpty ? base : classica.map(perId).whereType<Enigma>().toList();
+    var scelta = disponibili.where((e) => !risolti.contains(e.id) && ordine.indexOf(e.difficolta) < massimo).toList();
+    if (scelta.isEmpty) scelta = disponibili.where((e) => !risolti.contains(e.id)).toList();
+    if (scelta.isEmpty) scelta = disponibili;
     return scelta[_rnd.nextInt(scelta.length)];
   }
 

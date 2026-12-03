@@ -20,7 +20,7 @@ class Mondo {
 
 List<Mondo> mondiAvventura(Gioco g) {
   final per = <String, List<Enigma>>{};
-  for (final e in g.catalogo.base) {
+  for (final e in g.catalogo.liberi) {
     final t = g.temaDi(e);
     if (t == null || t == 'Varie' || e.parola.contains(' ')) continue;
     per.putIfAbsent(t, () => []).add(e);
@@ -428,17 +428,23 @@ class _SchermataSvelaState extends State<SchermataSvela> {
     _aperte.addAll(chiuse.take(n));
   }
 
-  void _prova() {
+  bool _valutando = false;
+  Future<void> _prova() async {
     final w = normalizza(_scritto.trim());
-    if (w.isEmpty || _risolta) return;
+    if (w.isEmpty || _risolta || _valutando) return;
+    _valutando = true;
+    final a = await g.valutaEnigma(g.perParola(_parola), w);
+    _valutando = false;
+    if (!mounted || _risolta) return;
+    if (a.datiMancanti) { setState(() => _msg = 'Percentuali non disponibili. Riprova tra poco.'); return; }
     setState(() {
       _scritto = '';
-      if (!g.sasd.conosce(w)) {
+      if (a.percentuale == null) {
         _msg = 'Non conosco «$w»';
         return;
       }
       _tentativi++;
-      if (w == _parola || (w.length > 4 && _parola.startsWith(w.substring(0, w.length - 1)))) {
+      if (a.esatta) {
         _risolta = true;
         final bonus = 20 + (_lato * _lato - _aperte.length) * 3;
         _punti += bonus;
@@ -447,11 +453,11 @@ class _SchermataSvelaState extends State<SchermataSvela> {
         Effetti.suono('trovata');
         return;
       }
-      final pct = Sasd.scala((g.sasd.vicinanza(w, _parola) ?? 0) * 100);
+      final pct = a.percentuale!;
       _provate.insert(0, (w, pct));
       // più sei vicino, più tessere si aprono
       _apri(1 + (pct / 15).floor());
-      _msg = '«$w» ${pct.toStringAsFixed(0)}%';
+      _msg = '«$w» ${formattaPct(pct)}';
       Effetti.suono(pct >= 60 ? 'vicino' : 'freddo');
       if (_tentativi >= _maxTentativi) {
         _risolta = true;

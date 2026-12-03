@@ -23,7 +23,7 @@ class _SchermataFiloState extends State<SchermataFilo> {
   late Filo? _f = widget.filo ?? _nuovo();
   bool _premiato = false;
 
-  Filo? _nuovo() => Filo.crea(g.catalogo.tutti, g.temaDi, g.progressi.risolti);
+  Filo? _nuovo() => Filo.crea(g.catalogo.liberi, g.temaDi, g.progressi.risolti);
 
   Future<void> _gioca() async {
     final f = _f;

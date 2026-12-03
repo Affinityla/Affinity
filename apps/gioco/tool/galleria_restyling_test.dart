@@ -245,7 +245,10 @@ void main() {
       final dati = Directory.systemTemp.createTempSync('affinity-vista');
       addTearDown(() => dati.deleteSync(recursive: true));
       PathProviderPlatform.instance = _Percorsi(dati.path);
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        'affinity-percorso-ospite-solo': 10,
+        'affinity-percorso-ospite-vittorie': 10,
+      });
       late Gioco g;
       await tester.runAsync(() async { g = await Gioco.carica(); });
       await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: voce.value(g)));
