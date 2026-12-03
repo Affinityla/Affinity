@@ -6029,7 +6029,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // Chi non è l'admin non può dare questi ordini.
           const soloAdmin = adminVero ? [] : ["Ordini riservati all'admin (conteggi interni degli enigmi, pausa e ripresa degli enigmi, approvazione dei feedback, dati del server): se chi scrive li chiede, rispondi con gentilezza che non puoi e non dare nessun numero interno."];
           const pulite = istruzioni.map((t) => String(t).split("\n").filter((r) => !/^\s*sessione\s*:/i.test(r)).join("\n")).filter((t) => t.trim());
-          corpo.messages = [{ role: "system", content: [testoStato(stato), ...pulite, ...carattere, sessione, ...soloAdmin, ...scheda, ...(adminVero && !eseguito.length ? [ISTRUZIONI_AZIONI] : []), ...daiFile, ...ricerca, ...eseguito].join("\n\n") }, ...resto];
+          // 3/12/2026: data e ora di adesso (fuso del telefono se l'app lo manda, altrimenti ora italiana), così Aethra sa che giorno e che ore sono
+          const fuso = /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(req.headers.get("x-aehtra-fuso") || "") ? req.headers.get("x-aehtra-fuso") : "Europe/Rome";
+          let adesso = "";
+          try { adesso = "DATA E ORA DI ADESSO (" + (fuso === "Europe/Rome" ? "ora italiana" : fuso) + "): " + new Intl.DateTimeFormat("it-IT", { timeZone: fuso, weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date()) + ". Usala se ti chiedono che ore sono, che giorno è o per fare conti con le date."; } catch (e) {}
+          corpo.messages = [{ role: "system", content: [testoStato(stato), ...(adesso ? [adesso] : []), ...pulite, ...carattere, sessione, ...soloAdmin, ...scheda, ...(adminVero && !eseguito.length ? [ISTRUZIONI_AZIONI] : []), ...daiFile, ...ricerca, ...eseguito].join("\n\n") }, ...resto];
         }
         // Streaming (30/11/2026): se l'app lo chiede, le parole passano man mano.
         if (corpo && corpo.stream === true && !gioco) {
