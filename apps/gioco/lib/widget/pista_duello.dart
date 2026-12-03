@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../tema.dart';
+import '../servizi/qualita_vfx.dart';
 import 'sigillo_stellare.dart';
 
 /// I due cursori avanzano verso lo stesso traguardo mantenendo riservate le parole.
@@ -18,55 +19,84 @@ class PistaDuello extends StatefulWidget {
 }
 
 class _PistaDuelloState extends State<PistaDuello> {
-  int leader = 0, impulso = 0;
-  int posizione(PistaDuello w) =>
-      w.altro == null ? 0 : w.mio.compareTo(w.altro!);
+  int ultimoLeader = 0, sorpassi = 0;
+  bool mostraScia = false;
+  int posizione(PistaDuello w) => w.altro == null ? 0 : w.mio.compareTo(w.altro!);
+
   @override
   void initState() {
     super.initState();
-    leader = posizione(widget);
+    ultimoLeader = posizione(widget);
   }
 
   @override
   void didUpdateWidget(PistaDuello old) {
     super.didUpdateWidget(old);
     final nuovo = posizione(widget);
-    if (nuovo == 0) return;
-    if (leader != 0 && nuovo != leader) impulso++;
-    leader = nuovo;
+    if (widget.altro == null || widget.rivale != old.rivale) {
+      ultimoLeader = nuovo;
+      mostraScia = false;
+    } else if (nuovo != 0) {
+      if (ultimoLeader != 0 && nuovo != ultimoLeader) {
+        sorpassi++;
+        mostraScia = true;
+      }
+      ultimoLeader = nuovo;
+    } else {
+      mostraScia = false;
+    }
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: _Corsia('Tu', widget.mio, kOroChiaro, false)),
-        TweenAnimationBuilder<double>(
-            key: ValueKey(impulso),
-            tween: Tween(begin: impulso == 0 ? 0.0 : 1.0, end: 0.0),
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 700),
-            builder: (_, v, child) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-                  if (v > 0)
-                    BoxShadow(
-                        color: (leader > 0 ? kOroChiaro : kCiano)
-                            .withValues(alpha: .8 * v),
-                        blurRadius: 18 * v,
-                        spreadRadius: 4 * v)
-                ]),
-                child: child),
-            child: Semantics(
-                label: leader == 0
-                    ? 'In parità'
-                    : leader > 0
-                        ? 'Sei in testa'
-                        : 'Avversario in testa',
-                child: SigilloStellare(
-                    Emblema.arena, leader < 0 ? kCiano : kOroChiaro, 34))),
-        Expanded(child: _Corsia(widget.rivale, widget.altro, kCiano, true)),
-      ]);
+  Widget build(BuildContext context) {
+    final leader = posizione(widget);
+    final animato = !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco;
+    final stato = widget.altro == null ? 'In attesa del rivale' :
+        leader == 0 ? 'In parità' : leader > 0 ? 'Sei in vantaggio' : 'Rivale in vantaggio';
+    return Column(children: [
+      Stack(alignment: Alignment.center, children: [
+        Row(children: [
+          _Stemma(attivo: leader > 0, tinta: kOroChiaro),
+          const SizedBox(width: 6),
+          Expanded(child: _Corsia('Tu', widget.mio, kOroChiaro, false)),
+          const SizedBox(width: 12),
+          Expanded(child: _Corsia(widget.rivale, widget.altro, kCiano, true)),
+          const SizedBox(width: 6),
+          _Stemma(attivo: leader < 0, tinta: kCiano),
+        ]),
+        if (mostraScia && animato)
+          Positioned.fill(child: IgnorePointer(child: TweenAnimationBuilder<double>(
+            key: ValueKey(sorpassi), tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 540),
+            builder: (_, v, __) => v == 1 ? const SizedBox.shrink() : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(alignment: Alignment((leader > 0 ? -1 : 1) * (2 * v - 1), .65),
+                child: Container(width: 29, height: 2, decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: leader > 0
+                    ? [kOroChiaro, Colors.transparent] : [Colors.transparent, kOroChiaro]),
+                  boxShadow: const [BoxShadow(color: kOro, blurRadius: 5)],
+                )))),
+          ))),
+      ]),
+      Semantics(liveRegion: true, child: Text(stato,
+        style: TextStyle(color: leader == 0 ? kSmorto : kOroChiaro, fontSize: 12))),
+    ]);
+  }
+}
+
+class _Stemma extends StatelessWidget {
+  final bool attivo;
+  final Color tinta;
+  const _Stemma({required this.attivo, required this.tinta});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(shape: BoxShape.circle,
+      border: Border.all(color: attivo ? kOroChiaro : tinta.withValues(alpha: .3),
+        width: attivo ? 2 : 1)),
+    child: Padding(padding: const EdgeInsets.all(4), child: SigilloStellare(Emblema.scudo, tinta, 23)),
+  );
 }
 
 class _Corsia extends StatelessWidget {
@@ -81,7 +111,7 @@ class _Corsia extends StatelessWidget {
     final valore = percentuale;
     final testo = valore == null
         ? '—'
-        : '${valore.toStringAsFixed(1).replaceAll(".", ",")}%';
+        : formattaPct(valore);
     return Column(
         crossAxisAlignment:
             inversa ? CrossAxisAlignment.end : CrossAxisAlignment.start,

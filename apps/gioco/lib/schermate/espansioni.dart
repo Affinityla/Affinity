@@ -38,7 +38,7 @@ String _arteAlbum(Map dati) {
   const scene=['lanterne','orizzonte','cittadella','avventura','atlante'];
   return scene[FiguraAtlante.seme(tema)%scene.length];
 }
-String _identitaAlbum(Map dati) => "${dati['id']} · ${_temaAlbum(dati)}";
+String _identitaAlbum(Map dati) => dati['id']?.toString() ?? _temaAlbum(dati);
 
 class _Frontespizio extends StatelessWidget {
   final String taglia;
@@ -55,7 +55,8 @@ class _Frontespizio extends StatelessWidget {
           colorFilter: const ColorFilter.mode(Color(0x44160D2E), BlendMode.srcATop)),
         border: Border.all(color: colore)),
       child: dati==null ? SigilloStellare(segno, colore, altezza * .63) :
-        FiguraAtlante(identita:_identitaAlbum(dati!), accese:progressi ?? List.filled(7,true),altezza:altezza));
+        FiguraAtlante(identita:_identitaAlbum(dati!), accese:progressi ?? List.filled(7,true),
+          prossima: progressi?.indexOf(false), altezza:altezza));
   }
 }
 
@@ -110,7 +111,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     final affini=base.where((e)=>g.temaDi(e)?.toLowerCase()==tema ||
       categorie.contains(e.categoria?.toLowerCase()) || categorie.contains(g.categorie.di(e)?.$1.toLowerCase())).toList();
     final lista=affini.isEmpty ? base : affini;
-    return lista.isEmpty ? null : lista[FiguraAtlante.seme(_identitaAlbum(dati))%lista.length];
+    return lista.isEmpty ? null : lista[FiguraAtlante.seme("${dati['id']} · ${_temaAlbum(dati)}")%lista.length];
   }
 
   Future<void> _acquista(Map<String, dynamic> pacchetto) async {
@@ -209,12 +210,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     }
   }
 
-  Future<void> _apri(Map<String, dynamic> pacchetto, {bool riprendi = false}) async {
-    if (pacchetto['possiede'] != true) {
-      await _acquista(pacchetto);
-      return;
-    }
-    if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
+  List<Enigma> _enigmiAlbum(Map pacchetto) {
     final enigmi = <Enigma>[];
     for (final dato in pacchetto['enigmi'] as List? ?? const []) {
       try {
@@ -224,6 +220,16 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
         if (enigma != null) enigmi.add(enigma);
       } catch (_) {}
     }
+    return enigmi;
+  }
+
+  Future<void> _apri(Map<String, dynamic> pacchetto, {bool riprendi = false}) async {
+    if (pacchetto['possiede'] != true) {
+      await _acquista(pacchetto);
+      return;
+    }
+    if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
+    final enigmi = _enigmiAlbum(pacchetto);
     if (!mounted) return;
     if (enigmi.isEmpty) {
       _avvisa('Contenuti non ancora scaricati. Riprova quando sei online.');
@@ -235,7 +241,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
       reverseTransitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => pacchetto['avventura'] is Map
         ? SchermataAvventuraEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi, riprendi: riprendi)
-        : _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
+        : _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi, riprendi: riprendi),
       transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation,
         child: ScaleTransition(scale: Tween(begin: .93, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child)),
     ));
@@ -339,12 +345,31 @@ class _AlbumEspansione extends StatefulWidget {
   final Gioco gioco;
   final Map<String, dynamic> pacchetto;
   final List<Enigma> enigmi;
-  const _AlbumEspansione({required this.gioco, required this.pacchetto, required this.enigmi});
+  final bool riprendi;
+  const _AlbumEspansione({required this.gioco, required this.pacchetto, required this.enigmi, required this.riprendi});
   @override
   State<_AlbumEspansione> createState() => _AlbumEspansioneState();
 }
 
 class _AlbumEspansioneState extends State<_AlbumEspansione> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.riprendi) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final prossima = widget.enigmi.where((e) => !widget.gioco.progressi.risolti.contains(e.id)).firstOrNull;
+      if (prossima != null) _gioca(prossima);
+    });
+  }
+
+  Future<void> _gioca(Enigma enigma) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => SchermataPartita(gioco: widget.gioco, enigma: enigma, modo: Modo.classic,
+        titolo: 'ESPANSIONE · ${widget.pacchetto['titolo'] ?? ''}'),
+    ));
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Cosmo(scena: 'emporio', child: SafeArea(child: Column(children: [
@@ -375,13 +400,7 @@ class _AlbumEspansioneState extends State<_AlbumEspansione> {
                   subtitle: Text(widget.gioco.progressi.risolti.contains(widget.enigmi[i].id) ? 'Completato · rigiocabile' : 'Da scoprire',
                       style: const TextStyle(color: kSmorto)),
                   trailing: const Icon(Icons.chevron_right, color: kOroChiaro),
-                  onTap: () async {
-                    await Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => SchermataPartita(gioco: widget.gioco, enigma: widget.enigmi[i], modo: Modo.classic,
-                          titolo: 'ESPANSIONE · ' + (widget.pacchetto['titolo'] ?? '').toString()),
-                    ));
-                    if (mounted) setState(() {});
-                  },
+                  onTap: () => _gioca(widget.enigmi[i]),
                 ),
               ),
           ])),

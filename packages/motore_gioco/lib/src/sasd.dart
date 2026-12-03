@@ -16,12 +16,12 @@ class Affinita {
   /// Vero se è la risposta (anche come plurale, forma flessa o sinonimo rigoroso).
   final bool esatta;
   final bool datiMancanti;
-  final String? motivo;
+  final String? motivo, legame;
 
   /// Se la parola è stata corretta, quella scritta davvero (per mostrare «bicchere → bicchiere»).
   final String? correttaDa;
 
-  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa, this.datiMancanti = false, this.motivo});
+  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa, this.datiMancanti = false, this.motivo, this.legame});
 }
 
 /// SASD (Sistema di Affinità Semantica Dinamica), versione leggera per il telefono.
@@ -257,6 +257,7 @@ class Sasd {
     final pct = percentuali?.leggi(e.parola, indice);
     return Affinita(pct, equivalente == null ? t : scritta,
         motivo: percentuali?.motivo(e.parola, indice),
+        legame: percentuali?.legame(e.id, e.parola, t),
         correttaDa: t != scritta && equivalente == null ? scritta : null, datiMancanti: pct == null);
   }
 

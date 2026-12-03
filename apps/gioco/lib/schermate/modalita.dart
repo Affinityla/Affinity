@@ -282,7 +282,6 @@ class SchermataDuello extends StatefulWidget {
 }
 
 class _SchermataDuelloState extends State<SchermataDuello> {
-  final _mioBest = ValueNotifier<double>(0);
   final _duelloConcluso = ValueNotifier(false);
   bool _inArena = false;
   final _codice = TextEditingController();
@@ -298,7 +297,6 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   @override
   void dispose() {
     _duelloConcluso.dispose();
-    _mioBest.dispose();
     _attesa?.cancel();
     _orologio?.cancel();
     if (_cerca != null && _d != null) g.account.acc('duello-annulla', {});
@@ -497,7 +495,6 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     Map<String,dynamic> stato = d;
     Future<void> invii = Future.value();
     _duelloConcluso.value = false;
-    _mioBest.value = 0;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SchermataPartita(
         gioco: g,
@@ -506,7 +503,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
         classica: classica,
         duelloConcluso: _duelloConcluso,
-        sopra: _BarraDuello(gioco: g, codice: codice, mio: _mioBest, onEsito: (ultimo) {
+        sopra: _BarraDuello(gioco: g, codice: codice, iniziale: d, onEsito: (ultimo) {
           stato = ultimo; vincitore = ultimo['vincitore']?.toString();
           _duelloConcluso.value = true;
         }),
@@ -514,8 +511,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           final t = p.tentativi.lastOrNull;
           if (t == null) return;
           tentativi = p.tentativi;
-          _mioBest.value = p.classifica.first.percentuale;
-          final dati = {'codice':codice,'best':_mioBest.value,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':e.parola};
+          final dati = {'codice':codice,'best':p.migliore,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':e.parola};
           invii = invii.then((_) async {
             final (j, _) = await g.account.acc('duello-mossa', dati);
             if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
@@ -795,9 +791,9 @@ class _Duellante extends StatelessWidget {
 class _BarraDuello extends StatefulWidget {
   final Gioco gioco;
   final String codice;
-  final ValueNotifier<double> mio;
+  final Map<String, dynamic> iniziale;
   final ValueChanged<Map<String,dynamic>> onEsito;
-  const _BarraDuello({required this.gioco, required this.codice, required this.mio, required this.onEsito});
+  const _BarraDuello({required this.gioco, required this.codice, required this.iniziale, required this.onEsito});
   @override
   State<_BarraDuello> createState() => _BarraDuelloState();
 }
@@ -808,6 +804,7 @@ class _BarraDuelloState extends State<_BarraDuello> {
   @override
   void initState() {
     super.initState();
+    _d = widget.iniziale;
     _leggi();
     _t = Timer.periodic(const Duration(seconds: 2), (_) => _leggi());
   }
@@ -843,8 +840,8 @@ class _BarraDuelloState extends State<_BarraDuello> {
         gradient: const LinearGradient(colors: [Color(0xFF37263A), Color(0xFF17162F), Color(0xFF163544)]),
         borderRadius: BorderRadius.circular(14), border: Border.all(color: kBordoOro)),
       child: Column(children: [
-        ValueListenableBuilder<double>(valueListenable: widget.mio, builder: (_, mio, __) =>
-          PistaDuello(mio: mio, altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : '@${a['nick']}')),
+        PistaDuello(mio: ((_d?['io'] as Map?)?['best'] as num?)?.toDouble() ?? 0,
+          altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : '@${a['nick']}'),
         if (vincitore.isNotEmpty || a?['arreso'] == true)
           Text(vincitore == '-' ? 'Nessun vincitore' : vincitore.isNotEmpty ? 'Vince @$vincitore' : 'Il rivale si è arreso',
             style: const TextStyle(color: kOroChiaro)),

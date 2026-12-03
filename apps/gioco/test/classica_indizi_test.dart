@@ -368,7 +368,7 @@ void main() {
     await tester.pump();
     expect(partita.tentativi.last.parola, 'calice');
     expect(find.text('+38,90 pt'), findsOneWidget);
-    expect(find.text('calice · Stesso contesto'), findsOneWidget);
+    expect(find.text('calice · Hai trovato un tipo più specifico'), findsOneWidget);
     final scia = find.descendant(of: find.byType(SciaRecord), matching: find.byType(CustomPaint));
     await tester.pump(const Duration(milliseconds: 220));
     expect(scia, findsOneWidget);
@@ -410,7 +410,7 @@ void main() {
         tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!(parola);
         await tester.pump();
       }
-      expect(find.text('calice · Stesso contesto'), findsOneWidget);
+      expect(find.text('calice · Hai trovato un tipo più specifico'), findsOneWidget);
       expect(find.byType(SciaRecord), findsOneWidget);
       expect(find.descendant(of: find.byType(SciaRecord), matching: find.byType(CustomPaint)), findsNothing);
       await tester.pumpWidget(const SizedBox());
@@ -551,6 +551,7 @@ void main() {
       expect(find.text(anteprima(p)), findsOneWidget);
       final atteso = p.anteprimaPremio(indiziInPiu: 1);
       final saldo = g.progressi.monete;
+      final primaTastiera = tester.getTopLeft(find.byType(Tastiera));
       final hint = find.text('Indizio');
       await tester.tap(hint);
       await tester.pump(const Duration(milliseconds: 80));
@@ -558,6 +559,15 @@ void main() {
       await tester.pump();
       expect(find.byType(AlertDialog), findsNothing);
       expect(p.indiziVisibili, 2);
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(tester.getTopLeft(find.byType(Tastiera)), primaTastiera);
+      expect(find.text(enigma.indizi[1]), findsOneWidget);
+      expect(find.text(enigma.indizi.first), findsNothing);
+      await tester.tap(find.byTooltip('Indizi già letti'));
+      await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(enigma.indizi.first), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Indizi già letti')));
+      await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
       expect(p.indiziUsati, 2);
       expect(g.progressi.monete, saldo);
       expect(find.text(anteprima(p)), findsOneWidget);
@@ -655,6 +665,7 @@ void main() {
     addTearDown(tester.view.reset);
     late Gioco g;
     var risolta = false;
+    var bestConfermato = 0.0;
     final client = MockClient((req) async {
       if (req.url.path.endsWith('/percorso')) {
         return http.Response(jsonEncode({'solo': g.catalogo.solo, 'vittorie': risolta ? 10 : 9}), 200);
@@ -669,8 +680,8 @@ void main() {
         'invitato': '',
         'vincitore': risolta ? 'alice' : '',
         'enigma': g.catalogo.base.firstWhere((e) => e.parola == 'candela').id,
-        'avversario': {'nick': 'bob', 'best': 0, 'tent': 0},
-        'io': {'nick': 'alice', 'best': 0, 'tent': 0},
+        'avversario': {'nick': 'bob', 'best': 30, 'tent': 1},
+        'io': {'nick': 'alice', 'best': bestConfermato, 'tent': bestConfermato == 0 ? 0 : 1},
       };
       return http.Response(jsonEncode({'ok': true, 'duello': duello}), 200);
     });
@@ -693,6 +704,13 @@ void main() {
         tester.widget<SchermataPartita>(find.byType(SchermataPartita)).classica,
         isTrue);
     expect(find.textContaining('Base al prossimo tentativo'), findsOneWidget);
+    tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!('stoppino');
+    await tester.pump();
+    expect(find.text('stoppino · Hai trovato una sua parte'), findsOneWidget);
+    expect(find.text('Rivale in vantaggio'), findsOneWidget);
+    bestConfermato = 82;
+    await tester.pump(const Duration(seconds: 2)); await tester.pump();
+    expect(find.text('Sei in vantaggio'), findsOneWidget);
     tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!('candela');
     for (var i = 0;
         i < 30 && find.text('Hai vinto il duello').evaluate().isEmpty;

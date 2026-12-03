@@ -14,6 +14,7 @@ void main() {
       vocabolario: File('$dati/vocabolario.txt').readAsStringSync(),
       vettori: File('$dati/vettori.bin').readAsBytesSync(),
       archivioPercentuali: File('$dati/affinita.bin').readAsBytesSync(),
+      motiviAffinita: File('$dati/motivi_affinita.gz').readAsBytesSync(),
       plurali: File('$dati/plurali.json').readAsStringSync(),
       sinonimi: File('$dati/sinonimi.json').readAsStringSync(),
     );
@@ -36,6 +37,17 @@ void main() {
   });
 
   double pct(String parola, String t) => sasd.valuta(per(parola), t).percentuale!;
+
+  test('I legami mostrati sono editoriali e specifici per il significato', () {
+    final candela = per('candela');
+    expect(sasd.valuta(candela, 'stoppino').legame, 'Hai trovato una sua parte');
+    expect(sasd.valuta(candela, 'cera').legame, contains('materiale'));
+    expect(sasd.valuta(per('bicchiere'), 'calice').legame, contains('tipo più specifico'));
+    expect(sasd.valuta(candela, 'oceano').legame, isNull);
+    expect(sasd.valuta(candela, 'candela').legame, isNull);
+    const altro = Enigma(id: 'altro-significato', parola: 'candela', indizi: []);
+    expect(sasd.valuta(altro, 'stoppino').legame, isNull);
+  });
 
   test('catalogo completo', () {
     expect(cat.base.length, 390);

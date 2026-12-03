@@ -14,11 +14,11 @@ class Tentativo {
 }
 
 /// La svolta è il maggiore guadagno su un record già stabilito, prima della soluzione.
-List<({String titolo, Tentativo tentativo})> tappeCostellazione(List<Tentativo> tentativi) {
+List<({String titolo, Tentativo tentativo, double salto})> tappeCostellazione(List<Tentativo> tentativi) {
   if (tentativi.isEmpty) return [];
   final primo = tentativi.first, ultimo = tentativi.last;
   if (tentativi.length == 1) {
-    return [(titolo: primo.percentuale == 100 ? 'Al primo colpo' : 'Prima parola', tentativo: primo)];
+    return [(titolo: primo.percentuale == 100 ? 'Al primo colpo' : 'Prima parola', tentativo: primo, salto: 0)];
   }
   var record = primo.percentuale, salto = 0.0;
   Tentativo? svolta;
@@ -32,9 +32,9 @@ List<({String titolo, Tentativo tentativo})> tappeCostellazione(List<Tentativo> 
     if (delta > 0) record = t.percentuale;
   }
   return [
-    (titolo: 'Prima parola', tentativo: primo),
-    if (svolta != null) (titolo: 'Svolta', tentativo: svolta),
-    if (ultimo != svolta) (titolo: ultimo.percentuale == 100 ? 'Soluzione' : 'Ultima parola', tentativo: ultimo),
+    (titolo: 'Prima parola', tentativo: primo, salto: 0),
+    if (svolta != null) (titolo: 'Svolta', tentativo: svolta, salto: salto),
+    if (ultimo != svolta) (titolo: ultimo.percentuale == 100 ? 'Soluzione' : 'Ultima parola', tentativo: ultimo, salto: 0),
   ];
 }
 

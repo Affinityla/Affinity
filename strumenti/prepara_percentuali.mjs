@@ -47,6 +47,13 @@ const size=Buffer.alloc(4);size.writeUInt32LE(header.length);
 writeFileSync(new URL('affinita.bin',dati), Buffer.concat([size,header,...blocchi]));
 console.log(Object.keys(indice).length+' soluzioni, '+offset+' byte compressi.');
 
+const {relazioni, pisteSolo, vicinanzeSolo} = leggi('legami_editoriali.json', new URL('../eco/', import.meta.url));
+for (const [soluzione, piste] of Object.entries(pisteSolo)) {
+  for (const [tentativo, tipo] of Object.entries(piste)) {
+    if (!vicinanzeSolo[soluzione]?.[tentativo]?.[4]) throw new Error('Pista senza nota editoriale: ' + tentativo);
+    relazioni[soluzione][tentativo] = tipo;
+  }
+}
 writeFileSync(new URL('motivi_affinita.gz', dati), gzipSync(JSON.stringify({
-  firma: leggi('versione.json', profili).firma, motivi
+  firma: leggi('versione.json', profili).firma, motivi, relazioni
 })));

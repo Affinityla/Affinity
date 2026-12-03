@@ -15,6 +15,8 @@ class Percentuali {
 
   Map<String, dynamic> _motivi = const {};
 
+  Map<String, dynamic> _relazioni = const {};
+
   Percentuali(this.archivio, int base, [Uint8List? motivi]) {
     final n = ByteData.sublistView(archivio).getUint32(0, Endian.little);
     final j = jsonDecode(utf8.decode(Uint8List.sublistView(archivio, 4, 4+n))) as Map;
@@ -27,9 +29,37 @@ class Percentuali {
     firma = j['vocabolario'] as String;
     if (motivi != null) {
       final dati = jsonDecode(utf8.decode(gzip.decode(motivi))) as Map;
-      if (dati['firma'] == firma) _motivi = dati['motivi'] as Map<String, dynamic>;
+      if (dati['firma'] == firma) {
+        _motivi = dati['motivi'] as Map<String, dynamic>;
+        _relazioni = dati['relazioni'] as Map<String, dynamic>? ?? const {};
+      }
     }
     idsEditoriali = Set<String>.from(j['ids'] as List);
+  }
+
+  // Solo coppie direzionali revisionate per il significato del catalogo.
+  String? legame(String id, String soluzione, String tentativo) {
+    if (!idsEditoriali.contains(id)) return null;
+    final tipo = (_relazioni[soluzione] as Map? ?? const {})[tentativo];
+    return switch (tipo) {
+      'variante' => 'Hai trovato un tipo più specifico',
+      'scopo' => 'Serve allo stesso scopo',
+      'piccolo' => 'Hai trovato il suo piccolo',
+      'famiglia' => 'Hai trovato la famiglia a cui appartiene',
+      'parte' || 'componente' => 'Hai trovato una sua parte',
+      'materiale' || 'materia' || 'tessuto' => 'Hai trovato un materiale di cui è fatto',
+      'contenuto' || 'carico' => 'Hai trovato qualcosa che può contenere',
+      'habitat' || 'rifugio' => 'Hai trovato il luogo in cui vive',
+      'ingrediente' => 'Hai trovato un ingrediente',
+      'misura' => 'Hai trovato ciò che misura',
+      'suono' => 'Hai riconosciuto il suo suono',
+      'strumento' || 'attrezzatura' => 'Hai trovato uno strumento usato insieme',
+      'rivestimento' => 'Hai trovato ciò che lo riveste',
+      'produttore' => 'Hai trovato chi lo produce',
+      'origine' => 'Hai trovato la sua origine',
+      'contenitore' => 'Hai trovato ciò che lo contiene',
+      _ => null,
+    };
   }
 
   String? motivo(String soluzione, int indice) {

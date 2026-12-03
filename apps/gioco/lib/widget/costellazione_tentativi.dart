@@ -244,6 +244,7 @@ class CostellazioneFinale extends StatelessWidget {
   Widget build(BuildContext context) {
     final tappe = tappeCostellazione(tentativi);
     if (tappe.isEmpty) return const SizedBox.shrink();
+    final svolta = tappe.where((t) => t.salto > 0).firstOrNull;
     final animato = !MediaQuery.disableAnimationsOf(context) &&
         !MediaQuery.accessibleNavigationOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco;
     return Column(children: [
@@ -256,12 +257,15 @@ class CostellazioneFinale extends StatelessWidget {
           for (var i = 0; i < tappe.length; i++) Expanded(child: Builder(builder: (_) {
             final t = tappe[i].tentativo;
             final luce = (fase * tappe.length - i).clamp(0.0, 1.0);
-            final colore = Color.lerp(kSmorto, i == tappe.length - 1 ? kOroChiaro : kCiano, luce)!;
+            final decisiva = tappe[i].salto > 0 || tappe.length == 1 && t.percentuale == 100;
+            final colore = Color.lerp(kSmorto, decisiva || i == tappe.length - 1 ? kOroChiaro : kCiano, luce)!;
             return Semantics(label: '${tappe[i].titolo}, ${t.parola}, ${formattaPct(t.percentuale)}',
               excludeSemantics: true, child: Column(children: [
                 Row(children: [
                   Expanded(child: Divider(color: i == 0 ? Colors.transparent : colore, thickness: 1)),
-                  Icon(Icons.auto_awesome, size: 22, color: colore),
+                  Icon(decisiva ? Icons.star_rounded : Icons.auto_awesome,
+                    size: decisiva ? 30 : 22, color: colore,
+                    shadows: decisiva ? [Shadow(color: kOro.withValues(alpha: .75 * luce), blurRadius: 9)] : null),
                   Expanded(child: Divider(color: i == tappe.length - 1 ? Colors.transparent : colore, thickness: 1)),
                 ]),
                 Text(tappe[i].titolo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kSmorto)),
@@ -271,6 +275,10 @@ class CostellazioneFinale extends StatelessWidget {
           })),
         ]),
       ),
+      if (svolta != null)
+        Padding(padding: const EdgeInsets.only(top: 8),
+          child: Text('La svolta è stata «${svolta.tentativo.parola}» · +${svolta.salto.toStringAsFixed(2).replaceAll(".", ",")} punti',
+            textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700))),
     ]);
   }
 }

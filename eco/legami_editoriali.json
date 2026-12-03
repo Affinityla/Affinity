@@ -63,6 +63,18 @@
       "cera": [95, 100, 0, 40, "Materiale che brucia e alimenta la fiamma della candela."]
     }
   },
+  "pisteSolo": {
+    "bicchiere": {"calice": "variante"},
+    "ombrello": {"impermeabile": "scopo"},
+    "forchetta": {"forchettina": "variante", "forchettone": "variante"},
+    "orologio": {"sveglia": "variante", "tempo": "misura"},
+    "sedia": {"poltrona": "scopo", "sgabello": "scopo", "panca": "scopo"},
+    "gatto": {"gattino": "piccolo", "felino": "famiglia"},
+    "pane": {"pagnotta": "variante", "panino": "variante"},
+    "chiave": {"passepartout": "variante"},
+    "specchio": {"retrovisore": "variante", "specchietto": "variante"},
+    "candela": {"cero": "variante", "lampada": "scopo"}
+  },
   "situazioni": [
     [
       "apparecchiare",

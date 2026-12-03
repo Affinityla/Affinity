@@ -44,15 +44,29 @@ void main() {
       body: PistaDuello(mio: 63.5, altro: altro, rivale: 'Rivale'))));
     await mostra(null);
     expect(find.text('—'), findsOneWidget);
-    expect(find.text('63,5%'), findsOneWidget);
+    expect(find.text('63,50%'), findsOneWidget);
     await mostra(0);
-    expect(find.text('0,0%'), findsOneWidget);
+    expect(find.text('0,00%'), findsOneWidget);
+    expect(find.text('Sei in vantaggio'), findsOneWidget);
+    await mostra(63.5);
+    expect(find.text('In parità'), findsOneWidget);
+    await mostra(70);
+    expect(find.text('Rivale in vantaggio'), findsOneWidget);
+    final scia = find.byKey(const ValueKey(1));
+    expect(scia, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    await mostra(70);
+    expect(find.byKey(const ValueKey(2)), findsNothing);
+    await mostra(63.5);
+    await mostra(70);
+    expect(scia, findsNothing);
   });
 
   test('La svolta richiede un record distinto dalla prima parola e dalla soluzione', () {
     const parole = [Tentativo('mare', 41, 1), Tentativo('sale', 38, 2),
       Tentativo('acqua', 53, 3), Tentativo('calice', 62, 4), Tentativo('bicchiere', 100, 5)];
     expect(tappeCostellazione(parole).map((t) => t.tentativo.parola), ['mare', 'acqua', 'bicchiere']);
+    expect(tappeCostellazione(parole)[1].salto, 12);
     expect(tappeCostellazione([parole.last]).single.titolo, 'Al primo colpo');
     expect(tappeCostellazione(parole.take(2).toList()).map((t) => t.titolo), ['Prima parola', 'Ultima parola']);
   });

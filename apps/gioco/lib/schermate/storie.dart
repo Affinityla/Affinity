@@ -120,7 +120,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
           descrizione: t.tappe[t.prossima]['prima']?.toString(),
           progresso: t,
           azione:
-              '${t.esplorate.isEmpty ? 'Gioca' : 'Riprendi'} · ${t.titoloTappa}',
+              t.esplorate.isEmpty ? 'Gioca · ${t.titoloTappa}' : 'Riprendi dalla tappa ${t.prossima + 1}',
           onTap: () => _apri(corrente, riprendi: true));
     } else if (demo != null) {
       final giocata = demo['demoGiocata'] == true;
@@ -216,9 +216,12 @@ extension _PaginaStorie on _EspansioniNegozioState {
                               _Volume(
                                   p: p,
                                   percorso: lette[p['id']],
+                                  stelleAlbum: lette[p['id']] != null ? const [] : [
+                                    for (final e in _enigmiAlbum(p)) g.progressi.risolti.contains(e.id),
+                                  ],
                                   onTap: () => _apri(p,
                                       riprendi:
-                                          lette[p['id']]?.completo == false)),
+                                          lette[p['id']]?.completo != true)),
                             if (account && widget.soloBiblioteca && daScoprire.isNotEmpty) ...[
                               const SizedBox(height: 18),
                               Text('Espansioni da scoprire', style: serif(23)),
@@ -262,6 +265,7 @@ class _CopertinaStoria extends StatelessWidget {
             Positioned(top: 6, right: 12, width: 130, height: 70,
               child: ExcludeSemantics(child: FiguraAtlante(
                 identita: identitaAlbum!,
+                prossima: progresso?.prossima,
                 accese: progresso == null
                     ? const [true, true, true, true, true, true, true]
                     : [for (final x in progresso!.tappe) progresso!.esplorate.contains(x['enigma'])],
@@ -392,19 +396,19 @@ class _Volume extends StatelessWidget {
   final Map<String, dynamic> p;
   final PercorsoStoria? percorso;
   final VoidCallback? onTap;
-  const _Volume({required this.p, this.percorso, this.onTap});
+  final List<bool> stelleAlbum;
+  const _Volume({required this.p, this.percorso, this.onTap, this.stelleAlbum = const []});
   @override
   Widget build(BuildContext context) {
     final t = percorso, mio = p['possiede'] == true;
+    final accese = t == null ? stelleAlbum : [for (final x in t.tappe) t.esplorate.contains(x['enigma'])];
+    final prossima = accese.indexOf(false);
+    final fatte = accese.where((v) => v).length;
     final stato = !mio
         ? '${p['prezzoMonete']} monete${p['demo'] is Map ? ' · Prima tappa gratuita' : ''}'
-        : t == null
-            ? 'Album acquistato · Gioca'
-            : t.completo
-                ? 'Completata · Rileggi'
-                : t.esplorate.isEmpty
-                    ? 'Da iniziare · Gioca'
-                    : 'Capitolo ${t.numeroCapitolo} · Riprendi';
+        : accese.isEmpty ? 'Album acquistato · Gioca'
+        : prossima < 0 ? 'Completata · Rileggi'
+        : fatte == 0 ? 'Da iniziare · Gioca' : 'Riprendi dalla tappa ${prossima + 1}';
     final (_, segno, tinta) = _copertina(p['taglia']);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -415,24 +419,27 @@ class _Volume extends StatelessWidget {
           side: BorderSide(color: tinta.withValues(alpha: .5))),
         child: InkWell(onTap: onTap, child: Row(children: [
           ExcludeSemantics(child: Container(
-            margin: const EdgeInsets.all(8), width: 58, height: 76,
+            margin: const EdgeInsets.all(8), width: accese.isEmpty ? 58 : 90, height: 76,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(5),
               image: DecorationImage(image: AssetImage(kImgArte(_arteAlbum(p))), fit: BoxFit.cover),
               border: Border(left: BorderSide(color: tinta, width: 4)),
             ),
-            child: SigilloStellare(segno, tinta, 35))),
+            child: accese.isEmpty ? SigilloStellare(segno, tinta, 35)
+              : ColoredBox(color: const Color(0x8010142C), child: FiguraAtlante(
+                  identita: _identitaAlbum(p), prossima: prossima, accese: accese,
+                )))),
           Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p['titolo'].toString(), style: serif(20)),
               const SizedBox(height: 3),
               Text(stato, style: const TextStyle(color: kTesto, fontSize: 13)),
-              if (t != null && t.tappe.isNotEmpty)
+              if (accese.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 8),
                   child: LinearProgressIndicator(
-                    value: t.esplorate.length / t.tappe.length, color: tinta,
-                    semanticsLabel: 'Tappe esplorate',
+                    value: fatte / accese.length, color: tinta,
+                    semanticsLabel: 'Tappe esplorate, $fatte di ${accese.length}',
                   )),
             ]))),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 6),

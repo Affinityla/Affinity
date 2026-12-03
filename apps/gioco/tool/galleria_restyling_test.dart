@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/espansioni.dart';
+import 'package:affinity/widget/figura_atlante.dart';
 import 'package:affinity/schermate/avventura_espansione.dart';
 import 'package:affinity/schermate/progetto_avventura.dart';
 import 'package:affinity/schermate/revisione_cieca.dart';
@@ -119,6 +120,12 @@ void main() {
 
   final viste = <String, Widget Function(Gioco)>{
     'StorieRiprendi': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g)]),
+    'StorieAlbumClassico': (g) {
+      final p = episodioStorie(g)..remove('avventura')..remove('progresso');
+      g.progressi.risolti.addAll(g.catalogo.base.take(5).map((e) => e.id));
+      return EspansioniNegozio(gioco:g,storie:true,soloBiblioteca:true,catalogoProva:[p]);
+    },
+    'StorieCompletata': (g) => EspansioniNegozio(gioco:g,storie:true,soloBiblioteca:true,catalogoProva:[episodioStorie(g, lette:10)]),
     'StorieNuovoLettore': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g,possiede:false)]),
     'StorieBiblioteca': (g) => EspansioniNegozio(gioco:g,storie:true,soloBiblioteca:true,catalogoProva:[episodioStorie(g)]),
     'StorieDopoDemo': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g,possiede:false,demoGiocata:true)]),
@@ -220,7 +227,7 @@ void main() {
     'Esito': (g) => Builder(builder: (context) => Scaffold(body: Center(
       child: TextButton(onPressed: () {
         final e = g.catalogo.base.first;
-        final partita = Partita(e, g.sasd, modo: Modo.classic)..prova('luce')..prova('fuoco')..prova(e.parola);
+        final partita = Partita(e, g.sasd, modo: Modo.classic)..prova('mare')..prova('stoppino')..prova(e.parola);
         mostraFineGioco(context, partita, g, const Ricompensa(monete: 20));
       }, child: const Text('Mostra esito'))))),
     'ShopEspansioni': (g) => SchermataNegozio(gioco:g),
@@ -298,10 +305,13 @@ void main() {
           await tester.tap(find.text('Sblocca'));
           await tester.pump(const Duration(milliseconds: 650));
         }
+        await tester.tap(find.byTooltip('Indizi già letti'));
+        await tester.pump(); await tester.pump(const Duration(milliseconds: 350));
         for (final indizio in g.catalogo.base.first.indizi) {
-          expect(find.text(indizio), findsOneWidget);
+          expect(find.text(indizio), findsWidgets);
         }
-        expect(find.byTooltip('Indizio successivo'), findsNothing);
+        Navigator.pop(tester.element(find.text('Indizi già letti')));
+        await tester.pump(); await tester.pump(const Duration(milliseconds: 350));
 
       }
       if (voce.key == 'ParoleInPartita' || voce.key == 'StoricoPistaMigliore' || voce.key == 'TuttiGliIndizi' || voce.key == 'PartitaAvanzata') {
@@ -364,8 +374,16 @@ void main() {
         await tester.ensureVisible(find.text('Espansioni')); await tester.tap(find.text('Espansioni')); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('La mia biblioteca'), findsOneWidget);
       }
-      if (voce.key == 'StorieRiprendi' || voce.key == 'StorieBiblioteca') {
-        final link = voce.key == 'StorieRiprendi' ? find.text('Riprendi · Scoperta 6') : find.text('Capitolo 2 · Riprendi');
+      if (['StorieCompletata', 'StorieBiblioteca', 'StorieAlbumClassico'].contains(voce.key)) {
+        final mappa = tester.widget<FiguraAtlante>(find.byType(FiguraAtlante).first);
+        final completa = voce.key == 'StorieCompletata';
+        expect(mappa.accese.where((s) => s).length, completa ? 10 : 5);
+        expect(mappa.prossima, completa ? -1 : 5);
+        if (completa) expect(find.text('Completata · Rileggi'), findsOneWidget);
+      }
+      if (voce.key == 'Esito') expect(find.textContaining('La svolta è stata «stoppino»'), findsOneWidget);
+      if (['StorieRiprendi', 'StorieBiblioteca', 'StorieAlbumClassico'].contains(voce.key)) {
+        final link = find.text('Riprendi dalla tappa 6').first;
         await tester.ensureVisible(link); await tester.tap(link); await tester.pump(); await tester.pump(const Duration(milliseconds: 650));
         await tester.pump(); await tester.pump(const Duration(milliseconds: 650));
         final partita = tester.widget<SchermataPartita>(find.byType(SchermataPartita));
@@ -443,7 +461,7 @@ void main() {
     expect(acquisti,1);
     expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).enigma.id,g.catalogo.base[1].id);
     await tester.pumpWidget(const SizedBox()); await tester.pump(const Duration(minutes:2));
-    await avvia(); await tester.tap(find.text('Riprendi · Scoperta 2')); await tester.pump(); await tester.pump(const Duration(milliseconds:650));
+    await avvia(); await tester.tap(find.text('Riprendi dalla tappa 2').first); await tester.pump(); await tester.pump(const Duration(milliseconds:650));
     await tester.pump(); await tester.pump(const Duration(milliseconds:650));
     expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).enigma.id,g.catalogo.base[1].id);
     expect(acquisti,1); await tester.pumpWidget(const SizedBox()); await tester.pump(const Duration(minutes:2));

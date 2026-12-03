@@ -23,8 +23,7 @@ import '../widget/voto_enigma.dart';
 import 'fine.dart';
 import 'sblocco_classica.dart';
 
-/// La partita, nello stile del gioco web, con più visibilità: tutti gli indizi svelati
-/// e tutti i tentativi restano sempre a vista sopra la tastiera.
+/// L’indizio attivo e la cronologia dei tentativi condividono la schermata di gioco.
 class SchermataPartita extends StatefulWidget {
   /// Partita a tutto schermo (1/12/2026): misura l'altezza libera e rimpicciolisce, in quest'ordine,
   /// orbe, nastro dei personaggi e tasti, finché indizi e tentativi hanno sempre almeno 2 righe.
@@ -379,7 +378,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       _timerRecord?.cancel();
       setState(() {
         _saltoRecord = delta != null && delta > 0 ? delta : null;
-        _motivoRecord = !_p.risolta && _saltoRecord != null ? a.motivo ?? 'Nuovo record' : null;
+        _motivoRecord = _p.risolta ? null : _saltoRecord != null
+            ? a.legame ?? a.motivo ?? 'Nuovo record'
+            : recordPrima == null ? a.legame : null;
         _recordInScena = _saltoRecord != null || _p.risolta ? tentativo.ordine : null;
         if (_p.risolta) {
           _impulso(_p.tentativi.length == 1 && _p.indiziUsati == 1 ? EventoVfx.perfetto : EventoVfx.soluzione);
@@ -800,7 +801,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       ),
                       if (ultimo != null && migliore != null) _CaldoFreddo(ultimo: ultimo, motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
                       const SizedBox(height: 4),
-                      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
+                      if (indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
                       if (!widget.classica && !_spento)
                         _Nastro(
@@ -1070,6 +1071,43 @@ class _Sussurro extends StatelessWidget {
       );
 }
 
+class _FasciaIndizi extends StatelessWidget {
+  final List<_Indizio> indizi;
+  const _FasciaIndizi({required this.indizi});
+
+  @override
+  Widget build(BuildContext context) {
+    final ultimo = indizi.last;
+    final statico = MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context) || GraficaVfx.qualita.value == QualitaVfx.eco;
+    return Row(children: [
+      Expanded(child: ClipRect(child: AnimatedSwitcher(
+        duration: statico ? Duration.zero : const Duration(milliseconds: 250),
+        transitionBuilder: (child, animazione) => AnimatedBuilder(
+          animation: animazione, child: child,
+          builder: (_, faccia) {
+            final uscente = animazione.status == AnimationStatus.reverse;
+            final angolo = (1 - animazione.value) * (uscente ? -1 : 1) * math.pi / 2;
+            return IgnorePointer(ignoring: uscente, child: ExcludeSemantics(excluding: uscente,
+              child: Transform(alignment: uscente ? Alignment.topCenter : Alignment.bottomCenter,
+                transform: Matrix4.identity()..setEntry(3, 2, .002)..rotateX(angolo),
+                child: FractionalTranslation(
+                  translation: Offset(0, (uscente ? -1 : 1) * (1 - animazione.value) * .55),
+                  child: faccia))));
+          }),
+        child: KeyedSubtree(key: ValueKey(ultimo.numero), child: ultimo),
+      ))),
+      IconButton(tooltip: 'Indizi già letti', icon: const Icon(Icons.auto_stories_outlined),
+        onPressed: indizi.length < 2 ? null : () => showModalBottomSheet<void>(
+          context: context, showDragHandle: true, isScrollControlled: true,
+          builder: (context) => SafeArea(child: ListView(shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            children: [Text('Indizi già letti', style: serif(22)), ...indizi.reversed])),
+        )),
+    ]);
+  }
+}
+
 class _Indizio extends StatelessWidget {
   final int numero;
   final String testo;
@@ -1292,12 +1330,12 @@ class _CaldoFreddo extends StatelessWidget {
   final String? motivo;
   const _CaldoFreddo({this.motivo, required this.ultimo, required this.migliore, required this.apri});
   static (String, Color) etichetta(double p) => switch (p) {
-        >= 90 => ('🔥 Bollente!', const Color(0xFFFF5A3C)),
+        >= 90 => ('Bollente!', const Color(0xFFFF5A3C)),
         >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
         >= 60 => ('Caldo', const Color(0xFFFFB347)),
         >= 45 => ('Tiepido', const Color(0xFFF6C76C)),
         >= 25 => ('Fresco', const Color(0xFF9FD8F0)),
-        _ => ('❄️ Freddo', const Color(0xFF71C8F4)),
+        _ => ('Freddo', const Color(0xFF71C8F4)),
       };
   @override
   Widget build(BuildContext context) {

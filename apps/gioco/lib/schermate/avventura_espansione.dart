@@ -202,6 +202,7 @@ class _AvventuraState extends State<SchermataAvventuraEspansione> {
                                 opacity: .3 + .7 * frazione,
                                 child: FiguraAtlante(
                                     identita: widget.pacchetto['id'].toString(),
+                                    prossima: _tappe.indexWhere((t) => !_esplorate.contains(t['enigma'])),
                                     accese: [
                                       for (final t in _tappe)
                                         _esplorate.contains(t['enigma'])
