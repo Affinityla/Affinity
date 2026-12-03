@@ -484,6 +484,40 @@ void main() {
           }
         }
         if (scorsa) await foto('fondo');
+        if (voce.key == 'SchermataParty') {
+          final lista = scroll.firstWhere((s) => s.widget.axisDirection == AxisDirection.down);
+          Future<void> trova(Finder elemento) async {
+            lista.position.jumpTo(0);
+            await tester.pump();
+            while (elemento.evaluate().isEmpty && lista.position.extentAfter > .5) {
+              lista.position.jumpTo((lista.position.pixels + 220).clamp(0, lista.position.maxScrollExtent));
+              await tester.pump();
+            }
+            await tester.ensureVisible(elemento);
+            await tester.pump();
+          }
+          final rapido = find.text('Rapido');
+          await trova(rapido);
+          await tester.tap(rapido); await tester.pump();
+          final aggiungi = find.text('Aggiungi giocatore');
+          await trova(aggiungi);
+          await tester.tap(aggiungi); await tester.pump();
+          final terzo = find.byType(TextField).at(2);
+          await tester.ensureVisible(terzo);
+          await tester.enterText(terzo, 'Mira');
+          tester.testTextInput.hide();
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final impostore = find.text('Impostore');
+          await trova(impostore);
+          await tester.tap(impostore); await tester.pump();
+          await trova(find.text('3 giocatori · 4 round · 15s per turno'));
+          final rimuovi = find.byTooltip('Rimuovi giocatore').last;
+          await trova(rimuovi);
+          await tester.tap(rimuovi); await tester.pump();
+          await trova(find.text('Impostore si sblocca con 3 giocatori.'));
+          await trova(find.text('2 giocatori · 3 round · 15s per turno'));
+        }
         if (voce.key == 'PostaConMessaggio') {
           final elimina = find.byTooltip('Elimina messaggio');
           await tester.ensureVisible(elimina);
