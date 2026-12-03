@@ -217,7 +217,7 @@ void main() {
     });
   }
 
-  testWidgets('Il taglio al nero mantiene Salta e non ritarda lo sblocco', (tester) async {
+  testWidgets('Una luce resta al centro della pausa e Salta apre subito la Classica', (tester) async {
     await tester.pumpWidget(MaterialApp(home: SbloccoClassica(
       parole: const ['candela', 'bicchiere'], onHome: () {}, onRiepilogo: () {}, onCerca: () {},
     )));
@@ -226,9 +226,15 @@ void main() {
     expect(nero, findsNothing);
     await tester.pump(const Duration(milliseconds: 700));
     expect(nero, findsOneWidget);
+    final luce = find.byKey(const ValueKey('luce-al-centro'));
+    expect(luce, findsOneWidget);
+    final schermo = tester.getSize(find.byType(SbloccoClassica));
+    expect(tester.getCenter(luce).dx, closeTo(schermo.width / 2, .01));
+    expect(tester.getCenter(luce).dy, closeTo(schermo.height * .43, .01));
     await tester.tap(find.text('Salta animazione'));
     await tester.pump();
     expect(nero, findsNothing);
+    expect(luce, findsNothing);
     expect(find.text('Cerca un avversario'), findsOneWidget);
   });
 

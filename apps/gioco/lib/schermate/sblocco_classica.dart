@@ -195,8 +195,19 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
                         scale: 1 + .10 * spinta,
                         alignment: const Alignment(0, -.14),
                         child: child)),
-                if (buio > 0)
+                if (buio > 0) ...[
                   ColoredBox(color: Colors.black.withValues(alpha: buio)),
+                  Positioned.fromRect(
+                    rect: Rect.fromCircle(center: centro, radius: 3.8),
+                    child: Opacity(opacity: buio, child: const DecoratedBox(
+                      key: ValueKey('luce-al-centro'),
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(
+                        colors: [Color(0xB6F1DFBE), Color(0x639FA7B2), Color(0x207B8CA1), Color(0x007B8CA1)],
+                        stops: [0, .18, .42, 1],
+                      )),
+                    )),
+                  ),
+                ],
               ]);
             },
           ),
