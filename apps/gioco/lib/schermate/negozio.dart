@@ -1,3 +1,4 @@
+import '../servizi/disponibilita_aethra.dart';
 import 'package:flutter/material.dart';
 import '../servizi/effetti.dart';
 import '../servizi/acquisti.dart';
@@ -375,7 +376,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
             Intestazione(gioco: g, titolo: 'Shop'),
             SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                for (final (i, nome) in const ['Vetrina', 'Aiuti', 'Aspetto', 'Monete e Plus'].indexed)
+                for (final (i, nome) in const ['Vetrina', 'Aiuti', 'Aspetto', aethraDisponibile ? 'Monete e Plus' : 'Monete'].indexed)
                   Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(
                     selected: _reparto == i, label: Text(nome, style: const TextStyle(fontFamily: 'AffinitySans')), onSelected: (_) => setState(() => _reparto = i))),
               ])),
@@ -717,6 +718,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   mainAxisExtent: 195 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
                   children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
                 ),
+                if (aethraDisponibile) ...[
                 _sezione('AFFINITY Plus'),
                 Pannello(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -758,6 +760,15 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                   ]),
                 ),
+                ] else
+                  ListenableBuilder(listenable: g.acquistiPlus, builder: (context, _) {
+                    final plus = g.acquistiPlus;
+                    if (!plus.ripristinabile) return const SizedBox.shrink();
+                    return Column(children: [
+                      TextButton(onPressed: plus.occupato ? null : plus.ripristina, child: const Text('Ripristina acquisti')),
+                      if (plus.avviso case final avviso?) Text(avviso),
+                    ]);
+                  }),
                 ],
               ]),
             ),

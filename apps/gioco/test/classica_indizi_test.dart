@@ -12,6 +12,7 @@ import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
 import 'package:affinity/schermate/sblocco_classica.dart';
+import 'package:affinity/schermate/sblocco_classificata.dart';
 import 'package:affinity/schermate/benvenuto.dart';
 import 'package:affinity/schermate/parla_aethra.dart';
 import 'package:affinity/servizi/dati.dart';
@@ -129,7 +130,7 @@ void main() {
     expect(find.text('Storie'), findsOneWidget);
     expect(find.text('Party Mode'), findsOneWidget);
     expect(find.text('Competizioni'), findsOneWidget);
-    expect(find.bySemanticsLabel('Parla con Aethra'), findsOneWidget);
+    expect(find.bySemanticsLabel('Aethra è in viaggio'), findsOneWidget);
     await tester.tap(find.text('Classica'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text(Gioco.avvisoPercorsoSolo), findsOneWidget);
@@ -145,7 +146,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    await controllaDestinazione('Shop', SchermataNegozio);
+    await tester.tap(find.bySemanticsLabel('Aethra è in viaggio'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Aethra è in viaggio'), findsOneWidget);
+    await tester.tap(find.text('Continua a giocare'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Shop'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SchermataNegozio), findsOneWidget);
+    final repartoMonete = find.widgetWithText(ChoiceChip, 'Monete');
+    await tester.ensureVisible(repartoMonete);
+    await tester.tap(repartoMonete);
+    await tester.pump();
+    expect(find.text('Pacchetti di monete'), findsOneWidget);
+    expect(find.text('AFFINITY Plus'), findsNothing);
+    expect(find.textContaining('Abbonati'), findsNothing);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await controllaDestinazione('Club', SchermataClub);
     await tester.tap(find.text('Modalità'));
     await tester.pump();
@@ -360,36 +381,72 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
   });
 
-  testWidgets('Aethra apre la chat con Plus anche senza pass o crediti', (tester) async {
+  testWidgets('Il viaggio di Aethra precede chat, pass e crediti', (tester) async {
+    final richieste = <String>[];
+    final server = MockClient((req) async {
+      richieste.add(req.url.path);
+      return http.Response('{"puoParlare":true,"inclusoInPlus":true}', 200);
+    });
+    final g = await preparaGioco(tester, server: server);
+    for (final token in [null, 'sessione-plus']) {
+      g.account.token = token;
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
+      expect(find.text('Aethra è in viaggio'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Continua a giocare'), findsOneWidget);
+      expect(richieste.where((p) => p.contains('aethra-stato') || p.endsWith('/parla')), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('Classificata con Riduci movimento mostra subito i quattro orbi', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: const MediaQuery(
+      data: MediaQueryData(disableAnimations: true), child: SbloccoClassificata())));
+    expect(find.text('Continua'), findsOneWidget);
+    expect(find.byType(OrbGioca), findsNWidgets(4));
+    expect(find.text('Salta'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('La decima vittoria confermata presenta la scena una volta per profilo', (tester) async {
+    var vittorie = 9;
     final server = MockClient((req) async => http.Response(jsonEncode({
-      if (req.url.path == '/api/acc/aethra-stato') ...{
-        'inclusoInPlus': true,
-        'passAttivo': false,
-        'puoParlare': true,
-        'crediti': 0,
-        'tettoGiorno': 50,
-        'rimastiOggi': 49,
-        'offerte': {'pass': {'tipo': 'pass', 'nome': 'Pass di stagione', 'monete': 100}},
-      },
-      if (req.url.path == '/api/aethra-gioco/parla') ...{
-        'risposta': 'Ti spiego come si gioca.',
-        'accesso': {'tettoGiorno': 50, 'rimastiOggi': 48},
-      },
+      'solo': <String>[], 'vittorie': vittorie,
     }), 200));
     final g = await preparaGioco(tester, server: server);
-    g.account.token = 'sessione-plus';
-    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('49 di 50 rimasti oggi'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Come si gioca?');
-    await tester.tap(find.byIcon(Icons.send_rounded));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('48 di 50 rimasti oggi'), findsOneWidget);
-    await tester.tap(find.text('48 di 50 rimasti oggi'));
+    g.account.token = 'sessione';
+    g.account.codice = 'ALFA';
+    await g.sincronizzaPercorso();
+    expect(g.scenaClassificataInAttesa, isNull);
+    vittorie = 10;
+    await Future.wait([g.sincronizzaPercorso(), g.sincronizzaPercorso()]);
+    expect(g.scenaClassificataInAttesa, isNotNull);
+    g.account.codice = 'BETA';
+    await g.sincronizzaPercorso(); // Un profilo importato con la Classificata già aperta.
+    expect(g.scenaClassificataInAttesa, isNull);
+    g.account.codice = 'ALFA';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Builder(
+      builder: (context) => TextButton(onPressed: () {
+        mostraSbloccoClassificata(context, g);
+        mostraSbloccoClassificata(context, g);
+      }, child: const Text('Apri')),
+    )));
+    await tester.tap(find.text('Apri'));
     await tester.pump();
-    expect(find.textContaining('Aethra è inclusa in AFFINITY Plus.'), findsOneWidget);
-    expect(find.text('Pass di stagione'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(SbloccoClassificata), findsOneWidget);
+    await tester.tap(find.text('Salta'));
+    await tester.pump();
+    expect(find.text('Classificata 1v1'), findsOneWidget);
+    await tester.tap(find.text('Continua'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Apri'), findsOneWidget);
+    await g.sincronizzaPercorso();
+    expect(g.scenaClassificataInAttesa, isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -509,12 +566,7 @@ void main() {
     g.progressi.gettoni = 1;
     final gettoni = g.progressi.gettoni;
     final aiuto = find.textContaining('Chiedi un indizio ad Aethra');
-    await tester.ensureVisible(aiuto);
-    await tester.tap(aiuto);
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Annulla'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    expect(aiuto, findsNothing);
     expect(g.progressi.monete, saldo);
     for (var i = 1; i < e.indizi.length; i++) {
       await tester.tap(find.text('Indizio'));
@@ -542,7 +594,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
-  testWidgets('Classica online: Loki resta leggibile nel risultato del duello',
+  testWidgets('Decima Classica online: la scena precede il risultato con Loki',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -550,6 +602,9 @@ void main() {
     late Gioco g;
     var risolta = false;
     final client = MockClient((req) async {
+      if (req.url.path.endsWith('/percorso')) {
+        return http.Response(jsonEncode({'solo': g.catalogo.solo, 'vittorie': risolta ? 10 : 9}), 200);
+      }
       if (!req.url.path.contains('/duello-')) return http.Response('{}', 200);
       final dati = req.body.isEmpty ? {} : jsonDecode(req.body);
       if (req.url.path.endsWith('/duello-mossa') && dati['risolta'] == true)
@@ -586,7 +641,7 @@ void main() {
     expect(find.textContaining('Base al prossimo tentativo'), findsOneWidget);
     tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!('candela');
     for (var i = 0;
-        i < 30 && find.byType(AlertDialog).evaluate().isEmpty;
+        i < 30 && find.byType(SbloccoClassificata).evaluate().isEmpty;
         i++) {
       // Gioco.fine registra l'esito su disco prima di chiudere la rotta.
       await tester.runAsync(
@@ -595,6 +650,10 @@ void main() {
     }
     await avanza();
     expect(risolta, isTrue);
+    expect(find.byType(SbloccoClassificata), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.tap(find.text('Continua'));
+    await avanza();
     expect(find.text('Hai vinto il duello'), findsOneWidget);
     expect(find.text('La tua costellazione'), findsOneWidget);
     expect(find.textContaining('LOKI ·'), findsOneWidget);

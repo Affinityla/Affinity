@@ -1,3 +1,4 @@
+import '../servizi/disponibilita_aethra.dart';
 import 'package:flutter/material.dart';
 import '../servizi/account.dart';
 import '../servizi/dati.dart';
@@ -26,7 +27,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
   @override
   void initState() {
     super.initState();
-    _carica();
+    if (aethraDisponibile) _carica();
   }
 
   @override
@@ -169,6 +170,23 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
 
   @override
   Widget build(BuildContext context) {
+    if (!aethraDisponibile) {
+      return Scaffold(body: Cosmo(scena: 'osservatorio', child: SafeArea(
+        child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Column(children: [
+            const SizedBox(height: 200, child: RitrattoVivo(id: 'aehtra')),
+            Pannello(opaco: true, child: Column(children: [
+              Text('Aethra è in viaggio', textAlign: TextAlign.center, style: serif(30)),
+              const SizedBox(height: 12),
+              const Text(messaggioViaggioAethra, textAlign: TextAlign.center,
+                style: TextStyle(color: kTesto, fontSize: 17, height: 1.45)),
+              const SizedBox(height: 18),
+              PulsanteOro('Continua a giocare', onTap: () => Navigator.maybePop(context)),
+            ])),
+          ])),
+        )),
+      )));
+    }
     final s = _stato;
     final parla = s != null && s['puoParlare'] == true && !_vediOfferte;
     return Scaffold(

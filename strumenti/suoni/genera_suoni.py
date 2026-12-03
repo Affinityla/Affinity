@@ -140,6 +140,33 @@ def effetti():
         salva(nome,x)
 
 
+def sblocco_classificata():
+    """Partitura di 15 secondi legata ai tempi del richiamo e dei tre orbi."""
+    bus = np.zeros((15 * SR, 2), np.float32)
+    for t in [.36, 1.18]:
+        suona(bus, t, 'pizz', 48, .62, .32, -.18)
+        suona(bus, t + .032, 'legno', 1, .32, .19, .23)
+    suona(bus, .03, 'cello', 38, 2.2, .22, -.2, .61, .38)
+    suona(bus, 2.23, 'piano', 33, 3.5, .52)
+    suona(bus, 2.26, 'pizz', 45, 1.1, .34, -.25)
+    suona(bus, 3.18, 'cello', 45, 4.65, .25, .16, 1.2, .74)
+    # L'arpa accelera con le orbite, poi lascia spazio ai tre richiami.
+    for i, t in enumerate([3.62, 4.42, 5.09, 5.65, 6.09, 6.43, 6.72, 6.95, 7.14, 7.31, 7.46, 7.59]):
+        suona(bus, t, 'arpa', [57, 62, 65, 69][i % 4], .85, .13 + .009 * i,
+              .42 * np.sin(i * 1.8))
+    for g, nota in enumerate([50, 57, 62]):
+        t = 8.04 + .92 * g
+        suona(bus, t, 'piano', nota, 2.25, .32, (g - 1) * .32)
+        suona(bus, t + .07, 'arpa', nota + 12, 1.62, .22, (g - 1) * .25)
+    suona(bus, 10.74, 'cello', 50, 3.9, .25, -.18, .66, 1.2)
+    for t, nota in [(11.36, 62), (11.71, 66), (12.17, 69)]:
+        suona(bus, t, 'piano', nota, 2.75, .30, .14)
+    suona(bus, 12.22, 'metallo', 1, 1.55, .085, .32)
+    suona(bus, 13.64, 'arpa', 74, 1.30, .22, -.26, coda=.58)
+    salva('orbite_classificata', bus)
+
+
 if __name__ == '__main__':
     musica()
     effetti()
+    sblocco_classificata()

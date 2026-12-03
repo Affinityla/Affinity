@@ -501,6 +501,15 @@ class Gioco {
   }
 
   int get vittorieClassiche => prefs.getInt('$_chiavePercorso-vittorie') ?? 0;
+  String? get scenaClassificataInAttesa {
+    final k = _chiavePercorso;
+    return account.registrato && prefs.getBool('$k-scena-classificata') == true ? k : null;
+  }
+
+  Future<void> concludiScenaClassificata(String percorso) async {
+    await prefs.setBool('$percorso-scena-classificata', false);
+  }
+
   static const avvisoPercorsoSolo = 'Completa i dieci enigmi iniziali in Solo per giocare a questa modalità.';
   Enigma? get prossimoSolo => soloRisolti < catalogo.solo.length ? catalogo.perId(catalogo.solo[soloRisolti]) : null;
 
@@ -531,7 +540,14 @@ class Gioco {
     if (j == null || k != _chiavePercorso || j['solo'] is! List || j['vittorie'] is! num) return;
     final confermati = List<String>.from(j['solo'] as List);
     await prefs.setInt('$k-solo', math.max(prefs.getInt('$k-solo') ?? 0, confermati.length));
-    await prefs.setInt('$k-vittorie', math.max(vittorieClassiche, (j['vittorie'] as num).toInt()));
+    final precedenti = prefs.getInt('$k-vittorie');
+    final vittorie = (j['vittorie'] as num).toInt();
+    // Un profilo già sbloccato, importato su un nuovo telefono, conserva il risultato.
+    if (vittorie >= 10 && precedenti != null && precedenti < 10 &&
+        !prefs.containsKey('$k-scena-classificata')) {
+      await prefs.setBool('$k-scena-classificata', true);
+    }
+    await prefs.setInt('$k-vittorie', math.max(prefs.getInt('$k-vittorie') ?? 0, vittorie));
     for (final origine in [k, _ospitePercorso]) {
       final locali = _risposteSolo(origine);
       if (locali.isEmpty) continue;

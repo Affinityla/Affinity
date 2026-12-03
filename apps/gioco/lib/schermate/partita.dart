@@ -1,3 +1,4 @@
+import '../servizi/disponibilita_aethra.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -809,7 +810,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                               _Ponte(tentativo: tentato, frase: frase, onVoto: (b) => _votaPonte(tentato, frase, b)),
                           ],
                         ),
-                      if (!_p.finita && _p.tentativi.length >= 3)
+                      if (aethraDisponibile && !_p.finita && _p.tentativi.length >= 3)
                         TextButton.icon(
                           onPressed: _chiedendo ? null : _sussurro,
                           icon: const Icon(Icons.auto_awesome, color: kCiano, size: 18),

@@ -4,6 +4,7 @@ import '../servizi/ritmo.dart';
 import '../tema.dart';
 import '../servizi/qualita_vfx.dart';
 import 'vfx_cosmici.dart';
+import 'sigillo_stellare.dart';
 
 /// Ellisse d'orbita dorata inclinata, con qualche puntino luminoso (come nel web).
 class _Orbita extends CustomPainter {
@@ -39,13 +40,31 @@ class _Orbita extends CustomPainter {
   bool shouldRepaint(covariant _Orbita o) => o.fase != fase;
 }
 
+class MedaglioneHome extends StatelessWidget {
+  final double lato;
+  final String scena;
+  final Emblema segno;
+  final Color colore;
+  const MedaglioneHome({super.key, required this.lato, required this.scena, required this.segno, required this.colore});
+  @override
+  Widget build(BuildContext context) => Container(width: lato, height: lato, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colore, width: 1.6),
+            image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover,
+              colorFilter: const ColorFilter.mode(Color(0x66170D30), BlendMode.srcATop)),
+            boxShadow: [BoxShadow(color: colore.withValues(alpha: .38), blurRadius: 16)]),
+          child: SigilloStellare(segno, colore, lato * .71));
+}
+
 /// Il grande GIOCA della home (playorb del web).
 class OrbGioca extends StatefulWidget {
   final double dimensione;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final Color? colore;
+  final Emblema? simbolo;
+  final bool soloSfera;
   final String sotto, titolo;
   final String? trama;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -82,6 +101,7 @@ class _OrbGiocaState extends State<OrbGioca> {
   @override
   Widget build(BuildContext context) {
     final d = widget.dimensione;
+    final tinta = widget.colore ?? Aspetto.sfera;
     return GestureDetector(
       onTap: widget.onTap,
       child: AnimatedBuilder(
@@ -95,11 +115,12 @@ class _OrbGiocaState extends State<OrbGioca> {
               height: d,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Aspetto.sfera ?? const Color(0xFFEFD29A), width: 2),
-                image: DecorationImage(image: AssetImage(widget.trama ?? Aspetto.orbe), fit: BoxFit.cover),
+                border: Border.all(color: tinta ?? const Color(0xFFEFD29A), width: 2),
+                image: DecorationImage(image: AssetImage(widget.trama ?? Aspetto.orbe), fit: BoxFit.cover,
+                  colorFilter: widget.colore == null ? null : ColorFilter.mode(widget.colore!.withValues(alpha: .48), BlendMode.color)),
                 boxShadow: [
-                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
-                  BoxShadow(color: (Aspetto.sfera ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
+                  BoxShadow(color: (tinta ?? const Color(0xFFDCA454)).withValues(alpha: .19), spreadRadius: 5),
+                  BoxShadow(color: (tinta ?? const Color(0xFF9B64E9)).withValues(alpha: .68), blurRadius: 26 + 10 * _a.value),
                 ],
               ),
               child: Container(
@@ -107,7 +128,7 @@ class _OrbGiocaState extends State<OrbGioca> {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
                 ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -124,7 +145,7 @@ class _OrbGiocaState extends State<OrbGioca> {
                 ]),
               ),
             ),
-            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: Aspetto.sfera ?? const Color(0xFFE9C88D))),
+            SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: tinta ?? const Color(0xFFE9C88D))),
             IgnorePointer(
               child: CustomPaint(size: Size(d * 1.45, d * 1.45), painter: _Orbita(fase: _a.value * math.pi * 2 / 6)),
             ),

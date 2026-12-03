@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'account.dart';
+import 'disponibilita_aethra.dart';
 
 /// AFFINITY Plus usa StoreKit e diventa attivo soltanto dopo la verifica del server.
 class AcquistiPlus extends ChangeNotifier {
@@ -64,7 +65,7 @@ class AcquistiPlus extends ChangeNotifier {
 
   Future<void> compra() async {
     final articolo = prodotto, conto = _contoApple;
-    if (articolo == null || conto == null || occupato || attivo) return;
+    if (!aethraDisponibile || articolo == null || conto == null || occupato || attivo) return;
     occupato = true;
     avviso = null;
     notifyListeners();

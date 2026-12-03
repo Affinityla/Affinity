@@ -1,3 +1,4 @@
+import 'sblocco_classificata.dart';
 import '../widget/pista_duello.dart';
 import '../widget/costellazione_tentativi.dart';
 import '../widget/sigillo_stellare.dart';
@@ -532,11 +533,18 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       final (j, _) = await g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
       if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
     }
-    _inArena = false;
     if (!mounted) return;
-    setState(() => _d = null);
     final nome = (stato['avversario'] as Map?)?['nick']?.toString();
     final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
+    if (classica && g.vittorieClassiche < 10 && esito.isNotEmpty && esito.toLowerCase() == g.account.nick.toLowerCase()) {
+      await g.sincronizzaPercorso();
+      if (!mounted) return;
+    }
+    if (classica) await mostraSbloccoClassificata(context, g);
+    if (!mounted) return;
+    _inArena = false;
+    setState(() => _d = null);
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     final ancora = await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       scrollable: true,
       icon: const SigilloStellare(Emblema.arena,kOroChiaro,52),

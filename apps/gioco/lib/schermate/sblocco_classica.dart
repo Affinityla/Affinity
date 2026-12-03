@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
-import '../servizi/effetti.dart';
+import '../servizi/sonoro_sblocco.dart';
 import '../servizi/qualita_vfx.dart';
 import '../tema.dart';
 import '../widget/nascita_orbe.dart';
@@ -43,9 +41,8 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
   ]).animate(_tempo);
   late final _trama =
       CurvedAnimation(parent: _cosmo, curve: const Interval(.65, .86));
-  AudioPlayer? _audio;
-  bool _musicaAbbassata = false;
-  bool _pronta = false, _avviata = false, _attiva = true, _ridotta = false;
+  late final _sonoro = SonoroSblocco(_tempo, 'nascita_orbe.mp3');
+  bool _avviata = false, _attiva = true, _ridotta = false;
 
   @override
   void initState() {
@@ -63,37 +60,8 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
     } else if (!_avviata && !_tempo.isCompleted) {
       _avviata = true;
       _tempo.forward();
-      _musicaAbbassata = true;
-      unawaited(Effetti.primoPianoSblocco(true));
-      if (Effetti.suoni && !Platform.environment.containsKey('FLUTTER_TEST')) {
-        unawaited(_preparaAudio());
-      }
+      unawaited(_sonoro.avvia());
     }
-  }
-
-  Future<void> _preparaAudio() async {
-    final audio = _audio = AudioPlayer();
-    try {
-      await audio.setSource(AssetSource('suoni/nascita_orbe.mp3'));
-      if (!mounted || _tempo.isCompleted) return;
-      _pronta = true;
-      await _sincronizzaAudio();
-    } catch (_) {
-      // La timeline visiva procede anche su dispositivi privi di audio.
-    }
-  }
-
-  Future<void> _sincronizzaAudio() async {
-    final audio = _audio;
-    if (audio == null || !_pronta) return;
-    try {
-      if (!_attiva || _tempo.isCompleted) {
-        await audio.pause();
-        return;
-      }
-      await audio.seek(durata * _tempo.value);
-      if (mounted && _attiva && !_tempo.isCompleted) await audio.resume();
-    } catch (_) {}
   }
 
   @override
@@ -105,21 +73,14 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
     } else {
       _tempo.stop();
     }
-    unawaited(_sincronizzaAudio());
+    _sonoro.primoPiano(_attiva);
   }
 
   void _stato(AnimationStatus stato) {
     if (stato == AnimationStatus.completed) {
-      unawaited(_sincronizzaAudio());
-      _ripristinaMusica();
+      _sonoro.termina();
       setState(() {});
     }
-  }
-
-  void _ripristinaMusica() {
-    if (!_musicaAbbassata) return;
-    _musicaAbbassata = false;
-    unawaited(Effetti.primoPianoSblocco(false));
   }
 
   void _salta() {
@@ -129,10 +90,9 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ripristinaMusica();
+    _sonoro.termina();
     _trama.dispose();
     _tempo.dispose();
-    _audio?.dispose();
     super.dispose();
   }
 

@@ -1,3 +1,5 @@
+import 'sblocco_classificata.dart';
+import '../servizi/disponibilita_aethra.dart';
 import '../servizi/effetti.dart';
 import 'espansioni.dart' show SchermataStorie;
 import '../widget/sigillo_stellare.dart';
@@ -280,6 +282,8 @@ class _SchermataHomeState extends State<SchermataHome> {
         if (mounted) setState(() {});
       }
       if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
+      await sincronizzato;
+      if (mounted) await mostraSbloccoClassificata(context, g);
     });
     g.scaricaDifficolta();
     g.aggiornaCategorie();
@@ -424,6 +428,8 @@ class _SchermataHomeState extends State<SchermataHome> {
     await g.sincronizzaPercorso();
     if (!mounted) return;
     setState(() {});
+    await mostraSbloccoClassificata(context, g);
+    if (!mounted) return;
     _contaSfide();
     if (pagina is! SchermataPosta) _prendiRegali();
   }
@@ -719,12 +725,12 @@ class _HeroState extends State<_Hero> {
             ])),
           const SizedBox(height: 16),
           Row(children: [
-            Expanded(child: _OrbeAccessoHome(titolo: 'Competizioni', sotto: 'Tornei e leghe',
+            Expanded(child: _OrbeAccessoHome(evoluta: widget.vittorie >= 10, titolo: 'Competizioni', sotto: 'Tornei e leghe',
               icona: Icons.emoji_events_rounded, colore: kOroChiaro, bloccata: _iniziale,
               onTap: _iniziale ? widget.onBloccato : widget.onTornei)),
-            Expanded(child: _OrbeAccessoHome(titolo: 'Solo Mode', sotto: 'In singolo',
+            Expanded(child: _OrbeAccessoHome(evoluta: widget.vittorie >= 10, titolo: 'Solo Mode', sotto: 'In singolo',
               icona: Icons.person_rounded, colore: kViola, onTap: widget.onSolo)),
-            Expanded(child: _OrbeAccessoHome(titolo: 'Party Mode', sotto: 'Con gli amici',
+            Expanded(child: _OrbeAccessoHome(evoluta: widget.vittorie >= 10, titolo: 'Party Mode', sotto: 'Con gli amici',
               icona: Icons.groups_rounded, colore: const Color(0xFFFF9ACD), bloccata: _iniziale,
               onTap: _iniziale ? widget.onBloccato : widget.onParty)),
           ]),
@@ -753,9 +759,9 @@ class _OrbeAccessoHome extends StatelessWidget {
   final IconData icona;
   final Color colore;
   final VoidCallback onTap;
-  final bool bloccata;
+  final bool bloccata, evoluta;
   const _OrbeAccessoHome({required this.titolo, required this.sotto, required this.icona, required this.colore,
-    required this.onTap, this.bloccata = false});
+    required this.onTap, this.evoluta = false, this.bloccata = false});
   @override
   Widget build(BuildContext context) {
     final (scena, segno) = switch (icona) {
@@ -766,12 +772,10 @@ class _OrbeAccessoHome extends StatelessWidget {
     return Semantics(button: true, child: InkWell(onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Column(children: [
-        Container(width: 76, height: 76, alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colore, width: 1.6),
-            image: DecorationImage(image: AssetImage(kImgArte(scena)), fit: BoxFit.cover,
-              colorFilter: const ColorFilter.mode(Color(0x66170D30), BlendMode.srcATop)),
-            boxShadow: [BoxShadow(color: colore.withValues(alpha: .38), blurRadius: 16)]),
-          child: SigilloStellare(segno, colore, 54)),
+        if (evoluta)
+          FittedBox(fit: BoxFit.scaleDown, child: OrbGioca(dimensione: 68, onTap: null,
+            soloSfera: true, simbolo: segno, colore: colore, trama: kImgArte(scena)))
+        else MedaglioneHome(lato: 76, scena: scena, segno: segno, colore: colore),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(17, spacing: 0))),
         if (bloccata)
@@ -922,7 +926,7 @@ class _AccessoAethra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Parla con Aethra',
+    label: aethraDisponibile ? 'Parla con Aethra' : 'Aethra è in viaggio',
     onTap: onTap,
     excludeSemantics: true,
     child: Material(
