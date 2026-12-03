@@ -1467,3 +1467,64 @@ test("web: risposte personali fuori dalla cache, risorse del gioco disponibili o
   online = false;
   assert.equal(await (await gestita(modulo)).text(), "gioco");
 });
+
+test("Finale mensile: prenotazione atomica, rimborso, orario e podio", async () => {
+  const a = crea(), st = a.U.ctx.storage;
+  const g = await Promise.all(["bellatrix","deneb","arturo","polare"].map(n => a.giocatore(n)));
+  const api = (u, route, corpo) => a.chiama("/api/acc/" + route, {token:u.token, corpo});
+  const circuito = async () => (await api(g[0],"tornei")).j.circuito_annuale;
+  const {finale} = await circuito(), id = finale.id;
+  const entra = u => api(u, "finale-iscriviti", {id});
+  const settimane = ["2026-11-07","2026-11-14","2026-11-21","2026-11-28"];
+  assert.equal((await entra(g[0])).status,409);
+  for (const u of g) await st.put("ticket-weekend:"+u.id, settimane);
+  assert.equal((await entra(g[0])).status,503);
+  assert.equal((await circuito()).ticket_settimanali,4);
+  await a.riservaTornei(C.ENIGMI_PUNTEGGIO);
+  const due = await Promise.all([entra(g[0]), entra(g[0])]);
+  assert.deepEqual(due.map(x=>x.status),[200,200],JSON.stringify(due));
+  assert.equal((await circuito()).finale.iscritto,true);
+  assert.equal((await circuito()).ticket_settimanali,0);
+  assert.equal((await api(g[1],"torneo-preventivo-iscrizione",{id})).status,409);
+  await api(g[0],"torneo-esci",{id});
+  assert.equal((await circuito()).ticket_settimanali,4);
+  for (const u of g) assert.equal((await entra(u)).status,200);
+  a.orologio.ora = Date.parse(finale.inizio);
+  await api(g[0],"torneo-stato",{id});
+  const t = await st.get("tr:"+id);
+  assert.equal(t.stato,"in_corso");
+  for (let i=0;i<3;i++) {
+    for (let j=0;j<3-i;j++) {
+      const r=await api(g[i],"torneo-mossa",{id,indice:j,azione:"prova",parola:t.enigmi[j].parola});
+      assert.equal(r.status,200,JSON.stringify(r.j));
+    }
+  }
+  a.orologio.ora = Date.parse(t.fine)+1;
+  await api(g[0],"torneo-stato",{id});
+  for (let i=0;i<3;i++) {
+    const p=(await api(g[i],"premio-circuito")).j;
+    assert.equal(p.senzaVideoFino, a.orologio.ora+[30,7,3][i]*86400000);
+    assert.deepEqual(p.mondiali || [],i === 0 ? [id] : []);
+  }
+  assert.equal((await circuito()).premio.mondiali.length,1);
+});
+
+test("Diretta eliminazione: stelle dai tentativi, parole solo a sfida conclusa", async () => {
+  const a=crea(), {g,t}=await preparaTorneo(a,{formato:"eliminazione",capienza:8});
+  for (const u of g) await iscrivi(a,u,t);
+  const st=a.U.ctx.storage, torneo=await st.get("tr:"+t.id);
+  const s=torneo.tabellone.sfide[0][0], primo=g.find(u=>u.id===s.a), secondo=g.find(u=>u.id===s.b);
+  const spettatore=await a.giocatore("vega");
+  const guarda=async()=> (await a.chiama("/api/acc/torneo-spettatore",{token:spettatore.token,corpo:{partita:t.id}})).j;
+  const mossa=(u,azione,parola)=>a.chiama("/api/acc/torneo-mossa",{token:u.token,corpo:{id:t.id,azione,parola}});
+  await mossa(primo,"prova","quarzo");
+  const prima=await guarda(), cielo=prima.duelli.find(d=>d.enigma===s.enigma);
+  assert.equal(cielo.giocatori[0].tentativi,1);
+  assert.ok(!JSON.stringify(prima).includes("quarzo"));
+  await mossa(primo,"prova",torneo.enigmi[s.enigma].parola);
+  await mossa(secondo,"arrenditi");
+  const dopo=(await guarda()).duelli.find(d=>d.enigma===s.enigma);
+  assert.equal(dopo.chiusa,true);
+  assert.equal(dopo.giocatori[0].migliore,100);
+  assert.deepEqual(dopo.giocatori[0].parole,["quarzo",torneo.enigmi[s.enigma].parola]);
+});

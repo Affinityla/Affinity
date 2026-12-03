@@ -459,6 +459,10 @@ export async function rotte(rac, pth, req, token, ora) {
       if (u.searchParams.get("pubblico") === "1") {
         // tornei con monete: solo enigmi riservati ai tornei (mai sui telefoni), ognuno usato in un solo torneo
         return R(await st.transaction(async (txn) => {
+          const finale = u.searchParams.get("finale");
+          const chiaveFinale = /^finale[0-9]{6}$/.test(finale || "") ? "riserva:" + finale : null;
+          const gia = chiaveFinale && await txn.get(chiaveFinale);
+          if (gia) return gia;
           const liberi = [];
           for (const [k, r] of await txn.list({ prefix: "ris:" })) {
             if (!r || r.dest !== "tornei") continue;
@@ -472,7 +476,9 @@ export async function rotte(rac, pth, req, token, ora) {
           for (let i = liberi.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [liberi[i], liberi[j]] = [liberi[j], liberi[i]]; }
           const scelti = liberi.slice(0, n);
           for (const v of scelti) await txn.put("tu:" + v.id, { t: new Date(ora).toISOString() });
-          return { enigmi: scelti.map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) };
+          const esito = { enigmi: scelti.map((v) => ({ id: v.id, parola: v.parola, indizi: v.indizi.slice(0, 5), difficolta: v.difficolta || "normal", ...(v.forme ? { forme: v.forme } : {}) })) };
+          if (chiaveFinale) await txn.put(chiaveFinale, esito);
+          return esito;
         }));
       }
       const tutti = percorsi.weekend.map(id => base.get(id));

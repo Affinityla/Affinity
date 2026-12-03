@@ -482,6 +482,14 @@ class Gioco {
   final SharedPreferences prefs;
   final Regista regista = Regista();
   final Pubblicita pubblicita = Pubblicita();
+  Future<bool> guardaVideoPremio() async {
+    if (account.registrato) {
+      final (premio, _) = await account.acc('premio-circuito');
+      final fino = premio?['senzaVideoFino'];
+      if (fino is num && fino > DateTime.now().millisecondsSinceEpoch) return true;
+    }
+    return pubblicita.guarda();
+  }
   final Acquisti acquisti = Acquisti();
   final Account account;
   late final AcquistiPlus acquistiPlus = AcquistiPlus(account);

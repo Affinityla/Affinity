@@ -127,7 +127,7 @@ async function segnaAttivo(txn, id, si) {
 }
 function vistaTorneo(t, uid, ora) {
   const io = t.iscritti.find((x) => x.id === uid);
-  const base = { id: t.id, formato: t.formato, visibilita: t.visibilita, capienza: t.capienza, posti: t.iscritti.length, stato: t.stato,
+  const base = { id: t.id, ...(t.finaleCircuito ? {finaleCircuito: true} : {}), formato: t.formato, visibilita: t.visibilita, capienza: t.capienza, posti: t.iscritti.length, stato: t.stato,
     quota: t.quota, costoCreazione: t.costo, montepremi: t.visibilita === "pubblico" ? C.montepremiDa(t.escrow) : 0, montepremiMassimo: t.montepremiMassimo,
     premiati: t.premiPrevisti.length, premi: t.premiPrevisti, creatore: t.creatoreNick, creato: t.creato, iscrizioniFino: t.iscrizioniFino,
     iscritto: !!io, creatoreIo: t.creatore === uid, ...(t.visibilita === "party" && (io || t.creatore === uid) ? { codice: t.codice } : {}),
@@ -168,6 +168,59 @@ async function ticketWeekend(st, uid, ora) {
   return (await st.get("ticket-weekend:" + uid) || []).length;
 }
 
+// Il primo sabato del mese alle 18 UTC, indipendente dal fuso del telefono.
+function prossimaFinale(ora) {
+  const d = new Date(ora);
+  function primoSabato(mese) {
+    const primo = new Date(Date.UTC(d.getUTCFullYear(), mese, 1, 18));
+    primo.setUTCDate(1 + (6 - primo.getUTCDay() + 7) % 7);
+    return primo;
+  }
+  let data = primoSabato(d.getUTCMonth());
+  if (data.getTime() <= ora) data = primoSabato(d.getUTCMonth() + 1);
+  return { id: "finale" + iso(data).slice(0, 7).replace("-", ""), inizio: iso(data) };
+}
+
+async function restituisciTicket(txn, g) {
+  if (!g.ticket?.length) return;
+  const k = "ticket-weekend:" + g.id;
+  await txn.put(k, [...new Set([...(await txn.get(k) || []), ...g.ticket])]);
+}
+
+export async function finaleIscriviti(cx, b) {
+  const {st, uid, ora} = cx, f = prossimaFinale(ora);
+  if (b.id !== f.id) return no("Le iscrizioni per questa finale sono chiuse.", 409);
+  await ticketWeekend(st, uid, ora);
+  const k = "ticket-weekend:" + uid;
+  const corrente = await st.get(TK(f.id));
+  if (corrente?.iscritti.some(g => g.id === uid)) return J({iscritto: true});
+  if ((await st.get(k) || []).length < 4) return no("Servono quattro ticket del weekend.", 409);
+  const n = C.ENIGMI_PUNTEGGIO;
+  const riserva = corrente ? null : await cx.rac("torneo-enigmi?pubblico=1&n=" + n + "&min=" + n + "&finale=" + f.id);
+  if (!corrente && riserva?.enigmi?.length !== n) return no("La finale attende gli enigmi riservati. I tuoi ticket sono al sicuro.", 503);
+  const esito = await st.transaction(async txn => {
+    const t = await txn.get(TK(f.id)) || {
+      id: f.id, finaleCircuito: true, formato: "punteggio", visibilita: "pubblico", capienza: 32, costo: 0, quota: 0,
+      premiPrevisti: [], montepremiMassimo: 0, escrow: 0, creatore: "sistema", creatoreNick: "AFFINITY",
+      creato: iso(ora), iscrizioniFino: f.inizio, stato: "iscrizioni", iscritti: [], eventi: [],
+      enigmiRiserva: riserva.enigmi, enigmi: [], versioneRegole: C.ECO_VERSIONE
+    };
+    if (t.iscritti.some(g => g.id === uid)) return null;
+    if (t.stato !== "iscrizioni" || t.iscritti.length >= t.capienza || ora >= Date.parse(f.inizio)) return "Iscrizioni chiuse.";
+    const ticket = await txn.get(k) || [];
+    if (ticket.length < 4) return "Servono quattro ticket del weekend.";
+    t.iscritti.push({id: uid, nick: cx.nick, ordine: t.iscritti.length + 1, t: iso(ora), ticket: ticket.slice(0,4)});
+    await txn.put(k, ticket.slice(4));
+    await txn.put(TK(f.id), t);
+    await txn.put("trm:" + uid + ":" + f.id, 1);
+    await segnaAttivo(txn, f.id, true);
+    return null;
+  });
+  if (esito) return no(esito, 409);
+  await programmaSveglia(cx);
+  return J({iscritto: true});
+}
+
 export async function tornei(cx) {
   const { st, uid, ora } = cx;
   await avanzaTutti(cx);
@@ -195,8 +248,11 @@ export async function tornei(cx) {
       formato: (t.formato === "eliminazione" ? "Eliminazione" : "Punteggio") + " · " + t.iscritti.length + " giocatori" });
   }
   const ticket = await ticketWeekend(st, uid, ora);
+  const f = prossimaFinale(ora), prenotata = out.find(t => t.id === f.id);
+  const finale = {...f, iscritto: !!prenotata?.iscritto, aperta: !prenotata || prenotata.stato === "iscrizioni" && prenotata.posti < prenotata.capienza};
+  const premio = await st.get("podio-circuito:" + uid);
   return J({ regole, capienze, capienzePer: C.CAPIENZE, dettaglio: C.regolePubbliche(), versione: C.ECO_VERSIONE, tornei: out, scritture: await scrittureAttive(st),
-    regoleGioco: REGOLE_PUBBLICHE, circuito_annuale: { ticket_settimanali: ticket }, partite_live });
+    regoleGioco: REGOLE_PUBBLICHE, circuito_annuale: { ticket_settimanali: ticket, finale, premio }, partite_live });
 }
 export const REGOLE_PUBBLICHE = [
   "Gli enigmi li sceglie il server; nessuno vede la soluzione prima di aver finito il proprio enigma.",
@@ -275,6 +331,7 @@ export async function torneoPreventivoIscrizione(cx, b) {
   await avanzaTutti(cx);
   const t = await trovaTorneo(st, b);
   if (!t) return no("Torneo non trovato.", 404);
+  if (t.finaleCircuito) return no("Questa finale richiede quattro ticket.", 409);
   if (t.stato !== "iscrizioni") return no("Le iscrizioni sono chiuse.", 409);
   if (t.iscritti.some((x) => x.id === uid)) return no("Sei già iscritto.", 409);
   if (t.iscritti.length >= t.capienza) return no("Il torneo è pieno.", 409);
@@ -293,6 +350,7 @@ export async function torneoUnisciti(cx, b) {
     const t = await txn.get(TK(c.t));
     if (!t) return { errore: "Torneo non trovato.", status: 404 };
     if (t.iscritti.some((x) => x.id === uid)) return { ok: true, gia: true };
+    if (t.finaleCircuito) return {errore: "Questa finale richiede quattro ticket.", status: 409};
     if (c.exp < ora) return { errore: "Preventivo scaduto: richiedine uno nuovo.", status: 409 };
     if (t.stato !== "iscrizioni") return { errore: "Le iscrizioni sono chiuse.", status: 409 };
     if (t.iscritti.length >= t.capienza) return { errore: "Il torneo è pieno.", status: 409 };
@@ -322,6 +380,7 @@ export async function torneoUnisciti(cx, b) {
 
 // --- avvio, annullamento, rimborsi, premi
 async function rimborsaTutti(txn, t, ora, motivo, rimborsaCreazione) {
+  if (t.finaleCircuito) for (const g of t.iscritti) await restituisciTicket(txn, g);
   for (const g of t.iscritti) if (t.quota > 0)
     await L.muoviTxn(txn, g.id, { chiave: "rq:" + g.id + ":" + t.id + ":" + (g.volta || 1), tipo: "torneo-rimborso", monete: t.quota, rif: t.id, nota: motivo }, ora);
   if (rimborsaCreazione && t.costo > 0)
@@ -359,7 +418,7 @@ export async function avanza(cx, id) {
     if (!t || t.stato === "annullato" || t.stato === "concluso") { if (t) await segnaAttivo(txn, id, false); return; }
     if (t.stato === "iscrizioni") {
       const pieno = t.iscritti.length >= t.capienza, scaduto = ora >= Date.parse(t.iscrizioniFino);
-      if (!pieno && !scaduto) return;
+      if (!scaduto && (t.finaleCircuito || !pieno)) return;
       if (!pieno && t.iscritti.length < C.MINIMO_PARTENZA[t.formato]) {
         await rimborsaTutti(txn, t, ora, "iscritti insufficienti alla scadenza", true);
         t.stato = "annullato"; t.annullato = { quando: iso(ora), motivo: "iscritti insufficienti", da: "sistema" };
@@ -398,7 +457,20 @@ async function premia(txn, t, ora) {
   const quote = C.distribuisciPremi(classifica, premi);
   for (const [id, m] of Object.entries(quote)) if (m > 0)
     await L.muoviTxn(txn, id, { chiave: "tp:" + id + ":" + t.id, tipo: "torneo-premio", monete: m, rif: t.id, nota: "piazzamento nel torneo" }, ora);
-  t.risultato = { classifica: classifica.map((g) => ({ nick: g.nick, posizione: g.posizione, ...(g.punti != null ? { punti: g.punti, risolti: g.risolti, tempo: g.tempo } : {}), premio: quote[g.id] || 0 })),
+  if (t.finaleCircuito) {
+    // Pari punti, soluzioni e tempo: vale l'ordine di iscrizione già usato dalla classifica.
+    for (const [i, g] of classifica.entries()) {
+      g.posizione = i + 1;
+      if (i >= 3 || !g.risolti) continue;
+      const k = "podio-circuito:" + g.id, p = await txn.get(k) || {};
+      const giorni = [30, 7, 3][i];
+      p.senzaVideoFino = Math.max(ora, p.senzaVideoFino || 0) + giorni * 86400000;
+      if (i === 0) p.mondiali = [...new Set([...(p.mondiali || []), t.id])];
+      await txn.put(k, p);
+      g.premioCircuito = (i === 0 ? "Ticket mondiale · " : "") + giorni + " giorni senza video";
+    }
+  }
+  t.risultato = { classifica: classifica.map((g) => ({ nick: g.nick, posizione: g.posizione, ...(g.punti != null ? { punti: g.punti, risolti: g.risolti, tempo: g.tempo } : {}), ...(g.premioCircuito ? {premioCircuito:g.premioCircuito} : {}), premio: quote[g.id] || 0 })),
     montepremi, trattenuta: pubblico ? t.escrow - montepremi : 0, quando: iso(ora) };
   t.stato = "concluso"; t.escrow = 0;
 }
@@ -558,9 +630,12 @@ function mossaEliminazione(t, uid, b, ora) {
   if (azione === "indizio") { if (x.indizi < Math.min(5, e.indizi.length)) x.indizi++; return { ok: true }; }
   if (azione === "arrenditi") { x.finito = true; x.secondi = Math.round((ora - x.inizio) / 1000); return { ok: true }; }
   if (x.tentativi >= 200) return { errore: "Troppi tentativi.", status: 429 };
+  const parola = String(b.parola || "").trim();
+  if (!parola || parola.length > 64) return {errore: "Inserisci una parola di massimo 64 caratteri.", status: 400};
   x.tentativi++;
-  if (giusta(e, b.parola)) { x.finito = true; x.risolto = true; x.secondi = Math.max(1, Math.round((ora - x.inizio) / 1000)); return { ok: true, giusta: true }; }
-  return { ok: true, giusta: false, parolaSegreta: e.parola };
+  const traccia = {chiave: "cielo-duello:" + t.id + ":" + s.enigma, enigma: s.enigma, ordine: x.tentativi, parola};
+  if (giusta(e, parola)) { x.finito = true; x.risolto = true; x.secondi = Math.max(1, Math.round((ora - x.inizio) / 1000)); return { ok: true, giusta: true, traccia }; }
+  return { ok: true, giusta: false, parolaSegreta: e.parola, traccia };
 }
 
 export async function torneoStato(cx, b) {
@@ -583,13 +658,24 @@ export async function torneoMossa(cx, b) {
     if (t.stato !== "in_corso") return { errore: t.stato === "iscrizioni" ? "Il torneo non è ancora iniziato." : "Il torneo è finito.", status: 409 };
     const esito = t.formato === "punteggio" ? mossaPunteggio(t, uid, b, ora) : mossaEliminazione(t, uid, b, ora);
     if (esito.errore) return esito;
+    if (esito.traccia && t.visibilita === "pubblico") {
+      const {chiave, ordine, parola} = esito.traccia;
+      const mosse = await txn.get(chiave) || [];
+      mosse.push({uid, ordine, parola, affinita: esito.giusta ? 100 : null});
+      await txn.put(chiave, mosse);
+    } else delete esito.traccia;
     await txn.put(TK(id), t);
     return esito;
   });
   if (r.errore) return no(r.errore, r.status || 409);
-  const { parolaSegreta, ...esito } = r;
+  const { parolaSegreta, traccia, ...esito } = r;
   if (parolaSegreta) esito.percentuale = await percentualeTorneo(cx.env, parolaSegreta, String(b.parola || "").toLowerCase().trim());
   if (esito.giusta) esito.percentuale = 100;
+  if (traccia && parolaSegreta) await st.transaction(async txn => {
+    const mosse = await txn.get(traccia.chiave) || [];
+    const m = mosse.find(x => x.uid === uid && x.ordine === traccia.ordine);
+    if (m) { m.affinita = esito.percentuale; await txn.put(traccia.chiave, mosse); }
+  });
   await avanza(cx, id);
   const t = await st.get(TK(id));
   return J({ ...esito, torneo: vistaTorneo(t, uid, ora) });
@@ -608,6 +694,7 @@ export async function torneoEsci(cx, b) {
       if (!g) return { ok: true, gia: true };
       if (t.stato !== "iscrizioni") return { errore: "Il torneo è già iniziato.", status: 409 };
       if (t.quota > 0) { await L.muoviTxn(txn, uid, { chiave: "rq:" + uid + ":" + id + ":" + (g.volta || 1), tipo: "torneo-rimborso", monete: t.quota, rif: id, nota: "uscito prima dell'inizio" }, ora); t.escrow -= t.quota; }
+      if (t.finaleCircuito) await restituisciTicket(txn, g);
       t.iscritti = t.iscritti.filter((x) => x.id !== uid).map((x, i) => ({ ...x, ordine: i + 1 }));
       t.eventi.push({ t: iso(ora), cosa: "@" + cx.nick + " esce prima dell'inizio" });
       await txn.put(TK(id), t);
@@ -899,6 +986,23 @@ export async function adminAethraRegala(cx, b) {
 }
 
 
+function cieloSfida(s, mosse, nick) {
+  const best = {[s.a]: 0, [s.b]: 0};
+  let leader, sorpasso;
+  for (const m of mosse || []) {
+    if (m.affinita == null) continue;
+    best[m.uid] = Math.max(best[m.uid], m.affinita);
+    const avanti = best[s.a] === best[s.b] ? null : best[s.a] > best[s.b] ? s.a : s.b;
+    if (avanti && leader && leader !== avanti) sorpasso = nick(avanti);
+    if (avanti) leader = avanti;
+  }
+  return {enigma: s.enigma, chiusa: !!s.vincitore, vincitore: s.vincitore ? nick(s.vincitore) : null,
+    sorpasso, giocatori: [s.a, s.b].map(id => ({
+      nick: nick(id), migliore: best[id], tentativi: s.g[id]?.tentativi || 0,
+      ...(s.vincitore ? {parole: (mosse || []).filter(m => m.uid === id).map(m => m.parola)} : {})
+    }))};
+}
+
 // Diretta testuale di un torneo pubblico: solo eventi già convalidati dal server (enigmi finiti, sfide decise).
 // Mai parole, indizi o mosse in corso. Chi gioca nello stesso torneo la vede solo dopo aver finito la sua partita.
 export async function torneoSpettatore(cx, b) {
@@ -907,7 +1011,7 @@ export async function torneoSpettatore(cx, b) {
   await avanza(cx, id);
   const t = await st.get(TK(id));
   if (!t || t.visibilita !== "pubblico") return no("Diretta non disponibile.", 404);
-  if (t.stato === "iscrizioni") return no("Il torneo non è ancora iniziato.", 409);
+  if (!["in_corso", "concluso"].includes(t.stato)) return no("Diretta non disponibile per questo torneo.", 409);
   const io = t.iscritti.find((x) => x.id === uid);
   if (io && t.stato === "in_corso") {
     let finito = false;
@@ -916,7 +1020,7 @@ export async function torneoSpettatore(cx, b) {
     if (!finito) return no("Finisci prima la tua partita: poi puoi guardare le altre.", 409);
   }
   const nick = (x) => "@" + ((t.iscritti.find((g) => g.id === x) || {}).nick || "?");
-  const eventi = [];
+  const eventi = [], duelli = [];
   let turno = "";
   if (t.formato === "punteggio") {
     turno = t.enigmi.length + " enigmi uguali per tutti";
@@ -924,6 +1028,11 @@ export async function torneoSpettatore(cx, b) {
       if (x && x.finito) eventi.push({ giocatore: "@" + g.nick, tentativo: (x.risolto ? "ha risolto" : "non ha risolto") + " l'enigma " + (i + 1) + (x.risolto ? " · " + (x.punti || 0) + " punti" : ""), t: x.inizio + (x.secondi || 0) * 1000 });
     });
   } else {
+    for (const round of [...t.tabellone.sfide].reverse()) {
+      for (const s of round) if (!s.bye && s.enigma >= 0) {
+        duelli.push(cieloSfida(s, await st.get("cielo-duello:" + id + ":" + s.enigma), nick));
+      }
+    }
     turno = "Turno " + t.tabellone.turno + " di " + t.tabellone.turni;
     t.tabellone.sfide.forEach((r, k) => r.forEach((s) => {
       if (s.vincitore && !s.bye) eventi.push({ giocatore: nick(s.vincitore), tentativo: "batte " + nick(s.vincitore === s.a ? s.b : s.a) + " al turno " + (k + 1) + (s.motivo ? " (" + s.motivo + ")" : ""), t: s.scade || 0 });
@@ -931,5 +1040,5 @@ export async function torneoSpettatore(cx, b) {
   }
   eventi.sort((a, b) => b.t - a.t);
   return J({ torneo: (t.formato === "eliminazione" ? "Torneo a eliminazione" : "Torneo a punteggio") + " di @" + t.creatoreNick, turno,
-    eventi: eventi.slice(0, 60).map(({ t: _t, ...e }) => e), finita: t.stato === "concluso", stato: t.stato, ...(t.risultato ? { risultato: t.risultato } : {}) });
+    duelli, eventi: eventi.slice(0, 60).map(({ t: _t, ...e }) => e), finita: t.stato === "concluso", stato: t.stato, ...(t.risultato ? { risultato: t.risultato } : {}) });
 }

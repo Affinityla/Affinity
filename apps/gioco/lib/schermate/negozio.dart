@@ -39,7 +39,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
   Future<void> _video() async {
     if (_occupato || pr.videoRimasti == 0) return;
     setState(() => _occupato = true);
-    final ok = await g.pubblicita.guarda();
+    final ok = await g.guardaVideoPremio();
     if (ok) {
       await pr.contaVideo();
       await pr.aggiungiMonete(premioVideo, 'video');

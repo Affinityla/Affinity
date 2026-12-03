@@ -40,6 +40,22 @@ String _arteAlbum(Map dati) {
 }
 String _identitaAlbum(Map dati) => dati['id']?.toString() ?? _temaAlbum(dati);
 
+bool _albumIndagine(Map p) => RegExp(r'detective|indagin|giall[oi]|mister[oi]|delitt|investig',
+    caseSensitive: false).hasMatch("${p['titolo']} ${_temaAlbum(p)} ${p['racconto']?['genere'] ?? ''}");
+
+class _ProveFascicolo extends StatelessWidget {
+  final int prove;
+  const _ProveFascicolo(this.prove);
+  @override
+  Widget build(BuildContext context) => Center(child: Transform.rotate(angle: -.08,
+    child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFF3B2933),
+      border: Border.all(color: const Color(0xFFDCBC91), width: 2), borderRadius: BorderRadius.circular(4)),
+      child: Padding(padding: const EdgeInsets.all(4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.fingerprint, color: Color(0xFFFFDC9A), size: 23),
+        Text(prove < 0 ? 'Dossier' : '$prove prove', style: const TextStyle(color: kOroChiaro, fontSize: 11)),
+      ])))));
+}
+
 class _Frontespizio extends StatelessWidget {
   final String taglia;
   final double altezza;
@@ -55,6 +71,7 @@ class _Frontespizio extends StatelessWidget {
           colorFilter: const ColorFilter.mode(Color(0x44160D2E), BlendMode.srcATop)),
         border: Border.all(color: colore)),
       child: dati==null ? SigilloStellare(segno, colore, altezza * .63) :
+        _albumIndagine(dati!) ? _ProveFascicolo(progressi?.where((v) => v).length ?? -1) :
         FiguraAtlante(identita:_identitaAlbum(dati!), accese:progressi ?? List.filled(7,true),
           prossima: progressi?.indexOf(false), altezza:altezza));
   }

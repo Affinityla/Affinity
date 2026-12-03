@@ -368,7 +368,7 @@ void main() {
     await tester.tap(find.text('Invia'));
     await tester.pump();
     expect(partita.tentativi.last.parola, 'calice');
-    expect(find.text('+38,90 pt'), findsOneWidget);
+    expect(find.text('+38,90 punti'), findsOneWidget);
     expect(find.text('calice · Hai trovato un tipo più specifico'), findsOneWidget);
     final scia = find.descendant(of: find.byType(SciaRecord), matching: find.byType(CustomPaint));
     await tester.pump(const Duration(milliseconds: 220));
@@ -386,7 +386,7 @@ void main() {
     expect(partita.tentativi.last.parola, 'bottiglia');
     expect(find.byType(SciaRecord), findsNothing);
     expect(find.textContaining('Pista migliore · calice'), findsOneWidget);
-    expect(find.text('+38,90 pt'), findsNothing);
+    expect(find.text('+38,90 punti'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
@@ -694,6 +694,35 @@ void main() {
     await tester.pump(const Duration(seconds: 13)); await tester.pump();
     await premi('Guarda la finale');
     expect(find.text('Partita in diretta'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Quattro ticket: sigillo, conferma e posto nella finale', (tester) async {
+    var ingressi = 0;
+    final g = await preparaGioco(tester, server: MockClient((req) async {
+      if (req.url.path.endsWith('/finale-iscriviti')) {
+        ingressi++;
+        return http.Response('{"iscritto":true}', 200);
+      }
+      return http.Response(jsonEncode({'circuito_annuale': {
+        'ticket_settimanali': ingressi == 0 ? 4 : 0,
+        'finale': {'id': 'finale202612', 'inizio':'2026-12-05T18:00:00Z', 'aperta':true, 'iscritto': ingressi > 0}
+      }}), 200);
+    }));
+    g.account.token = 'sessione';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataCompetizioni(gioco:g)));
+    await tester.pump(); await tester.pump(const Duration(seconds:1));
+    Future<void> premi(String testo) async {
+      final pulsante = find.text(testo);
+      await tester.ensureVisible(pulsante); await tester.tap(pulsante);
+      await tester.pump(); await tester.pump(const Duration(milliseconds:450));
+    }
+    await premi('Scopri la finale');
+    expect(ingressi,0);
+    await premi('Iscriviti con 4 ticket');
+    expect(ingressi,1);
+    expect(find.textContaining('Sei iscritto'), findsOneWidget);
+    expect(find.text('Apri la finale'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -388,9 +388,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
           _impulso(EventoVfx.vicino);
         }
       });
-      if (_motivoRecord != null) {
+      if (_motivoRecord != null || _saltoRecord != null) {
         _timerRecord = Timer(const Duration(seconds: 3), () {
-          if (mounted) setState(() => _motivoRecord = null);
+          if (mounted) setState(() { _motivoRecord = null; _saltoRecord = null; });
         });
       }
     }
@@ -629,7 +629,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!mounted || scelta == null || !_p.altriExtra) return;
     var ok = false;
     if (scelta == 'video') {
-      ok = await widget.gioco.pubblicita.guarda();
+      ok = await widget.gioco.guardaVideoPremio();
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Nessun video disponibile in questo momento, riprova tra poco.'), backgroundColor: Color(0xFF241C3A)));
@@ -1365,7 +1365,7 @@ class _Variazione extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Text(
-          '+${delta.toStringAsFixed(2).replaceAll(".", ",")} pt',
+          '+${delta.toStringAsFixed(2).replaceAll(".", ",")} punti',
           style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.bold, fontSize: 11),
         ),
       ),

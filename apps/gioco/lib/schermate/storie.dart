@@ -101,21 +101,21 @@ extension _PaginaStorie on _EspansioniNegozioState {
           titolo: caso['caso']['titolo'].toString(),
           arte: 'cittadella',
           riga: 'Detective · Capitolo ${(caso['capitolo'] as int) + 1}',
-          azione: 'Riprendi l’indagine',
+          azione: "Riprendi dal capitolo ${(caso['capitolo'] as int) + 1}",
           onTap: detective);
     } else if (scegliMondo) {
       vetrina = _CopertinaStoria(
           titolo: mondo['tema'].toString(),
           arte: 'avventura',
           riga: 'Avventura · Livello ${(mondo['livello'] as int) + 1}',
-          azione: 'Riprendi il viaggio',
+          azione: "Continua dalla tappa ${(mondo['livello'] as int) + 1}",
           onTap: () => avventura(riprendi: true));
     } else if (corrente != null) {
       final t = lette[corrente['id']]!;
       vetrina = _CopertinaStoria(
           titolo: corrente['titolo'].toString(),
           arte: _arteAlbum(corrente),
-          identitaAlbum: _identitaAlbum(corrente),
+          fascicolo: _albumIndagine(corrente), identitaAlbum: _identitaAlbum(corrente),
           riga: 'Capitolo ${t.numeroCapitolo} · ${t.capitolo}',
           descrizione: t.tappe[t.prossima]['prima']?.toString(),
           progresso: t,
@@ -127,7 +127,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
       vetrina = _CopertinaStoria(
           titolo: demo['titolo'].toString(),
           arte: _arteAlbum(demo),
-          identitaAlbum: _identitaAlbum(demo),
+          fascicolo: _albumIndagine(demo), identitaAlbum: _identitaAlbum(demo),
           riga: giocata ? 'Prima tappa esplorata' : 'Prima tappa gratuita',
           descrizione: (giocata ? demo['demo']['dopo'] : demo['demo']['prima'])
               ?.toString(),
@@ -169,12 +169,12 @@ extension _PaginaStorie on _EspansioniNegozioState {
                                   children: [
                                     Expanded(
                                         child: _IngressoRacconto(
-                                            detective: true, onTap: detective)),
+                                            detective: true, segnalibro: caso, onTap: detective)),
                                     const SizedBox(width: 10),
                                     Expanded(
                                         child: _IngressoRacconto(
-                                            detective: false,
-                                            onTap: () => avventura())),
+                                            detective: false, segnalibro: mondo,
+                                            onTap: () => avventura(riprendi: mondo.isNotEmpty))),
                                   ]),
                               const SizedBox(height: 10),
                               _Scaffale(
@@ -240,6 +240,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
 class _CopertinaStoria extends StatelessWidget {
   final String titolo, arte, riga, azione;
   final String? descrizione, identitaAlbum;
+  final bool fascicolo;
   final PercorsoStoria? progresso;
   final VoidCallback onTap;
   const _CopertinaStoria(
@@ -249,7 +250,7 @@ class _CopertinaStoria extends StatelessWidget {
       required this.azione,
       required this.onTap,
       this.descrizione,
-      this.identitaAlbum,
+      this.fascicolo = false, this.identitaAlbum,
       this.progresso});
   @override
   Widget build(BuildContext context) => Container(
@@ -263,7 +264,7 @@ class _CopertinaStoria extends StatelessWidget {
           Positioned.fill(child: Image.asset(kImgArte(arte), fit: BoxFit.cover)),
           if (identitaAlbum != null)
             Positioned(top: 6, right: 12, width: 130, height: 70,
-              child: ExcludeSemantics(child: FiguraAtlante(
+              child: ExcludeSemantics(child: fascicolo ? _ProveFascicolo(progresso?.esplorate.length ?? -1) : FiguraAtlante(
                 identita: identitaAlbum!,
                 prossima: progresso?.prossima,
                 accese: progresso == null
@@ -309,9 +310,14 @@ class _CopertinaStoria extends StatelessWidget {
 class _IngressoRacconto extends StatelessWidget {
   final bool detective;
   final VoidCallback onTap;
-  const _IngressoRacconto({required this.detective, required this.onTap});
+  final Map segnalibro;
+  const _IngressoRacconto({required this.detective, required this.segnalibro, required this.onTap});
   @override
   Widget build(BuildContext context) {
+    final livello = (segnalibro['livello'] as int?) ?? 0;
+    final capitolo = (segnalibro['capitolo'] as int?) ?? 0;
+    final prove = (segnalibro['scelte'] as Map?)?.values.where((v) => v == true).length ?? 0;
+    final tappe = (segnalibro['totale'] as int?) ?? (livello + 1).clamp(6, 32);
     final tinta = detective ? const Color(0xFFFFCB98) : kCiano;
     return Semantics(
         button: true,
@@ -358,20 +364,18 @@ class _IngressoRacconto extends StatelessWidget {
                                                             Icons.push_pin,
                                                             color: Color(
                                                                 0xFFBA5262),
-                                                            size: 15))
+                                                            size: 15)),
+                                                    if (prove > 0) Align(alignment: Alignment.bottomRight,
+                                                      child: ColoredBox(color: const Color(0xFF38202D), child: Padding(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                                                        child: Text('$prove prove', style: const TextStyle(fontSize: 10, color: kOroChiaro))))),
                                                   ]))))
                                 else
                                   Center(
                                       child: FiguraAtlante(
-                                          identita: 'Mondi del viaggio',
-                                          accese: const [
-                                            true,
-                                            true,
-                                            true,
-                                            true,
-                                            false,
-                                            false
-                                          ],
+                                          identita: segnalibro['tema']?.toString() ?? 'Mondi del viaggio',
+                                          prossima: livello,
+                                          accese: [for (var i = 0; i < tappe; i++) i < livello],
                                           altezza: 76)),
                               ]))),
                       Padding(
@@ -383,8 +387,8 @@ class _IngressoRacconto extends StatelessWidget {
                                     style: serif(22, color: tinta)),
                                 Text(
                                     detective
-                                        ? 'Apri il fascicolo'
-                                        : 'Esplora i mondi',
+                                        ? (segnalibro['caso'] is Map ? 'Riprendi dal capitolo ${capitolo + 1}' : 'Apri il fascicolo')
+                                        : (segnalibro.isNotEmpty ? 'Continua dalla tappa ${livello + 1}' : 'Esplora i mondi'),
                                     style: const TextStyle(
                                         fontSize: 13, color: kTesto)),
                               ])),
@@ -408,7 +412,7 @@ class _Volume extends StatelessWidget {
         ? '${p['prezzoMonete']} monete${p['demo'] is Map ? ' · Prima tappa gratuita' : ''}'
         : accese.isEmpty ? 'Album acquistato · Gioca'
         : prossima < 0 ? 'Completata · Rileggi'
-        : fatte == 0 ? 'Da iniziare · Gioca' : 'Riprendi dalla tappa ${prossima + 1}';
+        : fatte == 0 ? 'Da iniziare · Gioca' : _albumIndagine(p) ? 'Riprendi dal caso ${prossima + 1}' : 'Riprendi dalla tappa ${prossima + 1}';
     final (_, segno, tinta) = _copertina(p['taglia']);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -426,7 +430,7 @@ class _Volume extends StatelessWidget {
               image: DecorationImage(image: AssetImage(kImgArte(_arteAlbum(p))), fit: BoxFit.cover),
               border: Border(left: BorderSide(color: tinta, width: 4)),
             ),
-            child: accese.isEmpty ? SigilloStellare(segno, tinta, 35)
+            child: _albumIndagine(p) ? _ProveFascicolo(mio ? fatte : -1) : accese.isEmpty ? SigilloStellare(segno, tinta, 35)
               : ColoredBox(color: const Color(0x8010142C), child: FiguraAtlante(
                   identita: _identitaAlbum(p), prossima: prossima, accese: accese,
                 )))),

@@ -76,7 +76,7 @@ class _SchermataRuotaState extends State<SchermataRuota> with SingleTickerProvid
       // il video può non essere pronto: mai restare muti, dillo e lascia riprovare
       var visto = false;
       try {
-        visto = await widget.gioco.pubblicita.guarda();
+        visto = await widget.gioco.guardaVideoPremio();
       } catch (_) {}
       if (!visto) {
         if (mounted) setState(() { _gira = false; _errore = true; _esito = 'Video non disponibile ora. Riprova tra poco.'; });

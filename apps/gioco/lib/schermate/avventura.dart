@@ -72,7 +72,7 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
   }
   void _segna(Mondo m, int k) {
     SegnalibroStorie.tocca(widget.gioco, 'mondi');
-    SegnalibroStorie.scrivi(widget.gioco, 'mondo', {'tema': m.tema, 'livello': k, 'enigma': m.livelli[k].id});
+    SegnalibroStorie.scrivi(widget.gioco, 'mondo', {'tema': m.tema, 'livello': k, 'totale': m.livelli.length, 'enigma': m.livelli[k].id});
   }
   Future<void> _gioca(Mondo m, int k) async {
     final g = widget.gioco, e = m.livelli[k];

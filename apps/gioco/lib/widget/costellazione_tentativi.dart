@@ -199,6 +199,9 @@ class _StelleTentativi extends CustomPainter {
       _stella(canvas, punti[i], colore, 3.2);
       if (i == migliore) {
         final p = punti[i];
+        canvas.drawCircle(p, 12, Paint()..shader = RadialGradient(
+          colors: [kOroChiaro.withValues(alpha: .8), kOro.withValues(alpha: 0)],
+        ).createShader(Rect.fromCircle(center: p, radius: 12)));
         final raggi = Path()
           ..moveTo(p.dx - 8, p.dy)..lineTo(p.dx + 8, p.dy)
           ..moveTo(p.dx, p.dy - 8)..lineTo(p.dx, p.dy + 8);
