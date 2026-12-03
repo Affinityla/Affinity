@@ -120,6 +120,9 @@
       const pianoBox = E('details', 'affrow');
       const piano = E('textarea'); piano.rows = 4; piano.style.width = '100%';
       piano.setAttribute('aria-label', 'Piano di revisione JSON');
+      const importLabel = E('label', null, 'Importa un piano JSON');
+      const importa = E('input'); importa.type = 'file'; importa.accept = '.json,application/json';
+      importLabel.append(importa);
       const verifica = E('button', 'btn sec', 'Verifica piano');
       const conferma = E('input'); conferma.type = 'text'; conferma.autocomplete = 'off';
       const confermaLabel = E('label', null, 'Per applicare il piano verificato scrivi APPLICA');
@@ -127,12 +130,21 @@
       const esegui = E('button', 'btn', 'Applica le decisioni'); esegui.disabled = true;
       const salvaEsiti = E('button', 'btn sec', 'Scarica esiti JSON'); salvaEsiti.disabled = true;
       const pianoStato = E('p', 'hint'); pianoStato.setAttribute('role', 'status');
-      pianoBox.append(E('summary', null, 'Applica un piano di revisione'), E('p', 'sub', 'Solo bozze invariate. I rinvii e le eliminazioni richiedono un motivo. La cancellazione è definitiva.'), piano, verifica, confermaLabel, esegui, pianoStato, salvaEsiti);
+      pianoBox.append(E('summary', null, 'Applica un piano di revisione'), E('p', 'sub', 'Solo bozze invariate. I rinvii e le eliminazioni richiedono un motivo. La cancellazione è definitiva.'), importLabel, piano, verifica, confermaLabel, esegui, pianoStato, salvaEsiti);
       sh.insertBefore(pianoBox, filtro);
       const azioni = { approva: 'Gioco normale', espansioni: 'Riserva espansioni', tornei: 'Riserva tornei', rimanda: 'Rinvio', elimina: 'Eliminazione definitiva' };
       let verificato = null, risultati = [];
       const invalida = () => { verificato = null; esegui.disabled = true; conferma.value = ''; };
       piano.oninput = invalida;
+      importa.onchange = async () => {
+        invalida();
+        const file = importa.files?.[0];
+        if (!file) return;
+        if (file.size > 200000) { pianoStato.textContent = 'File troppo grande.'; return; }
+        try { piano.value = await file.text(); pianoStato.textContent = 'Piano caricato. Premi Verifica piano.'; }
+        catch { pianoStato.textContent = 'Impossibile leggere il file.'; }
+      };
+
       verifica.onclick = async () => {
         invalida();
         try {
@@ -162,7 +174,7 @@
       esegui.onclick = async () => {
         if (!verificato || conferma.value !== 'APPLICA') return;
         const righe = verificato; invalida(); risultati = []; salvaEsiti.disabled = true;
-        piano.disabled = verifica.disabled = conferma.disabled = true;
+        piano.disabled = verifica.disabled = conferma.disabled = importa.disabled = true;
         try {
           for (const r of righe) {
             const corpo = { id: r.id, atteso: { parola: r.parola, indizi: r.indizi } };
@@ -181,7 +193,7 @@
             } catch (err) { risultati.push({ id: r.id, parola: r.parola, decisione: r.decisione, esito: err.message }); }
           }
         } finally {
-          piano.disabled = verifica.disabled = conferma.disabled = false;
+          piano.disabled = verifica.disabled = conferma.disabled = importa.disabled = false;
           const ok = risultati.filter(r => r.esito === 'ok').length;
           pianoStato.textContent = 'Concluso: ' + ok + '/' + righe.length + ' confermate dal server, ' + (righe.length - ok) + ' non confermate.';
           salvaEsiti.disabled = !risultati.length;
