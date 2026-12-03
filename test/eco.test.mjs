@@ -709,6 +709,82 @@ test("acquisti App Store: verificati con Apple, una volta per transazione, mai p
   assert.ok(chiamate > 0);
 });
 
+test("AFFINITY Plus comprende Aethra finché Apple conferma l’abbonamento", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { PRODOTTO_PLUS, AETHRA_TETTO_GIORNO } = await import("../eco/config.js");
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const app = "com.affinityla.affinity";
+  const originale = "1000000011";
+  const rinnovo = "1000000012";
+  const firmato = (p) => "eyJ9." + Buffer.from(JSON.stringify(p)).toString("base64url") + ".firma";
+  const transazioni = new Map();
+  let appleStato = 1, appleCorrente;
+  const APPLE_FETCH = async (url) => {
+    const id = url.split("/").pop();
+    if (url.includes("/subscriptions/")) {
+      assert.equal(id, originale);
+      return Response.json({ bundleId: app, data: [{ lastTransactions: [{
+        originalTransactionId: originale,
+        status: appleStato,
+        signedTransactionInfo: firmato(appleCorrente),
+      }] }] });
+    }
+    const transazione = transazioni.get(id);
+    return transazione
+      ? Response.json({ signedTransactionInfo: firmato(transazione) })
+      : Response.json({}, { status: 404 });
+  };
+  const a = crea({ APPLE_IAP_KEY_ID: "KEY123", APPLE_IAP_ISSUER_ID: "iss", APPLE_IAP_PRIVATE_KEY: pem, APPLE_BUNDLE_ID: app, APPLE_FETCH });
+  const admin = await a.giocatore("plusadmin", { admin: true });
+  const g = await a.giocatore("plusutente", { monete: 300 }), altro = await a.giocatore("plusaltro");
+  const st = a.U.ctx.storage, ora = a.orologio.ora;
+  const giorno = 86400000;
+  for (const [id, durata] of [[originale, 1], [rinnovo, 2]]) {
+    transazioni.set(id, { transactionId: id, originalTransactionId: originale,
+      productId: PRODOTTO_PLUS, bundleId: app, expiresDate: ora + durata * giorno });
+  }
+  appleCorrente = transazioni.get(originale);
+  await attiva(a, admin);
+  await a.chiama("/api/gestione/pagamenti", { token: admin.token, corpo: { attivi: true, conferma: "ATTIVA PAGAMENTI" } });
+  const acc = (p, corpo, token = g.token) => a.chiama("/api/acc/" + p, { token, corpo });
+  const compra = (id, token) => acc("acquisto-verifica", { transazione: id }, token);
+  const { contoApple } = (await acc("prodotti")).j;
+  for (const t of transazioni.values()) t.appAccountToken = contoApple;
+  assert.equal((await compra(originale, altro.token)).status, 409);
+  assert.equal((await acc("aethra-stato")).j.puoParlare, false);
+  assert.equal((await compra(originale)).j.plus, true);
+  assert.equal((await compra(rinnovo, altro.token)).status, 409);
+  const stato = (await acc("aethra-stato")).j;
+  assert.equal(stato.inclusoInPlus, true);
+  assert.equal(stato.passAttivo, false);
+  assert.equal(stato.puoParlare, true);
+  assert.equal((await acc("aethra-acquista", { offerta: "pass", chiave: "non-serve-piu" })).status, 409);
+
+  const giornoRoma = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  await st.put("ae:" + g.id, { crediti: 7, pass: 0, finoA: 0 });
+  await st.put("aeg:" + giornoRoma + ":" + g.id, AETHRA_TETTO_GIORNO - 1);
+  const chiave = "messaggio-plus-1";
+  const messaggio = await acc("aethra-consuma", { chiave });
+  assert.equal(messaggio.j.usato, "plus");
+  assert.equal(messaggio.j.crediti, 7);
+  assert.equal((await acc("aethra-consuma", { chiave })).j.duplicato, true);
+  assert.equal((await acc("aethra-consuma", { chiave: "oltre-il-tetto" })).status, 429);
+  await acc("aethra-rimborsa", { chiave });
+  assert.equal((await acc("aethra-stato")).j.oggi, AETHRA_TETTO_GIORNO - 1);
+
+  appleCorrente = transazioni.get(rinnovo);
+  a.orologio.ora = ora + giorno + 1;
+  assert.equal((await acc("aethra-stato")).j.plusFino, new Date(ora + 2 * giorno).toISOString());
+  appleStato = 2;
+  a.orologio.ora = ora + 2 * giorno + 1;
+  assert.equal((await acc("aethra-stato")).j.inclusoInPlus, false);
+  assert.equal((await acc("aethra-consuma", { chiave: "plus-scaduto" })).status, 402);
+  assert.equal((await compra(originale)).j.duplicato, true);
+  assert.equal((await acc("aethra-stato")).j.crediti, 7);
+  assert.equal((await acc("aethra-stato")).j.inclusoInPlus, false);
+});
+
 test("espansioni create dall'admin: enigmi assegnati all'approvazione, richieste ad Aethra, taglia e pubblicazione", async () => {
   const a = crea();
   const admin = await a.giocatore("admin1", { admin: true });

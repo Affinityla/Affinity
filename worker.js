@@ -3224,7 +3224,7 @@ export class Utenti extends DurableObject {
       if (v.email) via.push("e:" + v.email.toLowerCase());
       if (v.nick) via.push("n:" + v.nick);
       // economia sul server: saldo, movimenti e proprietà delle espansioni (le chiavi di idempotenza lk: restano, senza dati personali)
-      via.push("eco:" + id, "percorso:" + id);
+      via.push("eco:" + id, "percorso:" + id, "plus:" + id);
       for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
       if (v.codice) via.push("c:" + v.codice);
       for (const pre of ["pw:", "pm:"]) for (const [k] of await st.list({ prefix: pre })) if (k.endsWith(":" + id)) via.push(k);

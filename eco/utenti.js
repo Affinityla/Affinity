@@ -3,6 +3,7 @@
 import { rispostaEsatta } from "./percorsi.js";
 import { percentualeTorneo } from "./affinita.js";
 import * as C from "./config.js";
+import { aggiornaPlus, statoPlus } from "./pagamenti.js";
 import * as L from "./ledger.js";
 
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
@@ -756,15 +757,19 @@ export async function forziereApri(cx) {
 async function statoAethra(rd, uid, ora) {
   const a = (await rd.get("ae:" + uid)) || { pass: 0, crediti: 0, finoA: 0 };
   const s = C.stagioneDi(ora);
-  return { a, stagione: s.n, passAttivo: a.pass === s.n, fineStagione: s.fine, tempoAttivo: a.finoA > ora };
+  const plus = await statoPlus(rd, uid, ora);
+  return { a, plus, stagione: s.n, passAttivo: a.pass === s.n, fineStagione: s.fine, tempoAttivo: a.finoA > ora };
 }
 function vistaAethra(x, ora, oggi) {
   return { stagione: x.stagione, passAttivo: x.passAttivo, fineStagione: new Date(x.fineStagione).toISOString(), crediti: x.a.crediti,
-    senzaLimitiFino: x.tempoAttivo ? new Date(x.a.finoA).toISOString() : null, puoParlare: x.passAttivo && (x.tempoAttivo || x.a.crediti > 0),
+    senzaLimitiFino: x.tempoAttivo ? iso(x.a.finoA) : null,
+    inclusoInPlus: !!x.plus, plusFino: x.plus ? iso(x.plus.scade) : null,
+    puoParlare: !!x.plus || x.passAttivo && (x.tempoAttivo || x.a.crediti > 0),
     oggi: oggi || 0, tettoGiorno: C.AETHRA_TETTO_GIORNO };
 }
 export async function aethraStato(cx) {
   const { st, uid, ora } = cx;
+  await aggiornaPlus(cx);
   const x = await statoAethra(st, uid, ora);
   const oggi = (await st.get("aeg:" + giornoRoma(ora) + ":" + uid)) || 0;
   return J({ ...vistaAethra(x, ora, oggi), offerte: C.AETHRA_OFFERTE, scritture: await scrittureAttive(st), saldo: L.vista(await L.leggi(st, uid)) });
@@ -776,6 +781,7 @@ function applicaOfferta(a, o, x, ora) {
 }
 export async function aethraAcquista(cx, b) {
   const { st, uid, ora } = cx;
+  await aggiornaPlus(cx);
   const id = String(b.offerta || ""), o = C.AETHRA_OFFERTE[id];
   if (!o) return no("Offerta non valida.");
   if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
@@ -784,6 +790,7 @@ export async function aethraAcquista(cx, b) {
   return st.transaction(async (txn) => {
     const x = await statoAethra(txn, uid, ora);
     if (await txn.get("lk:aeacq:" + uid + ":" + chiave)) return J({ ok: true, duplicato: true, ...vistaAethra(x, ora), saldo: L.vista(await txn.get("eco:" + uid)) });
+    if (x.plus) return J({ errore: "Aethra è già inclusa nel tuo AFFINITY Plus." }, 409);
     if (o.tipo === "pass" && x.passAttivo) return J({ errore: "Hai già il pass di questa stagione." }, 409);
     if (o.tipo !== "pass" && !x.passAttivo) return J({ errore: "Prima serve il pass Aethra di questa stagione." }, 409);
     const m = await L.muoviTxn(txn, uid, { chiave: "aeacq:" + uid + ":" + chiave, tipo: "aethra:" + id, monete: -o.monete, rif: id, nota: o.nome }, ora);
@@ -798,14 +805,15 @@ export async function aethraConsuma(cx, b) {
   const { st, uid, ora } = cx;
   const chiave = String(b.chiave || "").replace(/[^\w.:-]/g, "").slice(0, 80);
   if (chiave.length < 8) return no("Messaggio senza identificativo.");
+  await aggiornaPlus(cx);
   return st.transaction(async (txn) => {
     const x = await statoAethra(txn, uid, ora), gk = "aeg:" + giornoRoma(ora) + ":" + uid, oggi = (await txn.get(gk)) || 0;
     const ck = "aec:" + uid + ":" + chiave, gia = await txn.get(ck);
     if (gia) return J({ ok: true, duplicato: true, ...vistaAethra(x, ora, oggi) });
-    if (!x.passAttivo) return J({ errore: "Per parlare con Aethra serve il pass di questa stagione.", codice: "pass" }, 402);
+    if (!x.plus && !x.passAttivo) return J({ errore: "Per parlare con Aethra serve il pass di questa stagione.", codice: "pass" }, 402);
     if (oggi >= C.AETHRA_TETTO_GIORNO) return J({ errore: "Per oggi hai parlato molto con Aethra: riprova domani.", codice: "tetto" }, 429);
-    let usato = "tempo";
-    if (!x.tempoAttivo) {
+    let usato = x.plus ? "plus" : "tempo";
+    if (!x.plus && !x.tempoAttivo) {
       if (x.a.crediti <= 0) return J({ errore: "Hai finito i messaggi: prendine altri o un periodo senza limiti.", codice: "crediti" }, 402);
       x.a.crediti--; usato = "credito";
       await txn.put("ae:" + uid, x.a);
@@ -823,7 +831,8 @@ export async function aethraRimborsa(cx, b) {
     if (!c || c.rimborsato) return J({ ok: true });
     const a = (await txn.get("ae:" + uid)) || { pass: 0, crediti: 0, finoA: 0 };
     if (c.usato === "credito") { a.crediti++; await txn.put("ae:" + uid, a); }
-    const gk = "aeg:" + giornoRoma(ora) + ":" + uid; await txn.put(gk, Math.max(0, ((await txn.get(gk)) || 1) - 1));
+    const gk = "aeg:" + giornoRoma(c.t) + ":" + uid;
+    await txn.put(gk, Math.max(0, ((await txn.get(gk)) || 1) - 1));
     c.rimborsato = true; await txn.put(ck, c);
     return J({ ok: true });
   });

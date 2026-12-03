@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'account.dart';
 import 'acquisti.dart';
+import 'acquisti_plus.dart';
 import 'aehtra_gioco.dart';
 import 'categorie.dart';
 import 'missioni.dart';
@@ -483,6 +484,7 @@ class Gioco {
   final Pubblicita pubblicita = Pubblicita();
   final Acquisti acquisti = Acquisti();
   final Account account;
+  late final AcquistiPlus acquistiPlus = AcquistiPlus(account);
   late final AehtraGioco aehtra = AehtraGioco(server);
 
   String get _chiavePercorso => 'affinity-percorso-${account.registrato ? account.codice : "ospite"}';

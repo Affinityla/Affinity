@@ -5,9 +5,7 @@ import '../tema.dart';
 import '../widget/ritratto_vivo.dart';
 import 'benvenuto.dart';
 
-/// Parla con Aethra (dicembre 2026): si apre dalla barra in basso. Serve il pass Aethra della stagione,
-/// poi si parla con i messaggi compresi, con pacchetti di messaggi o con periodi senza limiti.
-/// Tutto lo decide il server; l'admin può regalare pass, messaggi e giorni.
+/// Chat compresa in AFFINITY Plus o utilizzabile con un pass Aethra.
 class SchermataParlaAethra extends StatefulWidget {
   final Gioco gioco;
   const SchermataParlaAethra({super.key, required this.gioco});
@@ -107,6 +105,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       }
     });
     _giu();
+    if (j == null && _stato?['inclusoInPlus'] == true) await _carica();
   }
 
   void _giu() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -117,6 +116,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
     final s = _stato!;
     final offerte = Map<String, dynamic>.from(s['offerte'] as Map? ?? const {});
     final pass = s['passAttivo'] == true;
+    final incluso = s['inclusoInPlus'] == true;
     return ListView(padding: const EdgeInsets.all(16), children: [
       Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -126,11 +126,13 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
         ]),
         const SizedBox(height: 8),
         Text(
-            pass
+            incluso
+                ? 'Aethra è inclusa in AFFINITY Plus. Oggi hai a disposizione ${s['tettoGiorno']} messaggi.'
+                : pass
                 ? 'Hai il pass di questa stagione. Messaggi: ${s['crediti']}${s['senzaLimitiFino'] != null ? ' · senza limiti fino al ${s['senzaLimitiFino'].toString().substring(0, 10)}' : ''}.'
                 : 'Per parlare con Aethra serve il pass Aethra di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',
             style: const TextStyle(color: kTesto, height: 1.4)),
-        if (s['scritture'] == false)
+        if (!incluso && s['scritture'] == false)
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text('Gli acquisti con le monete si attivano a breve. I regali dell\'admin funzionano già.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
@@ -138,7 +140,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       ])),
       const SizedBox(height: 12),
       for (final e in offerte.entries)
-        if ((e.value as Map)['tipo'] == 'pass' ? !pass : pass)
+        if (!incluso && ((e.value as Map)['tipo'] == 'pass' ? !pass : pass))
           Card(
             color: const Color(0xFF1B1538),
             child: ListTile(
@@ -172,7 +174,8 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
           if (parla)
             TextButton(
               onPressed: () => setState(() => _vediOfferte = true),
-              child: Text(s['senzaLimitiFino'] != null ? 'Senza limiti' : '${s['crediti']} messaggi', style: const TextStyle(color: kOroChiaro)),
+              child: Text(s['inclusoInPlus'] == true ? 'Inclusa in Plus'
+                  : s['senzaLimitiFino'] != null ? 'Senza limiti' : '${s['crediti']} messaggi', style: const TextStyle(color: kOroChiaro)),
             ),
         ],
       ),

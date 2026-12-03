@@ -142,75 +142,89 @@ class OrbAffinita extends StatelessWidget {
   final double dimensione;
   final EventoVfx? evento;
   final int sequenza;
-  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150, this.evento, this.sequenza = 0});
+  final bool nucleoAnimato;
+  const OrbAffinita({super.key, required this.percentuale, this.parola, this.dimensione = 150,
+    this.evento, this.sequenza = 0, this.nucleoAnimato = true});
 
   @override
   Widget build(BuildContext context) {
     final d = dimensione;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: percentuale),
-      duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || GraficaVfx.qualita.value == QualitaVfx.eco ? Duration.zero : const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (c, v, _) {
-        final col = coloreAffinita(percentuale);
-        final vinto = percentuale >= 100;
-        return SizedBox(
-          width: d * 1.5,
-          height: d * 1.05,
-          child: Stack(alignment: Alignment.center, children: [
-            IgnorePointer(child: CustomPaint(size: Size(d * 1.4, d * 1.4), painter: _Orbita(inclinazione: -17, schiacciamento: .42))),
-            Container(
-              width: d,
-              height: d,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFF4DBA4)),
-                boxShadow: vinto
-                    ? const [BoxShadow(color: Color(0x9CF4D78C), blurRadius: 42), BoxShadow(color: Color(0x55F5D992), spreadRadius: 6, blurRadius: 8)]
-                    : const [BoxShadow(color: Color(0x44000000), blurRadius: 18)],
+    final colore = coloreAffinita(percentuale);
+    final vinto = percentuale >= 100;
+    return RepaintBoundary(
+      child: SizedBox(
+        width: d * 1.5,
+        height: d * 1.05,
+        child: Stack(alignment: Alignment.center, children: [
+          IgnorePointer(child: CustomPaint(size: Size(d * 1.4, d * 1.4),
+            painter: _Orbita(inclinazione: -17, schiacciamento: .42))),
+          Container(
+            width: d,
+            height: d,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFF4DBA4)),
+              boxShadow: vinto
+                ? const [BoxShadow(color: Color(0x8CF4D78C), blurRadius: 28), BoxShadow(color: Color(0x55F5D992), spreadRadius: 5, blurRadius: 8)]
+                : const [BoxShadow(color: Color(0x44000000), blurRadius: 18)],
+            ),
+            child: Stack(alignment: Alignment.center, fit: StackFit.expand, children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0x75F8D3A0)),
+                    image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
+                  ),
+                  child: const DecoratedBox(decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color(0x661D123A), Color(0xAD1A1033)], stops: [0, .7]),
+                  )),
+                ),
               ),
-              child: CustomPaint(
-                painter: _Anello(v / 100, col),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0x75F8D3A0)),
-                      image: DecorationImage(image: AssetImage(Aspetto.orbe), fit: BoxFit.cover),
-                    ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [Color(0x661D123A), Color(0xAD1A1033)], stops: [0, .7]),
-                      ),
+              ValueListenableBuilder<QualitaVfx>(
+                valueListenable: GraficaVfx.qualita,
+                builder: (context, qualita, didascalia) => TweenAnimationBuilder<double>(
+                  tween: Tween(end: percentuale),
+                  duration: MediaQuery.disableAnimationsOf(context) || qualita == QualitaVfx.eco
+                    ? Duration.zero : const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  child: didascalia,
+                  builder: (context, valore, didascalia) => CustomPaint(
+                    painter: _Anello(valore / 100, colore),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text(
-                          parola == null ? '—' : v.toStringAsFixed(2).replaceAll('.', ','),
-                          style: serif(d * (v >= 100 ? .22 : .24), color: const Color(0xFFFFF4D2), spacing: -.03).copyWith(
-                            shadows: const [Shadow(color: Color(0xFF9865EF), blurRadius: 18), Shadow(color: kInchiostro, blurRadius: 5)],
+                          parola == null ? '—' : valore.toStringAsFixed(2).replaceAll('.', ','),
+                          style: serif(d * (vinto ? .22 : .24), color: const Color(0xFFFFF4D2), spacing: -.03).copyWith(
+                            shadows: const [Shadow(color: Color(0xFF9865EF), blurRadius: 12), Shadow(color: kInchiostro, blurRadius: 5)],
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(
-                            parola == null ? 'AFFINITÀ' : '% AFFINITÀ',
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 10, letterSpacing: 1, color: Color(0xFFF0E9FA)),
-                          )),
-                        ),
+                        didascalia!,
                       ]),
                     ),
                   ),
                 ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+                    parola == null ? 'AFFINITÀ' : '% AFFINITÀ',
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 10, letterSpacing: 1, color: Color(0xFFF0E9FA)),
+                  )),
+                ),
               ),
-            ),
-            Positioned.fill(child: NucleoCosmico(colore: col, potenza: percentuale / 100)),
-            if (evento != null) Positioned.fill(child: ImpulsoCosmico(key: ValueKey(sequenza), evento: evento!)),
-          ]),
-        );
-      },
+            ]),
+          ),
+          if (nucleoAnimato)
+            Positioned.fill(child: NucleoCosmico(colore: colore, potenza: percentuale / 100)),
+          if (evento != null)
+            Positioned.fill(child: ImpulsoCosmico(key: ValueKey(sequenza), evento: evento!)),
+        ]),
+      ),
     );
   }
 }

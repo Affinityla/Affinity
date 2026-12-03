@@ -30,6 +30,7 @@ dependencies:
       url: git@github.com:Affinityla/Aehtra.git
       path: packages/aehtra_core
       ref: main
+  in_app_purchase: ^3.2.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

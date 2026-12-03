@@ -23,6 +23,12 @@ class SchermataNegozio extends StatefulWidget {
 class _SchermataNegozioState extends State<SchermataNegozio> {
   static const premioVideo = 25;
   bool _occupato = false;
+  @override
+  void initState() {
+    super.initState();
+    g.acquistiPlus.carica();
+  }
+
   Gioco get g => widget.gioco;
   Progressi get pr => g.progressi;
 
@@ -720,22 +726,36 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       Text('AFFINITY Plus', style: serif(22)),
                     ]),
                     const SizedBox(height: 10),
-                    for (final v in const [
-                      'Filo tematico, Detective ed Enigma infinito',
-                      'Archivio di tutti i Daily passati',
-                      'Niente video: indizi extra senza pubblicità',
-                      '300 monete in regalo ogni mese',
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(children: [
-                          const Icon(Icons.check_circle, color: kCiano, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(v, style: const TextStyle(color: kTesto, fontSize: 14.5))),
-                        ]),
-                      ),
+                    const Row(children: [
+                      Icon(Icons.check_circle, color: kCiano, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(child: Text('Chat con Aethra inclusa', style: TextStyle(color: kTesto, fontSize: 14.5))),
+                    ]),
                     const SizedBox(height: 12),
-                    const PulsanteOro('Disponibile con l\'uscita sugli store', dimensione: 14),
+                    ListenableBuilder(
+                      listenable: g.acquistiPlus,
+                      builder: (context, _) {
+                        final plus = g.acquistiPlus;
+                        final prodotto = plus.prodotto;
+                        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          if (plus.attivo)
+                            const Text('Abbonamento attivo', style: TextStyle(color: kCiano))
+                          else if (plus.occupato)
+                            const Text('In attesa della conferma…', style: TextStyle(color: kSmorto))
+                          else if (prodotto != null) ...[
+                            PulsanteOro('Abbonati · ${prodotto.price}/mese', dimensione: 14, onTap: plus.compra),
+                            const SizedBox(height: 8),
+                            const Text('Rinnovo mensile. Gestisci o annulla l’abbonamento dalle impostazioni dell’App Store.',
+                              style: TextStyle(color: kSmorto)),
+                          ] else
+                            const Text('Disponibilità dell’abbonamento da App Store.', style: TextStyle(color: kSmorto)),
+                          if (plus.ripristinabile && !plus.attivo)
+                            TextButton(onPressed: plus.occupato ? null : plus.ripristina, child: const Text('Ripristina acquisti')),
+                          if (plus.avviso case final avviso?)
+                            Text(avviso, style: const TextStyle(color: kOroChiaro)),
+                        ]);
+                      },
+                    ),
                   ]),
                 ),
                 ],

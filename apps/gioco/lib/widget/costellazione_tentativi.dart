@@ -11,8 +11,10 @@ class RiquadroAffinita extends StatelessWidget {
   final double diametro;
   final List<Tentativo> tentativi;
   final Widget orbe;
+  final int? impulso;
+  final bool risolta;
 
-  const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe});
+  const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe, this.impulso, this.risolta = false});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +41,7 @@ class RiquadroAffinita extends StatelessWidget {
             final punti = [
               for (final t in recenti) _posizione(posti[t]!, t.percentuale, larghezza, fascia, altezza),
             ];
-            final archivio = tentativi.where((t) => !recenti.contains(t)).toList();
+            final archivio = tentativi.where((t) => !posti.containsKey(t)).toList();
             final stelleArchivio = [
               for (final t in archivio)
                 Offset(
@@ -52,26 +54,22 @@ class RiquadroAffinita extends StatelessWidget {
             return Stack(alignment: Alignment.center, children: [
               if (fascia > 24 && archivio.isNotEmpty)
                 Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: Opacity(
-                        opacity: .22,
-                        child: CustomPaint(painter: _StelleTentativi(
-                          stelleArchivio,
-                          [for (final t in archivio) coloreAffinita(t.percentuale)],
-                          centro, kViola, false)),
-                      ),
-                    ),
-                  ),
+                  child: IgnorePointer(child: RepaintBoundary(
+                    child: CustomPaint(painter: _ArchivioStellare(
+                      stelleArchivio,
+                      [for (final t in archivio) coloreAffinita(t.percentuale)],
+                      risolta,
+                    )),
+                  )),
                 ),
               if (fascia > 24 && recenti.isNotEmpty) ...[
                 Positioned.fill(
-                  child: CustomPaint(
+                  child: RepaintBoundary(child: CustomPaint(
                     painter: _StelleTentativi(
                       punti, [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
-                      kViola, false, migliore: recenti.indexWhere((t) => t == migliore),
+                      kViola, risolta, migliore: recenti.indexWhere((t) => t == migliore),
                     ),
-                  ),
+                  )),
                 ),
                 for (var i = 0; i < recenti.length; i++)
                   Positioned(
@@ -93,13 +91,13 @@ class RiquadroAffinita extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (tentativi.isNotEmpty)
-                  for (var i = 0; i < recenti.length; i++)
-                    if (recenti[i].ordine == tentativi.last.ordine)
-                      Positioned(
-                        left: punti[i].dx - 10, top: punti[i].dy - 10,
-                        child: _ImpulsoStella(key: ValueKey(tentativi.last.ordine)),
-                      ),
+                if (impulso != null)
+                  Positioned.fill(child: _ImpulsoCostellazione(
+                    key: ValueKey(impulso),
+                    punti: punti,
+                    centro: centro,
+                    risolta: risolta,
+                  )),
               ],
               orbe,
             ]);
@@ -131,6 +129,7 @@ class CostellazioneFinale extends StatelessWidget {
         child: RiquadroAffinita(
           diametro: 82,
           tentativi: tentativi,
+          risolta: ultimo.percentuale >= 100,
           orbe: OrbAffinita(dimensione: 82, percentuale: ultimo.percentuale, parola: ultimo.parola),
         ),
       ),
@@ -138,25 +137,71 @@ class CostellazioneFinale extends StatelessWidget {
   }
 }
 
-class _ImpulsoStella extends StatelessWidget {
-  const _ImpulsoStella({super.key});
+class _ArchivioStellare extends CustomPainter {
+  final List<Offset> punti;
+  final List<Color> colori;
+  final bool risolta;
+  const _ArchivioStellare(this.punti, this.colori, this.risolta);
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<QualitaVfx>(
-        valueListenable: GraficaVfx.qualita,
-        builder: (context, qualita, _) {
-          if (qualita == QualitaVfx.eco || MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
-          return TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 430),
-            builder: (context, fase, figlio) => Opacity(
-              opacity: 1 - fase,
-              child: Transform.scale(scale: .45 + fase * .55, child: figlio),
-            ),
-            child: Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kCiano))),
-          );
-        },
-      );
+  void paint(Canvas canvas, Size size) {
+    final pennello = Paint();
+    for (var i = 0; i < punti.length; i++) {
+      pennello.color = risolta ? kOroChiaro.withValues(alpha: .6) : colori[i].withValues(alpha: .28);
+      canvas.drawCircle(punti[i], risolta ? 1.8 : 1.2, pennello);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArchivioStellare prima) =>
+      risolta != prima.risolta || !listEquals(punti, prima.punti) || !listEquals(colori, prima.colori);
+}
+
+class _ImpulsoCostellazione extends StatelessWidget {
+  final List<Offset> punti;
+  final Offset centro;
+  final bool risolta;
+  const _ImpulsoCostellazione({super.key, required this.punti, required this.centro, required this.risolta});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: GraficaVfx.qualita,
+    builder: (context, qualita, _) {
+      if (qualita == QualitaVfx.eco || MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
+      return IgnorePointer(child: RepaintBoundary(child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: risolta ? 760 : 530),
+        builder: (_, fase, __) => CustomPaint(painter: _ScintilleCostellazione(punti, centro, fase, risolta)),
+      )));
+    },
+  );
+}
+
+class _ScintilleCostellazione extends CustomPainter {
+  final List<Offset> punti;
+  final Offset centro;
+  final double fase;
+  final bool risolta;
+  const _ScintilleCostellazione(this.punti, this.centro, this.fase, this.risolta);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fase >= 1) return;
+    final tratta = Curves.easeOutCubic.transform((fase / .7).clamp(0, 1));
+    final colore = risolta ? kOroChiaro : kCiano;
+    final luce = (1 - fase) * .9;
+    final pennello = Paint()..strokeWidth = (risolta ? 2 : 1.4)..strokeCap = StrokeCap.round;
+    for (final punto in punti) {
+      final scintilla = Offset.lerp(centro, punto, tratta)!;
+      final coda = Offset.lerp(centro, punto, (tratta - .25).clamp(0, 1))!;
+      canvas.drawLine(coda, scintilla, pennello..color = colore.withValues(alpha: luce * .55));
+      canvas.drawCircle(scintilla, risolta ? 3.2 : 2.5, pennello..color = colore.withValues(alpha: luce));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScintilleCostellazione prima) =>
+      fase != prima.fase || centro != prima.centro || risolta != prima.risolta || !listEquals(punti, prima.punti);
 }
 
 class _StelleTentativi extends CustomPainter {
@@ -172,7 +217,7 @@ class _StelleTentativi extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (var i = 0; i < punti.length; i++) {
-      final colore = colori[i];
+      final colore = rivelata ? kOroChiaro : colori[i];
       canvas.drawLine(punti[i], destinazione, Paint()..color = colore.withValues(alpha: .6)..strokeWidth = 1.2);
       _stella(canvas, punti[i], colore, 3.2);
       if (i == migliore) {

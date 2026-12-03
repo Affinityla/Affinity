@@ -273,7 +273,9 @@ export const AETHRA_OFFERTE = {
 export const AETHRA_TETTO_GIORNO = 200; // anche «senza limiti» ha un tetto di sicurezza al giorno
 
 // ---- acquisti con soldi veri (App Store): prodotti da creare in App Store Connect con questi ID
+export const PRODOTTO_PLUS = "affinity_plus_mensile";
 export const PRODOTTI_APPSTORE = {
+  [PRODOTTO_PLUS]: { plus: true },
   "monete_1000": { monete: 1000, euro: "0,99 €" },
   "monete_3300": { monete: 3300, euro: "2,99 €" },
   "monete_6000": { monete: 6000, euro: "4,99 €" },

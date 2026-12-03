@@ -9,6 +9,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
+import '../servizi/qualita_vfx.dart';
 import '../tema.dart';
 import '../versione.dart';
 import '../widget/ritratto_vivo.dart';
@@ -78,14 +79,15 @@ class SchermataPartita extends StatefulWidget {
 class _SchermataPartitaState extends State<SchermataPartita> {
   late final Partita _p = Partita(widget.enigma, widget.gioco.sasd, modo: widget.modo, difficolta: widget.gioco.difficoltaDi(widget.enigma));
   final Map<int, bool> _voti = {};
-  String _scritto = '';
+  final _input = ValueNotifier<({String testo, String? avviso, String? correzione, String? sconosciuta})>(
+    (testo: '', avviso: null, correzione: null, sconosciuta: null),
+  );
+  double? _saltoRecord;
+  int? _recordInScena;
   EventoVfx? _eventoVfx;
   int _sequenzaVfx = 0;
   void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
-  String? _avviso, _sconosciuta;
 
-  /// «bicchere → bicchiere»: la correzione fatta dal gioco, mostrata finché non si scrive di nuovo.
-  String? _corretta;
   bool _sbloccoInCorso = false;
   Timer? _pausaIndizio;
   final _vociClassica = VociClassica();
@@ -184,6 +186,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _orologio?.cancel();
     _timerCommento?.cancel();
     _pausaIndizio?.cancel();
+    _input.dispose();
     super.dispose();
   }
 
@@ -191,7 +194,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final g = widget.gioco, pr = g.progressi, e = widget.enigma;
     if (_chiedendo || _p.finita) return;
     if (pr.monete < 30) {
-      setState(() => _avviso = 'Servono 30 monete per un indizio di Aethra');
+      _avvisaInput('Servono 30 monete per un indizio di Aethra');
       return;
     }
     if (widget.classica) {
@@ -225,7 +228,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     setState(() {
       _chiedendo = false;
       if (t == null) {
-        _avviso = 'Aethra ora non risponde: nessuna moneta spesa';
+        _avvisaInput('Aethra ora non risponde: nessuna moneta spesa');
       } else {
         pr.monete -= 30;
         pr.movimentoMonete?.call('spesa:indizio-aethra', 30, null);
@@ -317,36 +320,63 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     });
   }
 
+  void _avvisaInput(String avviso) {
+    final (:testo, :correzione, avviso: _, sconosciuta: _) = _input.value;
+    _input.value = (testo: testo, avviso: avviso, correzione: correzione, sconosciuta: null);
+  }
+
+  void _lettera(String lettera) {
+    if (_p.finita) return;
+    final testo = _input.value.testo;
+    _input.value = (testo: testo.length < 30 ? testo + lettera : testo, avviso: null, correzione: null, sconosciuta: null);
+  }
+
+  void _cancella() {
+    if (_p.finita) return;
+    final (:testo, :correzione, avviso: _, sconosciuta: _) = _input.value;
+    _input.value = (testo: testo.isEmpty ? testo : testo.substring(0, testo.length - 1), avviso: null, correzione: correzione, sconosciuta: null);
+  }
+
   bool _valutando = false;
   Future<void> _prova() async {
-    final t = _scritto.trim();
+    final inviato = _input.value;
+    final t = inviato.testo.trim();
     if (t.isEmpty || _valutando || _p.finita) return;
     _valutando = true;
     final a = await widget.gioco.valutaEnigma(widget.enigma, t);
     _valutando = false;
     if (!mounted || _p.finita) return;
     if (a.datiMancanti) {
-      setState(() => _avviso = 'Percentuali non disponibili per questa parola. Riprova tra poco.');
+      if (_input.value == inviato) _avvisaInput('Percentuali non disponibili per questa parola. Riprova tra poco.');
       return;
     }
+    final recordPrima = _p.tentativi.isEmpty ? null : _p.migliore;
     final e = _p.prova(t, valutazione: a);
     if (e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) _codaCommenti.clear();
     if (e.tipo == TipoEsito.sconosciuta) widget.gioco.segnaSconosciuta(t);
-    setState(() {
-      _corretta = e.correttaDa != null && e.tentativo != null ? '«${e.correttaDa}» → ${e.tentativo!.parola}' : null;
-      _sconosciuta = e.tipo == TipoEsito.sconosciuta ? t : null;
-      _avviso = switch (e.tipo) {
+    if (_p.finita || _input.value == inviato) {
+      final correzione = e.correttaDa != null && e.tentativo != null
+          ? '«${e.correttaDa}» → ${e.tentativo!.parola}' : null;
+      final sconosciuta = e.tipo == TipoEsito.sconosciuta ? t : null;
+      final avviso = switch (e.tipo) {
         TipoEsito.ripetuto => '«${e.tentativo!.parola}» l\'hai già provata',
         TipoEsito.sconosciuta => 'Non conosco «$t»: prova un\'altra parola',
         _ => null,
       };
-      _scritto = '';
-      if (e.tipo == TipoEsito.risolto) {
-        _impulso(_p.tentativi.length == 1 && _p.indiziUsati == 1 ? EventoVfx.perfetto : EventoVfx.soluzione);
-      } else if (e.tipo == TipoEsito.valido) {
-        _impulso(e.tentativo!.percentuale >= 60 ? EventoVfx.vicino : EventoVfx.freddo);
-      }
-    });
+      _input.value = (testo: '', avviso: avviso, correzione: correzione, sconosciuta: sconosciuta);
+    }
+    if (e.tentativo case final tentativo? when e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) {
+      final delta = recordPrima == null ? null : tentativo.percentuale - recordPrima;
+      setState(() {
+        _saltoRecord = delta != null && delta > 0 ? delta : null;
+        _recordInScena = _saltoRecord != null || _p.risolta ? tentativo.ordine : null;
+        if (_p.risolta) {
+          _impulso(_p.tentativi.length == 1 && _p.indiziUsati == 1 ? EventoVfx.perfetto : EventoVfx.soluzione);
+        } else if (_saltoRecord != null) {
+          _impulso(EventoVfx.vicino);
+        }
+      });
+    }
     if (e.tipo == TipoEsito.risolto) {
       Effetti.vibra(3);
       Effetti.suono('trovata');
@@ -692,7 +722,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         body: ScieDito(
           scia: sceltaCosmetica(pr, 'scie'),
           child: Stack(fit: StackFit.expand, children: [
-            Cosmo(scena: 'osservatorio', lettura: true, intensitaNebulosa: .1, 
+            Cosmo(scena: 'osservatorio', lettura: true, intensitaNebulosa: .1, sfondoAnimato: false,
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -714,15 +744,17 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       RiquadroAffinita(
                         diametro: diametroOrbe,
                         tentativi: _p.tentativi,
+                        impulso: _recordInScena,
+                        risolta: _p.risolta,
                         orbe: Stack(alignment:Alignment.center,children:[
                           OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
-                            dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx),
-                          if (_p.tentativi.length >= 2 && ultimo != null)
-                            Positioned(bottom:1,child:_Variazione(key:ValueKey(ultimo.ordine),
-                              delta:ultimo.percentuale-_p.tentativi[_p.tentativi.length-2].percentuale)),
+                            dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx,
+                            nucleoAnimato: false),
+                          if (_saltoRecord case final delta?)
+                            Positioned(bottom: 1, child: _Variazione(key: ValueKey(_recordInScena), delta: delta)),
                         ]),
                       ),
-                      if (ultimo != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: _p.classifica.first, apri: () => _mostraTentativi(evidenzia: _p.classifica.first)),
+                      if (ultimo != null && migliore != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
                       const SizedBox(height: 4),
                       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
@@ -792,59 +824,57 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                           IconButton(onPressed: _mostraTentativi, tooltip: 'Tutte le parole usate',
                             icon: const Icon(Icons.history, color: kOroChiaro)),
                         ]),
-                      Row(children: [
-                        Expanded(
-                          child: Container(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            alignment: Alignment.centerLeft,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF110E26),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: _avviso != null ? kArancio : kBordoOro),
-                            ),
-                            child: Text(
-                              _avviso ?? (_scritto.isEmpty ? (_corretta != null ? 'Corretta: $_corretta' : 'Inserisci una parola…') : _scritto),
-                              maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: _avviso == null && (_scritto.isNotEmpty || _corretta == null) ? 16 : 13,
-                                  color: _avviso != null ? kArancio : (_scritto.isEmpty && _corretta != null ? kCiano : kTesto)),
-                            ),
-                          ),
-                        ),
-                        if (_avviso != null && _sconosciuta != null)
-                          IconButton(
-                            tooltip: 'Segnala parola sconosciuta',
-                            onPressed: () => _segnalaTentativo(_sconosciuta!, null),
-                            icon: const Icon(Icons.flag_outlined),
-                          ),
-
-                      ]),
+                      ValueListenableBuilder(
+                        valueListenable: _input,
+                        builder: (context, input, _) {
+                          final (:testo, :avviso, :correzione, :sconosciuta) = input;
+                          final mostraCorrezione = testo.isEmpty && correzione != null;
+                          return Row(children: [
+                            Expanded(child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              alignment: Alignment.centerLeft,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF110E26),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: avviso != null ? kArancio : kBordoOro),
+                              ),
+                              child: Text(
+                                avviso ?? (mostraCorrezione ? 'Corretta: $correzione' : testo.isEmpty ? 'Inserisci una parola…' : testo),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: avviso == null && !mostraCorrezione ? 16 : 13,
+                                  color: avviso != null ? kArancio : mostraCorrezione ? kCiano : kTesto,
+                                ),
+                              ),
+                            )),
+                            if (sconosciuta != null)
+                              IconButton(
+                                tooltip: 'Segnala parola sconosciuta',
+                                onPressed: () => _segnalaTentativo(sconosciuta, null),
+                                icon: const Icon(Icons.flag_outlined),
+                              ),
+                          ]);
+                        },
+                      ),
                       const SizedBox(height: 6),
-                    Tastiera(
-                      ampia: !compatta,
-                      altezzaTasto: misure.$3,
-                      attiva: !_p.finita,
-                      onLettera: (l) => setState(() {
-                        _avviso = null;
-                        _corretta = null;
-                        if (_scritto.length < 30) _scritto += l;
-                      }),
-                      onCancella: () => setState(() {
-                        _avviso = null;
-                        if (_scritto.isNotEmpty) _scritto = _scritto.substring(0, _scritto.length - 1);
-                      }),
-                      onInvio: _prova,
-                      onDettata: (w) {
-                        if (_p.finita || !mounted) return false;
-                        setState(() {
-                          _avviso = null;
-                          _scritto = w;
-                        });
-                        _prova();
-                        return !_p.finita;
-                      },
-                    ),
+                      RepaintBoundary(child: Tastiera(
+                        ampia: !compatta,
+                        altezzaTasto: misure.$3,
+                        attiva: !_p.finita,
+                        onLettera: _lettera,
+                        onCancella: _cancella,
+                        onInvio: _prova,
+                        onDettata: (parola) {
+                          if (!mounted || _p.finita) return false;
+                          if (!_valutando) {
+                            _input.value = (testo: parola, avviso: null, correzione: null, sconosciuta: null);
+                            _prova();
+                          }
+                          return true;
+                        },
+                      )),
                       const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
@@ -1236,12 +1266,26 @@ class _Variazione extends StatelessWidget {
   final double delta;
   const _Variazione({super.key,required this.delta});
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween:Tween(begin:1.0,end:0.0),duration:const Duration(seconds:3),
-    builder:(_,v,child)=>v==0?const SizedBox.shrink():Opacity(
-      opacity:MediaQuery.disableAnimationsOf(context)?1:(v*6).clamp(0,1).toDouble(),child:child),
-    child:DecoratedBox(decoration:BoxDecoration(color:kInchiostro,borderRadius:BorderRadius.circular(10)),
-      child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),
-        child:Text('${delta>=0?"+":"−"}${delta.abs().toStringAsFixed(1).replaceAll(".",",")} pt',
-          style:const TextStyle(color:kOroChiaro,fontWeight:FontWeight.bold,fontSize:11)))));
+  Widget build(BuildContext context) {
+    final etichetta = DecoratedBox(
+      decoration: BoxDecoration(color: kInchiostro, borderRadius: BorderRadius.circular(10)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(
+          '+${delta.toStringAsFixed(2).replaceAll(".", ",")} pt',
+          style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.bold, fontSize: 11),
+        ),
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context) || GraficaVfx.qualita.value == QualitaVfx.eco) return etichetta;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1.0, end: 0.0),
+      duration: const Duration(seconds: 3),
+      builder: (_, v, child) => v == 0 ? const SizedBox.shrink() : Opacity(
+        opacity: (v * 6).clamp(0, 1).toDouble(),
+        child: child,
+      ),
+      child: etichetta,
+    );
+  }
 }

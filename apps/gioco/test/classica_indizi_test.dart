@@ -4,8 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/home.dart';
 import 'package:affinity/widget/orbi.dart';
+import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
+import 'package:affinity/schermate/parla_aethra.dart';
 import 'package:affinity/servizi/dati.dart';
 import 'package:affinity/servizi/voci_classica.dart';
 import 'package:affinity/tema.dart';
@@ -103,6 +105,103 @@ void main() {
     expect(g.soloRisolti, 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('Digitazione con 25 tentativi e nuovo record', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final g = await preparaGioco(tester);
+    final enigma = g.catalogo.base.firstWhere((e) => e.parola == 'bicchiere');
+    late Partita partita;
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataPartita(
+      gioco: g, enigma: enigma, modo: Modo.classic, classica: true, onMossa: (p) {
+        partita = p;
+        if (p.tentativi.length == 1) {
+          p.tentativi.addAll([for (var i = 2; i < 25; i++) Tentativo('parola $i', i.toDouble(), i)]);
+        }
+      },
+    )));
+    Future<void> scrivi(String parola) async {
+      for (final lettera in parola.split('')) {
+        await tester.tap(find.text(lettera).last);
+        await tester.pump();
+      }
+    }
+    await scrivi('vetro');
+    await tester.tap(find.text('Invia'));
+    await tester.pump();
+    await scrivi('acqua');
+    await tester.tap(find.text('Invia'));
+    await tester.pump();
+    expect(partita.tentativi.length, 25);
+    await tester.pump(const Duration(seconds: 4));
+
+    final orbe = find.byType(RiquadroAffinita);
+    final tastiera = find.byType(Tastiera);
+    var orbePrecedente = tester.widget(orbe);
+    var tastieraPrecedente = tester.widget(tastiera);
+    var aggiornamentiOrbe = 0, aggiornamentiTastiera = 0;
+    var testo = '';
+    for (final lettera in 'calice'.split('')) {
+      testo += lettera;
+      final gesto = await tester.startGesture(tester.getCenter(find.text(lettera).last));
+      await tester.pump();
+      expect(find.text(testo), findsWidgets);
+      final orbeAttuale = tester.widget(orbe);
+      final tastieraAttuale = tester.widget(tastiera);
+      if (!identical(orbePrecedente, orbeAttuale)) aggiornamentiOrbe++;
+      if (!identical(tastieraPrecedente, tastieraAttuale)) aggiornamentiTastiera++;
+      orbePrecedente = orbeAttuale;
+      tastieraPrecedente = tastieraAttuale;
+      await gesto.up();
+      await tester.pump();
+    }
+    debugPrint('25 tentativi, 6 tasti: orbe $aggiornamentiOrbe, tastiera $aggiornamentiTastiera');
+    expect(aggiornamentiOrbe, 0);
+    expect(aggiornamentiTastiera, 0);
+    final posizioneTastiera = tester.getTopLeft(tastiera);
+    final posizioneOrbe = tester.getTopLeft(orbe);
+    await tester.tap(find.text('Invia'));
+    await tester.pump();
+    expect(partita.tentativi.last.parola, 'calice');
+    expect(find.text('+38,90 pt'), findsOneWidget);
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getTopLeft(tastiera), posizioneTastiera);
+      expect(tester.getTopLeft(orbe), posizioneOrbe);
+    }
+    await scrivi('bottiglia');
+    await tester.tap(find.text('Invia'));
+    await tester.pump();
+    expect(partita.tentativi.last.parola, 'bottiglia');
+    expect(find.text('+38,90 pt'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('Aethra apre la chat con Plus anche senza pass o crediti', (tester) async {
+    final server = MockClient((req) async => http.Response(jsonEncode({
+      if (req.url.path == '/api/acc/aethra-stato') ...{
+        'inclusoInPlus': true,
+        'passAttivo': false,
+        'puoParlare': true,
+        'crediti': 0,
+        'tettoGiorno': 200,
+        'offerte': {'pass': {'tipo': 'pass', 'nome': 'Pass di stagione', 'monete': 100}},
+      },
+    }), 200));
+    final g = await preparaGioco(tester, server: server);
+    g.account.token = 'sessione-plus';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Inclusa in Plus'), findsOneWidget);
+    await tester.tap(find.text('Inclusa in Plus'));
+    await tester.pump();
+    expect(find.textContaining('Aethra è inclusa in AFFINITY Plus.'), findsOneWidget);
+    expect(find.text('Pass di stagione'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   for (final size in [const Size(390, 844), const Size(320, 690)]) {

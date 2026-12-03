@@ -195,12 +195,13 @@ String formattaPct(double p) => '${p.toStringAsFixed(2).replaceAll('.', ',')}%';
 class Cosmo extends StatelessWidget {
   final Widget child;
   final String scena;
-  final bool lettura;
+  final bool lettura, sfondoAnimato;
   final double opacita, intensitaNebulosa;
   final Color? accento;
-  const Cosmo({super.key, required this.child, this.scena = 'affinity_universo', this.lettura = false, this.opacita = .65, this.intensitaNebulosa = .25, this.accento});
+  const Cosmo({super.key, required this.child, this.scena = 'affinity_universo', this.lettura = false, this.sfondoAnimato = true, this.opacita = .65, this.intensitaNebulosa = .25, this.accento});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        RepaintBoundary(child: Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -237,11 +238,12 @@ class Cosmo extends StatelessWidget {
           stops: const [0, .56, 1]))),
         if (intensitaNebulosa > 0) Opacity(opacity: intensitaNebulosa.clamp(0, 1).toDouble() * .5,
           child: const CustomPaint(painter: _Stelle())),
-        NebulosaViva(accento: accento),
+        if (sfondoAnimato) NebulosaViva(accento: accento),
         if (lettura) const DecoratedBox(decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
             colors: [Color(0x19161131), Color(0x99110F29), Color(0x99100E21), Color(0x44131128)],
             stops: [0, .28, .73, 1]))),
+        ])),
         child,
       ]);
 }
