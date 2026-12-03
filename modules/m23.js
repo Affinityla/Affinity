@@ -75,7 +75,7 @@
         const b4 = E('button', 'btn sec', 'Esci dall\'account'); b4.onclick = async () => { try { await salvaCloud(true); await api('esci', {}); } catch (e) {} A = null; lput('affinity-acc', 'null'); aggiornaMenu(); close(); }; sh.append(b4);
         const b5 = E('button', 'btn sec', 'Chiudi'); b5.onclick = close; sh.append(b5); return;
       }
-      sh.append(E('h3', null, 'Account AFFINITY'), E('p', 'sub', 'Crea il tuo profilo permanente: nome, nickname e progressi restano tuoi su ogni dispositivo.'));
+      sh.append(E('h3', null, 'Account Allusive'), E('p', 'sub', 'Crea il tuo profilo permanente: nome, nickname e progressi restano tuoi su ogni dispositivo.'));
       const tabs = E('div', 'tabs'), tR = E('button', 'on', 'Registrati'), tA = E('button', null, 'Accedi'); tabs.append(tR, tA); sh.append(tabs);
       const box = E('div'); sh.append(box, msg);
       const vR = () => {

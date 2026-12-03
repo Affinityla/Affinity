@@ -189,8 +189,8 @@ function apply(){
   let ended=false;try{ended=!!(R&&R.end)}catch(e){}
   if(internal){inp.setAttribute('inputmode','none');inp.setAttribute('enterkeyhint','send')}else inp.removeAttribute('inputmode');
   kb.hidden=!(internal&&gameVisible&&!ended);
-  $('affkbSwitch').textContent=internal?'Usa la tastiera del telefono':'Usa la tastiera di AFFINITY';
-  if(!internal){const b=document.getElementById('affkbOn');if(!b){const s=document.createElement('button');s.id='affkbOn';s.type='button';s.textContent='⌨ Tastiera AFFINITY';s.style.cssText='display:block;margin:6px auto;background:none;border:0;color:#b9a9ff;text-decoration:underline;font-size:.85rem;cursor:pointer';s.onclick=()=>{internal=true;try{localStorage.setItem(KEY,'1')}catch(e){}apply()};kb.insertAdjacentElement('afterend',s)}}
+  $('affkbSwitch').textContent=internal?'Usa la tastiera del telefono':'Usa la tastiera di Allusive';
+  if(!internal){const b=document.getElementById('affkbOn');if(!b){const s=document.createElement('button');s.id='affkbOn';s.type='button';s.textContent='⌨ Tastiera Allusive';s.style.cssText='display:block;margin:6px auto;background:none;border:0;color:#b9a9ff;text-decoration:underline;font-size:.85rem;cursor:pointer';s.onclick=()=>{internal=true;try{localStorage.setItem(KEY,'1')}catch(e){}apply()};kb.insertAdjacentElement('afterend',s)}}
   const ob=document.getElementById('affkbOn');if(ob)ob.hidden=internal||!gameVisible||ended;
 }
 
@@ -243,7 +243,7 @@ function afterRender(){
       const sa=$('sessionauto');if(sa)sa.hidden=true;
     }
     if(R&&R.end){const k=R.id+':'+R.end;if(afterRender.seen!==k){afterRender.seen=k;try{if(window.AffinityCalibra&&!R.botPuzzle&&mode!=='daily'||window.AffinityCalibra&&mode==='daily')AffinityCalibra.round(byId[R.id],R.tries,R.end==='solved',R.h)}catch(e){}setTimeout(()=>{try{$('result').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},150)}}else afterRender.seen=null;
-  }catch(e){console.error('AFFINITY game-ux',e)}
+  }catch(e){console.error('Allusive game-ux',e)}
 }
 try{const sc=document.createElement('script');sc.src='neural/affinity-calibra.js';sc.async=true;sc.onload=()=>{try{AffinityCalibra.loadMap()}catch(e){}};document.head.appendChild(sc)}catch(e){}
 function hook(){

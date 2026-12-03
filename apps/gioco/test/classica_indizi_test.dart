@@ -225,7 +225,7 @@ void main() {
     await tester.tap(repartoMonete);
     await tester.pump();
     expect(find.text('Pacchetti di monete'), findsOneWidget);
-    expect(find.text('AFFINITY Plus'), findsNothing);
+    expect(find.text('Allusive Plus'), findsNothing);
     expect(find.textContaining('Abbonati'), findsNothing);
     await tester.pageBack();
     await tester.pump();

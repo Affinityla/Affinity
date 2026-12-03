@@ -286,7 +286,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     try {
       final tentativo = esito?.tentativo;
       frase = await aehtra.chiedi(
-        'Sei Aethra, guida del gioco AFFINITY. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
+        'Sei Aethra, guida del gioco Allusive. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
         '${tentativo == null ? "La partita sta iniziando: invitalo a leggere gli indizi." : "Ha provato «${tentativo.parola}» con affinità ${formattaPct(tentativo.percentuale)}."} '
         'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
         '${esito?.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
@@ -549,7 +549,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     try {
       final versione = await VersioneApp.installata;
       final (_, errore) = await widget.gioco.account.acc('segnala-problema', {
-        'testo': 'Valutazione AFFINITY. Enigma ${widget.enigma.id}. Tentativo: «$parola». Esito: $valutazione.',
+        'testo': 'Valutazione Allusive. Enigma ${widget.enigma.id}. Tentativo: «$parola». Esito: $valutazione.',
         'dove': 'Affinità in partita',
         'versione': versione?.completa ?? '',
       });

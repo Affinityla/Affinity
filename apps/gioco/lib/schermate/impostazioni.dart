@@ -71,7 +71,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
     if (!ok) {
       await Notifiche.imposta(widget.gioco.prefs, null);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Permesso negato: attiva le notifiche di AFFINITY nelle impostazioni del telefono.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Permesso negato: attiva le notifiche di Allusive nelle impostazioni del telefono.')));
     }
   }
 
@@ -227,7 +227,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                   ListTile(
                     leading: const Icon(Icons.copyright_outlined, color: kOro),
                     title: const Text('Crediti e licenze', style: TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Dati, modelli e componenti usati da AFFINITY', style: TextStyle(color: kSmorto, fontSize: 12.5)),
+                    subtitle: const Text('Dati, modelli e componenti usati da Allusive', style: TextStyle(color: kSmorto, fontSize: 12.5)),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SchermataCrediti())),
                   ),
                 ]),

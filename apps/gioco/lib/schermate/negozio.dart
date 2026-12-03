@@ -13,7 +13,7 @@ import '../widget/tastiera.dart';
 import 'espansioni.dart';
 
 /// Il negozio: monete gratis, offerta del giorno, aiuti (gettoni e scudi), pacchetti di monete,
-/// cornici con rarità, ritratti, titoli e AFFINITY Plus.
+/// cornici con rarità, ritratti, titoli e Allusive Plus.
 class SchermataNegozio extends StatefulWidget {
   final Gioco gioco;
   const SchermataNegozio({super.key, required this.gioco});
@@ -704,7 +704,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                       Icon(Icons.science_outlined, color: kCiano, size: 18),
                       SizedBox(width: 8),
                       Expanded(
-                        child: Text('Modalità prova: nessun pagamento reale finché AFFINITY non è sull\'App Store.',
+                        child: Text('Modalità prova: nessun pagamento reale finché Allusive non è sull\'App Store.',
                             style: TextStyle(color: kCiano, fontSize: 12.5)),
                       ),
                     ]),
@@ -719,13 +719,13 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
                 ),
                 if (aethraDisponibile) ...[
-                _sezione('AFFINITY Plus'),
+                _sezione('Allusive Plus'),
                 Pannello(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       const Icon(Icons.workspace_premium, color: kOro, size: 28),
                       const SizedBox(width: 10),
-                      Text('AFFINITY Plus', style: serif(22)),
+                      Text('Allusive Plus', style: serif(22)),
                     ]),
                     const SizedBox(height: 10),
                     const Row(children: [

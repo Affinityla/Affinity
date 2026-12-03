@@ -188,7 +188,7 @@ class _Fine extends StatelessWidget {
           Builder(
             builder: (b) => TextButton.icon(
               onPressed: () => condividi(b,
-                  'Ti sfido su AFFINITY! Trova la parola nascosta di questo enigma${p.risolta ? ' (io ce l\'ho fatta con ${p.indiziUsati} indizi)' : ''}: '
+                  'Ti sfido su Allusive! Trova la parola nascosta di questo enigma${p.risolta ? ' (io ce l\'ho fatta con ${p.indiziUsati} indizi)' : ''}: '
                   '${_linkSfida(e)}', immagine: () => cartolinaPartita(percorso, p.indiziUsati, p.risolta)),
               icon: const Icon(Icons.ios_share, color: kOroChiaro, size: 18),
               label: const Text('Sfida un amico su questo enigma', style: TextStyle(color: kOroChiaro)),
@@ -482,7 +482,7 @@ class _RaccontoState extends State<_Racconto> {
         for (var i = 0; i < nodi.length; i += 8) nodi.skip(i).take(8).join('─'),
       ];
       return [
-        'AFFINITY · Daily ${p.risolta ? 'risolto' : 'non risolto'}',
+        'Allusive · Daily ${p.risolta ? 'risolto' : 'non risolto'}',
         '${p.tentativi.length} tentativi · ${p.indiziUsati} indizi',
         ...righe,
         _linkSfida(p.enigma),
@@ -494,7 +494,7 @@ class _RaccontoState extends State<_Racconto> {
       t = t.replaceAll(RegExp(RegExp.escape(f), caseSensitive: false), '★' * f.length);
     }
     final esito = p.risolta ? '✦ trovata in ${p.tentativi.length} tentativi e ${p.indiziUsati} indizi' : '✦ non trovata';
-    return 'AFFINITY · ${p.modo == Modo.daily ? 'Daily' : 'una parola'} $esito\n\n$t';
+    return 'Allusive · ${p.modo == Modo.daily ? 'Daily' : 'una parola'} $esito\n\n$t';
   }
 
   @override

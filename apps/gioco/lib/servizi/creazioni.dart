@@ -113,7 +113,7 @@ class Creazioni {
   static Future<Enigma?> enigmaSu(Gioco g, String tema, Set<String> evita) async {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
-        'Sei Aethra, l\'autrice degli enigmi di AFFINITY. Crea UN enigma in italiano sul tema «$tema». '
+        'Sei Aethra, l\'autrice degli enigmi di Allusive. Crea UN enigma in italiano sul tema «$tema». '
         'Scegli una parola sola, senza articolo (anche un nome di luogo o di persona)${evita.isEmpty ? '' : ' diversa da: ${evita.take(30).join(', ')}'}. '
         'Scrivi 5 indizi, dal più vago al più preciso: frasi eleganti da enigma, mai etichette, e nessun indizio contiene la parola o una sua parte. '
         'Rispondi SOLO con JSON {"parola": "...", "indizi": ["...", "...", "...", "...", "..."], "forme": ["singolare", "plurale"]}.',
@@ -183,7 +183,7 @@ class Creazioni {
   static Future<Caso?> caso(Gioco g, String tema) async {
     for (var prova = 0; prova < 2; prova++) {
       final t = await g.aehtra.chiedi(
-        'Sei Aethra e scrivi un giallo per il gioco AFFINITY, adatto a tutti, ambientato in «$tema». '
+        'Sei Aethra e scrivi un giallo per il gioco Allusive, adatto a tutti, ambientato in «$tema». '
         'Scrivi SOLO in italiano semplice: niente parole inglesi, niente caratteri di altre lingue, niente corsivi o simboli. '
         'Prima decidi chi è il colpevole, perché l\'ha fatto e quali indizi lo tradiscono; poi scrivi la storia. '
         'Dai: un titolo; un\'introduzione di due frasi sul mistero; 4 sospettati con nome italiano diverso e un ruolo breve; '

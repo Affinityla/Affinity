@@ -544,7 +544,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
                       ),
                   ],
                 ),
-                _sezione('Collezione AFFINITY'),
+                _sezione('Collezione Allusive'),
                 _CartaCollezione(
                   p: pr,
                   onTap: () async {

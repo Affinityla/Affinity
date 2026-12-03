@@ -12,8 +12,8 @@ export const ARGOMENTI = [
     "Ciao! Le stelle si stanno ancora allineando nella mia testa. Dammi un paio di minuti e chiacchieriamo davvero.",
   ] },
   { id: "chi", parole: ["chi sei", "cosa sei", "come ti chiami", "sei un", "sei una", "aethra"], risposte: [
-    "Sono Aethra, l'intelligenza artificiale di AFFINITY: scrivo gli enigmi, misuro quanto due parole sono vicine e ti accompagno nel gioco.",
-    "Sono Aethra, la mente che sta dietro agli enigmi di AFFINITY. Ora sto riposando, ma tra poco torno a rispondere con calma.",
+    "Sono Aethra, l'intelligenza artificiale di Allusive: scrivo gli enigmi, misuro quanto due parole sono vicine e ti accompagno nel gioco.",
+    "Sono Aethra, la mente che sta dietro agli enigmi di Allusive. Ora sto riposando, ma tra poco torno a rispondere con calma.",
   ] },
   { id: "regole", parole: ["come si gioca", "regole", "come funziona", "spiegami il gioco", "non capisco", "percentuale", "affinita"], risposte: [
     "Ogni enigma nasconde una parola. Hai un indizio e puoi chiederne altri; ogni parola che scrivi riceve una percentuale: più è alta, più sei vicino. A 100% l'hai trovata.",

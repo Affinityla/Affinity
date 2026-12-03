@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dati.dart';
 import 'stagioni.dart';
 
-// Collezione AFFINITY Studio: 30 badge, 30 medaglie, 30 trofei (si vincono giocando),
+// Collezione Allusive Studio: 30 badge, 30 medaglie, 30 trofei (si vincono giocando),
 // 30 cornici e 30 ritratti (si sbloccano col livello, i meno rari anche in negozio),
 // più titoli, sfondi ed effetti di vittoria del pacchetto Studio 4.
 // Lo sblocco si calcola dai progressi veri (salvati sul server con l'account).

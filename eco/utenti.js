@@ -322,7 +322,7 @@ export async function finaleIscriviti(cx, b) {
   const esito = await st.transaction(async txn => {
     const t = await txn.get(TK(f.id)) || {
       id: f.id, rivaliAmmessi:true, finaleCircuito: !mondiale, mondiale, serieAttive: mondiale, formato: mondiale ? "eliminazione" : "punteggio", visibilita: "pubblico", capienza: mondiale ? 8 : 32, costo: 0, quota: 0,
-      premiPrevisti: [], montepremiMassimo: 0, escrow: 0, creatore: "sistema", creatoreNick: "AFFINITY",
+      premiPrevisti: [], montepremiMassimo: 0, escrow: 0, creatore: "sistema", creatoreNick: "Allusive",
       creato: iso(ora), iscrizioniFino: f.inizio, stato: "iscrizioni", iscritti: [], eventi: [],
       enigmiRiserva: riserva.enigmi, enigmi: [], versioneRegole: C.ECO_VERSIONE
     };
@@ -375,7 +375,7 @@ export async function qualificazioneIscriviti(cx,b) {
       const t = await txn.get(TK(id)) || {
         id, rivaliAmmessi:true, qualificazione:evento.settimana, fascia:evento.fascia, formato:"punteggio", visibilita:"pubblico",
         capienza:POSTI_QUALIFICAZIONE, costo:0, quota:0, premiPrevisti:[], montepremiMassimo:0, escrow:0,
-        creatore:"sistema", creatoreNick:"AFFINITY", creato:iso(ora), iscrizioniFino:evento.inizio, stato:"iscrizioni",
+        creatore:"sistema", creatoreNick:"Allusive", creato:iso(ora), iscrizioniFino:evento.inizio, stato:"iscrizioni",
         iscritti:[], eventi:[], enigmiRiserva:riserva?.enigmi, enigmi:[], versioneRegole:C.ECO_VERSIONE
       };
       const precedente = await txn.get(chiave);
@@ -1322,7 +1322,7 @@ export async function aethraAcquista(cx, b) {
   return st.transaction(async (txn) => {
     const x = await statoAethra(txn, uid, ora);
     if (await txn.get("lk:aeacq:" + uid + ":" + chiave)) return J({ ok: true, duplicato: true, ...vistaAethra(x), saldo: L.vista(await txn.get("eco:" + uid)) });
-    if (x.plus) return J({ errore: "Aethra è già inclusa nel tuo AFFINITY Plus." }, 409);
+    if (x.plus) return J({ errore: "Aethra è già inclusa nel tuo Allusive Plus." }, 409);
     if (o.tipo === "pass" && x.passAttivo) return J({ errore: "Hai già il pass di questa stagione." }, 409);
     if (o.tipo !== "pass" && !x.passAttivo) return J({ errore: "Prima serve il pass Aethra di questa stagione." }, 409);
     const m = await L.muoviTxn(txn, uid, { chiave: "aeacq:" + uid + ":" + chiave, tipo: "aethra:" + id, monete: -o.monete, rif: id, nota: o.nome }, ora);

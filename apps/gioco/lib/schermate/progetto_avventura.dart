@@ -120,7 +120,7 @@ class _ProgettoState extends State<SchermataProgettoAvventura> {
     final n = {'piccolo': 5, 'medio': 10, 'grande': 20}[_taglia]!;
     try {
       final p = await _chiedi(
-          'Scrivi solo JSON valido in italiano per un’avventura Affinity sul tema: ${_tema.text.trim()}. '
+          'Scrivi solo JSON valido in italiano per un’avventura Allusive sul tema: ${_tema.text.trim()}. '
           'Schema: {"titolo":"max60 caratteri","descrizione":"max300","prologo":"max500","epilogo":"max500",'
           '"premio":"nome ricordo cosmetico max80","capitoli":[{"titolo":"max60"}],'
           '"tappe":[{"titolo":"max60","parola":"soluzione"}]}. '

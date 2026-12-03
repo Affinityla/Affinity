@@ -10,11 +10,11 @@ class MarchioAffinity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chiaro = Theme.of(context).brightness == Brightness.light;
-    final nome = scritta ? 'affinity' : 'segno';
+    final nome = scritta ? 'allusive' : 'segno';
     return SvgPicture.asset(
       'assets/grafica/marchio/$nome${chiaro ? '_inchiostro' : ''}.svg',
       height: altezza, fit: BoxFit.contain, alignment: Alignment.centerLeft,
-      semanticsLabel: 'Affinity',
+      semanticsLabel: 'Allusive',
     );
   }
 }

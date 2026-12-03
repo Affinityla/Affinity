@@ -56,7 +56,7 @@ Future<void> dettaParole(BuildContext context, bool Function(String parola) onPa
   if (!await Voce.prepara()) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Per dettare le parole consenti microfono e riconoscimento vocale ad AFFINITY in Impostazioni › AFFINITY.')));
+          content: Text('Per dettare le parole consenti microfono e riconoscimento vocale ad Allusive in Impostazioni › Allusive.')));
     }
     return;
   }

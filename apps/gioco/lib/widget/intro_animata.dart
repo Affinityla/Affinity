@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../tema.dart';
 
 /// Introduzione animata: punti sparsi che si collegano e formano la «A»,
-/// poi compare AFFINITY e «100% Affinity».
+/// poi compare Allusive e «100% Allusive».
 class IntroAnimata extends StatefulWidget {
   const IntroAnimata({super.key});
   @override
@@ -48,7 +48,7 @@ class _IntroAnimataState extends State<IntroAnimata> with SingleTickerProviderSt
             const SizedBox(height: 8),
             Opacity(
               opacity: cento,
-              child: Text('${(100 * cento).round()}% Affinity', style: const TextStyle(color: kCiano, fontSize: 16, letterSpacing: 2)),
+              child: Text('${(100 * cento).round()}% Allusive', style: const TextStyle(color: kCiano, fontSize: 16, letterSpacing: 2)),
             ),
           ]);
         },

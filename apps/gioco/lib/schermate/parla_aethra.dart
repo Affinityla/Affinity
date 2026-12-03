@@ -6,7 +6,7 @@ import '../tema.dart';
 import '../widget/ritratto_vivo.dart';
 import 'benvenuto.dart';
 
-/// Chat compresa in AFFINITY Plus o utilizzabile con un pass Aethra.
+/// Chat compresa in Allusive Plus o utilizzabile con un pass Aethra.
 class SchermataParlaAethra extends StatefulWidget {
   final Gioco gioco;
   const SchermataParlaAethra({super.key, required this.gioco});
@@ -128,7 +128,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
         const SizedBox(height: 8),
         Text(
             incluso
-                ? 'Aethra è inclusa in AFFINITY Plus. ${_quotaPlus(s)}. La quota si rinnova a mezzanotte, ora italiana.'
+                ? 'Aethra è inclusa in Allusive Plus. ${_quotaPlus(s)}. La quota si rinnova a mezzanotte, ora italiana.'
                 : pass
                 ? 'Hai il pass di questa stagione. Messaggi: ${s['crediti']}${s['senzaLimitiFino'] != null ? ' · senza limiti fino al ${s['senzaLimitiFino'].toString().substring(0, 10)}' : ''}.'
                 : 'Per parlare con Aethra serve il pass Aethra di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',

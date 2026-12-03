@@ -50,7 +50,7 @@ class Notifiche {
       if (!quando.isAfter(ora0)) quando = quando.add(const Duration(days: 1));
       await _plugin.zonedSchedule(
         1,
-        'AFFINITY',
+        'Allusive',
         'Il Daily di oggi ti aspetta: una parola nuova scelta da Aethra.',
         quando,
         const NotificationDetails(

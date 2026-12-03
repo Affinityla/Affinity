@@ -40,7 +40,7 @@ class SchermataAdmin extends StatefulWidget {
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective', 'Rivali di AFFINITY'];
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective', 'Rivali di Allusive'];
 
   List<Widget> get _pagine => [
     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
@@ -1807,7 +1807,7 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
     if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     await Share.shareXFiles([XFile(f.path, mimeType: 'text/csv')],
-        subject: 'Giocatori AFFINITY', sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+        subject: 'Giocatori Allusive', sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
   }
 
   List<Map<String, dynamic>> get _trovati {

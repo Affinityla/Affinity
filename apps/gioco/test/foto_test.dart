@@ -1,4 +1,4 @@
-// Foto dell'app AFFINITY in formato iPhone 14 Pro Max (1290x2796).
+// Foto dell'app Allusive in formato iPhone 14 Pro Max (1290x2796).
 // flutter test --update-goldens test/foto_test.dart
 import 'dart:io';
 import 'package:affinity/main.dart';

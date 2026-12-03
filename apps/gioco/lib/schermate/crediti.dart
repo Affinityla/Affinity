@@ -8,7 +8,7 @@ class SchermataCrediti extends StatelessWidget {
   const SchermataCrediti({super.key});
 
   static const voci = <(String, String)>[
-    ('Colonna sonora e suoni di gioco', 'Musica originale per AFFINITY. Registrazioni strumentali di Versilian Studios e dei collaboratori di VSCO 2 Community Edition, CC0 1.0.'),
+    ('Colonna sonora e suoni di gioco', 'Musica originale per Allusive. Registrazioni strumentali di Versilian Studios e dei collaboratori di VSCO 2 Community Edition, CC0 1.0.'),
     ('Caratteri tipografici', 'DM Sans e Cormorant Garamond. SIL Open Font License 1.1.'),
     ('Vettori delle parole', 'Derivati da fastText cc.it.300 (Facebook AI Research), licenza CC BY-SA 3.0. I vettori del gioco sono un\'opera derivata distribuita con la stessa licenza.'),
     ('Dizionario, definizioni e sinonimi', 'Wikizionario italiano (it.wiktionary.org) tramite wiktextract e kaikki.org, licenza CC BY-SA 4.0. Le equivalenze tra parole e il dizionario sono opere derivate con la stessa licenza.'),
@@ -17,7 +17,7 @@ class SchermataCrediti extends StatelessWidget {
     ('Paesi e capitali', '«countries» di mledoze, licenza ODbL 1.0.'),
     ('Comuni italiani', '«comuni-italiani» di Michele Locati, dati ISTAT, licenza CC BY 4.0.'),
     ('Lessico di informatica', 'MDN Web Docs in italiano (CC BY-SA 2.5), corso di C (CC BY 4.0) e documentazione di progetti con licenze MIT, BSD e Apache 2.0.'),
-    ('Aethra', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per AFFINITY. Voce basata su Qwen3-TTS (Apache 2.0). AFFINITY non è affiliata né sponsorizzata da Alibaba Cloud.'),
+    ('Aethra', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per Allusive. Voce basata su Qwen3-TTS (Apache 2.0). Allusive non è affiliata né sponsorizzata da Alibaba Cloud.'),
   ];
 
   @override
@@ -25,7 +25,7 @@ class SchermataCrediti extends StatelessWidget {
         backgroundColor: kInchiostro,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text('Crediti e licenze', style: serif(21))),
         body: Cosmo(scena: 'atlante', child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('AFFINITY usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
+          const Text('Allusive usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
               style: TextStyle(color: kSmorto, height: 1.4)),
           const SizedBox(height: 12),
           for (final (titolo, testo) in voci)
@@ -49,7 +49,7 @@ class SchermataCrediti extends StatelessWidget {
             onPressed: () async {
               final v = await VersioneApp.installata;
               if (!context.mounted) return;
-              showLicensePage(context: context, applicationName: 'AFFINITY', applicationVersion: v?.completa);
+              showLicensePage(context: context, applicationName: 'Allusive', applicationVersion: v?.completa);
             },
             child: const Text('Licenze dei componenti dell\'app'),
           ),

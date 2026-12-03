@@ -4,7 +4,7 @@ import 'dart:async';
 import '../servizi/effetti.dart';
 import '../servizi/voce.dart';
 
-/// Tastiera interna di AFFINITY nello stile del gioco web: tasti con bordo,
+/// Tastiera interna di Allusive nello stile del gioco web: tasti con bordo,
 /// riga delle vocali accentate, «spazio» e «Invia» viola. Si adatta alla larghezza.
 class Tastiera extends StatelessWidget {
   final void Function(String lettera) onLettera;

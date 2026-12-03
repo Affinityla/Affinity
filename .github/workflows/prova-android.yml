@@ -19,7 +19,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Scarica l'apk
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release download "${{ inputs.release }}" -R "${{ github.repository }}" -p AFFINITY.apk
+        run: gh release download "${{ inputs.release }}" -R "${{ github.repository }}" -p '*.apk'
       - name: Avvia nell'emulatore e leggi il log
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -28,7 +28,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r AFFINITY.apk
+            adb install -r ./*.apk
             adb logcat -c
             adb shell monkey -p com.affinityla.affinity -c android.intent.category.LAUNCHER 1
             sleep 40

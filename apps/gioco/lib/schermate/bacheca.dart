@@ -4,7 +4,7 @@ import '../servizi/dati.dart';
 import '../servizi/premi.dart';
 import '../tema.dart';
 
-/// La bacheca della collezione AFFINITY: badge, medaglie e trofei che si vincono giocando.
+/// La bacheca della collezione Allusive: badge, medaglie e trofei che si vincono giocando.
 /// Quelli non ancora vinti restano in ombra con la barra di quanto manca.
 class SchermataBacheca extends StatelessWidget {
   final Gioco gioco;

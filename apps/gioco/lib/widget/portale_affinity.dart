@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../tema.dart';
 
-/// Card ricca e riutilizzabile per tutti gli hub di AFFINITY.
+/// Card ricca e riutilizzabile per tutti gli hub di Allusive.
 class CartaPortale extends StatelessWidget {
   final String titolo, descrizione;
   final IconData icona;

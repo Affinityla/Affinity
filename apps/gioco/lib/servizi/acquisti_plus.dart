@@ -7,7 +7,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'account.dart';
 import 'disponibilita_aethra.dart';
 
-/// AFFINITY Plus usa StoreKit e diventa attivo soltanto dopo la verifica del server.
+/// Allusive Plus usa StoreKit e diventa attivo soltanto dopo la verifica del server.
 class AcquistiPlus extends ChangeNotifier {
   static const prodottoId = 'affinity_plus_mensile';
   final Account account;
@@ -134,7 +134,7 @@ class AcquistiPlus extends ChangeNotifier {
             if (sessione != account.token) return;
             attivo = stato?['inclusoInPlus'] == true;
             _fine(attivo
-                ? 'AFFINITY Plus è attivo.'
+                ? 'Allusive Plus è attivo.'
                 : 'Nessun abbonamento attivo trovato.');
           } catch (_) {
             _fine(

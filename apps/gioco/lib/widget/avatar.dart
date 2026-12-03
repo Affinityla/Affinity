@@ -70,7 +70,7 @@ class Titolo {
     Titolo('stratega', 'Stratega del lessico', 350),
     Titolo('connessioni', 'Re delle connessioni', 450),
     Titolo('oracolo', 'Oracolo', 600),
-    Titolo('leggenda', 'Leggenda di AFFINITY', 800),
+    Titolo('leggenda', 'Leggenda di Allusive', 800),
   ];
 
   /// Titoli che non si comprano: si vincono a fine stagione (classifica del mese).
@@ -416,7 +416,7 @@ class Monete extends StatelessWidget {
       ]);
 }
 
-/// Conio AFFINITY: bordo dorato, nucleo di nebulosa e tre stelle collegate.
+/// Conio Allusive: bordo dorato, nucleo di nebulosa e tre stelle collegate.
 class MonetaCosmica extends CustomPainter {
   const MonetaCosmica();
   @override

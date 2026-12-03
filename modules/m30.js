@@ -295,7 +295,7 @@ const tabs={
        msg.textContent='Controllo le fonti…';const r=await F.update({max:6,save:()=>window.AffinityNeuralHost.saveNet()});
        msg.textContent=r.read.length?('Imparato da '+r.read.length+' fonti: '+r.read.map(x=>x.sentences+' frasi, '+x.newWords+' parole nuove').join(' · ')):(r.errors.length?'Non riesco a leggere: '+r.errors[0].errore+' (sei online?)':'Niente di nuovo da leggere.');draw();refreshStats()}},'Aggiorna ora'));return box}
 
-   const redraw=()=>{const s=T.stats();stat.textContent='La rete ha letto '+s.sentences.toLocaleString('it')+' frasi'+(s.base?' (di cui la conoscenza di base di Affinity)':'')+', testi caricati da te: '+s.texts+' · frasi pronte per '+s.words.toLocaleString('it')+' parole · associazioni imparate: '+s.observed+' · giudizi sulle frasi: '+s.feedback};
+   const redraw=()=>{const s=T.stats();stat.textContent='La rete ha letto '+s.sentences.toLocaleString('it')+' frasi'+(s.base?' (di cui la conoscenza di base di Allusive)':'')+', testi caricati da te: '+s.texts+' · frasi pronte per '+s.words.toLocaleString('it')+' parole · associazioni imparate: '+s.observed+' · giudizi sulle frasi: '+s.feedback};
    async function readFiles(files){
      const list=[...files],parts=list.filter(f=>/\.part$/i.test(f.name)).sort((a,c)=>a.name.localeCompare(c.name)),rest=list.filter(f=>!/\.part$/i.test(f.name));
      const jobs=[];

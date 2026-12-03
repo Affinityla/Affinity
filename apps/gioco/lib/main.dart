@@ -22,7 +22,7 @@ class AffinityApp extends StatelessWidget {
   const AffinityApp({super.key, this.gioco});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'AFFINITY',
+        title: 'Allusive',
         debugShowCheckedModeBanner: false,
         theme: temaAffinity,
         // idea 10: la modalità notte filtra tutta l'app

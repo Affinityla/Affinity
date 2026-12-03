@@ -79,7 +79,7 @@ export async function calibra(st,b) {
   return st.transaction(async tx => {
     const tutti = await leggiRivali(tx,{conArchiviati:true});
     const crea = azione==='crea';
-    const corrente = crea ? {id:crypto.randomUUID(),bio:'Rivale del circuito di AFFINITY.'} : tutti.find(p=>p.id===b.id);
+    const corrente = crea ? {id:crypto.randomUUID(),bio:'Rivale del circuito di Allusive.'} : tutti.find(p=>p.id===b.id);
     if (!corrente) return {errore:'Rivale non trovato.',status:404};
     const revisione = corrente.revisione ?? 0;
     if (!crea && b.revisione !== revisione) return {errore:'Il profilo è cambiato. Ricarica prima di salvare.',status:409};

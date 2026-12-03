@@ -237,7 +237,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
               icon: const Icon(Icons.share, color: kOroChiaro),
               onPressed: codice == null
                   ? null
-                  : () => condividi(b, 'Gioca con me ad AFFINITY! Quando crei l\'account inserisci il mio codice $codice: '
+                  : () => condividi(b, 'Gioca con me ad Allusive! Quando crei l\'account inserisci il mio codice $codice: '
                       'dopo 5 partite riceviamo 100 monete a testa.'),
             ),
           ),

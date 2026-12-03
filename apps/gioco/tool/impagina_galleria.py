@@ -26,7 +26,7 @@ def label(path):
 def page(paths, number, total):
     sheet = Image.new("RGB", (1700, 1070), "#101328")
     ink = ImageDraw.Draw(sheet)
-    ink.text((34, 15), "AFFINITY", font=TITLE, fill="#ffe2a1")
+    ink.text((34, 15), "Allusive", font=TITLE, fill="#ffe2a1")
     ink.text((34, 78), "Interfaccia di gioco  ·  Render Flutter 390 × 844", font=SMALL, fill="#cecae6")
     ink.text((1665, 65), f"{number} / {total}", anchor="ra", font=SMALL, fill="#cecae6")
     for col, path in enumerate(paths):
@@ -44,8 +44,8 @@ def main():
     order.extend(sorted(captures.values()))
     total = (len(order) + 3) // 4
     pages = [page(order[i:i + 4], i // 4 + 1, total) for i in range(0, len(order), 4)]
-    pages[0].save(GALLERY / "AFFINITY-schermate.pdf", save_all=True, append_images=pages[1:],
-                  title="AFFINITY · Schermate di gioco", resolution=145, quality=91)
+    pages[0].save(GALLERY / "Allusive-schermate.pdf", save_all=True, append_images=pages[1:],
+                  title="Allusive · Schermate di gioco", resolution=145, quality=91)
     for sheet in pages:
         sheet.close()
 

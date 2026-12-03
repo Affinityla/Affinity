@@ -21,7 +21,7 @@ String _nomeOggetto(String id) {
   return id;
 }
 
-/// Finestra «Regalo da AFFINITY» con tutto quello che è arrivato.
+/// Finestra «Regalo da Allusive» con tutto quello che è arrivato.
 Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
   final monete = regali.fold<int>(0, (s, r) => s + r.monete);
   final gettoni = regali.fold<int>(0, (s, r) => s + r.gettoni);
@@ -42,7 +42,7 @@ Future<void> mostraRegali(BuildContext context, List<Regalo> regali) {
           const SizedBox(height: 6),
           Text(soloMessaggi ? 'Un messaggio per te' : (regali.length == 1 ? 'Un regalo per te!' : '${regali.length} regali per te!'), style: serif(24)),
           const SizedBox(height: 4),
-          const Text('da AFFINITY', style: TextStyle(color: kSmorto)),
+          const Text('da Allusive', style: TextStyle(color: kSmorto)),
           const SizedBox(height: 16),
           if (monete > 0) Monete(monete, dimensione: 26),
           if (punti > 0)
@@ -93,7 +93,7 @@ Lettera letteraDaRegalo(Regalo r) {
   return Lettera(
     id: 'regalo-${r.id}',
     tipo: solo ? 'avviso' : 'regalo',
-    titolo: solo ? 'Un messaggio da AFFINITY' : 'Un regalo da AFFINITY',
+    titolo: solo ? 'Un messaggio da Allusive' : 'Un regalo da Allusive',
     testo: [
       if (r.messaggio.isNotEmpty) '«${r.messaggio}»',
       if (cose.isNotEmpty) 'Ricevuto: ${cose.join(' · ')}.' else if (!solo) 'Già aggiunto al tuo saldo.',

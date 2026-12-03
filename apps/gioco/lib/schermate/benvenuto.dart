@@ -331,7 +331,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
             style: const TextStyle(color: kOroChiaro, fontSize: 14.5)),
       ),
       if (crea)
-        const Text('La password viene salvata cifrata sul server di AFFINITY: nessuno può leggerla.',
+        const Text('La password viene salvata cifrata sul server di Allusive: nessuno può leggerla.',
             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 12)),
     ]);
   }

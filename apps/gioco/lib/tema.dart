@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'widget/vfx_cosmici.dart';
 
-/// Stile del gioco web AFFINITY «Costellazione», ripreso tale e quale.
+/// Stile del gioco web Allusive «Costellazione», ripreso tale e quale.
 const kInchiostro = Color(0xFF09091A);
 const kPannello = Color(0xFF221946);
 const kOro = Color(0xFFE9C88D);
