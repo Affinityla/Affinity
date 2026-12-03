@@ -576,6 +576,12 @@ class _SchermataHomeState extends State<SchermataHome> {
                 physics: _percorsoInScena == null ? null : const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                 children: [
+                  if (SchermataDuello.salvato(g) case final duello?)
+                    Pannello(child:ListTile(leading:const Icon(Icons.bolt,color:kOroChiaro),
+                      title:const Text('Rientra nel duello'),
+                      subtitle:Text(duello['classificata'] == true ? 'Classificata 1v1' : 'Classica 1v1'),
+                      onTap:() => _apri(SchermataDuello(gioco:g,riprendi:true,
+                        classificata:duello['classificata'] == true,amichevole:duello['amichevole'] == true)))),
                   if (_torneoDaRiprendere case final torneo?)
                     Padding(padding:const EdgeInsets.only(bottom:10),child:Pannello(child:ListTile(
                       leading:const Icon(Icons.emoji_events,color:kOroChiaro), title:const Text('Rientra nel torneo'),

@@ -65,6 +65,8 @@ class SchermataPartita extends StatefulWidget {
 
   /// Riquadro in più sotto il titolo (es. l'avversario del duello che gioca in diretta).
   final Widget? sopra;
+  final Map<String,dynamic>? ripresaDuello;
+  final void Function(Partita p)? salvaDuello;
   final ValueNotifier<bool>? duelloConcluso;
   const SchermataPartita(
       {super.key,
@@ -75,7 +77,7 @@ class SchermataPartita extends StatefulWidget {
       this.onFine,
       this.limite,
       this.onMossa,
-      this.duelloConcluso, this.sopra});
+      this.ripresaDuello, this.salvaDuello, this.duelloConcluso, this.sopra});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -127,6 +129,18 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   @override
   void initState() {
     super.initState();
+    final ripresa = widget.ripresaDuello;
+    if (ripresa != null) {
+      for (final t in (ripresa['parole'] as List? ?? const []).whereType<Map>()) {
+        final parola = t['parola'], pct = t['affinita'];
+        if (parola is String && pct is num && pct >= 0 && pct < 100) {
+          _p.prova(parola, valutazione: Affinita(pct.toDouble(), parola));
+        }
+      }
+      final indizi = (ripresa['indizi'] as int? ?? 1).clamp(1, _p.indiziTotali);
+      while (_p.indiziVisibili < indizi) { _p.mostraIndizio(); }
+      _p.extraSvelati = (ripresa['extra'] as int? ?? 0).clamp(0, _p.indiziExtra.length);
+    }
     widget.duelloConcluso?.addListener(_esitoRemoto);
     if (widget.limite != null) {
       _restano = widget.limite!.inSeconds;
@@ -437,7 +451,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       final intervento = _regista.dopo(_p, e, risolti: _risolti);
       if (intervento != null) unawaited(_mostraConPrioritaAethra(intervento, e));
     }
-    widget.onMossa?.call(_p);
+    if (e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) {
+      widget.salvaDuello?.call(_p);
+      widget.onMossa?.call(_p);
+    }
     if (_p.finita) await _concludi();
   }
 
@@ -496,6 +513,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       _vociClassica.nuovoIndizio();
       setState(() {
         _p.mostraIndizio();
+        widget.salvaDuello?.call(_p);
         _impulso(EventoVfx.indizio);
       });
       Effetti.suono('tocco');
@@ -507,6 +525,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       if (!mounted || !confermato || !_p.altriIndizi || _p.finita) return;
       setState(() {
         _p.mostraIndizio();
+        widget.salvaDuello?.call(_p);
         _impulso(EventoVfx.indizio);
       });
       Effetti.suono('tocco');
@@ -672,6 +691,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (ok && mounted && _p.altriExtra) {
       setState(() {
         _p.mostraExtra();
+        widget.salvaDuello?.call(_p);
       });
     }
     } finally {
@@ -772,8 +792,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       (record, t) => t.percentuale > record.percentuale ? t : record,
     );
     final tentativiInVista = [
-      if (migliore != null) migliore,
-      ..._p.tentativi.reversed.where((t) => t != migliore),
+      if (ultimo != null) ultimo,
+      if (migliore != null && migliore != ultimo) migliore,
+      ..._p.tentativi.reversed.where((t) => t != migliore && t != ultimo),
     ];
     final schermo = MediaQuery.sizeOf(context);
     final compatta = schermo.height < 700;
@@ -1362,17 +1383,9 @@ class _CaldoFreddo extends StatelessWidget {
   final VoidCallback apri;
   final String? motivo;
   const _CaldoFreddo({this.motivo, required this.migliore, required this.apri});
-  static (String, Color) etichetta(double p) => switch (p) {
-        >= 90 => ('Bollente!', const Color(0xFFFF5A3C)),
-        >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
-        >= 60 => ('Caldo', const Color(0xFFFFB347)),
-        >= 45 => ('Fuocherello', const Color(0xFFF6C76C)),
-        >= 25 => ('Fresco', const Color(0xFF9FD8F0)),
-        _ => ('Freddo', const Color(0xFF71C8F4)),
-      };
   @override
   Widget build(BuildContext context) {
-    final (t, c) = etichetta(migliore.percentuale);
+    final (t, c) = temperaturaAffinita(migliore.percentuale);
     final messaggio = motivo == null
         ? 'Record · ${migliore.parola} · ${formattaPct(migliore.percentuale)} · $t'
         : '${migliore.parola} · $motivo';

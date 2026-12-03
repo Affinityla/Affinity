@@ -28,6 +28,25 @@ export async function attivazioneUnaTantum(st) {
 export async function scrittureAttive(st) { return !!(await config(st)).scritture; }
 const SPENTE = "Le operazioni con monete non sono ancora attive: le stiamo verificando.";
 
+async function valutaIpotesi(env, enigma, parola) {
+  const esatta = giusta(enigma, parola);
+  const punteggio = esatta ? 100 : await percentualeTorneo(env, enigma.parola, parola.normalize("NFC").trim().toLowerCase(), {obbligatoria:true});
+  return {punteggio, esatta};
+}
+
+export async function anteprimaAffinita(env, b) {
+  const enigma = catalogo.get(b.id) ?? {parola:b.soluzione, forme:b.forme ?? []};
+  if (typeof enigma.parola !== "string" || !enigma.parola.trim() || enigma.parola.length > 64 ||
+      !Array.isArray(enigma.forme ?? []) || (enigma.forme?.length ?? 0) > 100 ||
+      !Array.isArray(b.ipotesi) || b.ipotesi.length > 200 ||
+      b.ipotesi.some(t => typeof t !== "string" || !t.trim() || t.length > 64)) return no("Dati della prova non validi.");
+  const risultati = [];
+  try {
+    for (const parola of b.ipotesi) risultati.push({parola, ...await valutaIpotesi(env, enigma, parola)});
+  } catch { return no("Percentuali temporaneamente indisponibili.", 503); }
+  return J({risultati});
+}
+
 export async function affinitaTentativo(cx,b) {
   const {st,uid,ora,env,token} = cx;
   if (!taraturaPrivata(env)) return J({privata:false});
@@ -48,9 +67,8 @@ export async function affinitaTentativo(cx,b) {
   });
   if (!autorizzato) return no("Hai raggiunto il limite giornaliero di tentativi online.",429);
   const sessione = b.sessione || await C.firma(token,{k:"affinita",u:uid,id:enigma.id,exp:ora+4*3600000});
-  const esatta = rispostaEsatta([enigma.parola,...(enigma.forme || [])],parola);
   try {
-    const punteggio = esatta ? 100 : await percentualeTorneo(env,enigma.parola,parola,{obbligatoria:true});
+    const {punteggio, esatta} = await valutaIpotesi(env, enigma, parola);
     return J({privata:true,sessione,punteggio,esatta});
   } catch {
     return no("Percentuale temporaneamente indisponibile. Riprova.",503);
@@ -157,6 +175,17 @@ async function segnaAttivo(txn, id, si) {
   const n = si ? [...new Set([...a, id])] : a.filter((x) => x !== id);
   await txn.put("trAttivi", n);
 }
+function condizioniIscrizione(t) {
+  const lordo = t.escrow || 0;
+  const netto = C.montepremiDa(lordo);
+  return {
+    incassato: lordo, montepremiAttuale: netto, commissioneAttuale: lordo - netto,
+    commissionePercentuale: C.COMMISSIONE_PERCENTUALE, minimo: C.MINIMO_PARTENZA[t.formato],
+    premiAttuali: C.premiEffettivi(t.formato, t.capienza, t.iscritti.length, netto),
+    iscrizioniFino: t.iscrizioniFino, posti: t.iscritti.length, capienza: t.capienza,
+    costoCreazione: t.costo, montepremiMassimo: t.montepremiMassimo, premi: t.premiPrevisti,
+  };
+}
 function vistaTorneo(t, uid, ora) {
   const io = t.iscritti.find((x) => x.id === uid);
   const base = { id: t.id, ...(t.mondiale ? {mondiale:true} : {}), ...(t.qualificazione ? {qualificazione:true, fascia:t.fascia} : {}), ...(t.finaleCircuito ? {finaleCircuito: true} : {}), formato: t.formato, visibilita: t.visibilita, capienza: t.capienza, posti: t.iscritti.length, stato: t.stato,
@@ -164,7 +193,10 @@ function vistaTorneo(t, uid, ora) {
     premiati: t.premiPrevisti.length, premi: t.premiPrevisti, creatore: t.creatoreNick, creato: t.creato, iscrizioniFino: t.iscrizioniFino,
     iscritto: !!io, creatoreIo: t.creatore === uid, ...(t.visibilita === "party" && (io || t.creatore === uid) ? { codice: t.codice } : {}),
     ...(t.annullato ? { annullato: t.annullato } : {}), versione: t.versioneRegole };
-  if (t.stato === "iscrizioni") return base;
+  if (t.stato === "iscrizioni") {
+    if (!t.mondiale && !t.qualificazione && !t.finaleCircuito) Object.assign(base, condizioniIscrizione(t));
+    return base;
+  }
   base.iniziato = t.iniziato;
   base.iscrittiNick = t.iscritti.map((x) => x.nick);
   if (t.formato === "punteggio") {
@@ -504,7 +536,7 @@ export async function torneoPreventivoIscrizione(cx, b) {
   if (t.iscritti.length >= t.capienza) return no("Il torneo è pieno.", 409);
   if (t.visibilita === "party" && String(b.codice || "").toUpperCase() !== t.codice) return no("Per un Party serve il codice dell'amico che l'ha creato.", 403);
   const nonce = await C.firma(cx.token, { k: "iscr", u: uid, t: t.id, quota: t.quota, ver: C.ECO_VERSIONE, exp: ora + C.NONCE_SCADENZA_MS, n: crypto.randomUUID() });
-  return J({ id: t.id, quota: t.quota, montepremiAttuale: t.visibilita === "pubblico" ? C.montepremiDa(t.escrow) : 0, montepremiMassimo: t.montepremiMassimo, premi: t.premiPrevisti,
+  return J({ id: t.id, quota: t.quota, ...condizioniIscrizione(t),
     nonce, scade: iso(ora + C.NONCE_SCADENZA_MS) });
 }
 export async function torneoUnisciti(cx, b) {
@@ -699,13 +731,16 @@ function mossaPunteggio(t, uid, b, ora) {
   if (azione === "indizio") { if (s.indizi < Math.min(5, e.indizi.length)) s.indizi++; return { ok: true }; }
   if (azione === "arrenditi") { s.finito = true; s.secondi = Math.round((ora - s.inizio) / 1000); s.punti = 0; return { ok: true }; }
   if (s.tentativi >= 200) return { errore: "Troppi tentativi.", status: 429 };
+  const parola = String(b.parola || "").trim();
+  if (!parola || parola.length > 64) return {errore: "Inserisci una parola di massimo 64 caratteri.", status: 400};
   s.tentativi++;
-  if (giusta(e, b.parola)) {
+  const traccia = {enigma:i, ordine:s.tentativi, parola};
+  if (giusta(e, parola)) {
     s.finito = true; s.risolto = true; s.secondi = Math.max(1, Math.round((ora - s.inizio) / 1000));
     s.punti = s.secondi >= 4 ? C.puntiEnigmaTorneo(true, s.indizi, s.secondi) : 0;
-    return { ok: true, giusta: true };
+    return { ok: true, giusta: true, traccia };
   }
-  return { ok: true, giusta: false, parolaSegreta: e.parola };
+  return { ok: true, giusta: false, parolaSegreta: e.parola, traccia };
 }
 
 // --- formato a eliminazione: sfide 1 contro 1, tabellone tenuto dal server
@@ -812,7 +847,7 @@ function vistaTabellone(t, uid, ora) {
       }
 
       const e = t.enigmi[s.enigma], x = s.g[uid];
-      out.mia = { ...(s.serie ? {mano:s.enigma, pausaSecondi:Math.max(0,Math.ceil((s.inizio-ora)/1000))} : {}), scade: iso(s.scade), indizi: x ? e.indizi.slice(0, x.indizi) : [], tentativi: x ? x.tentativi : 0, finito: !!(x && x.finito), risolto: !!(x && x.risolto),
+      out.mia = { mano:s.enigma, ...(s.serie ? {pausaSecondi:Math.max(0,Math.ceil((s.inizio-ora)/1000))} : {}), scade: iso(s.scade), indizi: x ? e.indizi.slice(0, x.indizi) : [], tentativi: x ? x.tentativi : 0, finito: !!(x && x.finito), risolto: !!(x && x.risolto),
         ...(x && !x.finito ? { secondiRimasti: Math.max(0, C.SECONDI_ENIGMA - Math.floor((ora - x.inizio) / 1000)) } : {}),
         ...(x && x.finito ? { soluzione: e.parola } : {}) };
     }
@@ -851,6 +886,42 @@ function mossaEliminazione(t, uid, b, ora) {
   return { ok: true, giusta: false, parolaSegreta: e.parola, traccia };
 }
 
+const chiaveStorico = (id, uid, mano) => "tr-parole:" + uid + ":" + id + ":" + mano;
+
+async function vistaPersonale(st, t, uid, ora, conSerie = false) {
+  const vista = vistaTorneo(t, uid, ora);
+  const mani = vista.mio?.enigmi ?? (vista.tabellone?.sfide.flat() ?? []).map(s => s.mia).filter(Boolean);
+  if (conSerie && vista.tabellone) {
+    vista.mancheConcluse = [];
+    for (const [turno, sfide] of t.tabellone.sfide.entries()) {
+      for (const sfida of sfide) {
+        if (sfida.a !== uid && sfida.b !== uid) continue;
+        for (const [manche, m] of (sfida.serie?.storia || []).entries()) {
+          const tentativi = m.tentativi[sfida.a === uid ? 0 : 1];
+          if (!tentativi) continue;
+          const personale = {turno:turno+1, manche:manche+1, mano:m.enigma, tentativi};
+          vista.mancheConcluse.push(personale);
+          mani.push(personale);
+        }
+      }
+    }
+  }
+  await Promise.all(mani.filter(m => m.tentativi > 0).map(async m => {
+    const indice = m.indice ?? m.mano;
+    const storico = await st.get(chiaveStorico(t.id, uid, indice)) || [];
+    // I vecchi duelli pubblici conservavano già le parole nella diretta.
+    if (t.formato === "eliminazione" && t.visibilita === "pubblico" && storico.length < m.tentativi) {
+      const note = new Set(storico.map(x => x.ordine));
+      const diretta = await st.get("cielo-duello:" + t.id + ":" + indice) || [];
+      for (const x of diretta) if (x.uid === uid && !note.has(x.ordine))
+        storico.push({ordine:x.ordine, parola:x.parola, affinita:x.affinita});
+      storico.sort((a,b) => a.ordine - b.ordine);
+    }
+    m.storico = storico;
+  }));
+  return vista;
+}
+
 export async function torneoStato(cx, b) {
   const { st, uid, ora } = cx;
   const t0 = await trovaTorneo(st, b);
@@ -858,7 +929,7 @@ export async function torneoStato(cx, b) {
   await avanza(cx, t0.id);
   const t = await st.get(TK(t0.id));
   if (t.visibilita === "party" && t.creatore !== uid && !t.iscritti.some((x) => x.id === uid) && String(b.codice || "").toUpperCase() !== t.codice) return no("Torneo privato.", 403);
-  return J({ torneo: vistaTorneo(t, uid, ora), regole: REGOLE_PUBBLICHE });
+  return J({ torneo: await vistaPersonale(st, t, uid, ora, b.storicoSerie === true), regole: REGOLE_PUBBLICHE });
 }
 export async function torneoMossa(cx, b) {
   const { st, uid, ora } = cx;
@@ -870,6 +941,24 @@ export async function torneoMossa(cx, b) {
   const parola = String(b.parola || "").trim();
   const firma = JSON.stringify([b.azione,b.indice,b.mano,parola]);
   await avanza(cx, id);
+  // L'asset del modello può richiedere I/O: caricalo prima della transazione.
+  // La transazione conferma che la mossa si riferisca ancora allo stesso enigma.
+  let bersaglio, percentuale;
+  if ((b.azione || "prova") === "prova" && parola && parola.length <= 64 && !(k && await st.get(k))) {
+    const t = await st.get(TK(id));
+    if (t?.stato === "in_corso" && t.iscritti.some(g => g.id === uid)) {
+      const indice = t.formato === "punteggio" ? Number(b.indice)
+        : t.tabellone.sfide.at(-1).find(s => !s.bye && !s.vincitore && (s.a === uid || s.b === uid))?.enigma;
+      const e = t.enigmi[indice];
+      if (e && !giusta(e, parola)) {
+        bersaglio = e.parola;
+        try {
+          percentuale = await percentualeTorneo(cx.env, bersaglio, parola.normalize("NFC").toLowerCase(), {obbligatoria: !!taraturaPrivata(cx.env)});
+        } catch { return no("Percentuale temporaneamente indisponibile. Riprova.", 503); }
+      }
+    }
+  }
+  if (!["prova","pronto","arrenditi","apri","indizio"].includes(b.azione || "prova")) return no("Mossa non valida.");
   const r = await st.transaction(async (txn) => {
     const t = await txn.get(TK(id));
     if (!t) return { errore: "Torneo non trovato.", status: 404 };
@@ -879,28 +968,31 @@ export async function torneoMossa(cx, b) {
     if (t.stato !== "in_corso") return { errore: t.stato === "iscrizioni" ? "Il torneo non è ancora iniziato." : "Il torneo è finito.", status: 409 };
     const esito = t.formato === "punteggio" ? mossaPunteggio(t, uid, b, ora) : mossaEliminazione(t, uid, b, ora);
     if (esito.errore) return esito;
-    if (esito.traccia && t.visibilita === "pubblico") {
-      const {chiave, ordine, parola} = esito.traccia;
-      const mosse = await txn.get(chiave) || [];
-      mosse.push({uid, ordine, parola, affinita: esito.giusta ? 100 : null});
-      await txn.put(chiave, mosse);
-    } else delete esito.traccia;
+    if (esito.traccia) {
+      if (!esito.giusta && esito.parolaSegreta !== bersaglio)
+        return {errore:"L’enigma è cambiato. Aggiorna il torneo.",status:409};
+      const {chiave, enigma, ordine, parola} = esito.traccia;
+      esito.percentuale = esito.giusta ? 100 : percentuale;
+      const tentativo = {ordine, parola, affinita:esito.percentuale};
+      const storico = chiaveStorico(id, uid, enigma);
+      await txn.put(storico, [...(await txn.get(storico) || []), tentativo]);
+      if (chiave && t.visibilita === "pubblico")
+        await txn.put(chiave, [...(await txn.get(chiave) || []), {uid, ...tentativo}]);
+      delete esito.traccia;
+      delete esito.parolaSegreta;
+    }
     if (k) await txn.put(k,{firma,esito});
     await txn.put(TK(id), t);
     return esito;
   });
   if (r.errore) return no(r.errore, r.status || 409);
+  // Compatibilità con ricevute salvate prima dello storico personale.
   const { parolaSegreta, traccia, ...esito } = r;
-  if (parolaSegreta) esito.percentuale = await percentualeTorneo(cx.env, parolaSegreta, String(b.parola || "").toLowerCase().trim());
+  if (parolaSegreta) esito.percentuale = await percentualeTorneo(cx.env, parolaSegreta, parola.toLowerCase());
   if (esito.giusta) esito.percentuale = 100;
-  if (traccia && parolaSegreta) await st.transaction(async txn => {
-    const mosse = await txn.get(traccia.chiave) || [];
-    const m = mosse.find(x => x.uid === uid && x.ordine === traccia.ordine);
-    if (m) { m.affinita = esito.percentuale; await txn.put(traccia.chiave, mosse); }
-  });
   await avanza(cx, id);
   const t = await st.get(TK(id));
-  return J({ ...esito, torneo: vistaTorneo(t, uid, ora) });
+  return J({ ...esito, torneo: await vistaPersonale(st, t, uid, ora) });
 }
 // Abbandono volontario: si resta in classifica con quanto fatto, la quota non torna
 export async function torneoEsci(cx, b) {

@@ -877,7 +877,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                             if (_cieca && !_serie && !_letteAllaCieca.contains(e['id'].toString()) && (_filtro == 'nuovi' || _filtro == 'giocatori')) {
                               return Card(child: ListTile(title: Text('Enigma ${i+1}'), subtitle: Text('${(e['indizi'] as List? ?? []).length} indizi'),
                                 trailing: const Icon(Icons.chevron_right), onTap: () async {
-                                  final motivo = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => RevisioneCieca(enigma: e)));
+                                  final motivo = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => RevisioneCieca(enigma: e, gioco: widget.gioco)));
                                   if (!mounted) return;
                                   if (motivo == null) return;
                                   if (motivo.isNotEmpty) { await _rifai(e,motivo); } else { setState(() => _letteAllaCieca.add(e['id'].toString())); }
@@ -1017,8 +1017,8 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   Map<String, dynamic> _corpo(Map<String, dynamic> e) =>
       {'id': e['id'], 'parola': e['parola'], 'indizi': e['indizi'], 'difficolta': e['difficolta'] ?? 'normal'};
 
-  Future<void> _rifai(Map<String, dynamic> e) async {
-    final motivo = await _chiediPerche(context,
+  Future<void> _rifai(Map<String, dynamic> e, [String? segnalazione]) async {
+    final motivo = segnalazione ?? await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
         spiega: 'Aethra riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
         pulsante: 'Manda ad Aethra');
@@ -1161,6 +1161,13 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
                             return _CartaEnigma(
                               e: e,
                               catalogo: true,
+                              onProva: () async {
+                                final motivo = await Navigator.push<String>(context, MaterialPageRoute(
+                                  builder: (_) => RevisioneCieca(enigma: e, gioco: widget.gioco)));
+                                if (mounted && motivo != null && motivo.isNotEmpty) {
+                                  await _rifai(e, motivo);
+                                }
+                              },
                               onTieni: () => _decidi(e, 'ok'),
                               onScarta: () => _rifai(e),
                               onElimina: () => _elimina(e),
@@ -1314,7 +1321,7 @@ class _CartaEnigma extends StatelessWidget {
   final VoidCallback onTieni, onScarta, onElimina;
 
   /// Approva tenendolo per le espansioni (mai gratis): solo per gli enigmi nuovi di Aethra.
-  final VoidCallback? onEspansione;
+  final VoidCallback? onProva, onEspansione;
 
   /// Approva tenendolo per i tornei con monete (mai sui telefoni, usato in un solo torneo).
   final VoidCallback? onTornei;
@@ -1327,7 +1334,7 @@ class _CartaEnigma extends StatelessWidget {
   /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Aethra.
   final bool catalogo;
   const _CartaEnigma(
-      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onEspansione, this.onTornei, this.onGratis, this.nomeEspansione});
+      {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onProva, this.onEspansione, this.onTornei, this.onGratis, this.nomeEspansione});
 
   @override
   Widget build(BuildContext context) {
@@ -1372,6 +1379,7 @@ class _CartaEnigma extends StatelessWidget {
             ),
         ]),
         if (extra.isNotEmpty) Text(extra.join(' · '), style: const TextStyle(color: kSmorto, fontSize: 12.5)),
+        if (onProva != null) TextButton.icon(onPressed: onProva, icon: const Icon(Icons.visibility_outlined), label: const Text('Prova alla cieca')),
         // idea 10: i numeri dell'enigma (partite, quanti lo trovano, indizi e tentativi medi)
         if (e['stat'] is Map && ((e['stat'] as Map)['g'] as num? ?? 0) > 0)
           Builder(builder: (_) {

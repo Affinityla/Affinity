@@ -8,6 +8,43 @@ import '../widget/avatar.dart';
 import '../widget/figura_atlante.dart';
 import '../widget/scena_destinazione.dart';
 
+String _dataFinale(dynamic valore) {
+  final d = DateTime.tryParse(valore.toString())?.toLocal();
+  if (d == null) return '';
+  String due(int n) => n.toString().padLeft(2, '0');
+  return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
+}
+
+class _QuoteTorneo extends StatelessWidget {
+  final Map dati;
+  const _QuoteTorneo(this.dati);
+
+  @override
+  Widget build(BuildContext context) {
+    final quota = dati['quota'] as num? ?? 0;
+    final premi = (dati['premiAttuali'] as List? ?? const []);
+    final data = _dataFinale(dati['iscrizioniFino']);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(quota == 0 ? 'Ingresso libero' : 'Ingresso · $quota monete', style: serif(19, color: kOroChiaro)),
+      if (quota > 0) ...[
+        if (dati['incassato'] != null) ...[
+          Text("Quote già versate · ${dati['incassato']} monete"),
+          Text("Trattenuta del ${dati['commissionePercentuale']}% · ${dati['commissioneAttuale']} monete"),
+        ],
+        if (dati['montepremiAttuale'] != null || dati['montepremi'] != null)
+          Text("Montepremi maturato · ${dati['montepremiAttuale'] ?? dati['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
+        if (premi.isNotEmpty) Text('Ripartizione attuale · ${[for (final (i, premio) in premi.indexed) "${i+1}° $premio"].join(" · ")}'),
+        if (dati['montepremiMassimo'] != null && (dati['posti'] == null || dati['posti'] != dati['capienza']))
+          Text("A posti esauriti · ${dati['montepremiMassimo']} monete", style: const TextStyle(color: kSmorto)),
+      ],
+      if (data.isNotEmpty) Text('Chiusura iscrizioni · $data'),
+      if (dati['minimo'] != null) Text("Parte appena è pieno o, alla scadenza, con almeno ${dati['minimo']} iscritti."),
+      if (quota > 0 || (dati['costoCreazione'] as num? ?? 0) > 0)
+        const Text('Se mancano giocatori, le quote tornano agli iscritti e il costo di creazione torna a chi ha organizzato il torneo.'),
+    ]);
+  }
+}
+
 /// Tornei personalizzati: tutti i dati e i movimenti di monete arrivano dal server.
 class TorneiOnline extends StatefulWidget {
   final Gioco gioco;
@@ -100,12 +137,13 @@ class _TorneiOnlineState extends State<TorneiOnline> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF211A45),
+        scrollable: true,
         title: Text('Crea torneo', style: serif(21)),
         content: Text(_visibilita == 'party'
             ? 'Partita privata con amici: niente quota, niente montepremi. Riceverai un codice da dare agli amici.'
             : 'Torneo online con $_posti posti.\nCosto di creazione · $costo monete\n'
                 '${quota == 0 ? 'Ingresso libero · Nessun montepremi' : 'Ingresso · $quota monete\nA posti esauriti, ${preventivo['commissione']} monete di trattenuta e $montepremi monete al montepremi (${premi.join(' / ')}).'}'
-                '\nPer giocare anche tu, iscriviti dopo averlo creato.',
+                '\nPer giocare anche tu, iscriviti dopo averlo creato. Se mancano iscritti alla scadenza, ricevi il rimborso della creazione.',
             style: const TextStyle(color: kTesto)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
@@ -133,13 +171,6 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     } finally {
       if (mounted) setState(() => _occupato = false);
     }
-  }
-
-  String _dataFinale(dynamic valore) {
-    final d = DateTime.tryParse(valore.toString())?.toLocal();
-    if (d == null) return '';
-    String due(int n) => n.toString().padLeft(2, '0');
-    return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
   }
 
   Future<void> _confermaFinale(Map f) async {
@@ -257,16 +288,13 @@ class _TorneiOnlineState extends State<TorneiOnline> {
       _avvisa(errorePreventivo ?? 'Iscrizione non disponibile.');
       return;
     }
-    final quota = (preventivo['quota'] as num? ?? 0).toInt();
     final si = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF211A45),
         title: Text('Iscriverti al torneo?', style: serif(21)),
-        content: Text(quota > 0
-            ? 'Quota: $quota monete. Montepremi massimo: ${preventivo['montepremiMassimo'] ?? 0} monete. Le regole sono nella scheda del torneo.'
-            : 'Partecipazione gratuita.',
-            style: const TextStyle(color: kTesto)),
+        scrollable: true,
+        content: _QuoteTorneo(preventivo),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Iscriviti', style: TextStyle(color: kOroChiaro))),
@@ -329,9 +357,9 @@ class _TorneiOnlineState extends State<TorneiOnline> {
           '${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Torneo a punteggio'} · @${t['creatore']}',
           style: serif(24, color: kOroChiaro)),
         if (t != null) ...[
-          Text((t['mondiale'] == true || t['finaleCircuito'] == true) && t['stato'] == 'iscrizioni' ? 'Inizio · ${_dataFinale(t['iscrizioniFino'])}' : quando(t), style: const TextStyle(color: kTesto)),
-          Text(t['mondiale'] == true ? "Ingresso · 1 ticket mondiale" : t['finaleCircuito'] == true ? "${t['posti']}/${t['capienza']} posti · 4 ticket" : "${t['posti']}/${t['capienza']} posti · Quota ${t['quota']} monete"),
-          if (t['mondiale'] != true && t['finaleCircuito'] != true) Text("Montepremi ${t['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
+          Text((t['mondiale'] == true || t['finaleCircuito'] == true || t['qualificazione'] == true) && t['stato'] == 'iscrizioni' ? 'Inizio · ${_dataFinale(t['iscrizioniFino'])}' : quando(t), style: const TextStyle(color: kTesto)),
+          Text(t['qualificazione'] == true ? "In palio · Ticket e prossimo ingresso gratuito" : t['mondiale'] == true ? "Ingresso · 1 ticket mondiale" : t['finaleCircuito'] == true ? "${t['posti']}/${t['capienza']} posti · 4 ticket" : "${t['posti']}/${t['capienza']} posti · Quota ${t['quota']} monete"),
+          if (t['mondiale'] != true && t['finaleCircuito'] != true && t['qualificazione'] != true && (t['quota'] as num? ?? 0) > 0) Text("Montepremi ${t['montepremi']} monete", style: const TextStyle(color: kOroChiaro)),
           const SizedBox(height: 8),
           PulsanteOro(guarda ? (finale(t) ? 'Guarda la finale' : 'Guarda live') :
               t['iscritto'] == true ? 'Rientra' : 'Iscriviti',
@@ -698,6 +726,43 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
     ]));
   }
 
+  Future<void> _apriStoricoSerie() async {
+    final (j, errore) = await widget.gioco.account.acc('torneo-stato', {'id':widget.id,'storicoSerie':true});
+    if (!mounted) return;
+    if (j == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errore ?? 'Storico non disponibile.')));
+      return;
+    }
+    final concluse = (j['torneo']?['mancheConcluse'] as List? ?? const []).whereType<Map>();
+    await showDialog<void>(context:context, builder:(c) => AlertDialog(
+      scrollable:true, title: const Text('Le tue manche concluse'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children:[
+        if (concluse.isEmpty) const Text('Le tue parole appariranno alla fine della manche.'),
+        for (final m in concluse) ...[
+          Text("Turno ${m['turno']} · Enigma ${m['manche']}", style:serif(18)),
+          _storico(m),
+        ],
+      ]),
+      actions:[TextButton(onPressed:() => Navigator.pop(c), child: const Text('Chiudi'))],
+    ));
+  }
+
+  Widget _storico(Map mano) {
+    final voci = (mano['storico'] as List? ?? const []).whereType<Map>().toList();
+    String esito(Map t) => t['affinita'] is num ? formattaPct((t['affinita'] as num).toDouble()) : 'Percentuale indisponibile';
+    final valutati = voci.where((t) => t['affinita'] is num);
+    final record = valutati.isEmpty ? null : valutati.reduce((a,b) => a['affinita'] >= b['affinita'] ? a : b);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (record != null) Text("Record · ${record['parola']} · ${esito(record)} · ${temperaturaAffinita((record['affinita'] as num).toDouble()).$1}",
+          style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.bold)),
+      if (voci.isNotEmpty) Text("Ultimo · ${voci.last['parola']} · ${esito(voci.last)}"),
+      ExpansionTile(tilePadding: EdgeInsets.zero, title: Text("I tuoi tentativi · ${mano['tentativi']}"), children: [
+        for (final t in voci.reversed) ListTile(dense: true, title: Text("${t['ordine']}. ${t['parola']}"), trailing: Text(esito(t))),
+        if (voci.length < (mano['tentativi'] as num? ?? 0)) const Text('Alcune parole di questa partita precedente non sono disponibili.'),
+      ]),
+    ]);
+  }
+
   Widget _gioco(Map<String, dynamic> e, int? indice) {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
     final pausa = (e['pausaSecondi'] as num?)?.toInt() ?? 0;
@@ -712,6 +777,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
       else ...[
         for (var i = 0; i < indizi.length; i++) Text('${i + 1}. ${indizi[i]}', style: const TextStyle(color: kTesto, fontSize: 16, height: 1.5)),
         const SizedBox(height: 8),
+        if ((e['tentativi'] as num? ?? 0) > 0) _storico(e),
         TextField(
           controller: _parola,
           style: const TextStyle(color: kTesto, fontSize: 18),
@@ -752,14 +818,19 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                   style: const TextStyle(color: kSmorto)),
               if (t['mondiale'] == true) const Text('Torneo mondiale · Eliminazione diretta')
               else if (t['finaleCircuito'] == true) const Text('Podio · Ticket mondiale e giorni senza video', style: TextStyle(color: kOroChiaro))
+              else if (t['qualificazione'] == true) const Text('In palio · Ticket e prossimo ingresso gratuito')
+              else if (t['stato'] == 'iscrizioni') _QuoteTorneo(t)
               else if (t['visibilita'] != 'party') Text('Montepremi: ${t['montepremi']} monete', style: const TextStyle(color: kOroChiaro)),
               const SizedBox(height: 10),
-              if (t['stato'] == 'iscrizioni')
-                Text(t['mondiale'] == true || t['finaleCircuito'] == true ? "Inizio del torneo · ${DateTime.tryParse(t['iscrizioniFino'])?.toLocal().toString().substring(0,16)}" : 'In attesa degli iscritti. Parte appena è pieno o alla scadenza delle iscrizioni (${t['iscrizioniFino']}).',
-                    style: const TextStyle(color: kTesto)),
+              if (t['stato'] == 'iscrizioni' && (t['mondiale'] == true || t['finaleCircuito'] == true || t['qualificazione'] == true))
+                Text("Inizio del torneo · ${_dataFinale(t['iscrizioniFino'])}"),
               for (final serie in _mieSerie(t))
                 if (serie['vincitore'] == null && attuale != null) _sala(serie)
                 else if (t['mondiale'] == true && serie['limite'] == 10 && serie['vinteA'] == 5 && serie['vinteB'] == 5 && serie['totaliA'] is Map) _verdetto(serie),
+              for (final turno in (t['tabellone']?['sfide'] as List? ?? const []))
+                for (final sfida in (turno as List).whereType<Map>())
+                  if (sfida['mia'] case final Map mano when mano['finito'] == true && (mano['tentativi'] as num? ?? 0) > 0)
+                    _storico(mano),
               if (_inSospeso != null)
                 Pannello(child: Column(children: [
                   Text(_esito ?? 'Una mossa è in attesa di conferma.'),
@@ -776,12 +847,16 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                 const SizedBox(height: 10),
                 Text('I tuoi punti: ${(t['mio'] as Map)['punti']} · risolti ${(t['mio'] as Map)['risolti']}', style: const TextStyle(color: kOroChiaro)),
                 for (final e in (t['mio'] as Map)['enigmi'] as List? ?? const [])
-                  if ((e as Map)['soluzione'] != null)
+                  if ((e as Map)['soluzione'] != null) ...[
                     Text('Enigma ${(e['indice'] as num) + 1}: ${e['soluzione']} · ${e['punti']} punti', style: const TextStyle(color: kSmorto)),
+                    if ((e['tentativi'] as num? ?? 0) > 0) _storico(e),
+                  ],
               ],
               if (t['tabellone'] is Map) ...[
                 const SizedBox(height: 10),
                 Text('Tabellone', style: serif(18)),
+                if (_mieSerie(t).isNotEmpty) TextButton.icon(onPressed:_apriStoricoSerie,
+                  icon:const Icon(Icons.history),label:const Text('Le tue manche concluse')),
                 for (final (i, turno) in ((t['tabellone'] as Map)['sfide'] as List? ?? const []).indexed) ...[
                   Text('Turno ${i + 1}', style: const TextStyle(color: kOroChiaro)),
                   for (final s in turno as List)

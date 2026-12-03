@@ -526,6 +526,7 @@ class _RevisioneState extends State<RevisioneAvventura> {
                                                 MaterialPageRoute(
                                                     builder: (_) =>
                                                         RevisioneCieca(
+                                                            gioco: widget.gioco,
                                                             enigma:
                                                                 enigmi[i])));
                                         if (!mounted || risultato == null)

@@ -525,3 +525,12 @@ class MessaggioScena extends StatelessWidget {
         const SizedBox(width: 14), Expanded(child: child),
       ]))));
 }
+
+(String, Color) temperaturaAffinita(double p) => switch (p) {
+        >= 90 => ('Bollente!', const Color(0xFFFF5A3C)),
+        >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
+        >= 60 => ('Caldo', const Color(0xFFFFB347)),
+        >= 45 => ('Fuocherello', const Color(0xFFF6C76C)),
+        >= 25 => ('Fresco', const Color(0xFF9FD8F0)),
+        _ => ('Freddo', const Color(0xFF71C8F4)),
+      };

@@ -91,3 +91,43 @@ test("La vecchia distribuzione non può abilitare la taratura riservata",()=>{
   assert.equal(taraturaPrivata({AFFINITY_TARATURA_PRIVATA:"1,2,3,4,5"}),null);
   assert.equal(taraturaPrivata({}),null);
 });
+
+test("Taratura privata: parità esatta fra anteprima admin e gioco su enigmi e vettori reali",async t=>{
+  const {readFile} = await import("node:fs/promises");
+  const {enigmi,percorsi}=await import("../eco/percorsi.js");
+  // Senza una candidata esterna il test usa soltanto una configurazione dimostrativa.
+  const a=crea({AFFINITY_TARATURA_PRIVATA:process.env.AFFINITY_TEST_TARATURA || "25,35,25,10,5"});
+  a.env.ASSETS={fetch:async r=>new Response(await readFile(new URL(".."+new URL(r.url).pathname,import.meta.url)))};
+  const admin=await a.giocatore("revisore",{admin:true}), utente=await a.giocatore("lettore");
+  const vicini=JSON.parse(await readFile(new URL("../eco/legami_editoriali.json",import.meta.url))).vicinanzeSolo;
+  const anteprima=(token,e,ipotesi)=>a.chiama("/api/gestione/affinita-anteprima",{token,corpo:{id:e.id,ipotesi}});
+  assert.equal((await anteprima(utente.token,enigmi.get(percorsi.solo[0]),["calice"])).status,403);
+  let numero=0;
+  for (const id of new Set([...percorsi.solo,...percorsi.classica])) {
+    const e=enigmi.get(id);
+    const parole=[...new Set([...(Object.keys(vicini[e.parola] || {})),e.forme.at(-1) || e.parola,"automobile","zzzzignota"])];
+    const r=await anteprima(admin.token,e,parole);
+    assert.equal(r.status,200);
+    assert.equal(r.j.risultati.length,parole.length);
+    let alte=0;
+    for (const attesa of r.j.risultati) {
+      const m=await a.chiama("/api/acc/affinita-tentativo",{token:utente.token,corpo:{enigma:id,parola:attesa.parola}});
+      assert.equal(m.status,200);
+      assert.equal(m.j.privata,true);
+      assert.equal(m.j.punteggio,attesa.punteggio);
+      assert.equal(m.j.esatta,attesa.esatta);
+      if(attesa.esatta) assert.equal(attesa.punteggio,100);
+      else if(attesa.parola==="zzzzignota") assert.equal(attesa.punteggio,null);
+      else {
+        assert.ok(attesa.punteggio===null || attesa.punteggio>=0 && attesa.punteggio<=99.99);
+        if(attesa.punteggio>=80) alte++;
+      }
+      numero++;
+    }
+    if(vicini[e.parola]) assert.ok(alte>=2,e.parola);
+  }
+  const bicchiere=enigmi.get(percorsi.solo[0]);
+  const scala=(await anteprima(admin.token,bicchiere,["vetro","acqua","tazza","boccale","calice"])).j.risultati;
+  assert.ok(scala.every((x,i)=>i===0||x.punteggio>scala[i-1].punteggio));
+  t.diagnostic(numero+" confronti su "+new Set([...percorsi.solo,...percorsi.classica]).size+" enigmi");
+});

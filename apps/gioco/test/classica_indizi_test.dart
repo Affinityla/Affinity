@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/home.dart';
+import 'package:affinity/schermate/revisione_cieca.dart';
 import 'package:affinity/schermate/fine.dart';
 import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
@@ -308,6 +309,39 @@ void main() {
     expect(find.text('Cerca un avversario'), findsOneWidget);
     await tester.tap(find.text('Torna alla Home'));
     expect(uscite, 1);
+  });
+
+  testWidgets('Rientro 1v1 dalla Home: il record resta a 57% e l’ultimo a 1,61%', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final creato = DateTime.now().millisecondsSinceEpoch;
+    late String enigma;
+    final duello = {'codice':'1234','creato':creato,'vincitore':'','iniziato':true,
+      'io':{'nick':'luna','tent':2,'best':57},'avversario':{'nick':'sole','tent':0,'best':0}};
+    final g = await preparaGioco(tester,server:MockClient((req) async {
+      if (req.url.path.endsWith('/io')) return http.Response('{}',503);
+      if (req.url.path.endsWith('/duello-stato') || req.url.path.endsWith('/duello-mossa')) {
+        return http.Response(jsonEncode({'duello':{...duello,'enigma':enigma}}),200);
+      }
+      return http.Response('{}',200);
+    }));
+    enigma = g.catalogo.solo.first;
+    g.account.token = 'sessione';
+    g.account.codice = 'AFF-LUNA';
+    await g.prefs.setString(SchermataDuello.chiaveRipresa(g),jsonEncode({
+      'codice':'1234','creato':creato,'enigma':enigma,'classificata':false,'indizi':2,'extra':0,
+      'parole':[{'parola':'vetro','affinita':57.0},{'parola':'fuoco','affinita':1.61}],
+    }));
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity,home: SchermataHome(gioco:g)));
+    await tester.tap(find.text('Rientra nel duello'));
+    for (var i=0;i<8;i++) { await tester.pump(const Duration(milliseconds:150)); }
+    expect(find.text('Record · vetro · 57,00% · Fuocherello'),findsOneWidget);
+    expect(find.text('Ultimo · fuoco · 1,61%'),findsOneWidget);
+    expect(find.text(g.catalogo.perId(enigma)!.indizi[1]),findsOneWidget);
+    expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes:2));
   });
 
   testWidgets('Digitazione con 25 tentativi e nuovo record', (tester) async {
@@ -659,6 +693,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+  testWidgets('La prova alla cieca mostra la percentuale restituita dal server', (tester) async {
+    final g = await preparaGioco(tester,server:MockClient((req) async {
+      if (req.url.path.endsWith('/affinita-anteprima')) {
+        expect(jsonDecode(req.body)['ipotesi'],['vetro']);
+        return http.Response(jsonEncode({'risultati':[{'parola':'vetro','punteggio':57,'esatta':false}]}),200);
+      }
+      return http.Response('{}',200);
+    }));
+    g.account.token = 'sessione';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity,home: RevisioneCieca(
+      gioco:g,enigma:const {'id':'test','parola':'bicchiere','indizi':['Puoi riempirmi.']})));
+    await tester.enterText(find.byType(TextField),'vetro');
+    await tester.tap(find.text('Concludi e confronta'));
+    await tester.pump();
+    expect(find.text('57,00%'),findsOneWidget);
+    expect(find.text('Soluzione prevista · bicchiere'),findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes:2));
+  });
+
   testWidgets('Arena: quota confermata, rientro e diretta della finale', (tester) async {
     var iscritto = false, finale = false, addebiti = 0;
     final g = await preparaGioco(tester, server: MockClient((req) async {
@@ -670,7 +724,9 @@ void main() {
       Map dati = {};
       if (rotta == 'tornei') dati = {'tornei':[t], 'scritture':true,
         'partite_live':[if (finale) {'id':'t1'}], 'circuito_annuale':{'ticket_settimanali':2}};
-      if (rotta == 'torneo-preventivo-iscrizione') dati = {'id':'t1','quota':30,'nonce':'preventivo'};
+      if (rotta == 'torneo-preventivo-iscrizione') dati = {...t,'nonce':'preventivo',
+        'incassato':60,'montepremiAttuale':54,'commissioneAttuale':6,'commissionePercentuale':10,
+        'premiAttuali':[35,19],'montepremiMassimo':108,'minimo':4};
       if (rotta == 'torneo-unisciti') { addebiti++; iscritto = true; dati = {'ok':true}; }
       return http.Response(jsonEncode(dati),200);
     }));
@@ -684,6 +740,10 @@ void main() {
       await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
     }
     await premi('Iscriviti');
+    expect(find.text('Quote già versate · 60 monete'),findsOneWidget);
+    expect(find.text('Montepremi maturato · 54 monete'),findsOneWidget);
+    expect(find.text('Ripartizione attuale · 1° 35 · 2° 19'),findsOneWidget);
+    expect(find.text('A posti esauriti · 108 monete'),findsOneWidget);
     expect(addebiti,0);
     await premi('Annulla');
     expect(addebiti,0);

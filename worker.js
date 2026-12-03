@@ -3281,7 +3281,7 @@ export class Utenti extends DurableObject {
       if (v.nick) via.push("n:" + v.nick);
       // economia sul server: saldo, movimenti e proprietà delle espansioni (le chiavi di idempotenza lk: restano, senza dati personali)
       via.push("eco:" + id, "percorso:" + id, "plus:" + id, "ticket-weekend:" + id, "podio-circuito:" + id, "affinita-quota:" + id, "qualifica-gratis:" + id);
-      for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":", "tr-invio:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
+      for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":", "tr-invio:" + id + ":", "tr-parole:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
       if (v.codice) via.push("c:" + v.codice);
       for (const pre of ["pw:", "pm:"]) for (const [k] of await st.list({ prefix: pre })) if (k.endsWith(":" + id)) via.push(k);
       for (const [k, x] of await st.list({ prefix: "s:" })) if (x && x.id === id) via.push(k);
@@ -3381,7 +3381,7 @@ export class Utenti extends DurableObject {
         await st.put("dl:" + d.codice, d);
       }
       if (p === "duello-mossa" && !d.vincitore) {
-        io.best = Math.max(io.best, Math.min(99.99, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
+        io.best = Math.max(io.best, Math.min(99.99, +b.best || 0)); io.tent = Math.max(io.tent || 0, Math.min(200, Math.floor(+b.tentativi || 0)));
         if (b.arreso === true) io.arreso = true;
         if (b.risolta === true && !io.risolta && !io.arreso && typeof b.parola === "string" &&
             b.parola.length <= 160 && await this.rispostaGiusta(String(d.enigma), b.parola) === true) {
@@ -3783,7 +3783,7 @@ export class Utenti extends DurableObject {
     const io = d.a.id === mio ? d.a : d.b || {}, lui = d.a.id === mio ? d.b : d.a;
     return { ...(d.serie && lui ? { serie: {
       io: d.serie[io.id] || 0, rivale: d.serie[lui.id] || 0,
-    } } : {}), rivincitaDisponibile: !!(lui && !lui.bot), codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
+    } } : {}), rivincitaDisponibile: !!(lui && !lui.bot), creato: d.t, codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
       avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
@@ -6267,6 +6267,11 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const cosa = u.pathname.slice("/api/gestione/".length);
       // ---- dicembre 2026: espansioni, proposte, economia e tornei (ogni azione registra chi l'ha fatta)
       const chiAdmin = chi.profilo.nick;
+      if (cosa === "affinita-anteprima") {
+        if (req.method !== "POST") return J({errore:"Usa POST."}, 405);
+        const b = await req.json().catch(() => null);
+        return b ? EcoU.anteprimaAffinita(env, b) : J({errore:"Dati non validi."}, 400);
+      }
       const eco = async (percorso, metodo) => {
         let corpo = null;
         if (metodo === "POST") { try { corpo = { ...JSON.parse((await req.text()) || "{}"), chi: chiAdmin }; } catch (e) { return J({ errore: "json" }, 400); } }

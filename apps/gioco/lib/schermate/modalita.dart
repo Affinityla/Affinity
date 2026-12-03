@@ -2,6 +2,7 @@ import '../widget/pista_duello.dart';
 import '../widget/costellazione_tentativi.dart';
 import '../widget/sigillo_stellare.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
@@ -272,13 +273,27 @@ class SchermataDuello extends StatefulWidget {
 
   /// Entra nel duello di un invito ricevuto (codice).
   final String? codiceInvito;
+  final bool riprendi;
+
+  static String chiaveRipresa(Gioco g) => 'duello-ripresa:${g.account.codice}';
+  static Map<String,dynamic>? salvato(Gioco g) {
+    if (!g.account.registrato) return null;
+    final raw = g.prefs.getString(chiaveRipresa(g));
+    if (raw == null) return null;
+    try {
+      final dati = jsonDecode(raw);
+      if (dati is Map<String,dynamic> && dati['creato'] is int &&
+          DateTime.now().millisecondsSinceEpoch - (dati['creato'] as int) < 3600000) return dati;
+    } on FormatException { return null; }
+    return null;
+  }
 
   /// Duello interno del club: amichevole, non cambia il punteggio duelli.
   final bool amichevole;
 
   /// La Classica è online senza variazioni al rating classificata.
   final bool classificata;
-  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito, this.amichevole = false, this.classificata = true});
+  const SchermataDuello({super.key, required this.gioco, this.cercaSubito = false, this.invita, this.codiceInvito, this.riprendi = false, this.amichevole = false, this.classificata = true});
   @override
   State<SchermataDuello> createState() => _SchermataDuelloState();
 }
@@ -309,6 +324,10 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   @override
   void initState() {
     super.initState();
+    if (widget.riprendi) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _riprendi());
+      return;
+    }
     if (widget.cercaSubito && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _cercaAvversario());
     if (widget.invita != null && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _invita(widget.invita!));
     if (widget.codiceInvito != null && g.account.registrato) {
@@ -479,7 +498,49 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     _gioca(Map<String, dynamic>.from(j!['duello'] as Map));
   }
 
-  Future<void> _gioca(Map<String, dynamic> d) async {
+  Future<void> _riprendi() async {
+    final dati = SchermataDuello.salvato(g);
+    if (dati == null) return;
+    final (j, errore) = await g.account.acc('duello-stato', {'codice':dati['codice']});
+    if (!mounted) return;
+    if (j == null) {
+      _avviso(context, errore ?? 'Duello temporaneamente non disponibile.', errore:true);
+      Navigator.pop(context);
+      return;
+    }
+    final d = Map<String,dynamic>.from(j['duello'] as Map);
+    if (d['creato'] != dati['creato'] || d['enigma'] != dati['enigma'] || d['vincitore'] != '') {
+      await g.prefs.remove(SchermataDuello.chiaveRipresa(g));
+      if (mounted) {
+        _avviso(context, d['creato'] == dati['creato'] && d['vincitore'] != '' ? "Duello concluso · ${d['vincitore']}" : 'Il duello è scaduto.');
+        Navigator.pop(context);
+      }
+      return;
+    }
+    final parole = (dati['parole'] as List? ?? const []).whereType<Map>();
+    if (parole.isNotEmpty) {
+      final ultima = parole.last;
+      final risolta = ultima['affinita'] == 100;
+      final (r, errore) = await g.account.acc('duello-mossa', {
+        'codice':d['codice'], 'best':parole.map((t) => t['affinita'] as num).reduce((a,b) => a>b?a:b),
+        'tentativi':parole.length, 'risolta':risolta, if (risolta) 'parola':ultima['parola'],
+      });
+      if (!mounted) return;
+      if (r == null) {
+        _avviso(context, errore ?? 'Invio da recuperare. Rientra nel duello.', errore:true);
+        Navigator.pop(context);
+        return;
+      }
+      if (r['duello']?['vincitore'] != '') {
+        await g.prefs.remove(SchermataDuello.chiaveRipresa(g));
+        if (mounted) { _avviso(context, "Duello concluso · ${r['duello']['vincitore']}"); Navigator.pop(context); }
+        return;
+      }
+    }
+    await _gioca(d, ripresa:dati);
+  }
+
+  Future<void> _gioca(Map<String, dynamic> d, {Map<String,dynamic>? ripresa}) async {
     final e = g.catalogo.perId(d['enigma'].toString());
     if (e == null) {
       _avviso(context, 'Non hai ancora questo enigma: aggiorna il gioco e riprova.', errore: true);
@@ -492,6 +553,11 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     String? vincitore;
     var risolta = false;
     final classica = !widget.classificata && !widget.amichevole && (d['invitato'] ?? '') == '';
+    final chiave = SchermataDuello.chiaveRipresa(g);
+    final base = {'codice':codice,'creato':d['creato'],'enigma':e.id,
+      'classificata':widget.classificata,'amichevole':widget.amichevole};
+    if (ripresa == null && d['creato'] != null) await g.prefs.setString(chiave,jsonEncode(base));
+    if (!mounted) return;
     Commento? commentoFinale;
     List<Tentativo> tentativi = const [];
     Map<String,dynamic> stato = d;
@@ -504,6 +570,13 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         modo: Modo.classic,
         titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
         classica: classica,
+        ripresaDuello: ripresa,
+        salvaDuello: (p) {
+          if (d['creato'] != null) g.prefs.setString(chiave,jsonEncode({...base,
+            'indizi':p.indiziUsati,'extra':p.extraSvelati,'parole':[
+              for (final t in p.tentativi) {'parola':t.parola,'affinita':t.percentuale},
+            ]}));
+        },
         duelloConcluso: _duelloConcluso,
         sopra: _BarraDuello(gioco: g, codice: codice, iniziale: d, onEsito: (ultimo) {
           stato = ultimo; vincitore = ultimo['vincitore']?.toString();
@@ -513,7 +586,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           final t = p.tentativi.lastOrNull;
           if (t == null) return;
           tentativi = p.tentativi;
-          final dati = {'codice':codice,'best':p.migliore,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':e.parola};
+          final dati = {'codice':codice,'best':p.migliore,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':t.parola};
           invii = invii.then((_) async {
             final (j, _) = await g.account.acc('duello-mossa', dati);
             if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
@@ -533,6 +606,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     if (!mounted) return;
     final nome = (stato['avversario'] as Map?)?['nick']?.toString();
     final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
+    if (esito.isNotEmpty) await g.prefs.remove(chiave);
+    if (!mounted) return;
     if (classica && g.vittorieClassiche < 10 && esito.isNotEmpty && esito.toLowerCase() == g.account.nick.toLowerCase()) {
       await g.sincronizzaPercorso();
       if (!mounted) return;

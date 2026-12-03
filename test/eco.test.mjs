@@ -1531,8 +1531,59 @@ test("Diretta eliminazione: stelle dai tentativi, parole solo a sfida conclusa",
   assert.ok(!JSON.stringify(prima).includes("quarzo"));
   await mossa(primo,"prova",torneo.enigmi[s.enigma].parola);
   await mossa(secondo,"arrenditi");
+  const mioStorico = await a.chiama("/api/acc/torneo-stato",{token:primo.token,corpo:{id:t.id,storicoSerie:true}});
+  assert.deepEqual(mioStorico.j.torneo.mancheConcluse[0].storico.map(x=>x.parola),["quarzo",torneo.enigmi[s.enigma].parola]);
   const dopo=(await guarda()).duelli.find(d=>d.enigma===s.enigma);
   assert.equal(dopo.chiusa,true);
   assert.equal(dopo.giocatori[0].migliore,100);
   assert.deepEqual(dopo.giocatori[0].parole,["quarzo",torneo.enigmi[s.enigma].parola]);
+});
+
+test("Scheda iscrizione: incasso reale dopo un ritiro, scadenza, ripartizione e previsione a capienza piena", async () => {
+  const a = crea();
+  const {g,t,creatore} = await preparaTorneo(a,{capienza:16,giocatori:5});
+  for (const u of g) await iscrivi(a,u,t);
+  await a.chiama("/api/acc/torneo-esci",{token:g[0].token,corpo:{id:t.id}});
+  const r = await a.chiama("/api/acc/torneo-preventivo-iscrizione",{token:creatore.token,corpo:{id:t.id}});
+  assert.equal(r.status,200);
+  assert.deepEqual([r.j.posti,r.j.quota,r.j.incassato,r.j.commissioneAttuale,r.j.montepremiAttuale,r.j.montepremiMassimo],
+    [4,100,400,40,360,1440]);
+  assert.deepEqual(r.j.premiAttuali,[180,108,72]);
+  assert.equal(r.j.costoCreazione,250);
+  assert.equal(r.j.minimo,4);
+  assert.equal(r.j.iscrizioniFino,t.iscrizioniFino);
+});
+
+test("Rientro tornei: stessa ricevuta, stesse parole, percentuali e timer per il solo partecipante", async () => {
+  for (const formato of ["punteggio","eliminazione"]) {
+    const a=crea();
+    const {g,t}=await preparaTorneo(a,{formato,capienza:8});
+    for (const u of g) await iscrivi(a,u,t);
+    const st=a.U.ctx.storage, tr=await st.get("tr:"+t.id);
+    // Usa gli stessi asset binari della build; un bersaglio del catalogo rende misurabile la parola errata.
+    const {readFile} = await import("node:fs/promises");
+    a.env.ASSETS = {fetch:async r=>new Response(await readFile(new URL(".."+new URL(r.url).pathname,import.meta.url)))};
+    const sfida=tr.tabellone?.sfide[0][0];
+    const mano=sfida?.enigma ?? 0;
+    tr.enigmi[mano].parola="bicchiere";
+    await st.put("tr:"+t.id,tr);
+    const io=sfida?g.find(u=>u.id===sfida.a):g[0], altro=g.find(u=>u.id!==io.id);
+    const api=(u,via,d)=>a.chiama("/api/acc/torneo-"+via,{token:u.token,corpo:{id:t.id,...d}});
+    const partita=j=>sfida?j.torneo.tabellone.sfide.flat().find(v=>v.mia)?.mia:j.torneo.mio.enigmi[0];
+    const dati={indice:0,mano,azione:"prova",parola:"calice",invio:"prova-unica-0001"};
+    const r=await api(io,"mossa",dati);
+    a.orologio.ora+=8000;
+    const secondo=await api(io,"mossa",dati);
+    assert.equal(r.status,200);
+    assert.ok(r.j.percentuale>80);
+    assert.equal(secondo.j.percentuale,r.j.percentuale);
+    const m=partita((await api(io,"stato")).j);
+    assert.equal(m.tentativi,1);
+    assert.deepEqual(m.storico,[{ordine:1,parola:"calice",affinita:r.j.percentuale}]);
+    assert.ok(m.secondiRimasti < partita(r.j).secondiRimasti);
+    assert.equal(JSON.stringify((await api(altro,"stato")).j).includes("calice"),false);
+    assert.equal((await api(io,"mossa",{...dati,parola:"vetro"})).status,409);
+    const finale=await api(io,"mossa",{...dati,parola:"bicchiere",invio:"prova-unica-0002"});
+    assert.equal(partita(finale.j).storico[1].affinita,100);
+  }
 });

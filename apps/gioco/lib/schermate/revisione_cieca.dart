@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../tema.dart';
+import '../servizi/dati.dart';
 
 class RevisioneCieca extends StatefulWidget {
   final Map<String, dynamic> enigma;
-  const RevisioneCieca({super.key, required this.enigma});
+  final Gioco? gioco;
+  const RevisioneCieca({super.key, required this.enigma, this.gioco});
   @override
   State<RevisioneCieca> createState() => _RevisioneCiecaState();
 }
@@ -13,6 +15,34 @@ class _RevisioneCiecaState extends State<RevisioneCieca> {
   int visibili = 1;
   bool conclusa = false;
   final proposte = <String>[];
+  final valutazioni = <String, Map>{};
+  bool inAttesa = false;
+  String? errore;
+
+  Future<void> confronta() async {
+    if (inAttesa) return;
+    setState(() {
+      conserva();
+      inAttesa = true;
+      errore = null;
+    });
+    final gioco = widget.gioco;
+    if (gioco != null && proposte.isNotEmpty) {
+      final (risposta, messaggio) = await gioco.account.gestione('affinita-anteprima', {
+        'id': widget.enigma['id'], 'soluzione': widget.enigma['parola'],
+        'forme': widget.enigma['forme'] ?? const [], 'ipotesi': proposte,
+      });
+      if (!mounted) return;
+      if (risposta == null) {
+        setState(() { inAttesa = false; errore = messaggio ?? 'Impossibile confrontare le ipotesi. Riprova.'; });
+        return;
+      }
+      for (final r in (risposta['risultati'] as List).whereType<Map>()) {
+        valutazioni[r['parola'].toString()] = r;
+      }
+    }
+    setState(() { conclusa = true; inAttesa = false; });
+  }
   @override
   void dispose() {
     ipotesi.dispose();
@@ -57,6 +87,7 @@ class _RevisioneCiecaState extends State<RevisioneCieca> {
                           title: Text(indizi[i])),
                     if (!conclusa) ...[
                       TextField(
+                          enabled: !inAttesa,
                           controller: ipotesi,
                           maxLength: 64,
                           decoration: const InputDecoration(
@@ -64,16 +95,14 @@ class _RevisioneCiecaState extends State<RevisioneCieca> {
                           onSubmitted: (_) => setState(conserva)),
                       if (visibili < indizi.length)
                         TextButton(
-                            onPressed: () => setState(() {
+                            onPressed: inAttesa ? null : () => setState(() {
                                   conserva();
                                   visibili++;
                                 }),
                             child: const Text('Indizio successivo')),
-                      PulsanteOro('Concludi e confronta',
-                          onTap: () => setState(() {
-                                conserva();
-                                conclusa = true;
-                              })),
+                      if (errore != null) Text(errore!),
+                      PulsanteOro(inAttesa ? 'Confronto in corso…' : 'Concludi e confronta',
+                          onTap: inAttesa ? null : confronta),
                     ] else ...[
                       Text('Soluzione prevista · $parola', style: serif(20)),
                       if (proposte.isEmpty)
@@ -81,12 +110,10 @@ class _RevisioneCiecaState extends State<RevisioneCieca> {
                       for (final proposta in proposte)
                         ListTile(
                             title: Text(proposta),
-                            subtitle: Text(
-                                proposta.toLowerCase() == parola.toLowerCase()
-                                    ? 'Coincide con la soluzione'
-                                    : 'Possibile risposta alternativa'),
-                            trailing: proposta.toLowerCase() ==
-                                    parola.toLowerCase()
+                            subtitle: Text(valutazioni[proposta]?['punteggio'] is num
+                                ? formattaPct((valutazioni[proposta]!['punteggio'] as num).toDouble())
+                                : 'Percentuale indisponibile'),
+                            trailing: (valutazioni[proposta]?['esatta'] ?? (proposta.toLowerCase() == parola.toLowerCase())) == true
                                 ? null
                                 : IconButton(
                                     tooltip: 'Segnala ambiguità',
