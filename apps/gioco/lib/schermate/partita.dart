@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import '../servizi/voci_classica.dart';
 import '../widget/cosmetici.dart';
 import '../widget/costellazione_tentativi.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -44,7 +46,7 @@ class SchermataPartita extends StatefulWidget {
   /// Titolo da mostrare al posto di quello della modalità (es. «FILO · 2/5», «SFIDA DI LOKI»).
   final String? titolo;
   final String? etichettaUscita, etichettaContinua;
-  final bool avventura;
+  final bool avventura, classica;
 
   /// Chiamato a fine partita con il risultato (sfide tra amici, Detective…).
   final void Function(Partita p)? onFine;
@@ -63,7 +65,7 @@ class SchermataPartita extends StatefulWidget {
       required this.gioco,
       required this.enigma,
       required this.modo,
-      this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false,
+      this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false, this.classica = false,
       this.onFine,
       this.limite,
       this.onMossa,
@@ -84,6 +86,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   /// «bicchere → bicchiere»: la correzione fatta dal gioco, mostrata finché non si scrive di nuovo.
   String? _corretta;
   bool _sbloccoInCorso = false;
+  Timer? _pausaIndizio;
+  final _vociClassica = VociClassica();
   final _segnalate = <String>{};
 
 
@@ -129,8 +133,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         }
       });
     }
-    _partiteAperte++;
     Effetti.avviaMusica();
+    if (widget.classica) return;
+    _partiteAperte++;
     // idea 28: se la parola è del campo di un personaggio, è lui a presentarsi e a guidare la partita
     final spec = _regista.inizia(widget.gioco.temaDi(widget.enigma), _risolti);
     if (spec != null) {
@@ -177,6 +182,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     Effetti.vicinanza(0);
     _orologio?.cancel();
     _timerCommento?.cancel();
+    _pausaIndizio?.cancel();
     super.dispose();
   }
 
@@ -186,6 +192,16 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (pr.monete < 30) {
       setState(() => _avviso = 'Servono 30 monete per un indizio di Aethra');
       return;
+    }
+    if (widget.classica) {
+      if (_sbloccoInCorso) return;
+      _sbloccoInCorso = true;
+      try {
+        final ok = await _conferma('Chiedere un indizio ad Aethra?', 'Spendi 30 monete se ricevi un indizio.', 'Chiedi');
+        if (!mounted || !ok || _p.finita || pr.monete < 30) return;
+      } finally {
+        _sbloccoInCorso = false;
+      }
     }
     setState(() => _chiedendo = true);
     final visti = [for (var i = 0; i < _p.indiziVisibili; i++) e.indizi[i], ..._sussurri];
@@ -330,8 +346,13 @@ class _SchermataPartitaState extends State<SchermataPartita> {
       Effetti.suono(pct >= 60 ? 'vicino' : 'freddo');
     }
     if (_p.classifica.isNotEmpty) Effetti.vicinanza(_p.classifica.first.percentuale);
-    final intervento = _regista.dopo(_p, e, risolti: _risolti);
-    if (intervento != null) unawaited(_mostraConPrioritaAethra(intervento, e));
+    if (widget.classica) {
+      final voce = _vociClassica.dopo(_p, e);
+      if (voce != null) _visualizzaCommento(voce);
+    } else {
+      final intervento = _regista.dopo(_p, e, risolti: _risolti);
+      if (intervento != null) unawaited(_mostraConPrioritaAethra(intervento, e));
+    }
     widget.onMossa?.call(_p);
     if (_p.finita) await _concludi();
   }
@@ -350,9 +371,16 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final prossimo = await mostraFineGioco(context, _p, widget.gioco, r, uscita: widget.etichettaUscita, continua: widget.etichettaContinua);
+    final prossimo = await mostraFineGioco(context, _p, widget.gioco, r, uscita: widget.etichettaUscita, continua: widget.etichettaContinua,
+        commento: widget.classica ? VociClassica.finale(_p) : null);
     if (!mounted) return;
     await _chiudi(prossimo);
+  }
+
+  String? get _dettaglioIndizio {
+    if (!widget.classica || !_p.altriIndizi || _p.finita) return null;
+    final prima = _p.anteprimaPremio(), dopo = _p.anteprimaPremio(indiziInPiu: 1);
+    return 'Base al prossimo tentativo\n${prima.punti} → ${dopo.punti} punti\n${prima.monete} → ${dopo.monete} monete';
   }
 
   String _effettoPremio({bool extra = false}) {
@@ -364,6 +392,16 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   Future<void> _indizio() async {
     if (!_p.altriIndizi || _p.finita || _sbloccoInCorso) return;
+    if (widget.classica) {
+      _sbloccoInCorso = true;
+      _pausaIndizio = Timer(kDoubleTapTimeout, () => _sbloccoInCorso = false);
+      _vociClassica.nuovoIndizio();
+      setState(() {
+        _p.mostraIndizio();
+        _impulso(EventoVfx.indizio);
+      });
+      return;
+    }
     _sbloccoInCorso = true;
     try {
       final confermato = await _conferma('Sbloccare un indizio?', _effettoPremio(), 'Sblocca');
@@ -677,7 +715,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const SizedBox(height: 4),
                       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
-                      if (!_spento)
+                      if (!widget.classica && !_spento)
                         _Nastro(
                           commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
                           spento: _spento, compatto: compatta,
@@ -700,6 +738,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         ),
                     ];
                     final comandi = [
+                      if (widget.classica)
+                        SizedBox(
+                          height: math.max(compatta ? 57.0 : 70.0, MediaQuery.textScalerOf(context).scale(16) * 3.6 + 8),
+                          child: !_p.finita && !_spento && _commento != null
+                            ? _Nastro(commento: _commento!, chiave: _chiaveCommento, spento: false,
+                                compatto: compatta, umore: StatoVivo.parla)
+                            : null,
+                        ),
                       if (ultimo != null)
                         Row(children: [
                           Expanded(child: SizedBox(height: 40, child: ListView.separated(
@@ -791,10 +837,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
+                          flex: widget.classica ? 2 : 1,
                           child: _p.altriIndizi || !_p.altriExtra
                               ? PulsanteScuro(
                                   icona: Icons.lightbulb_outline,
                                   testo: 'Indizio',
+                                  dettaglio: _dettaglioIndizio,
                                   evidenziato: _p.altriIndizi,
                                   onTap: _p.altriIndizi && !_p.finita ? _indizio : null)
                               : PulsanteScuro(

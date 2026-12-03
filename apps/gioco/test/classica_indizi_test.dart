@@ -1,0 +1,262 @@
+import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:affinity/schermate/modalita.dart';
+import 'package:affinity/schermate/partita.dart';
+import 'package:affinity/servizi/dati.dart';
+import 'package:affinity/servizi/voci_classica.dart';
+import 'package:affinity/tema.dart';
+import 'package:affinity/widget/tastiera.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:motore_gioco/motore_gioco.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Percorsi extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  final String path;
+  _Percorsi(this.path);
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
+  @override
+  Future<String?> getTemporaryPath() async => path;
+}
+
+Future<Gioco> preparaGioco(WidgetTester tester, {MockClient? server}) async {
+  final dir = Directory.systemTemp.createTempSync('classica-588');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  PathProviderPlatform.instance = _Percorsi(dir.path);
+  SharedPreferences.setMockInitialValues({});
+  return (await tester.runAsync(() => server == null
+      ? Gioco.carica()
+      : http.runWithClient(Gioco.carica, () => server)))!;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    for (final (famiglia, file) in [
+      ('AffinitySans', 'DMSans'),
+      ('AffinitySerif', 'CormorantGaramond')
+    ]) {
+      final font = FontLoader(famiglia)
+        ..addFont(rootBundle.load('assets/caratteri/$file.ttf'));
+      await font.load();
+    }
+  });
+  for (final size in [const Size(390, 844), const Size(320, 690)]) {
+    testWidgets('Classica ${size.width}: errore, doppio tocco e premio finale',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.reset();
+        debugDefaultTargetPlatformOverride = null;
+      });
+      final g = await preparaGioco(tester);
+      final enigma = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
+      Partita? partita;
+      await tester.pumpWidget(MaterialApp(
+          theme: temaAffinity,
+          home: SchermataPartita(
+            gioco: g,
+            enigma: enigma,
+            modo: Modo.classic,
+            classica: true,
+            onMossa: (p) => partita = p,
+          )));
+      await tester.pump();
+      Future<void> parola(String w) async {
+        for (final lettera in w.split('')) {
+          await tester.tap(find.text(lettera).last);
+          await tester.pump();
+        }
+        await tester.tap(find.text('Invia'));
+        await tester.pump();
+      }
+
+      String anteprima(Partita p) {
+        final a = p.anteprimaPremio(), b = p.anteprimaPremio(indiziInPiu: 1);
+        return 'Base al prossimo tentativo\n${a.punti} → ${b.punti} punti\n${a.monete} → ${b.monete} monete';
+      }
+
+      final modello =
+          Partita(enigma, g.sasd, difficolta: g.difficoltaDi(enigma));
+      expect(find.text(anteprima(modello)), findsOneWidget);
+      await parola('mare');
+      final p = partita!;
+      expect(p.risolta, isFalse);
+      expect(p.tentativi.single.parola, 'mare');
+      expect(find.text(anteprima(p)), findsOneWidget);
+      final atteso = p.anteprimaPremio(indiziInPiu: 1);
+      final saldo = g.progressi.monete;
+      final hint = find.text('Indizio');
+      await tester.tap(hint);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(hint);
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(p.indiziVisibili, 2);
+      expect(p.indiziUsati, 2);
+      expect(g.progressi.monete, saldo);
+      expect(find.text(anteprima(p)), findsOneWidget);
+      await parola('candela');
+      expect(p.risolta, isTrue);
+      expect(p.tentativi.length, 2);
+      expect((p.punti, p.monete), (atteso.punti, atteso.monete));
+      expect(VociClassica.finale(p), isNull);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets(
+      'Classica: personaggi contestuali, spazio stabile e conferme extra',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final g = await preparaGioco(tester);
+    final e = g.catalogo.base.firstWhere((e) => e.parola == 'candela');
+    final p = Partita(e, g.sasd);
+    final voci = VociClassica();
+    for (final w in ['mare', 'oceano', 'forchetta']) {
+      final esito = p.prova(w);
+      final c = voci.dopo(p, esito);
+      expect(c?.chi, w == 'forchetta' ? Personaggio.atlas : null);
+    }
+    final brillante = Partita(e, g.sasd)..prova('candela');
+    expect(VociClassica.finale(brillante)?.chi, Personaggio.loki);
+    await tester.pumpWidget(MaterialApp(
+        theme: temaAffinity,
+        home: SchermataPartita(
+            gioco: g, enigma: e, modo: Modo.classic, classica: true)));
+    await tester.pump();
+    expect(find.textContaining('NOVA ·'), findsNothing);
+    Future<void> tenta(String w) async {
+      tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!(w);
+      await tester.pump();
+    }
+
+    await tenta('fiamma');
+    await tenta('mare');
+    await tenta('pietra');
+    await tenta('tavolo');
+    expect(find.textContaining('NOVA ·'), findsOneWidget);
+    final elementi = [
+      find.text('Indizio'),
+      find.byType(Tastiera),
+      find.byTooltip('Tutte le parole usate'),
+      find.text(e.indizi.first)
+    ];
+    final posizioni = elementi.map(tester.getTopLeft).toList();
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.textContaining('NOVA ·'), findsNothing);
+    expect(elementi.map(tester.getTopLeft), orderedEquals(posizioni));
+    final saldo = g.progressi.monete;
+    g.progressi.gettoni = 1;
+    final gettoni = g.progressi.gettoni;
+    final aiuto = find.textContaining('Chiedi un indizio ad Aethra');
+    await tester.ensureVisible(aiuto);
+    await tester.tap(aiuto);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Annulla'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(g.progressi.monete, saldo);
+    for (var i = 1; i < e.indizi.length; i++) {
+      await tester.tap(find.text('Indizio'));
+      await tester.pump();
+      if (i < e.indizi.length - 1)
+        await tester.pump(const Duration(milliseconds: 400));
+    }
+    final extra = find.textContaining('Extra').first;
+    await tester.tap(extra);
+    await tester.pump();
+    expect(find.text('Indizio extra'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(extra);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Indizio extra'), findsOneWidget);
+    expect(find.textContaining('Guarda un video'), findsOneWidget);
+    expect(find.textContaining('Usa un gettone'), findsOneWidget);
+    expect(find.textContaining('monete (ne hai'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Indizio extra'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(g.progressi.monete, saldo);
+    expect(g.progressi.gettoni, gettoni);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+  testWidgets('Classica online: Loki resta leggibile nel risultato del duello',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late Gioco g;
+    var risolta = false;
+    final client = MockClient((req) async {
+      if (!req.url.path.contains('/duello-')) return http.Response('{}', 200);
+      final dati = req.body.isEmpty ? {} : jsonDecode(req.body);
+      if (req.url.path.endsWith('/duello-mossa') && dati['risolta'] == true)
+        risolta = true;
+      final duello = {
+        'iniziato': true,
+        'codice': '1234',
+        'invitato': '',
+        'vincitore': risolta ? 'alice' : '',
+        'enigma': g.catalogo.base.firstWhere((e) => e.parola == 'candela').id,
+        'avversario': {'nick': 'bob', 'best': 0, 'tent': 0},
+        'io': {'nick': 'alice', 'best': 0, 'tent': 0},
+      };
+      return http.Response(jsonEncode({'ok': true, 'duello': duello}), 200);
+    });
+    g = await preparaGioco(tester, server: client);
+    g.account.token = 'sessione-di-test';
+    g.account.codice = 'TEST';
+    g.account.nick = 'alice';
+    await tester.pumpWidget(MaterialApp(
+        theme: temaAffinity,
+        home:
+            SchermataDuello(gioco: g, classificata: false, cercaSubito: true)));
+    Future<void> avanza() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await avanza();
+    expect(
+        tester.widget<SchermataPartita>(find.byType(SchermataPartita)).classica,
+        isTrue);
+    expect(find.textContaining('Base al prossimo tentativo'), findsOneWidget);
+    tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!('candela');
+    for (var i = 0;
+        i < 30 && find.byType(AlertDialog).evaluate().isEmpty;
+        i++) {
+      // Gioco.fine registra l'esito su disco prima di chiudere la rotta.
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    await avanza();
+    expect(risolta, isTrue);
+    expect(find.text('Hai vinto il duello'), findsOneWidget);
+    expect(find.textContaining('LOKI ·'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+}

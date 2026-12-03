@@ -35,7 +35,7 @@ class _SchermataIntroState extends State<SchermataIntro> {
     if (scelta == 'solo') {
       nav.push(MaterialPageRoute(
           builder: (_) => SchermataPartita(
-              gioco: g, enigma: g.enigmaPerTe(), modo: Modo.classic)));
+              gioco: g, enigma: g.enigmaPerTe(), modo: Modo.classic, classica: true)));
     } else if (scelta == 'duello' && g.account.registrato) {
       nav.push(MaterialPageRoute(
           builder: (_) => SchermataDuello(

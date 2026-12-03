@@ -29,9 +29,9 @@ class _SchermataModalitaState extends State<SchermataModalita> {
   Gioco get g => widget.gioco;
   double get _w => ((MediaQuery.sizeOf(context).width - 48) / 2).clamp(95, 310).toDouble();
 
-  Future<void> _partita(Enigma enigma, {Modo modo = Modo.classic, String? titolo}) async {
+  Future<void> _partita(Enigma enigma, {Modo modo = Modo.classic, String? titolo, bool classica = false}) async {
     await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SchermataPartita(gioco: g, enigma: enigma, modo: modo, titolo: titolo),
+      builder: (_) => SchermataPartita(gioco: g, enigma: enigma, modo: modo, titolo: titolo, classica: classica),
     ));
     if (mounted) setState(() {});
   }
@@ -110,7 +110,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
           // Classica e i minigiochi restano tutti, ma raccolti in sezioni da aprire.
           SezionePortale(titolo: 'Modalità principali', figli: [
             CartaPortale(titolo: 'Classica', descrizione: 'Indovina la parola', icona: Icons.blur_circular_rounded, accento: kOroChiaro, larghezza: _w,
-              immagine: 'assets/studio/banner/classica.webp', onTap: () => _partita(g.enigmaPerTe())),
+              immagine: 'assets/studio/banner/classica.webp', onTap: () => _partita(g.enigmaPerTe(), classica: true)),
             CartaPortale(titolo: 'Detective', descrizione: 'Un giallo di Aethra: trova il colpevole', icona: Icons.manage_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
               immagine: 'assets/studio/banner/impostore.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDetective(gioco: g)))),
             CartaPortale(titolo: 'Avventura', descrizione: 'Mondi e costellazioni', icona: Icons.explore_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
