@@ -29,7 +29,7 @@ test('la coda preferisce gli umani, rispetta annullamento e separazione della Cl
   assert.equal((await stato(c.codice)).avversario,null);
   const r=await cerca(uno,'duello-cerca');
   await attendi(st,r.codice);
-  assert.equal((await stato(r.codice)).avversario,null);
+  assert.equal((await stato(r.codice)).avversario.simulato,true);
 });
 
 test('dieci soluzioni classiche verificate contro i rivali aprono la Classificata una sola volta',async()=>{
@@ -93,7 +93,7 @@ test('il circuito registra mosse effettive e punti una volta per fascia, senza e
   assert.ok(m.tentativiA+m.tentativiB>0);
   assert.equal(d.rivali.reduce((s,p)=>s+p.partite,0),2);
   assert.equal(d.rivali.reduce((s,p)=>s+p.punti,0),m.vincitore?3:2);
-  assert.equal((await a.U.ctx.storage.list({prefix:'de:'})).size,0);
+  assert.equal((await a.U.ctx.storage.list({prefix:'de:'})).size,m.vincitore?2:0);
 });
 
 test('durante una sfida il rivale gioca le mosse scadute e una resa non sblocca progressione',async()=>{
@@ -112,4 +112,147 @@ test('durante una sfida il rivale gioca le mosse scadute e una resa non sblocca 
   const m=(await api(a,u,'duello-mossa',{codice,arreso:true})).j.duello;
   assert.equal(m.vincitore,vista.avversario.nick);
   assert.equal((await api(a,u,'percorso')).j.vittorie,0);
+});
+
+test('Classificata mista: risposta verificata, Elo e premio unici, stesso elenco e profilo',async()=>{
+  const a=crea(), st=a.U.ctx.storage, u=await a.giocatore('stella');
+  await st.put('cfg:eco',{scritture:true});
+  const cerca=async()=> (await api(a,u,'duello-cerca',{})).j.duello;
+  const {codice}=await cerca();
+  await attendi(st,codice);
+  const d=(await api(a,u,'duello-stato',{codice})).j.duello;
+  assert.equal((await cerca()).codice,codice);
+  assert.ok(percorsi.classificata.includes(d.enigma));
+  assert.equal((await api(a,u,'duello-mossa',{codice,parola:'falso',risolta:true})).j.duello.vincitore,'');
+  const m={codice,risolta:true,parola:enigmi.get(d.enigma).parola,tentativi:2};
+  for (const r of await Promise.all([api(a,u,'duello-mossa',m),api(a,u,'duello-mossa',m)]))
+    assert.equal(r.j.duello.vincitore,u.nick);
+  const righe=(await api(a,u,'classifica',{tipo:'duelli'})).j.classifica;
+  assert.equal(righe.length,2);
+  assert.equal(righe[0].nick,u.nick);
+  assert.equal(righe[1].simulato,true);
+  assert.equal(righe[1].nick,d.avversario.nick);
+  assert.ok(righe[0].valore>righe[1].valore);
+  assert.equal((await st.get('eco:'+u.id)).duelliClass,1);
+  assert.equal((await st.get('eco:'+u.id)).monete,25);
+  assert.equal(await st.get('rivale-attivo:'+u.id),undefined);
+  const altra=await cerca();
+  await attendi(st,altra.codice);
+  const nuova=(await api(a,u,'duello-stato',{codice:altra.codice})).j.duello;
+  const reso=(await api(a,u,'duello-mossa',{codice:altra.codice,arreso:true})).j.duello;
+  assert.equal(reso.vincitore,nuova.avversario.nick);
+  assert.equal((await st.get('eco:bot:'+nuova.avversario.rivale)).monete,25);
+  const mia=(await api(a,u,'classifica',{tipo:'duelli',ambito:'amici'})).j.classifica;
+  assert.deepEqual(mia.map(x=>x.nick),[u.nick]);
+});
+
+async function torneoMisto(formato, opzioni={}) {
+  const a=crea(), st=a.U.ctx.storage, u=await a.giocatore('luna',{monete:1000,admin:true});
+  const ora=a.orologio.ora, id='prova1';
+  await st.put('cfg:eco',{scritture:true});
+  const profili=(await api(a,u,'rivali-calibra')).j.rivali;
+  for (const p of profili) await api(a,u,'rivali-calibra',{...p,ritmo:8,pazienza:1,precisione:100,curiosita:0,revisione:0});
+  const t={id,formato,capienza:8,costo:0,quota:20,escrow:0,creatore:u.id,creatoreNick:u.nick,
+    visibilita:'pubblico',creato:new Date(ora).toISOString(),iscrizioniFino:new Date(ora+10000).toISOString(),
+    stato:'iscrizioni',iscritti:[],rivaliAmmessi:true,premiPrevisti:[72,40,32],montepremiMassimo:144,eventi:[],
+    enigmi:[],enigmiRiserva:Array.from({length:35},(_,i)=>({id:'privato'+i, parola:'termometro',
+      indizi:Array(5).fill('Strumento per misurare la temperatura.')})),...opzioni};
+  await st.put('tr:'+id,t);
+  await st.put('trAttivi',[id]);
+  if (t.qualificazione || t.mondiale || t.finaleCircuito) {
+    t.iscritti=[{id:u.id,nick:u.nick,ordine:1}];
+    await st.put('tr:'+id,t);
+  } else {
+    const pre=(await api(a,u,'torneo-preventivo-iscrizione',{id})).j;
+    assert.equal(pre.rivaliAmmessi,true);
+    assert.equal((await api(a,u,'torneo-unisciti',{id,preventivo:pre.nonce})).status,200);
+  }
+  a.orologio.ora+=11000;
+  const leggi=async()=> (await api(a,u,'torneo-stato',{id})).j.torneo;
+  return {a,st,u,t,leggi};
+}
+
+test('Torneo misto: quote da quattro saldi, bot al primo posto e intero montepremi pagato una volta',async()=>{
+  const {a,st,t,leggi}=await torneoMisto('punteggio');
+  assert.equal((await leggi()).posti,4);
+  const gara=await st.get('tr:'+t.id);
+  assert.equal(gara.escrow,80);
+  const bot=gara.iscritti.filter(g=>g.rivale);
+  assert.equal(bot.length,3);
+  for (const g of bot) assert.equal((await st.get('eco:'+g.id)).monete,100);
+  a.orologio.ora=Date.parse(gara.fine)+1;
+  const fine=(await leggi()).risultato;
+  assert.equal(fine.classifica[0].simulato,true);
+  assert.equal(fine.classifica[0].risolti,5);
+  assert.deepEqual([fine.montepremi,fine.trattenuta],[72,8]);
+  assert.equal(fine.classifica.reduce((n,g)=>n+g.premio,0),72);
+  await leggi();
+  for (const g of bot) assert.equal((await st.get('eco:'+g.id)).monete,100+fine.classifica.find(r=>r.nick===g.nick).premio);
+});
+
+test('Il rivale vince il ticket di qualificazione, conserva il vantaggio e paga le stesse condizioni',async()=>{
+  const {a,st,t,leggi}=await torneoMisto('punteggio',{qualificazione:'2026-11-30',quota:0});
+  await leggi();
+  const gara=await st.get('tr:'+t.id);
+  a.orologio.ora=Date.parse(gara.fine)+1;
+  const result=(await leggi()).risultato;
+  const primo=gara.iscritti.find(g=>g.nick===result.classifica[0].nick);
+  assert.equal(result.classifica[0].simulato,true);
+  assert.equal((await st.get('eco:'+primo.id)).monete,20);
+  assert.deepEqual(await st.get('ticket-weekend:'+primo.id),[t.id]);
+  assert.equal(await st.get('qualifica-gratis:'+primo.id),true);
+  assert.equal(await st.get('qualifica:2026-11-30:'+primo.id),t.id);
+});
+
+test('Serie a eliminazione con bot: disputano le manche e compare il vincitore nel tabellone',async()=>{
+  const {a,st,t,leggi}=await torneoMisto('eliminazione',{serieAttive:true});
+  await leggi();
+  for (let i=0;i<20;i++) {
+    a.orologio.ora+=180000;
+    const d=await leggi();
+    if (d.stato==='concluso') {
+      assert.equal(d.risultato.classifica[0].simulato,true);
+      assert.equal(d.tabellone.turno,2);
+      const gara=await st.get('tr:'+t.id);
+      const finale=gara.tabellone.sfide.at(-1)[0];
+      assert.ok(finale.serie.giocate>=3);
+      assert.ok(finale.serie.storia.some(m=>m.tentativi.some(n=>n>0)));
+      const cielo=await st.get('cielo-duello:'+t.id+':'+finale.enigma);
+      assert.ok(cielo.some(m=>m.affinita===100));
+      return;
+    }
+  }
+  assert.fail('Il tabellone deve concludersi.');
+});
+
+test('Solo rivali con i propri quattro ticket entrano nella finale; gli altri non occupano posti',async()=>{
+  const {st,leggi}=await torneoMisto('punteggio',{finaleCircuito:true,quota:0});
+  const ticket=['w1','w2','w3','w4'];
+  for (const id of ['nora','milo','teo']) await st.put('ticket-weekend:bot:'+id,ticket);
+  await st.put('ticket-weekend:bot:bea',ticket.slice(1));
+  assert.equal((await leggi()).posti,4);
+  for (const id of ['nora','milo','teo']) assert.deepEqual(await st.get('ticket-weekend:bot:'+id),[]);
+  assert.deepEqual(await st.get('ticket-weekend:bot:bea'),ticket.slice(1));
+});
+
+test('Mondiale: il pass è obbligatorio per i bot e viene impegnato una volta sola',async()=>{
+  const {st,t,leggi}=await torneoMisto('eliminazione',{mondiale:true,serieAttive:true,quota:0});
+  for (const id of ['nora','milo','teo','bea']) await st.put('podio-circuito:bot:'+id,{
+    mondiali:['pass'], utilizzati:id==='bea'?{pass:'precedente'}:{}});
+  const gara=await leggi();
+  assert.equal(gara.posti,4);
+  await leggi();
+  for (const id of ['nora','milo','teo']) assert.deepEqual((await st.get('podio-circuito:bot:'+id)).utilizzati,{pass:t.id});
+  assert.deepEqual((await st.get('podio-circuito:bot:bea')).utilizzati,{pass:'precedente'});
+});
+
+test('Party su invito: i posti privati restano disponibili solo ai partecipanti invitati',async()=>{
+  const {a,st,t}=await torneoMisto('punteggio');
+  const gara=await st.get('tr:'+t.id);
+  gara.visibilita='party'; gara.quota=0; gara.escrow=0;
+  await st.put('tr:'+t.id,gara);
+  await a.U.alarm();
+  const fine=await st.get('tr:'+t.id);
+  assert.equal(fine.stato,'annullato');
+  assert.equal(fine.iscritti.filter(g=>g.rivale).length,0);
 });

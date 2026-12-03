@@ -40,7 +40,7 @@ class SchermataAdmin extends StatefulWidget {
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective', 'Rivali della Classica'];
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective', 'Rivali di AFFINITY'];
 
   List<Widget> get _pagine => [
     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),

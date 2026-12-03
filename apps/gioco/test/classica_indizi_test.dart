@@ -9,6 +9,7 @@ import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
 import 'package:affinity/schermate/club.dart';
 import 'package:affinity/schermate/rivali.dart';
+import 'package:affinity/schermate/online.dart' show SchermataClassifica;
 import 'package:affinity/widget/orbi.dart';
 import 'package:affinity/widget/scia_record.dart';
 import 'package:affinity/servizi/qualita_vfx.dart';
@@ -114,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('@nora-di-carta'));
     await tester.pumpAndSettle();
-    expect(find.text('Rivale simulato della Classica'),findsOneWidget);
+    expect(find.text('Rivale simulato di AFFINITY'),findsOneWidget);
     await tester.tap(find.text('Chiudi'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Calibra Nora'));
@@ -129,6 +130,25 @@ void main() {
     expect(salvato?['ritmo'],isNot(14));
     expect(salvato?['precisione'],75);
     expect(salvato?['revisione'],0);
+  });
+
+  testWidgets('La Classificata mostra il rivale insieme al giocatore e apre la scheda corretta', (tester) async {
+    final g=await preparaGioco(tester);
+    final righe=[
+      {'nick':'luna','pos':1,'valore':1016,'io':true},
+      {'nick':'milo-blu','id':'milo','nome':'Milo','bio':'Musicista delle Pleiadi.',
+       'pos':2,'valore':984,'simulato':true}
+    ];
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity,home: SchermataClassifica(gioco:g,prova:{'classifica':righe})));
+    await tester.pump();
+    expect(find.text('@luna'),findsOneWidget);
+    final rivale=find.text('@milo-blu · Rivale');
+    expect(rivale,findsOneWidget);
+    await tester.tap(rivale);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Rivale simulato di AFFINITY'),findsOneWidget);
+    expect(find.text('Musicista delle Pleiadi.'),findsOneWidget);
   });
 
   testWidgets('Percorso iniziale: dieci risposte distinte, salvataggio e Classica separata', (tester) async {

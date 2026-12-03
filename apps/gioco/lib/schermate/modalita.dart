@@ -716,7 +716,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text(widget.classificata ? 'Sfida classificata' : 'Sfida classica', style: serif(21)),
                         const SizedBox(height: 6),
-                        Text(widget.classificata ? 'Cerca un avversario per la classifica.' : 'Cerchiamo prima un giocatore. Dopo cinque secondi può entrare un rivale simulato del circuito.',
+                        Text(widget.classificata ? 'Prima cerchiamo un giocatore, poi un rivale simulato. Il risultato conta per il rating di entrambi.' : 'Cerchiamo prima un giocatore. Dopo cinque secondi può entrare un rivale simulato del circuito.',
                             style: TextStyle(color: kSmorto, height: 1.35)),
                         const SizedBox(height: 12),
                         if (!widget.classificata && g.vittorieClassiche < 10)

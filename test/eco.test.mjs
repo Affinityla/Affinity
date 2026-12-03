@@ -356,9 +356,12 @@ test("tornei: annullamento dell'admin e alla scadenza rimborsano tutto, una volt
   assert.ok(r.every((x) => x.status === 200));
   for (const x of g.slice(0, 5)) assert.equal((await saldo(a, x)).saldo.monete, 500);
   assert.equal((await saldo(a, creatore)).saldo.monete, 1000);
-  // scadenza con pochi iscritti
+  // Un torneo preesistente mantiene le condizioni già accettate dagli iscritti.
   const pr = (await a.chiama("/api/acc/torneo-preventivo", { token: creatore.token, corpo: { formato: "punteggio", visibilita: "pubblico", capienza: 8 } })).j;
   const t2 = (await a.chiama("/api/acc/torneo-crea", { token: creatore.token, corpo: { preventivo: pr.nonce } })).j.torneo;
+  const storico = await a.U.ctx.storage.get('tr:'+t2.id);
+  delete storico.rivaliAmmessi;
+  await a.U.ctx.storage.put('tr:'+t2.id,storico);
   for (const x of g.slice(0, 3)) await iscrivi(a, x, t2);
   a.orologio.ora += (C.ISCRIZIONI_ORE * 3600 + 10) * 1000;
   await a.U.alarm();

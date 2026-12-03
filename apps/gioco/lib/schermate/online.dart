@@ -160,12 +160,13 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                                         ),
                                         Expanded(
                                             child: GestureDetector(
-                                          onTap: () => Navigator.of(context).push(
+                                          onTap: x['simulato'] == true ? () => mostraProfiloRivale(context, x) : () => Navigator.of(context).push(
                                               MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: g, nick: x['nick'].toString()))),
                                           child: Text.rich(TextSpan(children: [
                                             if ((x['sigla'] ?? '').toString().isNotEmpty)
                                               TextSpan(text: '[${x['sigla']}] ', style: const TextStyle(color: kCiano, fontSize: 13, fontWeight: FontWeight.w800)),
                                             TextSpan(text: '@${x['nick']}'),
+                                            if (x['simulato']==true) const TextSpan(text: ' · Rivale', style: TextStyle(color: kSmorto, fontSize: 12)),
                                           ]), style: const TextStyle(color: kTesto, fontSize: 16, fontWeight: FontWeight.w600)),
                                         )),
                                         Text(_valore(x['valore'] as num), style: const TextStyle(color: kOro, fontWeight: FontWeight.w700)),
@@ -313,7 +314,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
                                 child: Row(children: [
                                   SizedBox(width: 36, child: Text('${k + 1}°', style: const TextStyle(color: kOroChiaro))),
                                   Expanded(
-                                      child: Text('@${lista[k]['nick']}',
+                                      child: Text('@${lista[k]['nick']}${lista[k]['simulato']==true ? ' · Rivale' : ''}',
                                           style: TextStyle(
                                               color: lista[k]['io'] == true ? kOro : kTesto, fontWeight: FontWeight.w600))),
                                   Text('${lista[k]['punti']} pt · ${lista[k]['fatti']}/5', style: const TextStyle(color: kSmorto)),

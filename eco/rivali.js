@@ -1,4 +1,7 @@
-// I profili appartengono al circuito Classica. Nessun account, portafoglio o rating competitivo.
+// Identità simulate stabili, senza credenziali di accesso.
+import * as L from './ledger.js';
+import {nuovoRating, RATING_INIZIALE} from './config.js';
+import lessico from "./lessico_rivali.json" with {type:"json"};
 import legami from '../apps/gioco/assets/dati/relazioni.json' with {type:'json'};
 import {enigmi, percorsi, rispostaEsatta} from './percorsi.js';
 import {percentualeTorneo} from './affinita.js';
@@ -15,6 +18,29 @@ const limiti = {ritmo:[4,30], pazienza:[1,5], precisione:[0,100], curiosita:[0,1
 const schede = definizioni.map(([id,nick,nome,bio,ritmo,pazienza,precisione,curiosita]) =>
   ({id,nick,nome,bio,ritmo,pazienza,precisione,curiosita}));
 const profilo = (p) => ({id:p.id,nick:p.nick,nome:p.nome,bio:p.bio,simulato:true});
+export function profiloRivale(uid) {
+  const p = schede.find(p => 'bot:'+p.id === uid);
+  return p && profilo(p);
+}
+
+// Anche il giocatore inizia con 120 monete. Una sola dotazione per identità.
+export async function portafoglioRivale(tx, uid, ora) {
+  if (!profiloRivale(uid)) throw Error('Rivale sconosciuto');
+  await L.muoviTxn(tx, uid, {chiave:'inizio-rivale:'+uid, tipo:'dotazione-iniziale', monete:120}, ora);
+  return L.leggi(tx,uid);
+}
+
+async function classificaDuello(tx, primo, secondo, ora, rif) {
+  const attiva = (await tx.get('cfg:eco'))?.scritture;
+  const stato = async id => attiva ? L.assicuraTxn(tx,id,ora)
+    : {rating:await tx.get('de:'+id) ?? RATING_INIZIALE, duelliClass:0};
+  const a=await stato(primo), b=await stato(secondo);
+  const rating=nuovoRating(a.rating,b.rating,a.duelliClass,b.duelliClass);
+  for (const [id,valore] of [[primo,rating.vincitore],[secondo,rating.perdente]]) {
+    if (attiva) await L.muoviTxn(tx,id,{chiave:'rt:'+id+':'+rif,tipo:'duello-classificato',ratingA:valore,rif},ora);
+    await tx.put('de:'+id,valore);
+  }
+}
 const statVuote = () => ({partite:0,vinte:0,pari:0});
 export async function leggiRivali(st) {
   const personalizzati = await st.get('rivali:config') || {};
@@ -41,6 +67,31 @@ const base = [...enigmi.values()].map(e=>({parola:e.parola, termini:new Set(radi
 const frequenze = new Map();
 for (const e of base) for (const w of e.termini) frequenze.set(w,(frequenze.get(w)||0)+1);
 
+// Definizioni dei sostantivi dal dizionario italiano del gioco. Indicizzazione
+// inversa per formulare ipotesi anche sugli enigmi privati nuovi del torneo.
+let indiceLessico;
+function ipotesiTorneo(indizi,p,usate) {
+  if (!indiceLessico) {
+    indiceLessico=new Map();
+    for (const [parola,definizione] of Object.entries(lessico)) {
+      for (const radice of definizione.split(' ')) {
+        if (!indiceLessico.has(radice)) indiceLessico.set(radice,[]);
+        indiceLessico.get(radice).push(parola);
+      }
+    }
+  }
+  const pesi=new Map();
+  for (const radice of new Set(radici(indizi.join(' ')))) {
+    const parole=indiceLessico.get(radice);
+    if (!parole) continue;
+    const peso=1/Math.sqrt(parole.length);
+    for (const parola of parole) if (!usate.has(parola))
+      pesi.set(parola,(pesi.get(parola)||0)+peso);
+  }
+  const migliori=[...pesi].sort((a,b)=>b[1]-a[1]);
+  const ampiezza=Math.random()*100<p.curiosita ? 10 : 1+Math.round((100-p.precisione)/15);
+  return scegli(migliori.slice(0,ampiezza))?.[0] ?? ipotesi(indizi,p,usate);
+}
 // Il selettore riceve solo gli indizi già aperti. Il giudice conosce la soluzione.
 function ipotesi(indizi,p,usate) {
   const termini = new Set(radici(indizi.join(' ')));
@@ -55,12 +106,12 @@ function ipotesi(indizi,p,usate) {
   const ampiezza = Math.random()*100 < p.curiosita ? 10 : 1 + Math.round((100-p.precisione)/15);
   return scegli(candidati.slice(0,ampiezza))?.parola ?? scegli(base.filter(e=>!usate.has(e.parola)))?.parola;
 }
-export function pianoRivale(e,p) {
+export function pianoRivale(e,p,{torneo=false}={}) {
   const usate = new Set(), mosse=[];
   let secondi=0;
   for (let i=0;i<18;i++) {
     const indizi = Math.min(e.indizi.length,1+Math.floor(i/p.pazienza));
-    const parola = ipotesi(e.indizi.slice(0,indizi),p,usate);
+    const parola = (torneo ? ipotesiTorneo : ipotesi)(e.indizi.slice(0,indizi),p,usate);
     if (!parola) break;
     usate.add(parola);
     secondi+=Math.max(3,Math.round(p.ritmo*(0.7+Math.random()*0.6)));
@@ -80,17 +131,27 @@ export async function valutaMosse(env,e,mosse) {
 export async function assegnaRivale(st,codice,uid,ora) {
   return st.transaction(async tx=>{
     const d=await tx.get('dl:'+codice);
-    if (!d || d.a.id!==uid || !d.casuale || !d.classica || d.b || ora-d.t<5000) return d;
-    const coda=await tx.get('dqc')||[];
+    if (!d || d.a.id!==uid || !d.casuale || d.b || ora-d.t<5000) return d;
+    const chiaveCoda=d.classica ? 'dqc' : 'dq';
+    const coda=await tx.get(chiaveCoda)||[];
     if (!coda.some(x=>x.codice===codice && x.id===uid && ora-x.t<40000)) return d;
     const tutti=await leggiRivali(tx);
     const ultimo=await tx.get('rivali:ultimo:'+uid);
-    const p=scegli(tutti.filter(x=>x.id!==ultimo));
+    let candidati=tutti.filter(x=>x.id!==ultimo);
+    if (!d.classica) {
+      const distanze=await Promise.all(candidati.map(async p=>({
+        p, distanza:Math.abs((await tx.get('de:bot:'+p.id) ?? RATING_INIZIALE)-d.elo),
+      })));
+      const soglia=Math.min(...distanze.map(x=>x.distanza))+100;
+      candidati=distanze.filter(x=>x.distanza<=soglia).map(x=>x.p);
+    }
+    const p=scegli(candidati);
     d.b={...profilo(p),id:'bot:'+p.id,rivale:p.id,bot:true,best:0,tent:0,risolta:false};
     d.passiRivale=pianoRivale(enigmi.get(d.enigma),p);
     d.via=ora;
     await tx.put('rivali:ultimo:'+uid,p.id);
-    await tx.put('dqc',coda.filter(x=>x.codice!==codice));
+    if (!d.classica) { d.a.visto=ora; await tx.put('rivale-attivo:'+uid,codice); }
+    await tx.put(chiaveCoda,coda.filter(x=>x.codice!==codice));
     await tx.put('dl:'+codice,d);
     return d;
   });
@@ -106,14 +167,20 @@ export async function partitaRivale(st,env,d,uid,b,ora) {
   const e=enigmi.get(d.enigma), scaduti=d.passiRivale.filter(m=>d.via+m.secondi*1000<=ora);
   const inizio=d.b.tent;
   const dopoResa = ora >= d.via + 1000 * (d.passiRivale.at(-1).secondi + 20);
-  if (d.vincitore || (!b && scaduti.length===inizio && !dopoResa)) return d;
-  const mosse=await valutaMosse(env,e,scaduti.slice(inizio));
+  if (d.vincitore || (d.classica && !b && scaduti.length===inizio && !dopoResa)) return d;
+  const assente=!d.classica && ora-d.a.visto>45000;
+  const mosse=assente ? [] : await valutaMosse(env,e,scaduti.slice(inizio));
   return st.transaction(async tx=>{
     const gara=await tx.get('dl:'+d.codice);
     if (!gara || gara.t!==d.t || gara.a.id!==uid || gara.b?.rivale!==d.b.rivale) return null;
     if (gara.vincitore) return gara;
     const bot=gara.b, io=gara.a;
+    if (!gara.classica && ora-io.visto>45000) {
+      io.arreso=true; gara.motivo='abbandono'; gara.vincitore=bot.nick;
+    }
+    io.visto=ora;
     for (const m of mosse.slice(Math.max(0,bot.tent-inizio))) {
+      if (gara.vincitore) break;
       bot.tent++; bot.best=Math.max(bot.best,m.percentuale||0);
       bot.ultima=m.parola; bot.indizi=m.indizi;
       if (m.esatta) {bot.risolta=true; gara.vincitore=bot.nick;break;}
@@ -128,10 +195,21 @@ export async function partitaRivale(st,env,d,uid,b,ora) {
     }
     if (!gara.vincitore && bot.tent===gara.passiRivale.length && dopoResa) {
       bot.arreso=true;gara.motivo='resa';gara.vincitore=io.nick;
+      if (!gara.classica && !io.tent) gara.vincitore='-';
     }
     if (gara.vincitore) {
+      if (!gara.classica) {
+        if (gara.vincitore!=='-') {
+          const umana=gara.vincitore===io.nick;
+          const vincente=umana?io.id:bot.id, rif='duello:'+gara.codice+':'+gara.t;
+          await classificaDuello(tx,vincente,umana?bot.id:io.id,ora,rif);
+          if ((await tx.get('cfg:eco'))?.scritture)
+            await L.muoviTxn(tx,vincente,{chiave:'premio:'+rif,tipo:'duello',monete:25,rif},ora);
+        }
+        if (await tx.get('rivale-attivo:'+uid)===gara.codice) await tx.delete('rivale-attivo:'+uid);
+      }
       const bilancio=await tx.get('rivali:contro-giocatori')||{};
-      conta(bilancio,bot.rivale,gara.vincitore===bot.nick?1:-1);
+      conta(bilancio,bot.rivale,gara.vincitore===bot.nick?1:gara.vincitore===io.nick?-1:0);
       await tx.put('rivali:contro-giocatori',bilancio);
     }
     await tx.put('dl:'+gara.codice,gara);
@@ -145,7 +223,7 @@ export async function incontroCircuito(st,env,ora) {
   if ((await st.get('rivali:circuito'))?.slot>=slot) return;
   const tutti=await leggiRivali(st), a=tutti[slot%tutti.length];
   const b=scegli(tutti.filter(p=>p.id!==a.id));
-  const e=enigmi.get(scegli(percorsi.classica));
+  const e=enigmi.get(scegli(percorsi.classificata));
   const pa=pianoRivale(e,a), pb=pianoRivale(e,b);
   const fine=Math.min(...[...pa,...pb].filter(m=>m.esatta).map(m=>m.secondi));
   const percorso=async passi=>valutaMosse(env,e,passi.filter(m=>m.secondi<=fine));
@@ -156,12 +234,45 @@ export async function incontroCircuito(st,env,ora) {
     const c=await tx.get('rivali:circuito')||{stat:{},recenti:[]};
     if(c.slot>=slot)return;
     conta(c.stat,a.id,diff);conta(c.stat,b.id,-diff);
+    const idA='bot:'+a.id, idB='bot:'+b.id;
+    if (diff) {
+      await classificaDuello(tx,diff>0?idA:idB,diff>0?idB:idA,ora,'circuito:'+slot);
+      if ((await tx.get('cfg:eco'))?.scritture)
+        await L.muoviTxn(tx,diff>0?idA:idB,{chiave:'vittoria-circuito:'+slot,tipo:'duello',monete:25,rif:'circuito:'+slot},ora);
+    }
     c.slot=slot;
     c.recenti=[{ora,a:a.nick,b:b.nick,vincitore:diff>0?a.nick:diff<0?b.nick:null,
       parola:e.parola,mosseA:ma,mosseB:mb},...c.recenti].slice(0,8);
     await tx.put('rivali:circuito',c);
   });
 }
+// Il torneo weekend storico usa cinque enigmi del proprio catalogo e la stessa
+// formula a punti. I risultati maturano in ordine a partire dall'apertura.
+export async function weekend(tx,tn,ora,crea=false) {
+  if (crea && !tn.weekendRivali) {
+    const tutti=await leggiRivali(tx);
+    const primo=scegli(tutti), secondo=scegli(tutti.filter(p=>p.id!==primo.id));
+    tn.weekendRivali={};
+    for (const p of [primo,secondo]) {
+      let quando=ora;
+      tn.weekendRivali['bot:'+p.id]=tn.enigmi.map(id=>{
+        const ultima=pianoRivale(enigmi.get(id),p).at(-1);
+        quando+=(ultima.secondi+1)*1000;
+        const punti=ultima.esatta && ultima.secondi>=4 ? Math.max(20,100-15*(ultima.indizi-1))+(ultima.secondi<60?10:0) : 0;
+        return {quando,punti};
+      });
+    }
+  }
+  for (const [id,partite] of Object.entries(tn.weekendRivali || {})) {
+    const m=tn.membri[id] ||= {p:0,fatti:[]};
+    for (const [i,partita] of partite.entries()) if (partita.quando<=ora && !m.fatti.includes(i)) {
+      m.fatti.push(i);
+      m.p+=partita.punti;
+    }
+  }
+  return tn;
+}
+
 export async function quadro(st,admin=false) {
   const [profili,c,bilancio]=await Promise.all([leggiRivali(st),st.get('rivali:circuito'),st.get('rivali:contro-giocatori')]);
   const rivali=profili.map(p=>{

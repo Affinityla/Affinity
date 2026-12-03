@@ -26,6 +26,7 @@ class _QuoteTorneo extends StatelessWidget {
     final data = _dataFinale(dati['iscrizioniFino']);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(quota == 0 ? 'Ingresso libero' : 'Ingresso · $quota monete', style: serif(19, color: kOroChiaro)),
+      if (dati['rivaliAmmessi']==true) const Text('Possono partecipare rivali simulati. Pagano la quota e concorrono agli stessi premi.'),
       if (quota > 0) ...[
         if (dati['incassato'] != null) ...[
           Text("Quote già versate · ${dati['incassato']} monete"),
@@ -143,7 +144,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
             ? 'Partita privata con amici: niente quota, niente montepremi. Riceverai un codice da dare agli amici.'
             : 'Torneo online con $_posti posti.\nCosto di creazione · $costo monete\n'
                 '${quota == 0 ? 'Ingresso libero · Nessun montepremi' : 'Ingresso · $quota monete\nA posti esauriti, ${preventivo['commissione']} monete di trattenuta e $montepremi monete al montepremi (${premi.join(' / ')}).'}'
-                '\nPer giocare anche tu, iscriviti dopo averlo creato. Se mancano iscritti alla scadenza, ricevi il rimborso della creazione.',
+                '\nPer giocare anche tu, iscriviti dopo averlo creato. Alla scadenza i rivali simulati possono completare i posti pagando la quota. Se il torneo viene annullato, ricevi il rimborso della creazione.',
             style: const TextStyle(color: kTesto)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
@@ -177,10 +178,10 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     final mondiale = f['mondiale'] == true;
     final si = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
       scrollable: true, title: Text(mondiale ? 'Torneo mondiale' : 'Finale del circuito'),
-      content: Text(mondiale ? "${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\nTabellone da 4 a 8 giocatori. Quarti al meglio di 5. Semifinali al meglio di 7 con 90 secondi di pausa dopo il quarto enigma. Finale al meglio di 10 con tre minuti di pausa dopo il quinto. Sul 5–5 contano indizi, tentativi e tempo totali, poi l’ordine di iscrizione. Il ticket torna disponibile se esci prima dell’inizio o il torneo viene annullato." : '${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\n'
+      content: Text(mondiale ? "${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\nTabellone da 4 a 8 giocatori. Quarti al meglio di 5. Semifinali al meglio di 7 con 90 secondi di pausa dopo il quarto enigma. Finale al meglio di 10 con tre minuti di pausa dopo il quinto. Sul 5–5 contano indizi, tentativi e tempo totali, poi l’ordine di iscrizione. Anche i rivali simulati devono avere il ticket. Il ticket torna disponibile se esci prima dell’inizio o il torneo viene annullato." : '${_dataFinale(f['inizio'] ?? f['iscrizioniFino'])}\n\n'
         'Torneo a punteggio da 4 a 32 giocatori. A parità di punti contano soluzioni, tempo e ordine di iscrizione. '
         'Il podio richiede almeno una soluzione. Il primo vince il ticket mondiale e 30 giorni senza video. Il secondo ne vince 7, il terzo 3. '
-        'I quattro ticket vengono restituiti se la finale viene annullata o se esci prima dell’inizio.'),
+        'I rivali simulati accedono con quattro ticket e concorrono agli stessi premi. I quattro ticket vengono restituiti se la finale viene annullata o se esci prima dell’inizio.'),
       actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Indietro')),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(mondiale ? 'Usa il ticket mondiale' : 'Iscriviti con 4 ticket'))],
     ));
@@ -227,7 +228,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     if (fascia == null || !mounted || _occupato) return;
     final conferma = await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title: const Text('Conferma la qualificazione'),
-      content: Text(_dataFinale(fascia['inizio']) + (scelto != null
+      content: Text(_dataFinale(fascia['inizio']) + '\nAnche i rivali simulati pagano la quota e possono vincere il ticket.' + (scelto != null
         ? '\nLa quota o il vantaggio della prenotazione seguono la nuova fascia.'
         : quota == 0 ? '\nIngresso gratis grazie alla tua vittoria.' : '\nQuota · $quota monete')),
       actions: [
@@ -855,6 +856,8 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
               if (t['tabellone'] is Map) ...[
                 const SizedBox(height: 10),
                 Text('Tabellone', style: serif(18)),
+                if ((t['rivali'] as List? ?? const []).isNotEmpty)
+                  Text("Rivali simulati · ${(t['rivali'] as List).join(', ')}", style: const TextStyle(color: kSmorto)),
                 if (_mieSerie(t).isNotEmpty) TextButton.icon(onPressed:_apriStoricoSerie,
                   icon:const Icon(Icons.history),label:const Text('Le tue manche concluse')),
                 for (final (i, turno) in ((t['tabellone'] as Map)['sfide'] as List? ?? const []).indexed) ...[
@@ -871,7 +874,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                 const SizedBox(height: 12),
                 Text('Classifica finale', style: serif(19)),
                 for (final r in risultato['classifica'] as List? ?? const [])
-                  Text('${(r as Map)['posizione']}° @${r['nick']}${r['punti'] != null ? ' · ${r['punti']} punti' : ''}'
+                  Text('${(r as Map)['posizione']}° @${r['nick']}${r['simulato']==true ? ' · Rivale' : ''}${r['punti'] != null ? ' · ${r['punti']} punti' : ''}'
                       '${r['premioCircuito'] != null ? ' · ${r['premioCircuito']}' : ''}'
                       '${(r['premio'] as num? ?? 0) > 0 ? ' · +${r['premio']} monete' : ''}',
                       style: const TextStyle(color: kTesto)),

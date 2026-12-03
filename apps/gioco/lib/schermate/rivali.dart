@@ -29,7 +29,7 @@ Future<void> mostraProfiloRivale(BuildContext context, Map p) => showDialog<void
           _ritratto(p, 40),
           const SizedBox(height: 12),
           Text('@${p['nick']}', style: const TextStyle(color: kOroChiaro)),
-          const Text('Rivale simulato della Classica', style: TextStyle(color: kSmorto)),
+          const Text('Rivale simulato di AFFINITY', style: TextStyle(color: kSmorto)),
           const SizedBox(height: 12),
           Text(p['bio'], textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
         ]),
@@ -97,7 +97,7 @@ class _RivaliClassicaState extends State<RivaliClassica> {
               Text('Circuito dei rivali', style: serif(23, color: kOroChiaro)),
               const SizedBox(height: 6),
               const Text(
-                  'I rivali simulati della Classica si sfidano ogni due ore. Una vittoria vale 3 punti, un pareggio 1.',
+                  'Ogni due ore due rivali simulati giocano una Classificata. Una vittoria vale 3 punti, un pareggio 1.',
                   style: TextStyle(color: kSmorto)),
               const SizedBox(height: 12),
               for (final p in rivali)

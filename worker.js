@@ -2945,7 +2945,17 @@ export class Utenti extends DurableObject {
         return r.json().catch(() => ({}));
       } };
   }
-  async incontroRivali(ora) { return Rivali.incontroCircuito(this.ctx.storage,this.env,ora); }
+  async incontroRivali(ora) {
+    const st=this.ctx.storage;
+    for (const [chiave,codice] of await st.list({prefix:"rivale-attivo:"})) {
+      const uid=chiave.slice("rivale-attivo:".length);
+      const gara=await st.get("dl:"+codice);
+      if (gara?.a.id===uid && gara.b?.rivale && !gara.vincitore && ora-gara.a.visto>45000)
+        await Rivali.partitaRivale(st,this.env,gara,uid,null,ora);
+    }
+    await Rivali.incontroCircuito(st,this.env,ora);
+    this.cache?.delete("cl-duelli");
+  }
   async alarm() { prendiSegreti(this.env); try { await EcoU.sveglia(this.ecoCx(null)); } catch (e) {} }
   // true/false se il server conosce le risposte di quell'enigma; null se non può controllarlo (enigmi di club, personali…)
   async rispostaGiusta(enigmaId, parola) {
@@ -3381,14 +3391,15 @@ export class Utenti extends DurableObject {
     if (p === "duello-stato" || p === "duello-mossa") {
       let d = await st.get("dl:" + String(b.codice || u.searchParams.get("codice") || "").replace(/\D/g, "").slice(0, 4));
       if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
-      if (d.a.id === s.id && d.classica && d.casuale && !d.b && Date.now()-d.t>=5000) {
+      if (d.a.id === s.id && d.casuale && !d.b && Date.now()-d.t>=5000) {
         d = await Rivali.assegnaRivale(st,d.codice,s.id,Date.now());
       }
       if (!d) return J({errore:"Duello scaduto."},404);
-      if (d.b?.rivale && d.classica && d.a.id === s.id) {
+      if (d.b?.rivale && d.a.id === s.id) {
         const gara=await Rivali.partitaRivale(st,this.env,d,s.id,p === "duello-mossa" ? b : null,Date.now());
         if (!gara) return J({errore:"Il duello è cambiato."},409);
-        if (gara.a.risolta && gara.vincitore===gara.a.nick)
+        if (!gara.classica && gara.vincitore) this.cache?.delete("cl-duelli");
+        if (gara.classica && gara.a.risolta && gara.vincitore===gara.a.nick)
           await this.premiaDuello(gara,s.id,"Hai risolto l’enigma della Classica!");
         return J({ok:true,duello:this.vistaDuello(gara,s.id)});
       }
@@ -3650,6 +3661,11 @@ export class Utenti extends DurableObject {
       const valori = amici ? tutti.filter((x) => amici.has(x[0])) : tutti;
       const out = [], sigle = {};
       for (let i = 0; i < valori.length && out.length < 100; i++) {
+        const rivale = tipo === "duelli" && Rivali.profiloRivale(valori[i][0]);
+        if (rivale) {
+          out.push({...rivale, pos:out.length+1, valore:valori[i][1], io:false, sigla:""});
+          continue;
+        }
         const u = await st.get("u:" + valori[i][0]); if (!u || u.bloccato) continue;
         const cn = await st.get("ucl:" + valori[i][0]); let sigla = "";
         if (cn) { sigle[cn] = sigle[cn] ?? ((await st.get("cl:" + cn.toLowerCase())) || {}).sigla ?? cn.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase(); sigla = sigle[cn]; }
@@ -3663,16 +3679,21 @@ export class Utenti extends DurableObject {
       await this.chiudiTorneo();
       await this.chiudiMeseInfinity();
       await this.chiudiStagione();
-      const w = weekendTorneo(), tk = "tn:" + w.chiave, tn = (await st.get(tk)) || { membri: {} };
-      if (!tn.enigmi) {
-        const disponibili = [...percorsi.weekend];
-        tn.enigmi = [];
-        while (tn.enigmi.length < 5) {
-          const i = crypto.getRandomValues(new Uint32Array(1))[0] % disponibili.length;
-          tn.enigmi.push(disponibili.splice(i, 1)[0]);
+      const w = weekendTorneo(), tk = "tn:"+w.chiave;
+      const tn = await st.transaction(async tx=>{
+        const gara=await tx.get(tk) || {membri:{}};
+        if (!gara.enigmi) {
+          const liberi=[...percorsi.weekend];
+          gara.enigmi=[];
+          while (gara.enigmi.length<5) {
+            const i=crypto.getRandomValues(new Uint32Array(1))[0]%liberi.length;
+            gara.enigmi.push(liberi.splice(i,1)[0]);
+          }
         }
-        await st.put(tk, tn);
-      }
+        if (w.attivo) await Rivali.weekend(tx,gara,Date.now(),true);
+        await tx.put(tk,gara);
+        return gara;
+      });
       if (p === "torneo-esito") {
         if (!w.attivo || b.weekend !== w.chiave) return J({ errore: "Il torneo si gioca sabato e domenica." }, 400);
         const i = Math.floor(+b.indice), indizi = Math.floor(+b.indizi || 0), sec = Math.floor(+b.secondi || 0);
@@ -3691,7 +3712,7 @@ export class Utenti extends DurableObject {
         tn.membri = aggiornato.membri;
       }
       const out = [];
-      for (const [id, m] of Object.entries(tn.membri)) { const u = await st.get("u:" + id); if (u) out.push({ nick: u.nick, punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
+      for (const [id, m] of Object.entries(tn.membri)) { const u = Rivali.profiloRivale(id) || await st.get("u:" + id); if (u) out.push({ nick: u.nick, ...(u.simulato ? {simulato:true} : {}), punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
       out.sort((a, b) => b.punti - a.punti || b.fatti - a.fatti);
       const mio = tn.membri[s.id] || { p: 0, fatti: [] };
       return J({ weekend: w.chiave, enigmi: tn.enigmi, attivo: w.attivo, classifica: out.slice(0, 50), posizione: out.findIndex((x) => x.io) + 1, mio: { punti: mio.p, fatti: mio.fatti }, premi: PREMI_TORNEO });
@@ -3701,7 +3722,21 @@ export class Utenti extends DurableObject {
       // dicembre 2026: «Classica» online = stesso abbinamento in una coda separata, partita amichevole (il rating non cambia)
       const classica = p === "duello-classica-cerca", kc = classica ? "dqc" : "dq";
       const ora = Date.now();
+      if (p === "duello-cerca") {
+        const codice=await st.get("rivale-attivo:"+s.id);
+        const gara=codice && await st.get("dl:"+codice);
+        if (gara?.a.id===s.id && gara.b?.rivale && !gara.vincitore && ora-gara.a.visto>45000) {
+          await Rivali.partitaRivale(st,this.env,gara,s.id,null,ora);
+          this.cache?.delete("cl-duelli");
+        }
+      }
       return st.transaction(async txn => {
+        if (p === "duello-cerca") {
+          const aperto=await txn.get("rivale-attivo:"+s.id);
+          const gara=aperto && await txn.get("dl:"+aperto);
+          if (gara?.a.id===s.id && gara.b?.rivale && !gara.vincitore && ora-gara.t<3600000)
+            return J({ok:true, duello:this.vistaDuello(gara,s.id)});
+        }
         const elo = (await txn.get("de:" + s.id)) || EcoC.RATING_INIZIALE;
         let coda = ((await txn.get(kc)) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
         if (p === "duello-annulla") {
@@ -3863,10 +3898,26 @@ export class Utenti extends DurableObject {
     if (w.attivo) return;
     if (await st.get("tnChiuso:" + w.chiave)) return;
     await st.put("tnChiuso:" + w.chiave, true);
-    const tn = await st.get("tn:" + w.chiave); if (!tn) return;
+    const tn = await st.transaction(async tx=>{
+      const gara=await tx.get("tn:"+w.chiave);
+      if (gara?.weekendRivali) {
+        const lunedi=new Date(w.chiave+"T12:00:00Z");
+        lunedi.setUTCDate(lunedi.getUTCDate()+2);
+        // Fuso di Roma alla mezzanotte del lunedì successivo.
+        const locale=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",hour:"numeric",hourCycle:"h23"}).format(lunedi));
+        const fine=+lunedi-locale*3600000;
+        await Rivali.weekend(tx,gara,fine-1);
+        await tx.put("tn:"+w.chiave,gara);
+      }
+      return gara;
+    }); if (!tn) return;
     const ord = Object.entries(tn.membri).filter(([, m]) => m.p > 0).sort((a, b) => b[1].p - a[1].p || b[1].fatti.length - a[1].fatti.length);
-    for (let i = 0; i < Math.min(3, ord.length); i++)
-      await this.regalo(ord[i][0], { monete: PREMI_TORNEO[i], oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
+    for (let i = 0; i < Math.min(3, ord.length); i++) {
+      const id=ord[i][0], rif="weekend:"+w.chiave+":"+id;
+      if (Rivali.profiloRivale(id))
+        await EcoL.muovi(st,id,{chiave:rif,tipo:"torneo-premio",monete:PREMI_TORNEO[i],rif},this.adesso());
+      else await this.regalo(id, { monete: PREMI_TORNEO[i], chiave:rif, oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
+    }
   }
   // ---- Giocatori simulati anche nelle stanze: in sala d'attesa, dopo 20-35 secondi senza che la stanza
   // si riempia, entrano uno alla volta (2v2 fino a 4, battaglia fino a 4); se chi ha creato la stanza la avvia
