@@ -83,6 +83,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   }
 
   Future<void> _sfida(String nick) async {
+    if (g.prossimoSolo != null) return _messaggio(Gioco.avvisoPercorsoSolo);
     final tipo = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -127,6 +128,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   }
 
   Future<void> _gioca(Map<String, dynamic> sf) async {
+    if (g.prossimoSolo != null) return _messaggio(Gioco.avvisoPercorsoSolo);
     final avversario = sf['avversario'];
     Map<String, dynamic>? esito;
     if (sf['tipo'] == 'filo') {
@@ -238,6 +240,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
       );
 
   Future<void> _giocaCondiviso() async {
+    if (g.prossimoSolo != null) return _messaggio(Gioco.avvisoPercorsoSolo);
     var t = _enigmaCondiviso.text.trim();
     final i = t.indexOf('/e/');
     if (i >= 0) t = Uri.decodeComponent(t.substring(i + 3).split(RegExp(r'[?#\s]')).first);

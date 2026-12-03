@@ -449,25 +449,17 @@ class _SchermataHomeState extends State<SchermataHome> {
   Widget build(BuildContext context) {
     final pr = g.progressi;
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
-    if (g.prossimoSolo != null) {
-      return Scaffold(body: Cosmo(scena: 'osservatorio', child: SafeArea(child: ListView(
-        padding: const EdgeInsets.all(24), children: [
-          const Center(child: MarchioAffinity(altezza: 48, scritta: true)),
-          const SizedBox(height: 32),
-          Center(child: OrbGioca(dimensione: 210, titolo: 'SOLO', sotto: 'ENIGMA ${g.soloRisolti + 1} DI 10',
-            trama: kImgArte('osservatorio'), onTap: _soloIniziale)),
-          const SizedBox(height: 24),
-          Text('La tua prima costellazione', textAlign: TextAlign.center, style: serif(24, color: kOroTitolo)),
-          const SizedBox(height: 8),
-          Text('${g.soloRisolti}/10 parole trovate. Completa la costellazione per sfidare un altro giocatore in Classica.',
-            textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
-          if (!g.account.registrato) TextButton(onPressed: () => Navigator.of(context)
-              .pushAndRemoveUntil(rottaBenvenuto(g), (_) => false), child: const Text('Accedi al tuo account')),
-          if (g.account.admin) TextButton(onPressed: _apriAdmin, child: const Text('Pannello amministratore')),
-        ]))));
-    }
+    final iniziale = g.prossimoSolo != null;
+    final evidenza = iniziale ? const <Widget>[] : _inEvidenza(nuovo);
     return Scaffold(
       backgroundColor: kInchiostro,
+      bottomNavigationBar: _Dock(
+        onHome: () {},
+        onModes: () => _apri(SchermataAltreModalita(gioco: g)),
+        onShop: _negozio,
+        onClub: () => _apri(SchermataClub(gioco: g)),
+        onAethra: () => _apri(SchermataParlaAethra(gioco: g)),
+      ),
       body: Cosmo(scena: 'osservatorio', 
         intensitaNebulosa: .36,
         accento: kViola,
@@ -511,15 +503,24 @@ class _SchermataHomeState extends State<SchermataHome> {
                   ApparizioneCosmica(
                     child: _Hero(
                       vittorie: g.vittorieClassiche,
+                      enigmiSoloRisolti: iniziale ? g.soloRisolti : null,
+                      totaleSolo: g.catalogo.solo.length,
+                      onBloccato: () => _avvisa(Gioco.avvisoPercorsoSolo),
                       onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
                       onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
                       onStorie: () => _apri(SchermataStorie(gioco: g)),
-                      onSolo: () => _apri(SchermataModalita(gioco: g, soloFocus: true)),
+                      onSolo: iniziale ? _soloIniziale : () => _apri(SchermataModalita(gioco: g, soloFocus: true)),
                       onTornei: () => _apri(SchermataCompetizioni(gioco: g)),
                       onParty: () => _apri(SchermataPartyHub(gioco: g)),
                       onRuota: () => _apri(SchermataRuota(gioco: g)),
                     ),
                   ),
+                  if (iniziale && !g.account.registrato)
+                    TextButton(
+                      onPressed: () => Navigator.of(context)
+                          .pushAndRemoveUntil(rottaBenvenuto(g), (_) => false),
+                      child: const Text('Accedi al tuo account'),
+                    ),
                   const SizedBox(height: 14),
                   if (_versioneNuova != null) ...[
                     _Avviso(
@@ -560,24 +561,17 @@ class _SchermataHomeState extends State<SchermataHome> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  if (_inEvidenza(nuovo).isNotEmpty) ...[
+                  if (evidenza.isNotEmpty) ...[
                     Row(children: [
                       const Icon(Icons.auto_awesome, color: kOroChiaro, size: 20),
                       const SizedBox(width: 8),
                       Text('Dal cielo di oggi', style: serif(18, color: kOroTitolo)),
                     ]),
                     const SizedBox(height: 8),
-                    ..._inEvidenza(nuovo),
+                    ...evidenza,
                   ],
                 ],
               ),
-            ),
-            _Dock(
-              onHome: () {},
-              onModes: () => _apri(SchermataAltreModalita(gioco: g)),
-              onShop: _negozio,
-              onClub: () => _apri(SchermataClub(gioco: g)),
-              onAethra: () => _apri(SchermataParlaAethra(gioco: g)),
             ),
 
           ]),
@@ -653,9 +647,14 @@ class _Pallino extends StatelessWidget {
 /// Hub principale: una sola grande orbe online, con accessi rapidi alle attività.
 class _Hero extends StatefulWidget {
   final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onStorie;
-  final int vittorie;
+  final int vittorie, totaleSolo;
+  final int? enigmiSoloRisolti;
+  final VoidCallback onBloccato;
   const _Hero({
     required this.vittorie,
+    required this.enigmiSoloRisolti,
+    required this.totaleSolo,
+    required this.onBloccato,
     required this.onClassificata,
     required this.onClassica,
     required this.onSolo,
@@ -670,6 +669,7 @@ class _Hero extends StatefulWidget {
 class _HeroState extends State<_Hero> {
   bool _preferisceClassificata = true;
   bool get _classificata => _preferisceClassificata && widget.vittorie >= 10;
+  bool get _iniziale => widget.enigmiSoloRisolti != null;
   @override
   // Nessuno sfondo proprio: orbe e accessi stanno direttamente sul cielo della home,
   // senza il riquadro con immagine che stonava col resto.
@@ -677,29 +677,42 @@ class _HeroState extends State<_Hero> {
         Padding(padding: const EdgeInsets.fromLTRB(6, 48, 6, 16), child: Column(children: [
           LayoutBuilder(builder: (_, bounds) => OrbGioca(
             dimensione: (bounds.maxWidth * .66).clamp(155.0, 248.0).toDouble(),
-            titolo: _classificata ? 'CLASSIFICATA' : 'CLASSICA', sotto: 'ONLINE · 1 CONTRO 1',
-            trama: Aspetto.orbe == kImgSfondo ? kImgArte(_classificata ? 'anfiteatro' : 'osservatorio') : Aspetto.orbe,
-            onTap: _classificata ? widget.onClassificata : widget.onClassica)),
+            titolo: _iniziale ? 'SOLO' : _classificata ? 'CLASSIFICATA' : 'CLASSICA',
+            sotto: _iniziale ? 'ENIGMA ${widget.enigmiSoloRisolti! + 1} DI ${widget.totaleSolo}' : 'ONLINE · 1 CONTRO 1',
+            trama: Aspetto.orbe == kImgSfondo ? kImgArte(!_iniziale && _classificata ? 'anfiteatro' : 'osservatorio') : Aspetto.orbe,
+            onTap: _iniziale ? widget.onSolo : _classificata ? widget.onClassificata : widget.onClassica)),
+          if (_iniziale) ...[
+            Text('La tua prima costellazione', textAlign: TextAlign.center, style: serif(22, color: kOroTitolo)),
+            const SizedBox(height: 4),
+            Text('${widget.enigmiSoloRisolti}/${widget.totaleSolo} risolti · Sblocca la Classica 1v1',
+              textAlign: TextAlign.center, style: const TextStyle(color: kTesto)),
+            const SizedBox(height: 10),
+          ],
           Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(
             color: const Color(0xEB110D25), borderRadius: BorderRadius.circular(28),
             border: Border.all(color: kBordoOro)),
             child: Wrap(alignment: WrapAlignment.center, children: [
-              _ModalitaHomeChip(testo: widget.vittorie >= 10 ? 'Classificata' : 'Classificata · ${widget.vittorie}/10', icona: widget.vittorie >= 10 ? Icons.emoji_events_rounded : Icons.lock_outline,
-                selezionata: _classificata, onTap: () {
+              _ModalitaHomeChip(testo: _iniziale || widget.vittorie >= 10 ? 'Classificata' : 'Classificata · ${widget.vittorie}/10',
+                icona: !_iniziale && widget.vittorie >= 10 ? Icons.emoji_events_rounded : Icons.lock_outline,
+                selezionata: !_iniziale && _classificata, onTap: () {
+                  if (_iniziale) return widget.onBloccato();
                   if (widget.vittorie >= 10) { setState(() => _preferisceClassificata = true); return; }
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vinci 10 partite in Classica 1v1 per sbloccare la Classificata.')));
                 }),
-              _ModalitaHomeChip(testo: 'Classica', icona: Icons.public_rounded,
-                selezionata: !_classificata, onTap: () => setState(() => _preferisceClassificata = false)),
+              _ModalitaHomeChip(testo: 'Classica', icona: _iniziale ? Icons.lock_outline : Icons.public_rounded,
+                selezionata: !_iniziale && !_classificata, onTap: _iniziale ? widget.onBloccato
+                  : () => setState(() => _preferisceClassificata = false)),
             ])),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(child: _OrbeAccessoHome(titolo: 'Competizioni', sotto: 'Tornei e leghe',
-              icona: Icons.emoji_events_rounded, colore: kOroChiaro, onTap: widget.onTornei)),
+              icona: Icons.emoji_events_rounded, colore: kOroChiaro, bloccata: _iniziale,
+              onTap: _iniziale ? widget.onBloccato : widget.onTornei)),
             Expanded(child: _OrbeAccessoHome(titolo: 'Solo Mode', sotto: 'In singolo',
               icona: Icons.person_rounded, colore: kViola, onTap: widget.onSolo)),
             Expanded(child: _OrbeAccessoHome(titolo: 'Party Mode', sotto: 'Con gli amici',
-              icona: Icons.groups_rounded, colore: const Color(0xFFFF9ACD), onTap: widget.onParty)),
+              icona: Icons.groups_rounded, colore: const Color(0xFFFF9ACD), bloccata: _iniziale,
+              onTap: _iniziale ? widget.onBloccato : widget.onParty)),
           ]),
         ])),
         Positioned(top: 4, left: 4, child: OutlinedButton.icon(
@@ -726,7 +739,9 @@ class _OrbeAccessoHome extends StatelessWidget {
   final IconData icona;
   final Color colore;
   final VoidCallback onTap;
-  const _OrbeAccessoHome({required this.titolo, required this.sotto, required this.icona, required this.colore, required this.onTap});
+  final bool bloccata;
+  const _OrbeAccessoHome({required this.titolo, required this.sotto, required this.icona, required this.colore,
+    required this.onTap, this.bloccata = false});
   @override
   Widget build(BuildContext context) {
     final (scena, segno) = switch (icona) {
@@ -745,7 +760,10 @@ class _OrbeAccessoHome extends StatelessWidget {
           child: SigilloStellare(segno, colore, 54)),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, child: Text(titolo, style: serif(17, spacing: 0))),
-        Text(sotto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kTesto)),
+        if (bloccata)
+          const Text('Dopo il Solo', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: kOroChiaro))
+        else
+          Text(sotto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kTesto)),
       ])));
   }
 }

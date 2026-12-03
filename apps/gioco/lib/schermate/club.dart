@@ -126,6 +126,7 @@ class _SchermataClubState extends State<SchermataClub> {
   }
 
   Future<void> _enigmaDelGiorno() async {
+    if (g.prossimoSolo != null) return _avviso(context, Gioco.avvisoPercorsoSolo);
     final c = _c!;
     var id = (c['enigma'] as Map?)?['id']?.toString();
     if (id == null) {
@@ -148,6 +149,7 @@ class _SchermataClubState extends State<SchermataClub> {
   }
 
   Future<void> _giocaGuerra(int i, String id) async {
+    if (g.prossimoSolo != null) return _avviso(context, Gioco.avvisoPercorsoSolo);
     final e = _enigma(id);
     if (e == null) return _avviso(context, 'Enigma non disponibile su questo telefono: aggiorna l\'app.');
     final p = await _gioca(e, 'GUERRA · ${i + 1}/3');
@@ -307,6 +309,7 @@ class _SchermataClubState extends State<SchermataClub> {
       case 'profilo':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataProfiloPubblico(gioco: g, nick: nick)));
       case 'duello':
+        if (g.prossimoSolo != null) return _avviso(context, Gioco.avvisoPercorsoSolo);
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataDuello(gioco: g, invita: nick, amichevole: true)));
       case 'vice':
         await _fai('club-vice', {'nick': nick});

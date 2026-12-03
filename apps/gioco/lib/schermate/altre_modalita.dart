@@ -38,6 +38,7 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
 
   @override
   Widget build(BuildContext context) {
+    final iniziale = g.prossimoSolo != null;
     final completata = g.progressi.dailyFatta(g.oggiDaily);
     return Scaffold(
       backgroundColor: kInchiostro,
@@ -48,19 +49,19 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
         ])),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
           CartaDestinazione(titolo: 'Daily', principale: true,
-            descrizione: completata ? 'La parola di oggi è completata. Un nuovo enigma ti aspetta domani.' : 'Una parola al giorno, lo stesso enigma per tutta la community.',
+            descrizione: iniziale ? Gioco.avvisoPercorsoSolo : completata ? 'La parola di oggi è completata. Un nuovo enigma ti aspetta domani.' : 'Una parola al giorno, lo stesso enigma per tutta la community.',
             arte: kImgArte('orizzonte'), icona: Icons.wb_twilight_rounded,
-            azione: completata ? 'Completata' : 'Gioca il Daily',
-            onTap: completata ? null : _daily),
+            azione: iniziale ? 'Dopo il Solo' : completata ? 'Completata' : 'Gioca il Daily',
+            onTap: iniziale || completata ? null : _daily),
           const SizedBox(height: 16),
           CartaDestinazione(titolo: 'Storie', descrizione: 'Detective, Avventura e la tua biblioteca di espansioni.',
             arte: kImgArte('atlante'), icona: Icons.auto_stories_rounded, azione: 'Apri Storie',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStorie(gioco: g)))),
           const SizedBox(height: 16),
-          CartaDestinazione(titolo: 'Minigiochi', descrizione: 'Catena, Intruso, Ponte, Ordina e Svela. Scegli la tua prossima sfida.',
+          CartaDestinazione(titolo: 'Minigiochi', descrizione: iniziale ? Gioco.avvisoPercorsoSolo : 'Catena, Intruso, Ponte, Ordina e Svela. Scegli la tua prossima sfida.',
             arte: kImgArte('neurale'), icona: Icons.sports_esports_rounded,
-            accento: kCiano, azione: 'Scegli un minigioco',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            accento: kCiano, azione: iniziale ? 'Dopo il Solo' : 'Scegli un minigioco',
+            onTap: iniziale ? null : () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => SchermataMinigiochi(gioco: g)))),
         ])),
       ]))),

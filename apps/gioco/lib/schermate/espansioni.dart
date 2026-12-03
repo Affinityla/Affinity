@@ -152,6 +152,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     );
     if (!mounted) return;
     if (scelta == 'demo' && demo != null) {
+      if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
       if (pacchetto['demo'] is Map) { await _provaStoria(pacchetto); }
       else { await Navigator.push(context, MaterialPageRoute(builder: (pagina) => Allenamento(
         gioco: widget.gioco, enigma: demo, titolo: 'Enigma dimostrativo', esci: () => Navigator.pop(pagina),
@@ -160,6 +161,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
   }
 
   Future<void> _provaStoria(Map<String, dynamic> p) async {
+    if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
     if (_occupato || p['demo'] is! Map || p['possiede'] == true) return;
     final e = _demo(p)!;
     final g = widget.gioco, account = g.account.codice;
@@ -212,6 +214,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
       await _acquista(pacchetto);
       return;
     }
+    if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
     final enigmi = <Enigma>[];
     for (final dato in pacchetto['enigmi'] as List? ?? const []) {
       try {

@@ -56,6 +56,7 @@ class _FinaleDemo extends StatelessWidget {
 
 extension _PaginaStorie on _EspansioniNegozioState {
   Future<void> _modalita(Widget pagina) async {
+    if (widget.gioco.prossimoSolo != null) return _avvisa(Gioco.avvisoPercorsoSolo);
     await Navigator.push(context, MaterialPageRoute(builder: (_) => pagina));
     if (mounted) await _carica();
   }

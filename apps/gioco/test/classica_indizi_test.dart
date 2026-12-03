@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/home.dart';
+import 'package:affinity/schermate/altre_modalita.dart';
+import 'package:affinity/schermate/negozio.dart';
+import 'package:affinity/schermate/club.dart';
 import 'package:affinity/widget/orbi.dart';
 import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
@@ -80,7 +83,7 @@ void main() {
     }
   });
 
-  testWidgets('La Home apre il primo enigma Solo e registra la parola giocata', (tester) async {
+  testWidgets('La Home completa resta disponibile e il primo Solo registra la soluzione', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -88,6 +91,38 @@ void main() {
     final g = await preparaGioco(tester, server: server);
     await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataHome(gioco: g)));
     expect(find.text('La tua prima costellazione'), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-home')), findsOneWidget);
+    expect(find.text('Storie'), findsOneWidget);
+    expect(find.text('Party Mode'), findsOneWidget);
+    expect(find.text('Competizioni'), findsOneWidget);
+    expect(find.bySemanticsLabel('Parla con Aethra'), findsOneWidget);
+    await tester.tap(find.text('Classica'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text(Gioco.avvisoPercorsoSolo), findsOneWidget);
+    expect(find.byType(SchermataDuello), findsNothing);
+
+    Future<void> controllaDestinazione(String voce, Type pagina) async {
+      await tester.tap(find.text(voce));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(pagina), findsOneWidget);
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await controllaDestinazione('Shop', SchermataNegozio);
+    await controllaDestinazione('Club', SchermataClub);
+    await tester.tap(find.text('Modalità'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SchermataAltreModalita), findsOneWidget);
+    expect(find.text('Daily'), findsOneWidget);
+    expect(find.text('Minigiochi'), findsOneWidget);
+    expect(find.text('Dopo il Solo'), findsNWidgets(2));
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(OrbGioca), findsOneWidget);
     await tester.tap(find.byType(OrbGioca));
     await tester.pump();

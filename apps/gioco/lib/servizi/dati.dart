@@ -501,6 +501,7 @@ class Gioco {
   }
 
   int get vittorieClassiche => prefs.getInt('$_chiavePercorso-vittorie') ?? 0;
+  static const avvisoPercorsoSolo = 'Completa i dieci enigmi iniziali in Solo per giocare a questa modalità.';
   Enigma? get prossimoSolo => soloRisolti < catalogo.solo.length ? catalogo.perId(catalogo.solo[soloRisolti]) : null;
 
   Future<void> risoltoInSolo(Enigma e, String tentativo) async {
