@@ -1844,7 +1844,7 @@ export class Raccolta extends DurableObject {
     // nel file). Verifichiamo il token come fa già il gioco (tokeninfo di Google), ma con
     // il Client ID web dedicato ad Aethra: chi si registra così non deve mai scegliere
     // una password, il nome arriva dal profilo Google la prima volta.
-    if (pth === "/api/aehtra/account-google" && req.method === "POST") {
+    if (["/api/aehtra/account-google", "/api/aehtra/account-google-web"].includes(pth) && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
       const idToken = String(j.idToken || "");
       if (!idToken) return J({ errore: "Token Google mancante." }, 400);
@@ -1862,8 +1862,9 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.put(chiave, acc);
       }
       const admin = (g.email_verified === true || g.email_verified === "true") && typeof g.email === "string" && g.email.toLowerCase() === (this.env.AETHRA_ADMIN_EMAIL || ADMIN_EMAIL_AEHTRA).toLowerCase();
-      const sessione = await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin });
-      if (!admin) return J({ ok: true, nome: acc.nome, sessione });
+      const sessione = await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin: admin && pth !== "/api/aehtra/account-google-web" });
+      // La sessione web è solo chat: non emette né sostituisce la credenziale del pannello Lab.
+      if (!admin || pth === "/api/aehtra/account-google-web") return J({ ok: true, nome: acc.nome, sessione });
       const chiaveAdmin = "lab-" + hex(crypto.getRandomValues(new Uint8Array(32)));
       const accesso = { impronta: await improntaToken(chiaveAdmin), sessione: await improntaToken(sessione), scade: Date.now() + DURATA_ACCESSO_LAB };
       await this.ctx.storage.transaction(async txn => {
@@ -5424,9 +5425,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account", { method: "POST", body: await req.text() }));
     }
-    if (u.pathname === "/api/aehtra/account-google" && req.method === "POST") {
+    if (["/api/aehtra/account-google", "/api/aehtra/account-google-web"].includes(u.pathname) && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      return stub.fetch(new Request("https://x/api/aehtra/account-google", { method: "POST", body: await req.text() }));
+      return stub.fetch(new Request("https://x" + u.pathname, { method: "POST", body: await req.text() }));
     }
     if (u.pathname === "/api/aehtra/account-esci" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
@@ -5969,6 +5970,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         try { anteprima = await req.clone().json(); } catch (e) {}
         if (anteprima && anteprima.gioco !== true && Array.isArray(anteprima.messages)) {
           const chi = await chiScriveAehtra(stub, req);
+          if (req.headers.get("x-aehtra-sessione-richiesta") === "1" && !chi.conto) return J({ errore: "Sessione scaduta. Esci e accedi di nuovo." }, 401);
           const ultimo = [...anteprima.messages].reverse().find((m) => m && m.role === "user");
           const conFoto = !!(ultimo && Array.isArray(ultimo.content) && ultimo.content.some((c) => c && c.type === "image_url"));
           const um = await usoAehtra(stub, chi, "msg", false);
@@ -5985,8 +5987,10 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // nessuna domanda per un'ora). waitUntil: continua anche dopo la
       // risposta, senza far aspettare chi ha scritto in chat.
       ctx.waitUntil(stub.fetch(new Request("https://x/api/aehtra/usato", { method: "POST" })).catch(() => {}));
+      const noAvvio = req.headers.get("x-aehtra-no-avvio") === "1";
       const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
       if (!info.url) {
+        if (noAvvio) return J({ errore: "Aethra è spenta. La chat web non avvia il pod." }, 503);
         // Decisione di Andrei (30/11/2026): solo chi ha fatto accesso
         // nell'app (account password o Google) può far accendere il pod
         // scrivendo in chat. Da anonimi si resta comunque liberi di
@@ -6201,9 +6205,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
         // (per esempio si è appena spento da solo); lo riaccendiamo solo se
         // chi scrive ha un account.
         const valida = await sessioneAehtraValida(stub, req);
-        if (valida) ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
+        if (valida && !noAvvio) ctx.waitUntil(avviaPodSeSpento(stub, info.url).catch(() => {}));
         return J(
-          { errore: valida ? "Aethra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aethra non risponde in questo momento." },
+          { errore: valida && !noAvvio ? "Aethra non risponde in questo momento: la sto accendendo, riprova tra un paio di minuti." : "Aethra non risponde in questo momento." },
           503
         );
       }
