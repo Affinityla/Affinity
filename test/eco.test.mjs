@@ -66,6 +66,8 @@ test("partite: importi calcolati dal server, idempotenti, XP una volta per enigm
   const [r1, r2] = await Promise.all([gioca("p-dup-1", "aehtra-1"), gioca("p-dup-1", "aehtra-1")]);
   assert.equal([r1.j.duplicato, r2.j.duplicato].filter(Boolean).length, 1, "stessa partita due volte insieme: un solo accredito");
   assert.equal((await saldo(a, g)).saldo.monete, 32, "il client non sceglie l'importo");
+  assert.equal((await gioca("p-formato", "aehtra-2", { risolta: "true" })).status, 400);
+  assert.equal((await gioca("p-formato", "aehtra-2", { extraSvelati: -1 })).status, 400);
   const riv = await gioca("p-dup-2", "aehtra-1");
   assert.equal(riv.j.xp, 0, "la rivincita non riaccredita XP"); assert.equal(riv.j.monete, 0, "né monete");
   assert.equal((await gioca("p-bad", "aehtra-2", { indizi: 9 })).status, 400);
@@ -612,7 +614,10 @@ test("duelli e lega: vittoria solo con la risposta giusta, la stessa parola non 
   const id = percorsi.classificata[0], giusta = RISP[id][0];
   const c = (await a.chiama("/api/acc/duello-crea", { token: g.token, corpo: { enigma: id } })).j;
   const codice = c.codice || (c.duello && c.duello.codice);
+  assert.equal((await a.chiama("/api/acc/duello-mossa", { token: g.token, corpo: { codice } })).status, 409);
   await a.chiama("/api/acc/duello-entra", { token: h.token, corpo: { codice } });
+  const incompleta = await a.chiama("/api/acc/duello-mossa", { token: h.token, corpo: { codice, risolta: true } });
+  assert.ok(!incompleta.j.duello.vincitore);
   let r = await a.chiama("/api/acc/duello-mossa", { token: h.token, corpo: { codice, risolta: true, parola: "sbagliata", tentativi: 1 } });
   assert.ok(!r.j.duello.vincitore, "risposta sbagliata: nessuna vittoria");
   r = await a.chiama("/api/acc/duello-mossa", { token: h.token, corpo: { codice, risolta: true, parola: giusta.toUpperCase(), tentativi: 2 } });
@@ -1320,4 +1325,116 @@ test("Affinità: pesi, tetto, vettori reali e parità fra il Worker e l'archivio
   }
   assert.ok(await percentualeTorneo(env,"candela","stoppino") >= 30);
   assert.ok(await percentualeTorneo(env,"candela","automobile") <= 5);
+});
+
+test("accesso al gioco: migrazione della sessione, scadenza e logout", async () => {
+  const a = crea();
+  const g = await a.giocatore("sessione");
+  const st = a.U.ctx.storage;
+  const [chiave] = (await st.list({ prefix: "s:" })).keys();
+  assert.ok(chiave.startsWith("s:h:") && !chiave.includes(g.token));
+  const entra = token => a.chiama("/api/acc/io", { token });
+  const sessione = await st.get(chiave);
+  await st.delete(chiave);
+  await st.put("s:" + g.token, sessione);
+  assert.equal((await entra(g.token)).status, 200);
+  assert.equal(await st.get("s:" + g.token), undefined);
+  assert.deepEqual(await st.get(chiave), sessione);
+  const secondo = await a.U.nuovaSessione(g.id);
+  assert.equal((await a.chiama("/api/acc/esci", { token: secondo, corpo: {} })).status, 200);
+  assert.equal((await entra(secondo)).status, 401);
+  a.orologio.ora += 30 * 86400000 - 1;
+  assert.equal((await entra(g.token)).status, 200);
+  a.orologio.ora++;
+  assert.equal((await entra(g.token)).status, 401);
+  assert.equal(await st.get(chiave), undefined);
+});
+
+test("Lab: credenziale amministrativa distinta, temporanea e revocabile", async t => {
+  const env = { AETHRA_ADMIN_EMAIL: "responsabile@example.test", GOOGLE_WEB_CLIENT_ID_AEHTRA: "lab-test" };
+  const a = crea(env);
+  const stub = { sub: "lab-test", aud: env.GOOGLE_WEB_CLIENT_ID_AEHTRA, email: env.AETHRA_ADMIN_EMAIL, email_verified: false };
+  t.mock.method(globalThis, "fetch", async () => Response.json(stub));
+  const login = async () => (await a.chiama("/api/aehtra/account-google", { corpo: { idToken: "test" } })).j;
+  const pannello = async k => (await a.chiama("/api/aehtra/piani-elenco?k=" + encodeURIComponent(k))).status;
+  assert.equal((await login()).chiaveAdmin, undefined);
+  stub.email_verified = true;
+  const primo = await login();
+  assert.ok(primo.chiaveAdmin && primo.chiaveAdmin !== a.env.AFFINITY_TOKEN);
+  const secondo = await login();
+  assert.equal(await pannello(primo.chiaveAdmin), 403);
+  assert.equal(await pannello(secondo.chiaveAdmin), 200);
+  await a.chiama("/api/aehtra/account-esci", { corpo: { sessione: secondo.sessione } });
+  assert.equal(await pannello(secondo.chiaveAdmin), 403);
+  const terzo = await login();
+  const st = a.R.ctx.storage;
+  const accesso = await st.get("lab:accesso");
+  assert.ok(!JSON.stringify(accesso).includes(terzo.chiaveAdmin));
+  assert.ok(accesso.scade > Date.now() && accesso.scade <= Date.now() + 8 * 3600000);
+  await st.put("lab:accesso", { ...accesso, scade: Date.now() - 1 });
+  assert.equal(await pannello(terzo.chiaveAdmin), 403);
+});
+
+test("Google rispetta la sospensione dell'account di gioco", async t => {
+  const a = crea({ GOOGLE_CLIENT_ID: "gioco-test" });
+  const g = await a.giocatore("sospeso");
+  const st = a.U.ctx.storage;
+  const u = await st.get("u:" + g.id);
+  await st.put("u:" + g.id, { ...u, bloccato: true });
+  const prima = await st.list({ prefix: "s:" });
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    aud: a.env.GOOGLE_CLIENT_ID, email_verified: true, email: u.email,
+  }));
+  const r = await a.chiama("/api/acc/google", { corpo: { credential: "test" } });
+  assert.equal(r.status, 403);
+  assert.equal(r.j.salvataggio, undefined);
+  assert.equal(r.j.token, undefined);
+  assert.deepEqual(await st.list({ prefix: "s:" }), prima);
+});
+
+test("web: risposte personali fuori dalla cache, risorse del gioco disponibili offline", async () => {
+  const { default: worker } = await import("../eco/worker_avventure.js");
+  const url = "https://affinity.test";
+  const a = crea();
+  const g = await a.giocatore("privato");
+  const req = new Request(url + "/api/acc/io", { headers: { authorization: "Bearer " + g.token } });
+  const r = await worker.fetch(req, a.env, {});
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+  const { runInNewContext } = await import("node:vm");
+  const { readFile } = await import("node:fs/promises");
+  const eventi = {};
+  const eliminate = [];
+  const copie = new Map();
+  let online = true;
+  const self = { location: new URL(url), addEventListener(tipo, f) { eventi[tipo] = f; }, clients: { async claim() {} } };
+  runInNewContext(await readFile(new URL("../sw.js", import.meta.url), "utf8"), {
+    self, URL, caches: {
+      async delete(nome) { eliminate.push(nome); },
+      async open() {
+        return { async put(k, v) { copie.set(k, v); }, async match(k) { return copie.get(k)?.clone(); } };
+      },
+    },
+    fetch: async () => {
+      if (!online) throw new Error("offline");
+      return new Response("gioco");
+    },
+  });
+  let attivazione;
+  eventi.activate({ waitUntil(p) { attivazione = p; } });
+  await attivazione;
+  assert.deepEqual(eliminate, ["affinity-app-v1"]);
+  const gestita = request => {
+    let attesa;
+    eventi.fetch({ request, respondWith(p) { attesa = p; } });
+    return attesa;
+  };
+  assert.equal(gestita(req), undefined);
+  assert.equal(gestita(new Request(url + "/api/acc/io")), undefined);
+  assert.equal(gestita(new Request(url + "/?k=esempio")), undefined);
+  const modulo = new Request(url + "/modules/m01.js?v=1");
+  assert.equal(await (await gestita(modulo)).text(), "gioco");
+  assert.ok(copie.has(url + "/modules/m01.js"));
+  online = false;
+  assert.equal(await (await gestita(modulo)).text(), "gioco");
 });

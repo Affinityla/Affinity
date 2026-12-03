@@ -72,9 +72,19 @@ export class Utenti extends Account {
 
 export default {
   ...principale,
-  fetch(req, env, ctx) {
-    if (new URL(req.url).pathname === '/api/affinita/riga') return percentualiHttp(req,env);
-    if (admin.has(new URL(req.url).pathname)) return env.UTENTI.get(env.UTENTI.idFromName('utenti')).fetch(req);
-    return principale.fetch(req, env, ctx);
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const percorso = url.pathname;
+    if (percorso === '/api/affinita/riga') return percentualiHttp(req,env);
+    const risposta = admin.has(percorso)
+      ? await env.UTENTI.get(env.UTENTI.idFromName('utenti')).fetch(req)
+      : await principale.fetch(req, env, ctx);
+    if (!/^\/api\/(acc|gestione|aehtra|admin)(?:\/|$)/.test(percorso) &&
+        !url.searchParams.has('k') && !req.headers.has('authorization') && !req.headers.has('x-admin')) return risposta;
+    const privata = new Response(risposta.body, risposta);
+    privata.headers.set('Cache-Control', 'private, no-store');
+    privata.headers.set('Referrer-Policy', 'no-referrer');
+    privata.headers.set('X-Content-Type-Options', 'nosniff');
+    return privata;
   },
 };

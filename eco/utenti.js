@@ -44,10 +44,11 @@ export async function partitaEsito(cx, b) {
   const { st, uid, ora } = cx;
   if (!(await scrittureAttive(st))) return no(SPENTE, 503, { attivo: false });
   const pid = String(b.partita || "").replace(/[^\w.:-]/g, "").slice(0, 80), enigma = String(b.enigma || "").replace(/[^\w.:-]/g, "").slice(0, 80);
-  const tent = Math.floor(+b.tentativi || 0), ind = Math.floor(+b.indizi || 0), sec = Math.floor(+b.secondi || 0), extra = Math.floor(+b.extraSvelati || 0);
+  const { tentativi: tent, indizi: ind, secondi: sec, extraSvelati: extra = 0 } = b;
   if (pid.length < 6 || !enigma) return no("Partita senza identificativo.");
-  if (!(tent >= 1 && tent <= 500) || !(ind >= 1 && ind <= 5) || sec < 0 || sec > 86400) return no("Dati della partita non validi.");
-  const risolta = !!b.risolta && sec >= 3;
+  if (![tent, ind, sec, extra].every(Number.isSafeInteger) || typeof b.risolta !== "boolean" ||
+      tent < 1 || tent > 500 || ind < 1 || ind > 5 || sec < 0 || sec > 86400 || extra < 0) return no("Dati della partita non validi.");
+  const risolta = b.risolta && sec >= 3;
   const giorno = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
   return st.transaction(async (txn) => {
     // ripetere la stessa partita restituisce lo stesso esito (idempotenza)

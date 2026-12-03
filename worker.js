@@ -404,6 +404,19 @@ function messaggioLimite(u, tipo) {
   const consiglio = u.piano === "ospite" ? " Accedi con un account per averne di più, o passa a Plus." : u.piano === "pro" ? "" : " Con un piano superiore ne hai di più (menu ⋯ → Il tuo piano).";
   return `Hai finito i ${cosa} del piano ${PIANI_AEHTRA[u.piano].nome} per oggi: si azzerano a mezzanotte.` + consiglio;
 }
+const DURATA_ACCESSO_LAB = 8 * 60 * 60 * 1000;
+const improntaToken = async valore => hex(await crypto.subtle.digest("SHA-256", enc(valore)));
+
+// Credenziale del pannello Lab. La verifica avviene nel Durable Object che l'ha emessa.
+async function adminLabValido(env, valore) {
+  if (valore && valore === TOKEN) return true;
+  if (typeof valore !== "string" || !/^lab-[a-f0-9]{64}$/.test(valore)) return false;
+  const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+  const verifica = await stub.fetch(new Request("https://interno/api/aehtra/verifica-accesso-lab", {
+    method: "POST", body: await improntaToken(valore),
+  }));
+  return verifica.status === 204;
+}
 async function creaSessioneAehtra(storage, nome, extra = {}) {
   const token = crypto.randomUUID() + crypto.randomUUID();
   await storage.put("sessioneAehtra:" + token, { nome, creato: Date.now(), ...extra });
@@ -1790,6 +1803,11 @@ export class Raccolta extends DurableObject {
       }
       return J({ abbonati: out });
     }
+    if (pth === "/api/aehtra/verifica-accesso-lab" && req.method === "POST") {
+      const accesso = await this.ctx.storage.get("lab:accesso");
+      const valido = accesso && Date.now() < accesso.scade && accesso.impronta === await req.text();
+      return new Response(null, { status: valido ? 204 : 403 });
+    }
     if (pth === "/api/aehtra/sessione-valida" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { j = {}; }
       const token = String(j.token || "");
@@ -1801,7 +1819,9 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.delete(chiave);
         return J({ valida: false });
       }
-      return J({ valida: true, nome: v.nome || "", conto: v.conto || "", admin: v.admin === true });
+      const accesso = v.admin === true ? await this.ctx.storage.get("lab:accesso") : null;
+      const admin = !!accesso && Date.now() < accesso.scade && accesso.sessione === await improntaToken(token);
+      return J({ valida: true, nome: v.nome || "", conto: v.conto || "", admin });
     }
     // Esce da una sessione (tasto "Esci" nell'app): la toglie davvero dal
     // server, non solo dal telefono, così da quel momento non vale più per
@@ -1810,7 +1830,13 @@ export class Raccolta extends DurableObject {
     if (pth === "/api/aehtra/account-esci" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { j = {}; }
       const token = String(j.sessione || "");
-      if (token) await this.ctx.storage.delete("sessioneAehtra:" + token);
+      if (token) {
+        const sessione = await improntaToken(token);
+        await this.ctx.storage.transaction(async txn => {
+          await txn.delete("sessioneAehtra:" + token);
+          if ((await txn.get("lab:accesso"))?.sessione === sessione) await txn.delete("lab:accesso");
+        });
+      }
       return J({ ok: true });
     }
     // Variante dell'account qui sopra con "Accedi con Google": sistema indipendente,
@@ -1827,7 +1853,7 @@ export class Raccolta extends DurableObject {
         const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
         g = r.ok ? await r.json() : null;
       } catch (e) { g = null; }
-      if (!g || g.aud !== GOOGLE_WEB_CLIENT_ID_AEHTRA || !g.sub) return J({ errore: "Accesso Google non valido." }, 401);
+      if (!g || g.aud !== (this.env.GOOGLE_WEB_CLIENT_ID_AEHTRA || GOOGLE_WEB_CLIENT_ID_AEHTRA) || !g.sub) return J({ errore: "Accesso Google non valido." }, 401);
       const chiave = "googleacc:" + g.sub;
       let acc = await this.ctx.storage.get(chiave);
       if (!acc) {
@@ -1835,12 +1861,16 @@ export class Raccolta extends DurableObject {
         acc = { nome, email: g.email || "", creato: Date.now() };
         await this.ctx.storage.put(chiave, acc);
       }
-      const admin = (g.email || "").toLowerCase() === ADMIN_EMAIL_AEHTRA;
-      // Accedere di nuovo con Google (l'account admin) toglie un'eventuale
-      // revoca remota della chiave (vedi /api/aehtra/revocata): è così che si
-      // riattiva il pannello dopo aver bloccato un telefono perso/rubato.
-      if (admin) await this.ctx.storage.delete("chiaveRevocata");
-      return J({ ok: true, nome: acc.nome, sessione: await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin }), ...(admin ? { chiaveAdmin: TOKEN } : {}) });
+      const admin = (g.email_verified === true || g.email_verified === "true") && typeof g.email === "string" && g.email.toLowerCase() === (this.env.AETHRA_ADMIN_EMAIL || ADMIN_EMAIL_AEHTRA).toLowerCase();
+      const sessione = await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin });
+      if (!admin) return J({ ok: true, nome: acc.nome, sessione });
+      const chiaveAdmin = "lab-" + hex(crypto.getRandomValues(new Uint8Array(32)));
+      const accesso = { impronta: await improntaToken(chiaveAdmin), sessione: await improntaToken(sessione), scade: Date.now() + DURATA_ACCESSO_LAB };
+      await this.ctx.storage.transaction(async txn => {
+        await txn.put("lab:accesso", accesso);
+        await txn.delete("chiaveRevocata");
+      });
+      return J({ ok: true, nome: acc.nome, sessione, chiaveAdmin });
     }
     // Uso interno per il pannello admin dell'app Aethra Lab (vedi route pubblica
     // /api/aehtra/admin, protetta dalla chiave): raccoglie in un colpo solo gli
@@ -2527,9 +2557,7 @@ export class Raccolta extends DurableObject {
     // "Revoca remota della chiave admin": se il telefono con la chiave si perde
     // o viene rubato, Andrei può bloccare il pannello admin e l'accensione del
     // pod finché non accede di nuovo con Google (che toglie il blocco, vedi
-    // /api/aehtra/account-google). Non cambia la chiave stessa (resta
-    // AFFINITY_TOKEN, usata anche da altre parti del sito): è un blocco in più
-    // solo sulle azioni esclusive del pannello admin di Aethra Lab.
+    // /api/aehtra/account-google). La revoca elimina la credenziale corrente del pannello.
     // Da quando il repo è pubblico, se lo è (idea "avviso repo pubblico da
     // troppo tempo"): scritto dal controllo periodico in scheduled(), più
     // sotto nel worker esterno (non richiede nessuna chiave: la visibilità di
@@ -2547,7 +2575,10 @@ export class Raccolta extends DurableObject {
     if (pth === "/api/aehtra/revocata") {
       const st = this.ctx.storage;
       if (req.method === "POST") {
-        await st.put("chiaveRevocata", true);
+        await st.transaction(async txn => {
+          await txn.delete("lab:accesso");
+          await txn.put("chiaveRevocata", true);
+        });
         return Response.json({ ok: true });
       }
       return Response.json({ revocata: (await st.get("chiaveRevocata")) || false });
@@ -2897,6 +2928,11 @@ const PAROLE_VIETATE = /(cazz|merd|troia|puttan|stronz|vaffanc|coglion|froci|naz
 const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n) && !PAROLE_VIETATE.test(n.replace(/[._0-9]/g, ""));
 const okMail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 
+const DURATA_SESSIONE_GIOCO = 30 * 24 * 60 * 60 * 1000;
+async function chiaveSessioneGioco(token) {
+  return "s:h:" + await improntaToken(token);
+}
+
 export class Utenti extends DurableObject {
   adesso() { return Date.now(); }
   ecoCx(s) {
@@ -2930,14 +2966,29 @@ export class Utenti extends DurableObject {
   async sessione(req) {
     const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!/^[a-f0-9]{64}$/.test(t)) return null;
-    const s = await this.ctx.storage.get("s:" + t);
-    if (!s) return null;
-    const u = await this.ctx.storage.get("u:" + s.id);
-    return u && !u.bloccato ? { t, id: s.id, u } : null;
+    const chiave = await chiaveSessioneGioco(t);
+    const precedente = "s:" + t;
+    const ora = this.adesso();
+    return this.ctx.storage.transaction(async txn => {
+      const attuale = await txn.get(chiave);
+      const sessione = attuale || await txn.get(precedente);
+      if (!sessione) return null;
+      if (!Number.isFinite(sessione.at) || sessione.at > ora || ora - sessione.at >= DURATA_SESSIONE_GIOCO) {
+        await txn.delete(attuale ? chiave : precedente);
+        return null;
+      }
+      const u = await txn.get("u:" + sessione.id);
+      if (!u || u.bloccato) return null;
+      if (!attuale) {
+        await txn.put(chiave, sessione);
+        await txn.delete(precedente);
+      }
+      return { chiaveSessione: chiave, id: sessione.id, u };
+    });
   }
   async nuovaSessione(id) {
     const t = hex(crypto.getRandomValues(new Uint8Array(32)));
-    await this.ctx.storage.put("s:" + t, { id, at: Date.now() });
+    await this.ctx.storage.put(await chiaveSessioneGioco(t), { id, at: this.adesso() });
     return t;
   }
   async nuovoCodice() {
@@ -3082,7 +3133,7 @@ export class Utenti extends DurableObject {
       if (!GOOGLE_CLIENT_ID) return J({ errore: "Accesso con Google non ancora attivo." }, 501);
       const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(String(b.credential || "")));
       const g = r.ok ? await r.json() : null;
-      if (!g || g.aud !== GOOGLE_CLIENT_ID || g.email_verified !== "true" || !g.email) return J({ errore: "Accesso Google non valido." }, 401);
+      if (!g || g.aud !== (this.env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID) || (g.email_verified !== "true" && g.email_verified !== true) || typeof g.email !== "string" || !g.email) return J({ errore: "Accesso Google non valido." }, 401);
       const email = g.email.toLowerCase(); let id = await st.get("e:" + email), nuovo = false, rec;
       if (!id) {
         id = hex(crypto.getRandomValues(new Uint8Array(8))); nuovo = true;
@@ -3091,6 +3142,7 @@ export class Utenti extends DurableObject {
         rec = { id, codice: await this.nuovoCodice(), email, nick, nome: pulisciNome(g.given_name || g.name || nick) || nick, creato: new Date().toISOString(), provider: "google" };
         await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
       } else rec = await st.get("u:" + id);
+      if (!rec || rec.bloccato) return J({ errore: "Accesso a questo account non consentito." }, 403);
       return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), nuovo, salvataggio: (await st.get("d:" + id)) || null });
     }
     if (p === "recupera") {
@@ -3197,7 +3249,7 @@ export class Utenti extends DurableObject {
       if (l.length) await st.put("r:" + s.id, l); else await st.delete("r:" + s.id);
       return J({ ok: true });
     }
-    if (p === "esci") { await st.delete("s:" + s.t); return J({ ok: true }); }
+    if (p === "esci") { await st.delete(s.chiaveSessione); return J({ ok: true }); }
     // ---- beta: «Segnala un problema» dall'app (massimo 10 al giorno a testa)
     if (p === "segnala-problema") {
       const testo = String(b.testo || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 1500);
@@ -3311,6 +3363,7 @@ export class Utenti extends DurableObject {
       const io = d.a.id === s.id ? d.a : d.b && d.b.id === s.id ? d.b : null;
       if (!io) return J({ errore: "Non sei in questo duello." }, 403);
       if (await this.muoviBot(d)) await st.put("dl:" + d.codice, d);
+      if (p === "duello-mossa" && !d.b) return J({ errore: "In attesa del secondo giocatore." }, 409);
       // Chi si arrende o sparisce (app chiusa: nessuna notizia da 45 secondi) perde; chi resta vince e ha il premio
       {
         const ora = Date.now(), altro = io === d.a ? d.b : d.a;
@@ -3325,12 +3378,10 @@ export class Utenti extends DurableObject {
       }
       if (p === "duello-mossa" && !d.vincitore) {
         io.best = Math.max(io.best, Math.min(99.99, +b.best || 0)); io.tent = Math.min(200, Math.floor(+b.tentativi || 0));
-        if (b.arreso) io.arreso = true;
-        let verificata = null;
-        if (b.risolta && !io.risolta && b.parola != null) verificata = await this.rispostaGiusta(String(d.enigma), b.parola);
-        if (b.risolta && !io.risolta && verificata !== false) {
-          if (verificata !== true) d.nonVerificata = true; // app vecchia o enigma che il server non conosce: niente rating classificata
-          io.risolta = true; io.best = verificata ? 100 : io.best; d.vincitore = io.nick;
+        if (b.arreso === true) io.arreso = true;
+        if (b.risolta === true && !io.risolta && !io.arreso && typeof b.parola === "string" &&
+            b.parola.length <= 160 && await this.rispostaGiusta(String(d.enigma), b.parola) === true) {
+          io.risolta = true; io.best = 100; d.vincitore = io.nick;
           await this.premiaDuello(d, io.id, "Hai vinto il duello dal vivo: complimenti!");
           await this.eloDuello(d, io.id);
           await this.attivita(io.id, "ha vinto un duello dal vivo");
@@ -3885,12 +3936,13 @@ export class Utenti extends DurableObject {
     await this.ctx.storage.put(k, l.slice(-15));
   }
   async premiaDuello(d, vincitore, messaggio) {
+    if (!d.b || d.nonVerificata) return;
     await registraVittoria(this.ctx.storage, d, vincitore);
-    if (!d.classica || !d.b || d.b.bot || d.a.bot || !(await EcoU.scrittureAttive(this.ctx.storage))) {
+    if (!d.classica || d.b.bot || d.a.bot || !(await EcoU.scrittureAttive(this.ctx.storage))) {
       await this.regalo(vincitore, { monete: 25, messaggio, chiave: "duello:" + d.codice + ":" + d.t });
       return;
     }
-    if (d.nonVerificata || d.motivo === "resa" || d.motivo === "abbandono") return;
+    if (d.motivo === "resa" || d.motivo === "abbandono") return;
     const ora = this.adesso();
     const giorno = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
     await this.ctx.storage.transaction(async txn => {
@@ -3913,7 +3965,7 @@ export class Utenti extends DurableObject {
     d.eloFatto = true;
     if (d.a.bot || d.b.bot) return; // contro i giocatori simulati l'Elo non cambia
     if (d.amichevole) return; // duelli interni del club: amichevoli
-    if (d.nonVerificata && (await EcoU.scrittureAttive(this.ctx.storage))) return; // vittoria non verificata: il rating classificato non cambia
+    if (d.nonVerificata) return; // vittoria non verificata: il rating classificato non cambia
     const st = this.ctx.storage, perdenteId = d.a.id === vincitoreId ? d.b.id : d.a.id;
     const rv = (await st.get("de:" + vincitoreId)) || 1000, rp = (await st.get("de:" + perdenteId)) || 1000;
     if (!(await EcoU.scrittureAttive(st))) {
@@ -4976,7 +5028,7 @@ export class Verifica extends WorkerEntrypoint {
   async chiave(k) {
     prendiSegreti(this.env); await podToken();
     k = String(k || "");
-    return { admin: !!k && k === TOKEN, pod: !!k && k === POD_TOKEN };
+    return { admin: await adminLabValido(this.env, k), pod: !!k && k === POD_TOKEN };
   }
   // Per il server di Aethra: il token ridotto del pod, e se un valore trovato in un pod è il ridotto o il completo (vecchio).
   async tokenPod() { prendiSegreti(this.env); return await podToken(); }
@@ -5189,7 +5241,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/aehtra/pod") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
-        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
         return stub.fetch(new Request("https://x/api/aehtra/pod", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(req);
@@ -5197,18 +5249,18 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/aehtra/addestramento") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
-        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
         return stub.fetch(new Request("https://x/api/riaddestramento", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/riaddestramento"));
     }
     if (u.pathname === "/api/aehtra/auto-stato") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/auto-stato"));
     }
     if (u.pathname === "/api/aehtra/pod-stato-macchina") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const m = await (await stub.fetch(new Request("https://x/api/aehtra/macchina?forza=1"))).json().catch((e) => ({ errore: String(e) }));
       return J(m, m.errore ? 502 : 200);
@@ -5226,7 +5278,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return J({ ...um, admin: chi.admin, nome: chi.nome, accesso: !!chi.conto, piani });
     }
     if (u.pathname === "/api/aehtra/piano-imposta" || u.pathname === "/api/aehtra/piani-elenco") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (u.pathname === "/api/aehtra/piani-elenco") return stub.fetch(new Request("https://x/api/aehtra/piani-elenco"));
       if (req.method !== "POST") return new Response("no", { status: 405 });
@@ -5237,7 +5289,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     // Elenco dei pod dell'account RunPod per il pannello admin (nome, stato, GPU, VRAM, RAM, tariffa).
     if (u.pathname === "/api/aehtra/pod-elenco") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       try {
         const pods = await elencoPodCompleto(RUNPOD_API_KEY);
@@ -5251,7 +5303,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // Scelta del pod da usare per Aethra dal pannello admin (2/12/2026): lo ricorda come preferito
     // (le prossime accensioni partono da lui) e lo registra come pod in uso.
     if (u.pathname === "/api/aehtra/pod-scegli") {
-      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (req.method !== "POST" || !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const id = String(u.searchParams.get("id") || "").replace(/[^a-zA-Z0-9]/g, "");
       try {
@@ -5268,7 +5320,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
     }
     if (u.pathname === "/api/aehtra/pod-riavvia") {
-      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (req.method !== "POST" || !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
       if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
@@ -5299,7 +5351,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
     }
     if (u.pathname === "/api/aehtra/pod-accendi" || u.pathname === "/api/aehtra/pod-spegni") {
-      if (req.method !== "POST" || u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (req.method !== "POST" || !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
       if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
@@ -5361,7 +5413,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // l'account di Andrei (vedi /api/aehtra/account-google), così il pannello
     // compare da solo nell'app senza che un altro telefono la veda mai.
     if (u.pathname === "/api/aehtra/admin") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const { revocata } = await (await stub.fetch(new Request("https://x/api/aehtra/revocata"))).json();
       if (revocata) return J({ errore: "Chiave revocata: accedi di nuovo con Google per riattivarla." }, 403);
@@ -5392,14 +5444,14 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // Aggiungere/modificare/rimuovere una voce del registro chiavi API (sola
     // lettura già inclusa in /api/aehtra/admin qui sopra): stessa chiave admin.
     if (u.pathname === "/api/aehtra/chiavi" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "modifica chiavi API");
       return stub.fetch(new Request("https://x/api/aehtra/chiavi-azione", { method: "POST", body: await req.text() }));
     }
     // Tariffa oraria del pod, per il costo stimato nel pannello admin.
     if (u.pathname === "/api/aehtra/tariffa" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "modifica tariffa oraria");
       return stub.fetch(new Request("https://x/api/aehtra/tariffa", { method: "POST", body: await req.text() }));
@@ -5408,32 +5460,32 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // /api/aehtra/revocata): blocca il pannello admin e l'accensione/
     // spegnimento del pod finché non si accede di nuovo con Google.
     if (u.pathname === "/api/aehtra/revoca-chiave" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "revoca chiave admin");
       return stub.fetch(new Request("https://x/api/aehtra/revocata", { method: "POST" }));
     }
     // Dettaglio di un singolo utente registrato (idea "scheda del singolo utente").
     if (u.pathname === "/api/aehtra/utente-dettaglio") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/utente-dettaglio?nome=" + encodeURIComponent(u.searchParams.get("nome") || "")));
     }
     // Etichetta un feedback con un tag libero (idea "tag/categoria sui feedback").
     if (u.pathname === "/api/aehtra/feedback-tag" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "tag su un feedback");
       return stub.fetch(new Request("https://x/api/aehtra/feedback-tag", { method: "POST", body: await req.text() }));
     }
     // Approvazione feedback (1/12/2026): elenco, approva/scarta, e lettura per il pod.
     if (u.pathname === "/api/aehtra/feedback-da-approvare" || u.pathname === "/api/aehtra/feedback-approvati") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x" + u.pathname + "?da=" + encodeURIComponent(u.searchParams.get("da") || "0")));
     }
     if (u.pathname === "/api/aehtra/feedback-approva" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const corpo = await req.text();
       let az = ""; try { az = JSON.parse(corpo).azione; } catch (e) {}
@@ -5444,7 +5496,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // training"): link diretto aperto nel browser esterno, non una chiamata
     // dall'app, perché deve attivare il download del telefono.
     if (u.pathname === "/api/aehtra/export-training") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/export-training"));
     }
@@ -5452,21 +5504,21 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // messaggio custom"): mentre è impostato, la chat risponde con quello
     // invece di provare a svegliare il pod.
     if (u.pathname === "/api/aehtra/adattatore") {
-      if (!TOKEN || req.headers.get("x-aehtra-admin") !== TOKEN) return new Response("no", { status: 403 });
+      if (!TOKEN || !await adminLabValido(env, req.headers.get("x-aehtra-admin"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/adattatore" + u.search, { method: req.method, body: req.method === "POST" ? await req.arrayBuffer() : undefined }));
     }
     if (u.pathname === "/api/aehtra/pausa-enigmi") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
-        if (!TOKEN || req.headers.get("x-aehtra-admin") !== TOKEN) return new Response("no", { status: 403 });
+        if (!TOKEN || !await adminLabValido(env, req.headers.get("x-aehtra-admin"))) return new Response("no", { status: 403 });
         registraAzioneAdmin(stub, ctx, "", "pausa enigmi");
         return stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi", { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/aehtra/pausa-enigmi"));
     }
     if (u.pathname === "/api/aehtra/manutenzione" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "messaggio di manutenzione");
       return stub.fetch(new Request("https://x/api/aehtra/manutenzione", { method: "POST", body: await req.text() }));
@@ -5475,7 +5527,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // pannello (protetto dalla chiave); il pod lo legge da solo, senza chiave,
     // dalla rotta interna (vedi sopra nel Durable Object).
     if (u.pathname === "/api/aehtra/forza-riaddestramento" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "forza riaddestramento");
       return stub.fetch(new Request("https://x/api/aehtra/forza-riaddestramento", { method: "POST" }));
@@ -5489,7 +5541,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // utenti"): riusa la stessa notifica push già usata per "Aethra si sta
     // accendendo"/"si è spenta", mandata a tutti i telefoni registrati.
     if (u.pathname === "/api/aehtra/broadcast" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       let j; try { j = await req.json(); } catch (e) { return J({ errore: "json" }, 400); }
       const titolo = String(j.titolo || "Aethra").trim().slice(0, 60);
       const messaggio = String(j.messaggio || "").trim().slice(0, 180);
@@ -5504,7 +5556,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // inclusi anche in /api/aehtra/admin-dati; questa rotta separata serve a
     // crearlo/chiuderlo senza ricaricare tutto il pannello.
     if (u.pathname === "/api/aehtra/sondaggio" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "sondaggio");
       return stub.fetch(new Request("https://x/api/aehtra/sondaggio", { method: "POST", body: await req.text() }));
@@ -5624,7 +5676,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/aehtra/personalita") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (req.method === "POST") {
-        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
         registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "personalità di Aethra");
         return stub.fetch(new Request("https://x/api/aehtra/personalita", { method: "POST", body: await req.text() }));
       }
@@ -5634,7 +5686,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const v = u.searchParams.get("v") || "1";
       if (req.method === "POST") {
-        if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+        if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
         return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v), { method: "POST", body: await req.text() }));
       }
       return stub.fetch(new Request("https://x/api/aehtra/voce-campione?v=" + encodeURIComponent(v)));
@@ -5709,7 +5761,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     if (u.pathname === "/api/aehtra/file" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (+(req.headers.get("content-length") || 0) > 1500000) return J({ errore: "File troppo grande (massimo circa 1 MB di testo)." }, 413);
-      const admin = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
+      const admin = !!TOKEN && await adminLabValido(env, req.headers.get("x-aehtra-admin"));
       const utente = String(req.headers.get("x-aehtra-utente") || "").slice(0, 80);
       if (!admin && !utente) return J({ errore: "Aggiorna l'app per mandare file." }, 400);
       {
@@ -5730,7 +5782,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     if (u.pathname === "/api/aehtra/file-elenco" || (u.pathname === "/api/aehtra/file-elimina" && req.method === "POST")) {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      const admin = (!!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN) || u.searchParams.get("k") === TOKEN;
+      const admin = (!!TOKEN && await adminLabValido(env, req.headers.get("x-aehtra-admin"))) || await adminLabValido(env, u.searchParams.get("k"));
       const utente = String(req.headers.get("x-aehtra-utente") || "").slice(0, 80);
       if (u.pathname === "/api/aehtra/file-elenco") return stub.fetch(new Request("https://x/api/aehtra/file-elenco" + (admin ? "" : "?utente=" + encodeURIComponent(utente || "-"))));
       const j = await req.json().catch(() => ({}));
@@ -5739,21 +5791,21 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     // Prova della ricerca nei file (solo admin): mostra i pezzi più vicini con il punteggio.
     if (u.pathname === "/api/aehtra/file-prova") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const [v] = await vettori(env, [String(u.searchParams.get("q") || "")]);
       const r = await stub.fetch(new Request("https://x/api/aehtra/file-cerca", { method: "POST", body: JSON.stringify({ utente: u.searchParams.get("utente") || "", v, tutti: true }) }));
       return new Response(await r.text(), { headers: { "content-type": "application/json" } });
     }
     if (u.pathname === "/api/aehtra/calibra") {
-      const admin = (!!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN) || u.searchParams.get("k") === TOKEN;
+      const admin = (!!TOKEN && await adminLabValido(env, req.headers.get("x-aehtra-admin"))) || await adminLabValido(env, u.searchParams.get("k"));
       if (!admin) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/calibra" + (u.searchParams.get("tutti") === "1" ? "?tutti=1" : ""), { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     // Vicinanza dei vettori tra due parole (bge-m3), per la componente neurale della calibrazione.
     if (u.pathname === "/api/aehtra/vicinanza") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const [va, vb] = await vettori(env, [String(u.searchParams.get("a") || ""), String(u.searchParams.get("b") || "")]);
       let d = 0, na = 0, nb = 0;
       for (let i = 0; i < va.length; i++) { d += va[i] * vb[i]; na += va[i] * va[i]; nb += vb[i] * vb[i]; }
@@ -5761,7 +5813,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     // File d'addestramento dall'app, avanzamento del lotto e «Addestra adesso» (1/12/2026): tutto con la chiave admin
     if (["/api/aehtra/dati-carica", "/api/aehtra/dati-elenco", "/api/aehtra/dati-esito", "/api/aehtra/dati-scarica"].includes(u.pathname)) {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       if (u.pathname === "/api/aehtra/dati-carica") registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "carica file d'addestramento " + (u.searchParams.get("nome") || ""));
       if (u.pathname === "/api/aehtra/dati-esito") registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "file d'addestramento: decisione");
@@ -5769,12 +5821,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       return stub.fetch(new Request("https://x" + u.pathname + "?" + q, { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/aehtra/lotto-progresso") {
-      if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (req.method === "POST" && !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/lotto-progresso", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/aehtra/addestra-adesso" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       registraAzioneAdmin(stub, ctx, u.searchParams.get("chi") || "", "addestra adesso");
       const el = await (await stub.fetch(new Request("https://x/api/aehtra/dati-elenco"))).json();
@@ -5793,12 +5845,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     }
     // 2/12/2026: solo l'esame di Aethra (tasto «Fai solo l'esame»), l'adattatore non si tocca
     if (u.pathname === "/api/aehtra/esame-bersaglio") {
-      if (u.searchParams.get("k") !== TOKEN && u.searchParams.get("k") !== (await podToken())) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k")) && u.searchParams.get("k") !== (await podToken())) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/esame-bersaglio"));
     }
     if (u.pathname === "/api/aehtra/esame-adesso" && req.method === "POST") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const cEsame = u.searchParams.get("c") === "affinity" ? "affinity" : "aethra";
       await stub.fetch(new Request("https://x/api/aehtra/esame-bersaglio", { method: "POST", body: JSON.stringify({ c: cEsame }) }));
@@ -5819,7 +5871,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
     // 2/12/2026: tasto «Salva sul server» nell'app: il pod copia l'adattatore (Aethra o AFFINITY) qui,
     // e l'app ne segue l'avanzamento con salva-stato.
     if (u.pathname === "/api/aehtra/salva-adesso" || u.pathname === "/api/aehtra/salva-stato") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       const avvia = u.pathname === "/api/aehtra/salva-adesso";
       if (avvia && req.method !== "POST") return new Response("no", { status: 405 });
@@ -5839,12 +5891,12 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       } catch (e) { return J({ ok: false, errore: "Il pod non risponde: è acceso e pronto?" }); }
     }
     if (u.pathname === "/api/aehtra/lotto-stato") {
-      if (req.method === "POST" && u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (req.method === "POST" && !await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/lotto-stato", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
     if (u.pathname === "/api/aehtra/file-da-studiare") {
-      if (u.searchParams.get("k") !== TOKEN) return new Response("no", { status: 403 });
+      if (!await adminLabValido(env, u.searchParams.get("k"))) return new Response("no", { status: 403 });
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/file-da-studiare", { method: req.method, body: req.method === "POST" ? await req.text() : undefined }));
     }
@@ -5978,7 +6030,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
           // Riga di sessione (1/12/2026): la mette SOLO il server. Admin se la richiesta
           // porta la chiave admin nell'intestazione x-aehtra-admin; chi scrive «sono Andrei»
           // in chat resta un giocatore. Righe «Sessione:» mandate dal client vengono tolte.
-          const adminVero = !!TOKEN && req.headers.get("x-aehtra-admin") === TOKEN;
+          const adminVero = !!TOKEN && await adminLabValido(env, req.headers.get("x-aehtra-admin"));
           adminChat = adminVero;
           const sessione = adminVero ? "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente." : "Sessione: utente (non admin).";
           // Ordini admin eseguiti davvero dal server: pausa e ripresa degli enigmi.
@@ -6136,7 +6188,7 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // Import in blocco di lezioni (uso interno/admin): array di {q,a,arg}, protetto dal TOKEN admin.
       let b = {};
       try { b = await req.json(); } catch (e) { b = {}; }
-      if (String(b.k || "") !== TOKEN) return J({ errore: "Token sbagliato." }, 403);
+      if (!await adminLabValido(env, String(b.k || ""))) return J({ errore: "Token sbagliato." }, 403);
       const arr = Array.isArray(b.voci) ? b.voci : [];
       const puliti = arr
         .map((x) => ({ q: String(x.q || "").trim(), a: String(x.a || "").trim(), arg: String(x.arg || "informatica").trim().slice(0, 80) }))
