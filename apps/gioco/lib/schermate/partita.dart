@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import '../servizi/voci_classica.dart';
 import '../widget/cosmetici.dart';
 import '../widget/costellazione_tentativi.dart';
+import '../widget/scia_record.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
 import '../servizi/dati.dart';
@@ -84,6 +85,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final _input = ValueNotifier<({String testo, String? avviso, String? correzione, String? sconosciuta})>(
     (testo: '', avviso: null, correzione: null, sconosciuta: null),
   );
+  final _parolaRecord = GlobalKey();
+  final _stellaRecord = GlobalKey();
+  final _campoPartita = GlobalKey();
   double? _saltoRecord;
   int? _recordInScena;
   String? _motivoRecord;
@@ -733,7 +737,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     final ultimo = _p.tentativi.isEmpty ? null : _p.tentativi.last;
     final pr = widget.gioco.progressi;
-    final migliore = _p.tentativi.isEmpty ? null : _p.classifica.first;
+    final migliore = _p.tentativi.isEmpty ? null : _p.tentativi.reduce(
+      (record, t) => t.percentuale > record.percentuale ? t : record,
+    );
     final tentativiInVista = [
       if (migliore != null) migliore,
       ..._p.tentativi.reversed.where((t) => t != migliore),
@@ -758,7 +764,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         backgroundColor: kInchiostro,
         body: ScieDito(
           scia: sceltaCosmetica(pr, 'scie'),
-          child: Stack(fit: StackFit.expand, children: [
+          child: Stack(key: _campoPartita, fit: StackFit.expand, children: [
             Cosmo(scena: 'osservatorio', lettura: true, intensitaNebulosa: .1, sfondoAnimato: false,
               child: SafeArea(
                 child: Padding(
@@ -782,6 +788,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         diametro: diametroOrbe,
                         tentativi: _p.tentativi,
                         impulso: _recordInScena,
+                        ancoraRecord: _stellaRecord,
                         risolta: _p.risolta,
                         orbe: Stack(alignment:Alignment.center,children:[
                           OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
@@ -791,7 +798,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                             Positioned(bottom: 1, child: _Variazione(key: ValueKey(_recordInScena), delta: delta)),
                         ]),
                       ),
-                      if (ultimo != null && migliore != null) _CaldoFreddo(pct: ultimo.percentuale, motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
+                      if (ultimo != null && migliore != null) _CaldoFreddo(ultimo: ultimo, motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
                       const SizedBox(height: 4),
                       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
@@ -837,6 +844,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                               return Center(child: Tooltip(
                                 message: t == migliore ? 'Migliore parola' : t == ultimo ? 'Ultima parola' : 'Tentativo ${t.ordine}',
                                 child: Material(
+                                  key: t == migliore ? _parolaRecord : null,
                                   color: t == migliore ? const Color(0xFF3B3046) : const Color(0xFF1B1932),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12),
                                     side: BorderSide(color: t == migliore ? kOro : coloreAffinita(t.percentuale),
@@ -949,6 +957,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                 ),
               ),
             ),
+            if (_saltoRecord != null && !_p.finita)
+              Positioned.fill(child: SciaRecord(
+                key: ValueKey(_recordInScena), campo: _campoPartita,
+                parola: _parolaRecord, stella: _stellaRecord,
+              )),
             if (_p.tentativi.isEmpty)
               IgnorePointer(child: IngressoCosmetico(ingresso: sceltaCosmetica(pr, 'ingressi'))),
           ]),
@@ -1274,11 +1287,10 @@ class _Nastro extends StatelessWidget {
 
 /// Sotto la percentuale: quanto si scotta (freddo → bollente) e il miglior tentativo finora.
 class _CaldoFreddo extends StatelessWidget {
-  final double pct;
-  final Tentativo migliore;
+  final Tentativo ultimo, migliore;
   final VoidCallback apri;
   final String? motivo;
-  const _CaldoFreddo({this.motivo, required this.pct, required this.migliore, required this.apri});
+  const _CaldoFreddo({this.motivo, required this.ultimo, required this.migliore, required this.apri});
   static (String, Color) etichetta(double p) => switch (p) {
         >= 90 => ('🔥 Bollente!', const Color(0xFFFF5A3C)),
         >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
@@ -1289,9 +1301,10 @@ class _CaldoFreddo extends StatelessWidget {
       };
   @override
   Widget build(BuildContext context) {
-    final (t, c) = etichetta(pct);
+    final (t, c) = etichetta(ultimo.percentuale);
+    final pista = ultimo == migliore ? migliore.parola : '${migliore.parola} ${formattaPct(migliore.percentuale)}';
     final messaggio = motivo == null
-        ? '$t · Pista migliore · ${migliore.parola} ${formattaPct(migliore.percentuale)}'
+        ? '$t · Pista migliore · $pista'
         : '${migliore.parola} · $motivo';
     return SizedBox(height: math.max(30, MediaQuery.textScalerOf(context).scale(13) * 1.5),
       child: Semantics(liveRegion: motivo != null, child: TextButton(

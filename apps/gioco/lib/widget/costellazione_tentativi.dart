@@ -12,8 +12,9 @@ class RiquadroAffinita extends StatelessWidget {
   final Widget orbe;
   final int? impulso;
   final bool risolta;
+  final Key? ancoraRecord;
 
-  const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe, this.impulso, this.risolta = false});
+  const RiquadroAffinita({super.key, required this.diametro, required this.tentativi, required this.orbe, this.impulso, this.ancoraRecord, this.risolta = false});
 
   @override
   Widget build(BuildContext context) {
@@ -51,17 +52,6 @@ class RiquadroAffinita extends StatelessWidget {
                 ),
             ];
             final indiceRecord = recenti.indexWhere((t) => t.ordine == impulso);
-            Widget disegnaStelle(double fase) {
-              final posizioni = [...punti];
-              if (indiceRecord >= 0 && !risolta && fase < 1) {
-                final fine = punti[indiceRecord];
-                final bordo = fine.dx < centro.dx ? 4.0 : larghezza - 4;
-                posizioni[indiceRecord] = Offset.lerp(Offset(bordo, fine.dy), fine, fase)!;
-              }
-              return CustomPaint(painter: _StelleTentativi(posizioni,
-                [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
-                kViola, risolta, migliore: recenti.indexWhere((t) => t == migliore)));
-            }
             return Stack(alignment: Alignment.center, children: [
               if (fascia > 24 && archivio.isNotEmpty)
                 Positioned.fill(
@@ -75,13 +65,14 @@ class RiquadroAffinita extends StatelessWidget {
                 ),
               if (fascia > 24 && recenti.isNotEmpty) ...[
                 Positioned.fill(
-                  child: RepaintBoundary(child: indiceRecord >= 0 && !risolta &&
-                      !MediaQuery.disableAnimationsOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco
-                    ? TweenAnimationBuilder<double>(key: ValueKey(impulso), tween: Tween(begin: 0, end: 1),
-                        curve: Curves.easeOutCubic, duration: const Duration(milliseconds: 540),
-                        builder: (_, fase, __) => disegnaStelle(fase))
-                    : disegnaStelle(1)),
+                  child: RepaintBoundary(child: CustomPaint(painter: _StelleTentativi(
+                    punti, [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
+                    kViola, risolta, migliore: recenti.indexOf(migliore!),
+                  ))),
                 ),
+                if (ancoraRecord != null && indiceRecord >= 0 && !risolta)
+                  Positioned(left: punti[indiceRecord].dx - 1, top: punti[indiceRecord].dy - 1,
+                    child: SizedBox.square(key: ancoraRecord, dimension: 2)),
                 for (var i = 0; i < recenti.length; i++)
                   Positioned(
                     left: posti[recenti[i]]!.isEven ? 4 : larghezza - fascia + 4,

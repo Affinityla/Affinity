@@ -8,6 +8,8 @@ import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
 import 'package:affinity/schermate/club.dart';
 import 'package:affinity/widget/orbi.dart';
+import 'package:affinity/widget/scia_record.dart';
+import 'package:affinity/servizi/qualita_vfx.dart';
 import 'package:affinity/widget/costellazione_tentativi.dart';
 import 'package:affinity/schermate/modalita.dart';
 import 'package:affinity/schermate/partita.dart';
@@ -367,19 +369,54 @@ void main() {
     expect(partita.tentativi.last.parola, 'calice');
     expect(find.text('+38,90 pt'), findsOneWidget);
     expect(find.text('calice · Stesso contesto'), findsOneWidget);
+    final scia = find.descendant(of: find.byType(SciaRecord), matching: find.byType(CustomPaint));
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(scia, findsOneWidget);
+    expect(scia, paints..path()..circle()..circle());
     for (var i = 0; i < 50; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       expect(tester.getTopLeft(tastiera), posizioneTastiera);
       expect(tester.getTopLeft(orbe), posizioneOrbe);
     }
+    expect(scia, findsNothing);
     await scrivi('bottiglia');
     await tester.tap(find.text('Invia'));
     await tester.pump();
     expect(partita.tentativi.last.parola, 'bottiglia');
+    expect(find.byType(SciaRecord), findsNothing);
+    expect(find.textContaining('Pista migliore · calice'), findsOneWidget);
     expect(find.text('+38,90 pt'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+
+  for (final eco in [true, false]) {
+    testWidgets('Record statico con Eco o Riduci movimento (eco: $eco)', (tester) async {
+      tester.view.physicalSize = const Size(320, 690);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final g = await preparaGioco(tester);
+      final qualitaPrima = GraficaVfx.qualita.value;
+      addTearDown(() => GraficaVfx.qualita.value = qualitaPrima);
+      GraficaVfx.qualita.value = eco ? QualitaVfx.eco : QualitaVfx.standard;
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: !eco),
+          child: SchermataPartita(gioco: g, modo: Modo.classic, classica: true,
+            enigma: g.catalogo.base.firstWhere((e) => e.parola == 'bicchiere')),
+        ),
+      )));
+      for (final parola in ['vetro', 'calice']) {
+        tester.widget<Tastiera>(find.byType(Tastiera)).onDettata!(parola);
+        await tester.pump();
+      }
+      expect(find.text('calice · Stesso contesto'), findsOneWidget);
+      expect(find.byType(SciaRecord), findsOneWidget);
+      expect(find.descendant(of: find.byType(SciaRecord), matching: find.byType(CustomPaint)), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
 
   testWidgets('Il viaggio di Aethra precede chat, pass e crediti', (tester) async {
     final richieste = <String>[];
