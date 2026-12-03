@@ -605,6 +605,62 @@ void main() {
     await tester.pump(const Duration(minutes:2));
   });
 
+  testWidgets('Admin aggiunge, rimuove e riattiva un bot', (tester) async {
+    tester.view.physicalSize = const Size(320,690);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final directory = Directory.systemTemp.createTempSync('affinity-gestione');
+    addTearDown(() => directory.deleteSync(recursive:true));
+    PathProviderPlatform.instance = _Percorsi(directory.path);
+    SharedPreferences.setMockInitialValues({});
+    final rivali = <Map<String,dynamic>>[];
+    final client = MockClient((req) async {
+      if (req.method=='POST') {
+        final b=jsonDecode(req.body) as Map<String,dynamic>;
+        if (b['azione']=='crea') {
+          rivali.add({...b,'id':'nuovo','bio':'Profilo di prova','punti':0,'partite':0,'vinte':0,
+              'umani':{'partite':0,'vinte':0},'revisione':1});
+        } else {
+          expect(b['id'],'nuovo');
+          expect(b['revisione'],rivali.single['revisione']);
+          rivali.single['attivo']=b['azione']=='riattiva';
+          rivali.single['revisione']++;
+        }
+      }
+      return http.Response(jsonEncode({'rivali':rivali,'recenti':[]}),200,
+          headers:{'content-type':'application/json; charset=utf-8'});
+    });
+    late Gioco g;
+    await tester.runAsync(() async { g=await http.runWithClient(Gioco.carica,()=>client); });
+    g.account.token='sessione-di-prova';
+    await tester.pumpWidget(MaterialApp(theme:temaAffinity,home:Scaffold(body:RivaliClassica(gioco:g,admin:true))));
+    await tester.pumpAndSettle();
+    Future<void> premi(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+    await premi(find.text('Aggiungi bot'));
+    await tester.enterText(find.byType(TextFormField).first,'Iride');
+    await tester.enterText(find.byType(TextFormField).last,'iride.7');
+    await premi(find.text('Crea bot'));
+    expect(find.text('@iride.7'),findsOneWidget);
+    await premi(find.byTooltip('Calibra Iride'));
+    await premi(find.text('Rimuovi bot'));
+    await premi(find.text('Annulla'));
+    expect(rivali.single['attivo'],isNull);
+    await premi(find.text('Rimuovi bot'));
+    await premi(find.text('Rimuovi'));
+    expect(find.text('@iride.7'),findsNothing);
+    await premi(find.text('Archiviati (1)'));
+    await premi(find.byTooltip('Calibra Iride'));
+    await premi(find.text('Riattiva bot'));
+    await premi(find.text('Attivi (1)'));
+    expect(find.text('@iride.7'),findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes:2));
+  });
+
   testWidgets('Gli errori social e dei tornei si distinguono da una lista vuota e consentono di riprovare', (tester) async {
     final directory = Directory.systemTemp.createTempSync('affinity-connessione');
     addTearDown(() => directory.deleteSync(recursive: true));

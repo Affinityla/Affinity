@@ -18,11 +18,12 @@ const _ritratti = {
 };
 
 Widget _ritratto(Map p, double raggio) {
-  final nome = _ritratti[p['rivale'] ?? p['id']];
+  final id = (p['rivale'] ?? p['id']).toString();
+  final nome = _ritratti[id] ?? _ritratti.values.elementAt(id.codeUnits.fold<int>(0,(somma,c) => somma+c) % _ritratti.length);
   return CircleAvatar(
       radius: raggio,
       backgroundColor: kBordoOro,
-      backgroundImage: nome == null ? null : AssetImage('assets/grafica/avatar/avatar_$nome.webp'));
+      backgroundImage: AssetImage('assets/grafica/avatar/avatar_$nome.webp'));
 }
 
 Future<void> mostraProfiloRivale(BuildContext context, Map p) => showDialog<void>(
@@ -55,6 +56,7 @@ class _RivaliClassicaState extends State<RivaliClassica> {
   Map<String, dynamic>? dati;
   String? errore;
   String ricerca = '';
+  bool archiviati = false;
 
   @override
   void initState() {
@@ -71,14 +73,16 @@ class _RivaliClassicaState extends State<RivaliClassica> {
       });
   }
 
-  Future<void> modifica(Map p) async {
+  Future<void> modifica([Map? p]) async {
+    final nuovo = p == null;
+    final profilo = p ?? {'nome':'','nick':'','ritmo':12,'pazienza':3,'precisione':65,'curiosita':40};
     final aggiornati = await showDialog<Map<String, dynamic>>(
-        context: context, builder: (c) => _Taratura(gioco: widget.gioco, profilo: p));
+        context: context, builder: (c) => _Taratura(gioco: widget.gioco, profilo: profilo));
     if (!mounted) return;
     if (aggiornati != null) {
-      setState(() => dati = aggiornati);
+      setState(() { dati = aggiornati; if (nuovo) archiviati = false; });
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Profilo aggiornato per le prossime partite.')));
+          .showSnackBar(SnackBar(content: Text(nuovo ? 'Bot aggiunto ai rivali attivi.' : 'Profilo del rivale aggiornato.')));
     } else {
       await carica();
     }
@@ -94,7 +98,9 @@ class _RivaliClassicaState extends State<RivaliClassica> {
       ]));
     if (dati == null) return const Center(child: CircularProgressIndicator());
     final rivali = (dati!['rivali'] as List).whereType<Map>();
-    final visibili = rivali.where((p) => "${p['nome']} ${p['nick']}".toLowerCase().contains(ricerca));
+    final attivi = rivali.where((p) => p['attivo'] != false).length;
+    final gruppo = rivali.where((p) => (p['attivo'] == false) == archiviati);
+    final visibili = gruppo.where((p) => "${p['nome']} ${p['nick']}".toLowerCase().contains(ricerca));
     final recenti = (dati!['recenti'] as List).whereType<Map>();
     return RefreshIndicator(
         onRefresh: carica,
@@ -104,12 +110,23 @@ class _RivaliClassicaState extends State<RivaliClassica> {
             children: [
               Text('Circuito dei rivali', style: serif(23, color: kOroChiaro)),
               const SizedBox(height: 6),
-              Text('${rivali.length} rivali simulati. Una vittoria nel circuito vale 3 punti, un pareggio 1.',
+              Text('$attivi rivali simulati attivi. Una vittoria nel circuito vale 3 punti, un pareggio 1.',
                   style: const TextStyle(color: kSmorto)),
-              if (widget.admin && rivali.length > 10)
+              if (widget.admin) ...[
+                FilledButton.icon(onPressed: () => modifica(), icon: const Icon(Icons.person_add_alt_1),
+                    label: const Text('Aggiungi bot')),
+                Wrap(spacing: 8, children: [
+                  ChoiceChip(label: Text('Attivi ($attivi)'), selected: !archiviati,
+                      onSelected: (_) => setState(() => archiviati = false)),
+                  ChoiceChip(label: Text('Archiviati (${rivali.length-attivi})'), selected: archiviati,
+                      onSelected: (_) => setState(() => archiviati = true)),
+                ]),
+              ],
+              if (widget.admin && (rivali.length > 10 || ricerca.isNotEmpty))
                 TextField(decoration: const InputDecoration(labelText: 'Cerca per nome o nickname', prefixIcon: Icon(Icons.search)),
                   onChanged: (v) => setState(() => ricerca = v.trim().toLowerCase())),
-              if (visibili.isEmpty && ricerca.isNotEmpty) const Text('Nessun rivale trovato.'),
+              if (visibili.isEmpty) Text(ricerca.isNotEmpty ? 'Nessun rivale trovato.' :
+                  archiviati ? 'Nessun bot archiviato.' : 'Nessun bot attivo.'),
               const SizedBox(height: 12),
               for (final p in visibili)
                 Pannello(
@@ -163,22 +180,43 @@ class _TaraturaState extends State<_Taratura> {
   late final valori = <String, int>{for (final c in campi) c.$1: widget.profilo[c.$1] as int};
   late String nome = widget.profilo['nome'] as String;
   late String nick = widget.profilo['nick'] as String;
+  bool get nuovo => widget.profilo['id'] == null;
   bool salva = false;
   String? errore;
 
-  Future<void> conferma() async {
+  Future<void> cambiaStato() async {
+    final riattiva = widget.profilo['attivo'] == false;
+    if (!riattiva) {
+      final si = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+        title: Text('Rimuovere @${widget.profilo['nick']}?'),
+        content: const Text('Il bot terminerà le partite già avviate. Potrai riattivarlo con i suoi punti e premi.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c,false), child: const Text('Annulla')),
+          FilledButton(onPressed: () => Navigator.pop(c,true), child: const Text('Rimuovi')),
+        ]));
+      if (si != true || !mounted) return;
+    }
+    await conferma(stato: riattiva ? 'riattiva' : 'archivia');
+  }
+
+  Future<void> conferma({String? stato}) async {
+    if (salva) return;
     setState(() {
       salva = true;
       errore = null;
     });
     final (j, e) = await widget.gioco.account.acc('rivali-calibra',
-        {'id': widget.profilo['id'], 'nome': nome.trim(), 'nick': nick.trim().toLowerCase(), 'revisione': widget.profilo['revisione'] ?? 0, ...valori});
+        {if (!nuovo) 'id': widget.profilo['id'], 'revisione': widget.profilo['revisione'] ?? 0,
+          if (stato != null) 'azione': stato else ...{
+            if (nuovo) 'azione':'crea', 'nome': nome.trim(), 'nick': nick.trim().toLowerCase(), ...valori}});
     if (!mounted) return;
     if (j != null && e == null) {
       final confermato = (j['rivali'] as List?)?.whereType<Map>().any((p) =>
-          p['id'] == widget.profilo['id'] && p['nome'] == nome.trim() && p['nick'] == nick.trim().toLowerCase());
+          (nuovo || p['id'] == widget.profilo['id']) &&
+          (stato == null ? p['nome'] == nome.trim() && p['nick'] == nick.trim().toLowerCase()
+                         : (p['attivo'] != false) == (stato == 'riattiva')));
       if (confermato != true) {
-        setState(() { salva = false; errore = 'Il server non ha confermato il nuovo nome.'; });
+        setState(() { salva = false; errore = 'Il server non ha confermato la modifica.'; });
         return;
       }
       Navigator.pop(context, j);
@@ -194,7 +232,7 @@ class _TaraturaState extends State<_Taratura> {
   Widget build(BuildContext context) => AlertDialog(
           scrollable: true,
           backgroundColor: const Color(0xFF201B38),
-          title: Text('Calibra ${widget.profilo['nome']}', style: serif(21)),
+          title: Text(nuovo ? 'Nuovo bot' : 'Calibra ${widget.profilo['nome']}', style: serif(21)),
           content: SizedBox(
               width: 350,
               child: Column(
@@ -217,10 +255,14 @@ class _TaraturaState extends State<_Taratura> {
                           semanticFormatterCallback: (v) => '${c.$2} ${v.round()}${c.$5}',
                           onChanged: salva ? null : (v) => setState(() => valori[c.$1] = v.round())),
                     ],
+                    if (!nuovo)
+                      TextButton.icon(onPressed: salva ? null : cambiaStato,
+                          icon: Icon(widget.profilo['attivo'] == false ? Icons.unarchive_outlined : Icons.archive_outlined),
+                          label: Text(widget.profilo['attivo'] == false ? 'Riattiva bot' : 'Rimuovi bot')),
                     if (errore != null) Text(errore!, style: const TextStyle(color: kOroChiaro)),
                   ])),
           actions: [
             TextButton(onPressed: salva ? null : () => Navigator.pop(context), child: const Text('Chiudi')),
-            FilledButton(onPressed: salva ? null : conferma, child: const Text('Salva'))
+            FilledButton(onPressed: salva ? null : () => conferma(), child: Text(nuovo ? 'Crea bot' : 'Salva'))
           ]);
 }

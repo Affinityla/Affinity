@@ -1,4 +1,4 @@
-import {profiloRivale} from "./rivali.js";
+import {esisteRivale} from "./rivali.js";
 import {muoviTxn} from "./ledger.js";
 
 export const QUOTA_QUALIFICAZIONE = 100;
@@ -32,7 +32,7 @@ export async function rimborsaQualificazione(txn, t, g, ora) {
 
 export async function premiaQualificazione(txn,t,classifica) {
   const vincitore = classifica.find(g=>g.punti>0);
-  if (!vincitore || !(profiloRivale(vincitore.id) || await txn.get("u:"+vincitore.id))) return;
+  if (!vincitore || !(await esisteRivale(txn,vincitore.id) || await txn.get("u:"+vincitore.id))) return;
   const k = "ticket-weekend:"+vincitore.id;
   const ticket = await txn.get(k) || [];
   if (!ticket.includes(t.id)) await txn.put(k,[...ticket,t.id]);

@@ -36,14 +36,14 @@ const limiti = {ritmo:[4,30], pazienza:[1,5], precisione:[0,100], curiosita:[0,1
 const schede = definizioni.map(([id,nick,nome,bio,ritmo,pazienza,precisione,curiosita]) =>
   ({id,nick,nome,bio,ritmo,pazienza,precisione,curiosita}));
 const profilo = (p) => ({id:p.id,nick:p.nick,nome:p.nome,bio:p.bio,simulato:true});
-export function profiloRivale(uid, schedeAttuali = schede) {
+export function profiloRivale(uid, schedeAttuali) {
   const p = schedeAttuali.find(p => 'bot:'+p.id === uid);
   return p && profilo(p);
 }
 
 // Anche il giocatore inizia con 120 monete. Una sola dotazione per identità.
 export async function portafoglioRivale(tx, uid, ora) {
-  if (!profiloRivale(uid)) throw Error('Rivale sconosciuto');
+  if (!await esisteRivale(tx,uid)) throw Error('Rivale sconosciuto');
   await L.muoviTxn(tx, uid, {chiave:'inizio-rivale:'+uid, tipo:'dotazione-iniziale', monete:120}, ora);
   return L.leggi(tx,uid);
 }
@@ -60,31 +60,51 @@ async function classificaDuello(tx, primo, secondo, ora, rif) {
   }
 }
 const statVuote = () => ({partite:0,vinte:0,pari:0});
-export async function leggiRivali(st) {
-  const personalizzati = await st.get('rivali:config') || {};
-  return schede.map(p => ({...p,...personalizzati[p.id]}));
+const schedaKey = id => 'rivali:scheda:'+id;
+export async function esisteRivale(st,uid) {
+  if (typeof uid !== 'string' || !uid.startsWith('bot:')) return false;
+  const id=uid.slice(4);
+  return schede.some(p=>p.id===id) || !!await st.get(schedaKey(id));
+}
+export async function leggiRivali(st, {conArchiviati=false}={}) {
+  const [precedenti, salvate] = await Promise.all([st.get('rivali:config'),st.list({prefix:'rivali:scheda:'})]);
+  const profili = new Map(schede.map(p=>[p.id,{...p,...precedenti?.[p.id]}]));
+  for (const p of salvate.values()) profili.set(p.id,p);
+  return [...profili.values()].filter(p=>conArchiviati || p.attivo!==false);
 }
 export async function calibra(st,b) {
-  if (!schede.some(p=>p.id === b.id) || !Object.entries(limiti).every(([k,[min,max]]) =>
-    Number.isInteger(b[k]) && b[k]>=min && b[k]<=max)) return {errore:'Valori di calibrazione non validi.',status:400};
+  const azione = b.azione ?? 'modifica';
+  if (!['crea','modifica','archivia','riattiva'].includes(azione))
+    return {errore:'Operazione sui rivali non valida.',status:400};
   return st.transaction(async tx => {
-    const cfg = await tx.get('rivali:config') || {};
-    const rev = cfg[b.id]?.revisione || 0;
-    if (b.revisione !== rev) return {errore:'Il profilo è cambiato. Ricarica prima di salvare.',status:409};
-    const corrente = {...schede.find(p=>p.id===b.id), ...cfg[b.id]};
-    const nome = b.nome === undefined ? corrente.nome : String(b.nome ?? '').trim();
-    const nick = b.nick === undefined ? corrente.nick : String(b.nick ?? '').trim().toLowerCase();
-    if ((b.nome !== undefined && typeof b.nome !== 'string') || (b.nick !== undefined && typeof b.nick !== 'string') || !nome || nome.length>24 || /[<>\p{C}]/u.test(nome) || !/^[a-z0-9][a-z0-9_.-]{2,15}$/.test(nick))
-      return {errore:'Nome da 1 a 24 caratteri e nickname da 3 a 16 (lettere, numeri, punto, trattino o underscore).',status:400};
-    if (nick!==corrente.nick) {
-      if (await tx.get('n:'+nick) || schede.some(p=>p.id!==b.id && (cfg[p.id]?.nick ?? p.nick)===nick))
-        return {errore:'Nickname già in uso.',status:409};
-      await tx.delete('rivali:nick:'+corrente.nick);
-      await tx.put('rivali:nick:'+nick,b.id);
+    const tutti = await leggiRivali(tx,{conArchiviati:true});
+    const crea = azione==='crea';
+    const corrente = crea ? {id:crypto.randomUUID(),bio:'Rivale del circuito di AFFINITY.'} : tutti.find(p=>p.id===b.id);
+    if (!corrente) return {errore:'Rivale non trovato.',status:404};
+    const revisione = corrente.revisione ?? 0;
+    if (!crea && b.revisione !== revisione) return {errore:'Il profilo è cambiato. Ricarica prima di salvare.',status:409};
+    const prossima = {...corrente,revisione:revisione+1};
+    if (azione==='archivia' || azione==='riattiva') {
+      prossima.attivo = azione==='riattiva';
+    } else {
+      if (!Object.entries(limiti).every(([k,[min,max]]) => Number.isInteger(b[k]) && b[k]>=min && b[k]<=max))
+        return {errore:'Valori di calibrazione non validi.',status:400};
+      const nome = b.nome === undefined ? corrente.nome : b.nome;
+      const nick = b.nick === undefined ? corrente.nick : b.nick;
+      if (typeof nome!=='string' || !nome.trim() || nome.trim().length>24 || /[<>\p{C}]/u.test(nome) ||
+          typeof nick!=='string' || !/^[a-z0-9][a-z0-9_.-]{2,15}$/.test(nick.trim().toLowerCase()))
+        return {errore:'Nome da 1 a 24 caratteri e nickname da 3 a 16 (lettere, numeri, punto, trattino o underscore).',status:400};
+      prossima.nome=nome.trim();
+      prossima.nick=nick.trim().toLowerCase();
+      if (prossima.nick!==corrente.nick) {
+        if (await tx.get('n:'+prossima.nick) || tutti.some(p=>p.id!==corrente.id && p.nick===prossima.nick))
+          return {errore:'Nickname già in uso.',status:409};
+        if (corrente.nick) await tx.delete('rivali:nick:'+corrente.nick);
+        await tx.put('rivali:nick:'+prossima.nick,corrente.id);
+      }
+      for (const k of Object.keys(limiti)) prossima[k]=b[k];
     }
-    cfg[b.id] = {nome,nick,...Object.fromEntries(Object.keys(limiti).map(k=>[k,b[k]]))};
-    cfg[b.id].revisione = rev+1;
-    await tx.put('rivali:config',cfg);
+    await tx.put(schedaKey(corrente.id),prossima);
     return {ok:true};
   });
 }
@@ -166,7 +186,8 @@ export async function assegnaRivale(st,codice,uid,ora) {
     if (!coda.some(x=>x.codice===codice && x.id===uid && ora-x.t<40000)) return d;
     const tutti=await leggiRivali(tx);
     const ultimo=await tx.get('rivali:ultimo:'+uid);
-    let candidati=tutti.filter(x=>x.id!==ultimo);
+    if (!tutti.length) return d;
+    let candidati=tutti.length===1 ? tutti : tutti.filter(x=>x.id!==ultimo);
     if (!d.classica) {
       const distanze=await Promise.all(candidati.map(async p=>({
         p, distanza:Math.abs((await tx.get('de:bot:'+p.id) ?? RATING_INIZIALE)-d.elo),
@@ -251,7 +272,9 @@ const ultimoQuarto = c => c?.quarto ?? (Number.isInteger(c?.slot) ? c.slot * 8 :
 export async function incontroCircuito(st,env,ora) {
   const slot=Math.floor(ora/900000);
   if (ultimoQuarto(await st.get('rivali:circuito'))>=slot) return;
-  const tutti=await leggiRivali(st), a=tutti[slot%tutti.length];
+  const tutti=await leggiRivali(st);
+  if (tutti.length<2) return;
+  const a=tutti[slot%tutti.length];
   const b=scegli(tutti.filter(p=>p.id!==a.id));
   const e=enigmi.get(scegli(percorsi.classificata));
   const pa=pianoRivale(e,a), pb=pianoRivale(e,b);
@@ -281,9 +304,9 @@ export async function incontroCircuito(st,env,ora) {
 export async function weekend(tx,tn,ora,crea=false) {
   if (crea && !tn.weekendRivali) {
     const tutti=await leggiRivali(tx);
-    const primo=scegli(tutti), secondo=scegli(tutti.filter(p=>p.id!==primo.id));
+    const primo=scegli(tutti), secondo=scegli(tutti.filter(p=>p.id!==primo?.id));
     tn.weekendRivali={};
-    for (const p of [primo,secondo]) {
+    for (const p of [primo,secondo].filter(Boolean)) {
       let quando=ora;
       tn.weekendRivali['bot:'+p.id]=tn.enigmi.map(id=>{
         const ultima=pianoRivale(enigmi.get(id),p).at(-1);
@@ -304,7 +327,7 @@ export async function weekend(tx,tn,ora,crea=false) {
 }
 
 export async function quadro(st,admin=false) {
-  const [profili,c,bilancio]=await Promise.all([leggiRivali(st),st.get('rivali:circuito'),st.get('rivali:contro-giocatori')]);
+  const [profili,c,bilancio]=await Promise.all([leggiRivali(st,{conArchiviati:admin}),st.get('rivali:circuito'),st.get('rivali:contro-giocatori')]);
   const rivali=profili.map(p=>{
     const s=c?.stat[p.id]||statVuote();
     return {...(admin?p:profilo(p)),...s,punti:s.vinte*3+s.pari,...(admin?{umani:bilancio?.[p.id]||statVuote()}: {})};

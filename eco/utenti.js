@@ -5,7 +5,7 @@ import { percentualeTorneo, taraturaPrivata } from "./affinita.js";
 import {QUOTA_QUALIFICAZIONE, POSTI_QUALIFICAZIONE, orariQualificazioni, prenotazione,
   ingressoGratis, rimborsaQualificazione, premiaQualificazione} from "./qualificazioni.js";
 import {regolaSerie, riservaSerie, nuovaSerie, chiudiManche} from "./serie_torneo.js";
-import {leggiRivali, pianoRivale, portafoglioRivale, profiloRivale} from "./rivali.js";
+import {leggiRivali, pianoRivale, portafoglioRivale, esisteRivale} from "./rivali.js";
 import * as C from "./config.js";
 import { aggiornaPlus, statoPlus } from "./pagamenti.js";
 import * as L from "./ledger.js";
@@ -223,7 +223,7 @@ async function ticketWeekend(st, uid, ora) {
       const tn = await txn.get("tn:" + sabato);
       const podio = Object.entries(tn?.membri || {}).filter(([, m]) => m.p > 0)
         .sort((a, b) => b[1].p - a[1].p || b[1].fatti.length - a[1].fatti.length);
-      if (podio.length && (profiloRivale(podio[0][0]) || await txn.get("u:" + podio[0][0]))) {
+      if (podio.length && (await esisteRivale(txn,podio[0][0]) || await txn.get("u:" + podio[0][0]))) {
         const k = "ticket-weekend:" + podio[0][0];
         const settimane = await txn.get(k) || [];
         if (!settimane.includes(sabato)) await txn.put(k, [...settimane, sabato]);
@@ -770,7 +770,7 @@ async function premia(txn, t, ora) {
       g.premioCircuito = (i === 0 ? "Ticket mondiale · " : "") + giorni + " giorni senza video";
     }
   }
-  t.risultato = { classifica: classifica.map((g) => ({ nick: g.nick, posizione: g.posizione, ...(profiloRivale(g.id) ? {simulato:true} : {}), ...(g.punti != null ? { punti: g.punti, risolti: g.risolti, tempo: g.tempo } : {}), ...(g.premioCircuito ? {premioCircuito:g.premioCircuito} : {}), premio: quote[g.id] || 0 })),
+  t.risultato = { classifica: classifica.map((g) => ({ nick: g.nick, posizione: g.posizione, ...(t.profiliRivali?.[g.id] ? {simulato:true} : {}), ...(g.punti != null ? { punti: g.punti, risolti: g.risolti, tempo: g.tempo } : {}), ...(g.premioCircuito ? {premioCircuito:g.premioCircuito} : {}), premio: quote[g.id] || 0 })),
     montepremi, trattenuta: pubblico ? t.escrow - montepremi : 0, quando: iso(ora) };
   t.stato = "concluso"; t.escrow = 0;
 }
@@ -1437,7 +1437,7 @@ export async function torneoSpettatore(cx, b) {
   const nick = (x) => "@" + ((t.iscritti.find((g) => g.id === x) || {}).nick || "?");
   const cielo = async mano => {
     const mosse=await st.get("cielo-duello:"+id+":"+mano) || [];
-    for (const m of mosse) if (m.affinita==null && profiloRivale(m.uid))
+    for (const m of mosse) if (m.affinita==null && t.profiliRivali?.[m.uid])
       m.affinita=await percentualeTorneo(cx.env,t.enigmi[mano].parola,m.parola);
     return mosse;
   };

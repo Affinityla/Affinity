@@ -290,3 +290,65 @@ test('Party su invito: i posti privati restano disponibili solo ai partecipanti 
   assert.equal(fine.stato,'annullato');
   assert.equal(fine.iscritti.filter(g=>g.rivale).length,0);
 });
+
+test('Admin crea, archivia e riattiva un bot conservando identità, premi e duelli in corso', async()=>{
+  const {a,st,u,t,leggi}=await torneoMisto('eliminazione',{serieAttive:true});
+  const ospite=await a.giocatore('Sirio');
+  const salva=b=>api(a,u,'rivali-calibra',b);
+  const lista=async()=> (await api(a,u,'rivali-calibra')).j.rivali;
+  const nuovo={azione:'crea',nome:'Iride',nick:'iride.7',ritmo:10,pazienza:2,precisione:70,curiosita:15};
+  assert.equal((await api(a,ospite,'rivali-calibra',nuovo)).status,403);
+  const originali=await lista();
+  for (const p of originali) await salva({id:p.id,revisione:p.revisione,azione:'archivia'});
+  const richieste=await Promise.all([salva(nuovo),salva(nuovo)]);
+  assert.deepEqual(richieste.map(r=>r.status).sort(),[200,409]);
+  const [p]=(await api(a,ospite,'rivali-circuito')).j.rivali;
+  const corrente=async()=> (await lista()).find(x=>x.id===p.id);
+  const stato=async azione=>salva({id:p.id,azione,revisione:(await corrente()).revisione});
+  const cerca=async()=> {
+    const {codice}=(await api(a,ospite,'duello-classica-cerca',{})).j.duello;
+    await attendi(st,codice);
+    return (await api(a,ospite,'duello-stato',{codice})).j.duello;
+  };
+  const primo=await cerca();
+  assert.equal(primo.avversario.rivale,p.id);
+  await api(a,ospite,'duello-mossa',{codice:primo.codice,arreso:true});
+  const secondo=await cerca();
+  assert.equal(secondo.avversario.rivale,p.id);
+  // Un nuovo partecipante e due rivali storici completano il tabellone.
+  for (const altro of (await lista()).filter(x=>x.attivo===false).slice(0,2))
+    await salva({id:altro.id,revisione:altro.revisione,azione:'riattiva'});
+  await leggi();
+  const partita=await st.get('tr:'+t.id);
+  assert.ok(partita.profiliRivali['bot:'+p.id]);
+  assert.equal(await stato('archivia').then(r=>r.status),200);
+  assert.equal((await api(a,ospite,'rivali-circuito')).j.rivali.some(x=>x.id===p.id),false);
+  assert.equal((await salva(nuovo)).status,409);
+  const fine=(await api(a,ospite,'duello-mossa',{codice:secondo.codice,arreso:true})).j.duello;
+  assert.equal(fine.vincitore,p.nick);
+  for (let i=0;i<20;i++) {
+    a.orologio.ora+=180000;
+    if ((await leggi()).stato==='concluso') break;
+  }
+  assert.ok((await leggi()).risultato.classifica.find(x=>x.nick===p.nick)?.simulato);
+  const saldo=await st.get('eco:bot:'+p.id);
+  assert.ok(saldo);
+  assert.equal((await stato('riattiva')).status,200);
+  assert.equal((await corrente()).umani.partite,2);
+  assert.deepEqual(await st.get('eco:bot:'+p.id),saldo);
+});
+
+test('nessun rivale attivo: coda aperta alle persone, circuito e weekend senza bot', async()=>{
+  const a=crea(), st=a.U.ctx.storage, admin=await a.giocatore('Norma',{admin:true});
+  const salva=b=>api(a,admin,'rivali-calibra',b);
+  const tutti=(await api(a,admin,'rivali-calibra')).j.rivali;
+  for (const p of tutti) await salva({id:p.id,revisione:0,azione:'archivia'});
+  const {codice}=(await api(a,admin,'duello-cerca',{})).j.duello;
+  await attendi(st,codice);
+  assert.equal((await api(a,admin,'duello-stato',{codice})).j.duello.avversario,null);
+  await a.U.incontroRivali(a.orologio.ora);
+  assert.equal(await st.get('rivali:circuito'),undefined);
+  const {weekend}=await import('../eco/rivali.js');
+  const evento=await st.transaction(tx=>weekend(tx,{enigmi:[],membri:{}},a.orologio.ora,true));
+  assert.deepEqual(evento.weekendRivali,{});
+});

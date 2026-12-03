@@ -3677,7 +3677,7 @@ export class Utenti extends DurableObject {
       }
       const valori = amici ? tutti.filter((x) => amici.has(x[0])) : tutti;
       const out = [], sigle = {};
-      const profili = tipo === "duelli" ? await Rivali.leggiRivali(st) : [];
+      const profili = tipo === "duelli" ? await Rivali.leggiRivali(st,{conArchiviati:true}) : [];
       for (let i = 0; i < valori.length && out.length < 100; i++) {
         const rivale = tipo === "duelli" && Rivali.profiloRivale(valori[i][0], profili);
         if (rivale) {
@@ -3730,7 +3730,7 @@ export class Utenti extends DurableObject {
         tn.membri = aggiornato.membri;
       }
       const out = [];
-      const profili = await Rivali.leggiRivali(st);
+      const profili = await Rivali.leggiRivali(st,{conArchiviati:true});
       for (const [id, m] of Object.entries(tn.membri)) { const u = Rivali.profiloRivale(id, profili) || await st.get("u:" + id); if (u) out.push({ nick: u.nick, ...(u.simulato ? {simulato:true} : {}), punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
       out.sort((a, b) => b.punti - a.punti || b.fatti - a.fatti);
       const mio = tn.membri[s.id] || { p: 0, fatti: [] };
@@ -3933,7 +3933,7 @@ export class Utenti extends DurableObject {
     const ord = Object.entries(tn.membri).filter(([, m]) => m.p > 0).sort((a, b) => b[1].p - a[1].p || b[1].fatti.length - a[1].fatti.length);
     for (let i = 0; i < Math.min(3, ord.length); i++) {
       const id=ord[i][0], rif="weekend:"+w.chiave+":"+id;
-      if (Rivali.profiloRivale(id))
+      if (await Rivali.esisteRivale(st,id))
         await EcoL.muovi(st,id,{chiave:rif,tipo:"torneo-premio",monete:PREMI_TORNEO[i],rif},this.adesso());
       else await this.regalo(id, { monete: PREMI_TORNEO[i], chiave:rif, oggetto: "coppa_torneo", messaggio: (i + 1) + "° posto nel torneo del weekend: ecco la tua coppa!" });
     }
