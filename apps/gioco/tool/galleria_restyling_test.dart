@@ -328,7 +328,7 @@ void main() {
         }
         expect(find.byTooltip('Tutte le parole usate'), findsOneWidget);
         if (voce.key == 'StoricoPistaMigliore') {
-          final pista = find.textContaining('Pista migliore ·');
+          final pista = find.textContaining('Record ·');
           await tester.ensureVisible(pista);
           await tester.tap(pista);
           await tester.pump();

@@ -460,7 +460,7 @@ export async function rotte(rac, pth, req, token, ora) {
         // tornei con monete: solo enigmi riservati ai tornei (mai sui telefoni), ognuno usato in un solo torneo
         return R(await st.transaction(async (txn) => {
           const finale = u.searchParams.get("finale");
-          const chiaveFinale = /^(?:finale(?:[0-9]{6}|[0-9]{8})|mondiale[0-9]{4})$/.test(finale || "") ? "riserva:" + finale : null;
+          const chiaveFinale = /^(?:finale(?:[0-9]{6}|[0-9]{8})|mondiale[0-9]{4}|qual[0-9]{8}t[0-9]+)$/.test(finale || "") ? "riserva:" + finale : null;
           const gia = chiaveFinale && await txn.get(chiaveFinale);
           if (gia) return gia;
           const liberi = [];

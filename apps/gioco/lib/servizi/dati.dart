@@ -481,6 +481,16 @@ class Gioco {
   final Directory cartella;
   final SharedPreferences prefs;
   final Regista regista = Regista();
+  bool affinitaPrivataAttiva = false;
+
+  Future<void> aggiornaAffinitaPrivata() async {
+    try {
+      final r = await server.get('/api/affinita/disponibilita', attesa: const Duration(seconds: 5));
+      if (r.statusCode == 200) affinitaPrivataAttiva = (jsonDecode(r.body) as Map)['privata'] == true;
+    } catch (_) {}
+  }
+
+  String get chiaveRivincitaSolo => 'affinity-rivincita-solo:${account.nick.toLowerCase()}';
   final Pubblicita pubblicita = Pubblicita();
   Future<bool> guardaVideoPremio() async {
     if (account.registrato) {

@@ -1,7 +1,7 @@
 // Punto d’ingresso del Worker. Le avventure usano le classi e i dati esistenti
 // (stessi nomi dei Durable Object e stessi ID), con rotte editoriali dedicate.
 import { percorsoUtente } from './percorsi.js';
-import { percentualiHttp } from './affinita.js';
+import { percentualiHttp, taraturaPrivata } from './affinita.js';
 import principale, { Utenti as Account } from '../worker.js';
 import { progresso, registraTappa } from './avventure.js';
 export { Raccolta, Archivio, Verifica } from '../worker.js';
@@ -75,6 +75,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const percorso = url.pathname;
+    if (percorso === '/api/affinita/disponibilita') return Response.json({privata:!!taraturaPrivata(env)}, {headers:{'cache-control':'no-store'}});
     if (percorso === '/api/affinita/riga') return percentualiHttp(req,env);
     const risposta = admin.has(percorso)
       ? await env.UTENTI.get(env.UTENTI.idFromName('utenti')).fetch(req)

@@ -44,6 +44,8 @@ class SchermataPartita extends StatefulWidget {
 
   final Gioco gioco;
   final bool percorsoSolo;
+  final Tentativo? pistaAllenamento;
+  final bool allenamentoOffline;
   final Enigma enigma;
   final Modo modo;
 
@@ -66,7 +68,7 @@ class SchermataPartita extends StatefulWidget {
   final ValueNotifier<bool>? duelloConcluso;
   const SchermataPartita(
       {super.key,
-      required this.gioco, this.percorsoSolo = false,
+      required this.gioco, this.percorsoSolo = false, this.pistaAllenamento, this.allenamentoOffline = false,
       required this.enigma,
       required this.modo,
       this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false, this.classica = false,
@@ -345,13 +347,38 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _input.value = (testo: testo.isEmpty ? testo : testo.substring(0, testo.length - 1), avviso: null, correzione: correzione, sconosciuta: null);
   }
 
+  String? _sessioneAffinita;
+  bool _taraturaStorica = false;
+
+  Future<Affinita> _valutaTentativo(String parola) async {
+    final g = widget.gioco;
+    if (widget.allenamentoOffline || widget.pistaAllenamento != null) return g.sasd.valuta(widget.enigma, parola);
+    if (!g.affinitaPrivataAttiva || !g.account.registrato ||
+        widget.modo != Modo.classic || !(g.catalogo.base.any((e) => e.id == widget.enigma.id) ||
+          g.catalogo.extra.any((e) => e.id == widget.enigma.id)) ||
+        _taraturaStorica) return g.valutaEnigma(widget.enigma, parola);
+    final (j, _) = await g.account.acc('affinita-tentativo', {
+      'enigma':widget.enigma.id,'parola':parola,
+      if (_sessioneAffinita != null) 'sessione':_sessioneAffinita,
+    });
+    if (j?['privata'] == true) {
+      _sessioneAffinita = j!['sessione'] as String?;
+      return Affinita((j['punteggio'] as num?)?.toDouble(), parola.toLowerCase(), esatta:j['esatta'] == true);
+    }
+    if (j?['privata'] == false) {
+      _taraturaStorica = true;
+      return g.valutaEnigma(widget.enigma, parola);
+    }
+    return Affinita(null, parola, datiMancanti:true);
+  }
+
   bool _valutando = false;
   Future<void> _prova() async {
     final inviato = _input.value;
     final t = inviato.testo.trim();
     if (t.isEmpty || _valutando || _p.finita) return;
     _valutando = true;
-    final a = await widget.gioco.valutaEnigma(widget.enigma, t);
+    final a = await _valutaTentativo(t);
     _valutando = false;
     if (!mounted || _p.finita) return;
     if (a.datiMancanti) {
@@ -424,7 +451,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _codaCommenti.clear();
     final sbloccata = widget.percorsoSolo && _p.risolta &&
         await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola, tentativi: _p.tentativi);
-    final r = await widget.gioco.fine(_p, avventura: widget.avventura);
+    final r = widget.pistaAllenamento != null || widget.allenamentoOffline ? const Ricompensa() : await widget.gioco.fine(_p, avventura: widget.avventura);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');
     Effetti.vicinanza(0);
@@ -440,7 +467,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final prossimo = await mostraFineGioco(context, _p, widget.gioco, r, uscita: widget.etichettaUscita, continua: widget.etichettaContinua,
-        commento: widget.classica ? VociClassica.finale(_p) : null, percorsoSolo: widget.percorsoSolo);
+        commento: widget.classica ? VociClassica.finale(_p) : null, percorsoSolo: widget.percorsoSolo,
+        senzaPremi: widget.pistaAllenamento != null || widget.allenamentoOffline,
+        salvaRivincita: !widget.allenamentoOffline && widget.pistaAllenamento == null &&
+            widget.modo == Modo.classic && widget.onFine == null);
     if (!mounted) return;
     await _chiudi(prossimo);
   }
@@ -792,14 +822,17 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         ancoraRecord: _stellaRecord,
                         risolta: _p.risolta,
                         orbe: Stack(alignment:Alignment.center,children:[
-                          OrbAffinita(percentuale: ultimo?.percentuale ?? 0, parola: ultimo?.parola,
+                          OrbAffinita(percentuale: migliore?.percentuale ?? 0, parola: migliore?.parola,
                             dimensione: diametroOrbe, evento: _eventoVfx, sequenza: _sequenzaVfx,
                             nucleoAnimato: false),
                           if (_saltoRecord case final delta?)
                             Positioned(bottom: 1, child: _Variazione(key: ValueKey(_recordInScena), delta: delta)),
                         ]),
                       ),
-                      if (ultimo != null && migliore != null) _CaldoFreddo(ultimo: ultimo, motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
+                      if (migliore != null) _CaldoFreddo(motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
+                      if (widget.pistaAllenamento case final pista?)
+                        Text('☆ Da superare · ${pista.parola.isEmpty ? 'Prima prova' : pista.parola} · ${formattaPct(pista.percentuale)}',
+                          style: const TextStyle(color:kSmorto), maxLines:1, overflow:TextOverflow.ellipsis),
                       const SizedBox(height: 4),
                       if (indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
@@ -859,7 +892,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                           const Icon(Icons.star_rounded, color: kOro, size: 15),
                                           const SizedBox(width: 4),
                                         ],
-                                        Text('${t.parola} · ${formattaPct(t.percentuale)}',
+                                        Text('${t == ultimo ? 'Ultimo · ' : ''}${t.parola} · ${formattaPct(t.percentuale)}',
                                           style: const TextStyle(color: kTesto, fontSize: 13)),
                                       ])),
                                   ),
@@ -1325,24 +1358,23 @@ class _Nastro extends StatelessWidget {
 
 /// Sotto la percentuale: quanto si scotta (freddo → bollente) e il miglior tentativo finora.
 class _CaldoFreddo extends StatelessWidget {
-  final Tentativo ultimo, migliore;
+  final Tentativo migliore;
   final VoidCallback apri;
   final String? motivo;
-  const _CaldoFreddo({this.motivo, required this.ultimo, required this.migliore, required this.apri});
+  const _CaldoFreddo({this.motivo, required this.migliore, required this.apri});
   static (String, Color) etichetta(double p) => switch (p) {
         >= 90 => ('Bollente!', const Color(0xFFFF5A3C)),
         >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
         >= 60 => ('Caldo', const Color(0xFFFFB347)),
-        >= 45 => ('Tiepido', const Color(0xFFF6C76C)),
+        >= 45 => ('Fuocherello', const Color(0xFFF6C76C)),
         >= 25 => ('Fresco', const Color(0xFF9FD8F0)),
         _ => ('Freddo', const Color(0xFF71C8F4)),
       };
   @override
   Widget build(BuildContext context) {
-    final (t, c) = etichetta(ultimo.percentuale);
-    final pista = ultimo == migliore ? migliore.parola : '${migliore.parola} ${formattaPct(migliore.percentuale)}';
+    final (t, c) = etichetta(migliore.percentuale);
     final messaggio = motivo == null
-        ? '$t · Pista migliore · $pista'
+        ? 'Record · ${migliore.parola} · ${formattaPct(migliore.percentuale)} · $t'
         : '${migliore.parola} · $motivo';
     return SizedBox(height: math.max(30, MediaQuery.textScalerOf(context).scale(13) * 1.5),
       child: Semantics(liveRegion: motivo != null, child: TextButton(

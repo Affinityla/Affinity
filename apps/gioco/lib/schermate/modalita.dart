@@ -63,9 +63,11 @@ Future<void> giocaAllenamento(BuildContext context, Gioco g) async {
   }
   var avanti = true;
   while (avanti && context.mounted) {
-    final e = g.enigmaPerTe(tema: tema, spostamento: -80);
+    final catalogo = g.catalogo.solo.map(g.catalogo.perId).whereType<Enigma>().where((e) => g.sasd.percentuali?.contiene(e.parola) == true).toList();
+    final e = catalogo.isEmpty ? g.enigmaPerTe(tema: tema, spostamento: -80) :
+        catalogo[DateTime.now().microsecondsSinceEpoch % catalogo.length];
     final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: tema == null ? 'ALLENAMENTO' : 'ALLENAMENTO · ${tema.toUpperCase()}'),
+      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'ALLENAMENTO OFFLINE', allenamentoOffline:true),
     ));
     avanti = r == true;
   }

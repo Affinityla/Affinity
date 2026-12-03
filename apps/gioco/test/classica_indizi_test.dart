@@ -385,7 +385,7 @@ void main() {
     await tester.pump();
     expect(partita.tentativi.last.parola, 'bottiglia');
     expect(find.byType(SciaRecord), findsNothing);
-    expect(find.textContaining('Pista migliore · calice'), findsOneWidget);
+    expect(find.textContaining('Record · calice'), findsOneWidget);
     expect(find.text('+38,90 punti'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));

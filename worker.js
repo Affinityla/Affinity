@@ -3183,7 +3183,7 @@ export class Utenti extends DurableObject {
     if (p === "percorso") return J(req.method === "POST"
       ? await registraSolo(st, s.id, b.soluzioni) : await percorsoUtente(st, s.id));
     if (["duello-cerca", "duello-classica-cerca", "duello-crea", "duello-invita", "duello-rivincita",
-         "torneo-crea", "finale-iscriviti", "torneo-unisciti", "torneo-esito", "torneo-mossa", "sfida-crea", "sfida-esito",
+         "torneo-crea", "qualificazione-iscriviti", "finale-iscriviti", "torneo-unisciti", "torneo-esito", "torneo-mossa", "sfida-crea", "sfida-esito",
          "stanza-crea", "stanza-entra", "stanza-avvia", "stanza-mossa", "club-enigma"].includes(p)) {
       const progressi = await percorsoUtente(st, s.id);
       if (progressi.solo.length < 10) return J({ errore: "Completa prima i dieci enigmi in Solo." }, 403);
@@ -3192,7 +3192,9 @@ export class Utenti extends DurableObject {
     }
     if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null, economia: EcoL.vista(await EcoL.leggi(st, s.id)) });
     {
-      const ECO = { "finale-iscriviti": () => req.method === "POST" ? EcoU.finaleIscriviti(cx, b) : J({errore: "Usa POST."}, 405),
+      const ECO = { "affinita-tentativo": () => req.method === "POST" ? EcoU.affinitaTentativo(cx,b) : J({errore:"Usa POST."},405),
+        "qualificazione-iscriviti": () => req.method === "POST" ? EcoU.qualificazioneIscriviti(cx,b) : J({errore:"Usa POST."},405),
+        "finale-iscriviti": () => req.method === "POST" ? EcoU.finaleIscriviti(cx, b) : J({errore: "Usa POST."}, 405),
         "collezione-mondiale": () => EcoU.collezioneMondiale(cx),
         "premio-circuito": async () => J((await st.get("podio-circuito:" + s.id)) || {}), "economia": () => EcoU.economia(cx), "partita-esito": () => EcoU.partitaEsito(cx, b), "espansioni": () => EcoU.espansioni(cx),
         "espansione-acquista": () => EcoU.espansioneAcquista(cx, b), "tornei": () => EcoU.tornei(cx), "torneo-preventivo": () => EcoU.torneoPreventivo(cx, b),
@@ -3278,8 +3280,8 @@ export class Utenti extends DurableObject {
       if (v.email) via.push("e:" + v.email.toLowerCase());
       if (v.nick) via.push("n:" + v.nick);
       // economia sul server: saldo, movimenti e proprietà delle espansioni (le chiavi di idempotenza lk: restano, senza dati personali)
-      via.push("eco:" + id, "percorso:" + id, "plus:" + id, "ticket-weekend:" + id, "podio-circuito:" + id);
-      for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
+      via.push("eco:" + id, "percorso:" + id, "plus:" + id, "ticket-weekend:" + id, "podio-circuito:" + id, "affinita-quota:" + id, "qualifica-gratis:" + id);
+      for (const pre of ["mv:" + id + ":", "own:" + id + ":", "trm:" + id + ":", "tr-invio:" + id + ":"]) for (const [k] of await st.list({ prefix: pre })) via.push(k);
       if (v.codice) via.push("c:" + v.codice);
       for (const pre of ["pw:", "pm:"]) for (const [k] of await st.list({ prefix: pre })) if (k.endsWith(":" + id)) via.push(k);
       for (const [k, x] of await st.list({ prefix: "s:" })) if (x && x.id === id) via.push(k);
@@ -3654,7 +3656,6 @@ export class Utenti extends DurableObject {
           if (!m.fatti.includes(i)) {
             m.fatti.push(i); m.p += punti; corrente.membri[s.id] = m;
             await txn.put(tk, corrente);
-            await txn.put("ticket-pendente:" + w.chiave, true);
           }
           return corrente;
         });

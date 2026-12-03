@@ -35,7 +35,7 @@ String? _statisticheDifficolta(Map<String, dynamic>? dati) {
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
-Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento, bool percorsoSolo = false}) async {
+Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento, bool percorsoSolo = false, bool salvaRivincita = false, bool senzaPremi = false}) async {
   final esito = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -43,7 +43,7 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompens
     isDismissible: false,
     enableDrag: false,
     backgroundColor: Colors.transparent,
-    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua, commento: commento, percorsoSolo: percorsoSolo),
+    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua, commento: commento, percorsoSolo: percorsoSolo, salvaRivincita: salvaRivincita, senzaPremi: senzaPremi),
   );
   return esito ?? false;
 }
@@ -54,8 +54,8 @@ class _Fine extends StatelessWidget {
   final Ricompensa r;
   final String? uscita, continua;
   final Commento? commento;
-  final bool percorsoSolo;
-  const _Fine({required this.percorsoSolo,required this.p, required this.g, required this.r, this.uscita, this.continua, this.commento});
+  final bool percorsoSolo, salvaRivincita, senzaPremi;
+  const _Fine({required this.percorsoSolo, required this.salvaRivincita, required this.senzaPremi,required this.p, required this.g, required this.r, this.uscita, this.continua, this.commento});
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +144,17 @@ class _Fine extends StatelessWidget {
               ]),
             ),
           ],
-          if (p.risolta) _ForzierePartita(gioco: g),
+          if (salvaRivincita && !p.risolta && p.tentativi.isNotEmpty)
+            TextButton.icon(icon: const Icon(Icons.bookmark_add_outlined),
+              label: const Text('Riprova domani'), onPressed: () async {
+                final pista = p.classifica.first;
+                final oggi = DateTime.now();
+                final domani = DateTime(oggi.year, oggi.month, oggi.day + 1);
+                await g.prefs.setStringList(g.chiaveRivincitaSolo,
+                  [e.id, pista.parola, pista.percentuale.toString(), domani.toIso8601String()]);
+                if (context.mounted) Navigator.pop(context, false);
+              }),
+          if (p.risolta && !senzaPremi) _ForzierePartita(gioco: g),
           const SizedBox(height: 12),
           Container(
             width: double.infinity,

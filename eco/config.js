@@ -108,13 +108,14 @@ export function ripartizione(formato, capienza, montepremi) {
   if (quote.length) quote[0] += resto; // il resto dell'arrotondamento va al primo
   return quote;
 }
-export function preventivoTorneo(visibilita, formato, capienza) {
+export function preventivoTorneo(visibilita, formato, capienza, ingressoLibero = false) {
   if (!VISIBILITA.includes(visibilita) || !FORMATI.includes(formato) || !capienzaValida(visibilita, formato, capienza)) return null;
   const cap = Math.floor(capienza);
-  const costo = COSTO_CREAZIONE[visibilita][formato][cap], quota = QUOTA_INGRESSO[visibilita][formato][cap];
+  const costo = COSTO_CREAZIONE[visibilita][formato][cap];
+  const quota = ingressoLibero ? 0 : QUOTA_INGRESSO[visibilita][formato][cap];
   const pubblico = visibilita === "pubblico";
   const montepremi = pubblico ? montepremiDa(quota * cap) : 0;
-  const premi = pubblico ? ripartizione(formato, cap, montepremi) : [];
+  const premi = montepremi > 0 ? ripartizione(formato, cap, montepremi) : [];
   return { visibilita, formato, capienza: cap, costo, quota, montepremi, premiati: premi.length, premi, commissione: pubblico ? quota * cap - montepremi : 0, versione: ECO_VERSIONE };
 }
 

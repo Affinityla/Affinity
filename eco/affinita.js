@@ -5,6 +5,16 @@ export function centesimi(contesto, relazione, categoria, semantica, neurale) {
   return Math.min(9999, Math.max(0, Math.round(totale)));
 }
 
+// Impostare solo come segreto Worker. Un valore non valido lascia attivo il
+// funzionamento precedente finché il passaggio non viene verificato.
+export function taraturaPrivata(env) {
+  const campi = env.AFFINITY_TARATURA_PRIVATA?.split(",").map(x=>Number(x.trim()));
+  if (campi?.length !== 5 || campi.some(x=>!Number.isFinite(x) || x <= 0) ||
+      Math.abs(campi.reduce((a,b)=>a+b,0)-100) > 1e-8 ||
+      campi.join(",") === "30,30,25,10,5") return null;
+  return campi;
+}
+
 export const percorsoDati = '/apps/gioco/assets/dati/';
 
 export function indicizza(vocabolario, extra, base, extraVettori) {
@@ -24,7 +34,7 @@ export function indicizza(vocabolario, extra, base, extraVettori) {
   return { indice, norme, vettori, dimensioni };
 }
 
-function valutaCoppia(modello, target, ipotesi, segnali) {
+function valutaCoppia(modello, target, ipotesi, segnali, privata) {
   const { norme, vettori, dimensioni } = modello;
   let neurale = 0;
   if (norme[target] && norme[ipotesi]) {
@@ -33,7 +43,9 @@ function valutaCoppia(modello, target, ipotesi, segnali) {
     for (let k = 0; k < dimensioni; k++) dot += vettori[a + k] * vettori[b + k];
     neurale = 100 * Math.max(0, Math.min(1, dot / (norme[target] * norme[ipotesi])));
   }
-  return centesimi(segnali & 255, (segnali >>> 8) & 255, (segnali >>> 16) & 255, segnali >>> 24, neurale);
+  const componenti = [segnali & 255, (segnali >>> 8) & 255, (segnali >>> 16) & 255, segnali >>> 24, neurale];
+  if (!privata) return centesimi(...componenti);
+  return Math.min(9999, Math.max(0, Math.round(componenti.reduce((n,x,i)=>n+x*privata[i],0))));
 }
 
 export function rigaPercentuali(modello, parola, evidenze) {
@@ -84,7 +96,7 @@ async function evidenzePer(env, archivio, id, parola) {
 }
 
 // I tornei tengono la soluzione sul server e restituiscono solo la percentuale del tentativo.
-export async function percentualeTorneo(env, parola, tentativo) {
+export async function percentualeTorneo(env, parola, tentativo, {obbligatoria = false} = {}) {
   try {
     const archivio = await carica(env);
     const a = archivio.modello.indice.get(parola), b = archivio.modello.indice.get(tentativo);
@@ -92,8 +104,11 @@ export async function percentualeTorneo(env, parola, tentativo) {
     const riga = await evidenzePer(env, archivio, a, parola);
     let segnali = 0;
     for (let i = 0; i < riga.length; i += 2) if (riga[i] === b) { segnali = riga[i + 1]; break; }
-    return valutaCoppia(archivio.modello, a, b, segnali) / 100;
-  } catch { return null; }
+    return valutaCoppia(archivio.modello, a, b, segnali, taraturaPrivata(env)) / 100;
+  } catch (errore) {
+    if (obbligatoria) throw errore;
+    return null;
+  }
 }
 
 export async function percentualiHttp(req, env) {

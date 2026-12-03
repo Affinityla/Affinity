@@ -1,4 +1,5 @@
 import 'sblocco_classificata.dart';
+import 'tornei_online.dart' show SchermataTorneoOnline;
 import '../servizi/disponibilita_aethra.dart';
 import '../servizi/effetti.dart';
 import 'espansioni.dart' show SchermataStorie;
@@ -238,11 +239,42 @@ class _SchermataHomeState extends State<SchermataHome> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFF1E3A2C), content: Text('Missione completata: +$n monete')));
   }
 
-  Future<void> _rivincita(Enigma e) async {
-    await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: Modo.classic, titolo: 'RIVINCITA'),
-    ));
-    if (mounted) setState(() {});
+  Map? _torneoDaRiprendere;
+
+  Future<void> _aggiornaTorneo() async {
+    if (!g.account.registrato || g.prossimoSolo != null) return;
+    final (j, _) = await g.account.acc('tornei');
+    if (!mounted || j == null) return;
+    final t = (j['tornei'] as List? ?? const []).whereType<Map>()
+      .where((t) => t['stato'] == 'in_corso' && t['iscritto'] == true &&
+        (t['formato'] == 'eliminazione'
+          ? ((t['tabellone']?['sfide'] as List?)?.lastOrNull as List? ?? const []).whereType<Map>()
+              .any((s) => s['vincitore'] == null && s['mia'] is Map)
+          : (t['mio'] is Map && t['mio']['uscito'] != true &&
+            ((t['mio']['enigmi'] as List?) ?? const []).whereType<Map>()
+              .any((e) => e['stato'] == 'in_corso' || e['stato'] == 'da_aprire')))).firstOrNull;
+    if (_torneoDaRiprendere?['id'] != t?['id']) setState(() => _torneoDaRiprendere = t);
+  }
+
+  Widget? _riprendiSolo() {
+    final dati = g.prefs.getStringList(g.chiaveRivincitaSolo);
+    if (dati == null || dati.length != 4) return null;
+    final enigma = g.catalogo.perId(dati[0]);
+    final da = DateTime.tryParse(dati[3]);
+    final pct = double.tryParse(dati[2]);
+    if (enigma == null || da == null || pct == null) return null;
+    return Padding(padding:const EdgeInsets.only(bottom:10),child:Pannello(child:ListTile(
+      leading:const Icon(Icons.star_border, color:kOroChiaro),
+      title: Text(DateTime.now().isBefore(da) ? 'Rivincita pronta domani' : 'Riprendi il tuo enigma'),
+      subtitle: Text('Da superare · ${dati[1]} · ${formattaPct(pct)}'),
+      onTap: DateTime.now().isBefore(da) ? null : () async {
+        await Navigator.of(context).push(MaterialPageRoute<bool>(
+          builder: (_) => SchermataPartita(gioco:g,enigma:enigma,modo:Modo.classic,
+            titolo:'ALLENAMENTO',pistaAllenamento:Tentativo(dati[1],pct,0)),
+        ));
+        if (mounted) setState(() {});
+      },
+    )));
   }
 
   Future<void> _sfidaLoki(Enigma e) async {
@@ -280,6 +312,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted && v != null) setState(() => _versioneNuova = v);
     });
     g.pubblicita.avvia();
+    unawaited(g.aggiornaAffinitaPrivata());
     Effetti.avviaMusica();
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
@@ -307,7 +340,11 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.inviaSconosciute();
     g.scaricaModificheCatalogo();
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-      _inviti = Timer.periodic(const Duration(seconds: 15), (_) => _controllaInviti());
+      unawaited(_aggiornaTorneo());
+      _inviti = Timer.periodic(const Duration(seconds: 15), (_) {
+        _controllaInviti();
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) unawaited(_aggiornaTorneo());
+      });
     }
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       try {
@@ -486,6 +523,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     final pr = g.progressi;
     final nuovo = g.catalogo.nuovoAehtra(pr.risolti);
     final iniziale = g.prossimoSolo != null;
+    final riprendiSolo = _riprendiSolo();
     final evidenza = iniziale ? const <Widget>[] : _inEvidenza(nuovo);
     return Scaffold(
       backgroundColor: kInchiostro,
@@ -538,6 +576,13 @@ class _SchermataHomeState extends State<SchermataHome> {
                 physics: _percorsoInScena == null ? null : const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                 children: [
+                  if (_torneoDaRiprendere case final torneo?)
+                    Padding(padding:const EdgeInsets.only(bottom:10),child:Pannello(child:ListTile(
+                      leading:const Icon(Icons.emoji_events,color:kOroChiaro), title:const Text('Rientra nel torneo'),
+                      subtitle:Text(torneo['mondiale'] == true ? 'Torneo mondiale' : 'Sfida in corso'),
+                      onTap:() => _apri(SchermataTorneoOnline(gioco:g,id:torneo['id'].toString())),
+                    ))),
+                  if (riprendiSolo != null) riprendiSolo,
                   ApparizioneCosmica(
                     child: _Hero(
                       vittorie: g.vittorieClassiche,
