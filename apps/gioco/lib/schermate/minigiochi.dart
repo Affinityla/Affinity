@@ -458,7 +458,7 @@ class _SchermataPonteState extends State<SchermataPonte> {
                           const SizedBox(height: 8),
                           if (_migliore > 0) Text('Il tuo ponte migliore: ${_pct(_migliore)}', style: const TextStyle(color: kOro)),
                           if (_chiusa && _aehtra != null)
-                            Text('Surrexi avrebbe detto «$_aehtra»', style: const TextStyle(color: kSmorto, fontStyle: FontStyle.italic)),
+                            Text('SUREKSI avrebbe detto «$_aehtra»', style: const TextStyle(color: kSmorto, fontStyle: FontStyle.italic)),
                         ]),
                       ),
                     ),

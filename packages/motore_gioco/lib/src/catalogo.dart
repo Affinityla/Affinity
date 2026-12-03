@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'enigma.dart';
 
 /// Tutti gli enigmi disponibili: quelli del catalogo (sempre sul telefono)
-/// più quelli nuovi creati da Surrexi e scaricati dal server.
+/// più quelli nuovi creati da SUREKSI e scaricati dal server.
 class Catalogo {
   final List<Enigma> base;
   final List<String> ordineDaily;
@@ -35,7 +35,7 @@ class Catalogo {
   List<Enigma> get tutti => [...base, ...extra, ...aehtra];
   int get totale => base.length + extra.length + aehtra.length;
 
-  /// Sostituisce gli enigmi di Surrexi con quelli approvati dall'admin (anche con indizi corretti).
+  /// Sostituisce gli enigmi di SUREKSI con quelli approvati dall'admin (anche con indizi corretti).
   /// Restituisce quanti sono nuovi rispetto a prima.
   int sostituisciAehtra(Iterable<Enigma> approvati) {
     final prima = {for (final e in aehtra) e.id};
@@ -46,7 +46,7 @@ class Catalogo {
     return aehtra.where((e) => !prima.contains(e.id)).length;
   }
 
-  /// Toglie gli enigmi di Surrexi scartati dall'admin. Restituisce quanti ne ha tolti.
+  /// Toglie gli enigmi di SUREKSI scartati dall'admin. Restituisce quanti ne ha tolti.
   int togliAehtra(Iterable<String> ids) {
     final via = ids.toSet();
     final prima = aehtra.length;
@@ -61,7 +61,7 @@ class Catalogo {
     return null;
   }
 
-  /// Aggiunge gli enigmi di Surrexi, scartando quelli con una parola già presente.
+  /// Aggiunge gli enigmi di SUREKSI, scartando quelli con una parola già presente.
   int aggiungiAehtra(Iterable<Enigma> nuovi) {
     final parole = {for (final e in tutti) e.parola};
     var n = 0;
@@ -92,7 +92,7 @@ class Catalogo {
     return scelta[_rnd.nextInt(scelta.length)];
   }
 
-  /// Il prossimo enigma di Surrexi non ancora risolto (il più recente prima).
+  /// Il prossimo enigma di SUREKSI non ancora risolto (il più recente prima).
   Enigma? nuovoAehtra(Set<String> risolti) {
     for (final e in aehtra.reversed) {
       if (!risolti.contains(e.id)) return e;

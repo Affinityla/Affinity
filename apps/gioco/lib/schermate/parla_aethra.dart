@@ -6,7 +6,7 @@ import '../tema.dart';
 import '../widget/ritratto_vivo.dart';
 import 'benvenuto.dart';
 
-/// Chat compresa in Allusive Plus o utilizzabile con un pass Surrexi.
+/// Chat compresa in Allusive Plus o utilizzabile con un pass SUREKSI.
 class SchermataParlaAethra extends StatefulWidget {
   final Gioco gioco;
   const SchermataParlaAethra({super.key, required this.gioco});
@@ -39,7 +39,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
 
   Future<void> _carica() async {
     if (!_account.registrato) {
-      setState(() => _errore = 'Accedi al profilo per parlare con Surrexi.');
+      setState(() => _errore = 'Accedi al profilo per parlare con SUREKSI.');
       return;
     }
     final (j, e) = await _account.acc('aethra-stato');
@@ -102,7 +102,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       } else {
         _chat.removeLast();
         _testo.text = t;
-        _avvisa(e ?? 'Surrexi ora non risponde.');
+        _avvisa(e ?? 'SUREKSI ora non risponde.');
       }
     });
     _giu();
@@ -123,15 +123,15 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
         Row(children: [
           const Icon(Icons.auto_awesome, color: kCiano, size: 30),
           const SizedBox(width: 10),
-          Expanded(child: Text('Parla con Surrexi', style: serif(22))),
+          Expanded(child: Text('Parla con SUREKSI', style: serif(22))),
         ]),
         const SizedBox(height: 8),
         Text(
             incluso
-                ? 'Surrexi è inclusa in Allusive Plus. ${_quotaPlus(s)}. La quota si rinnova a mezzanotte, ora italiana.'
+                ? 'SUREKSI è inclusa in Allusive Plus. ${_quotaPlus(s)}. La quota si rinnova a mezzanotte, ora italiana.'
                 : pass
                 ? 'Hai il pass di questa stagione. Messaggi: ${s['crediti']}${s['senzaLimitiFino'] != null ? ' · senza limiti fino al ${s['senzaLimitiFino'].toString().substring(0, 10)}' : ''}.'
-                : 'Per parlare con Surrexi serve il pass Surrexi di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',
+                : 'Per parlare con SUREKSI serve il pass SUREKSI di questa stagione (stagione ${s['stagione']}, fino al ${s['fineStagione'].toString().substring(0, 10)}).',
             style: const TextStyle(color: kTesto, height: 1.4)),
         if (!incluso && s['scritture'] == false)
           const Padding(
@@ -176,7 +176,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Column(children: [
             const SizedBox(height: 200, child: RitrattoVivo(id: 'aehtra')),
             Pannello(opaco: true, child: Column(children: [
-              Text('Surrexi è in viaggio', textAlign: TextAlign.center, style: serif(30)),
+              Text('SUREKSI è in viaggio', textAlign: TextAlign.center, style: serif(30)),
               const SizedBox(height: 12),
               const Text(messaggioViaggioAethra, textAlign: TextAlign.center,
                 style: TextStyle(color: kTesto, fontSize: 17, height: 1.45)),
@@ -194,7 +194,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         flexibleSpace: Image.asset(kImgArte('osservatorio'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
-        title: Text('Surrexi', style: serif(22)),
+        title: Text('SUREKSI', style: serif(22)),
         actions: [
           if (parla)
             TextButton(
@@ -209,7 +209,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const SizedBox(height: 180, child: RitrattoVivo(id: 'aehtra')),
                 Pannello(opaco: true, child: Column(children: [
-                  Text('Parla con Surrexi', textAlign: TextAlign.center, style: serif(27)),
+                  Text('Parla con SUREKSI', textAlign: TextAlign.center, style: serif(27)),
                   const SizedBox(height: 8),
                   if (_errore == null) const CircularProgressIndicator(color: kOro)
                   else ...[
@@ -233,7 +233,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                       if (_chat.isEmpty)
                         const Padding(
                           padding: EdgeInsets.all(12),
-                          child: Text('Chiedi a Surrexi quello che vuoi: parole, curiosità, consigli sul gioco. Non ti dirà le soluzioni degli enigmi.',
+                          child: Text('Chiedi a SUREKSI quello che vuoi: parole, curiosità, consigli sul gioco. Non ti dirà le soluzioni degli enigmi.',
                               textAlign: TextAlign.center, style: TextStyle(color: kSmorto, height: 1.4)),
                         ),
                       for (final m in _chat)
@@ -252,7 +252,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                                 style: TextStyle(color: m['pronta'] != null ? kSmorto : kTesto, height: 1.35, fontStyle: m['pronta'] != null ? FontStyle.italic : FontStyle.normal)),
                           ),
                         ),
-                      if (_occupato) const Align(alignment: Alignment.centerRight, child: Text('Surrexi sta scrivendo…', style: TextStyle(color: kSmorto))),
+                      if (_occupato) const Align(alignment: Alignment.centerRight, child: Text('SUREKSI sta scrivendo…', style: TextStyle(color: kSmorto))),
                     ]),
                   ),
                   SafeArea(
@@ -267,7 +267,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
                             maxLines: 4,
                             maxLength: 1500,
                             style: const TextStyle(color: kTesto),
-                            decoration: const InputDecoration(hintText: 'Scrivi a Surrexi…', hintStyle: TextStyle(color: kSmorto), counterText: ''),
+                            decoration: const InputDecoration(hintText: 'Scrivi a SUREKSI…', hintStyle: TextStyle(color: kSmorto), counterText: ''),
                           ),
                         ),
                         IconButton(onPressed: _occupato ? null : _manda, icon: const Icon(Icons.send_rounded, color: kOro)),

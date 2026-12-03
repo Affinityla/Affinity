@@ -197,7 +197,7 @@ class Account {
   Future<(Map<String, dynamic>?, String?)> proponiEnigma(String parola, List<String> indizi) =>
       _richiesta('/api/enigma-proponi', {'parola': parola, 'indizi': indizi});
 
-  /// Una rotta del server fuori da /api/acc/ (con la sessione dell'account), per esempio la chat con Surrexi.
+  /// Una rotta del server fuori da /api/acc/ (con la sessione dell'account), per esempio la chat con SUREKSI.
   Future<(Map<String, dynamic>?, String?)> richiestaLibera(String percorso, Map<String, dynamic>? dati) => _richiesta(percorso, dati);
 
   Future<(Map<String, dynamic>?, String?)> _richiesta(String percorso, Map<String, dynamic>? dati, {Map<String, String> extra = const {}}) async {

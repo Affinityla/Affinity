@@ -8,7 +8,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 import '../widget/tastiera.dart';
 
-/// Detective, versione giallo (2/12/2026): Surrexi scrive un caso con sospettati e capitoli.
+/// Detective, versione giallo (2/12/2026): SUREKSI scrive un caso con sospettati e capitoli.
 /// In ogni capitolo si trova la parola nascosta, che sblocca gli indizi: per ognuno si decide
 /// se tenerlo o scartarlo, e intanto si possono scartare i sospettati. Alla fine gli indizi
 /// tenuti si uniscono nel grande indizio (solo se sono quelli giusti) e si accusa il colpevole,
@@ -95,15 +95,15 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
       _carica = false;
       if (c == null) {
         _avviso = g.aehtra.ultimoStato == 503 || g.aehtra.ultimoStato == 0
-            ? 'Surrexi si sta svegliando: riprova tra un minuto.'
-            : 'Surrexi non è riuscita a scrivere un giallo convincente. Riprova.';
+            ? 'SUREKSI si sta svegliando: riprova tra un minuto.'
+            : 'SUREKSI non è riuscita a scrivere un giallo convincente. Riprova.';
       } else {
         _inizia(c);
       }
     });
   }
 
-  /// Prima scelta: un caso preparato da Surrexi e approvato, non ancora giocato.
+  /// Prima scelta: un caso preparato da SUREKSI e approvato, non ancora giocato.
   Future<void> _pronto() async {
     _aggiornaCaso(() {
       _carica = true;
@@ -314,7 +314,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             const SizedBox(width: 12),
             const Expanded(
               child: Text(
-                  'Surrexi scrive un giallo a capitoli. In ogni capitolo trova la parola nascosta per sbloccare gli indizi, '
+                  'SUREKSI scrive un giallo a capitoli. In ogni capitolo trova la parola nascosta per sbloccare gli indizi, '
                   'poi decidi quali tenere e quali sono piste false. Alla fine accusa il colpevole.',
                   style: TextStyle(color: kTesto, fontSize: 15, height: 1.4)),
             ),
@@ -326,13 +326,13 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
           const SizedBox(height: 8),
           Text(
               _nessunoPronto
-                  ? 'Hai già giocato tutti i casi pronti. Surrexi ne prepara di nuovi ogni giorno: intanto puoi fargliene scrivere uno adesso.'
-                  : 'I casi pronti sono scritti da Surrexi e controllati prima di arrivare a te.',
+                  ? 'Hai già giocato tutti i casi pronti. SUREKSI ne prepara di nuovi ogni giorno: intanto puoi fargliene scrivere uno adesso.'
+                  : 'I casi pronti sono scritti da SUREKSI e controllati prima di arrivare a te.',
               textAlign: TextAlign.center,
               style: TextStyle(color: _nessunoPronto ? kOroChiaro : kSmorto, fontSize: 13)),
           const SizedBox(height: 18),
         ],
-        Text('Oppure fai scrivere a Surrexi un caso adesso', style: serif(17)),
+        Text('Oppure fai scrivere a SUREKSI un caso adesso', style: serif(17)),
         const SizedBox(height: 4),
         const Text('Scegli dove si svolge: ci vuole qualche minuto.', style: TextStyle(color: kSmorto, fontSize: 12.5)),
         const SizedBox(height: 10),
@@ -341,7 +341,7 @@ class _SchermataDetectiveState extends State<SchermataDetective> {
             SizedBox(height: 20),
             CircularProgressIndicator(color: kOro),
             SizedBox(height: 10),
-            Text('Surrexi sta preparando il caso…', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
+            Text('SUREKSI sta preparando il caso…', textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
           ])
         else
           for (final t in _temi)

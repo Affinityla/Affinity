@@ -1,4 +1,4 @@
-/* Maestro: una IA esterna insegna a Surrexi. Risponde solo quando Surrexi non sa; Surrexi impara e ricorda. Si spegne da sola/da te. */
+/* Maestro: una IA esterna insegna a SUREKSI. Risponde solo quando SUREKSI non sa; SUREKSI impara e ricorda. Si spegne da sola/da te. */
 (function(){
 const K='affinity-maestro-qa',KS='affinity-maestro-st',KO='affinity-maestro-on';
 const S={getItem:k=>window.AffinityStorage.getItem(k),setItem:(k,v)=>window.AffinityStorage.setItem(k,v),flush:()=>window.AffinityStorage.flush&&window.AffinityStorage.flush()};

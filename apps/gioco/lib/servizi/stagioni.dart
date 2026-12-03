@@ -4,7 +4,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../widget/avatar.dart';
 import 'dati.dart';
 
-/// Idea 16, 31, 32, 61: stagioni di 4 settimane con una storia di Surrexi (un capitolo a settimana),
+/// Idea 16, 31, 32, 61: stagioni di 4 settimane con una storia di SUREKSI (un capitolo a settimana),
 /// pass di stagione a 20 livelli con premi estetici e aiuti, medaglia a fine stagione e archivio.
 class Capitolo {
   final String titolo, testo;

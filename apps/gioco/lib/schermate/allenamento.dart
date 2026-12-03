@@ -111,7 +111,7 @@ class _AllenamentoState extends State<Allenamento> {
                               fine
                                   ? 'La parola è «${widget.enigma.parola}».'
                                   : t == null
-                                      ? 'Sono Surrexi. Leggi l’indizio e prova la prima parola che ti viene in mente.'
+                                      ? 'Sono SUREKSI. Leggi l’indizio e prova la prima parola che ti viene in mente.'
                                       : '«${t.parola}» ha ${formattaPct(t.percentuale)} di affinità. Una percentuale più alta ti porta più vicino alla soluzione.',
                               style: const TextStyle(color: kTesto)))
                     ]),

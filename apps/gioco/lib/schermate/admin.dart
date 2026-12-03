@@ -12,7 +12,7 @@ import '../tema.dart';
 import '../widget/avatar.dart';
 
 /// Pannello admin (solo account con il ruolo admin):
-/// revisione degli enigmi creati da Surrexi e regali ai giocatori.
+/// revisione degli enigmi creati da SUREKSI e regali ai giocatori.
 class SchermataAdmin extends StatefulWidget {
   final Gioco gioco;
   final List<Map<String, dynamic>>? enigmiProva;
@@ -40,7 +40,7 @@ class SchermataAdmin extends StatefulWidget {
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Surrexi', 'Casi Detective', 'Rivali di Allusive'];
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'SUREKSI', 'Casi Detective', 'Rivali di Allusive'];
 
   List<Widget> get _pagine => [
     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
@@ -157,9 +157,9 @@ class _SchermataAdminState extends State<SchermataAdmin> {
               _voce(12, 'Calibra le personalità e confronta i risultati', Icons.tune_rounded, kCiano),
               _voce(6, 'Segnalazioni, errori e aggiornamenti', Icons.science_rounded, const Color(0xFFBBA6FF)),
             ], const Color(0xFFFFA86A)),
-            _gruppo('Surrexi e Shop', 'Espansioni e servizio dell’assistente', Icons.auto_awesome, [
+            _gruppo('SUREKSI e Shop', 'Espansioni e servizio dell’assistente', Icons.auto_awesome, [
               _voce(8, 'Crea, rivedi e pubblica espansioni', Icons.inventory_2_rounded, kOroChiaro),
-              _voce(10, 'Stato e accessi Surrexi', Icons.support_agent_rounded, const Color(0xFF8FE5BE)),
+              _voce(10, 'Stato e accessi SUREKSI', Icons.support_agent_rounded, const Color(0xFF8FE5BE)),
             ], kOroChiaro),
           ])),
       ]))),
@@ -199,7 +199,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
     if (att != null && att['stato'] != 'fatta') {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          att['stato'] == 'in_attesa' ? 'Richiesta già inviata: il pod la prende entro 10 minuti.' : 'Surrexi sta già creando il lotto (${att['quanti']} enigmi).')));
+          att['stato'] == 'in_attesa' ? 'Richiesta già inviata: il pod la prende entro 10 minuti.' : 'SUREKSI sta già creando il lotto (${att['quanti']} enigmi).')));
       return;
     }
     final bozze = [for (final x in _dati?['pacchetti'] as List? ?? const []) if ((x as Map)['stato'] == 'bozza') x];
@@ -217,7 +217,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           TextField(controller: cat, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Categoria (facoltativa)')),
           TextField(controller: sub, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Sottocategoria (facoltativa)')),
           const SizedBox(height: 10),
-          for (final (v, t) in [('auto', 'Come decide Surrexi'), ('gratis', 'Per il gioco gratuito'), if (bozze.isNotEmpty) ('espansione', 'Per un\'espansione che ho creato')])
+          for (final (v, t) in [('auto', 'Come decide SUREKSI'), ('gratis', 'Per il gioco gratuito'), if (bozze.isNotEmpty) ('espansione', 'Per un\'espansione che ho creato')])
             RadioListTile<String>(value: v, groupValue: dest, onChanged: (x) => set(() => dest = x ?? 'auto'), dense: true,
                 activeColor: kOroChiaro, title: Text(t, style: const TextStyle(color: kTesto, fontSize: 14))),
           if (dest == 'espansione')
@@ -227,7 +227,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Chiedi a Surrexi', style: TextStyle(color: kOroChiaro))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Chiedi a SUREKSI', style: TextStyle(color: kOroChiaro))),
         ],
       )),
     );
@@ -252,7 +252,7 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF201941),
         title: Text('Generare espansione $taglia?', style: serif(20)),
-        content: const Text('Surrexi userà solo enigmi già approvati e non assegnati. Il pacchetto resterà in revisione prima della pubblicazione.',
+        content: const Text('SUREKSI userà solo enigmi già approvati e non assegnati. Il pacchetto resterà in revisione prima della pubblicazione.',
             style: TextStyle(color: kTesto)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
@@ -302,9 +302,9 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
           const SizedBox(height: 14),
           if (p['avventura'] is Map) OutlinedButton(onPressed: () => Navigator.pop(c, 'revisione'), child: const Text('Anteprima e revisione del racconto')),
           if (bozza) ...[
-            if (p['richiesta'] is Map) Text('Surrexi sta preparando ancora ${(p['richiesta'] as Map)['quanti']} enigmi per questa espansione.',
+            if (p['richiesta'] is Map) Text('SUREKSI sta preparando ancora ${(p['richiesta'] as Map)['quanti']} enigmi per questa espansione.',
                 style: const TextStyle(color: kCiano, fontSize: 12.5)),
-            if (p['avventura'] is! Map) OutlinedButton(onPressed: () => Navigator.pop(c, 'aethra'), child: const Text('Chiedi a Surrexi enigmi su questo tema')),
+            if (p['avventura'] is! Map) OutlinedButton(onPressed: () => Navigator.pop(c, 'aethra'), child: const Text('Chiedi a SUREKSI enigmi su questo tema')),
             const SizedBox(height: 6),
             FilledButton(onPressed: () => Navigator.pop(c, 'salva'), child: const Text('Salva le modifiche')),
             const SizedBox(height: 6),
@@ -327,13 +327,13 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
         context: context,
         builder: (c) => SimpleDialog(
           backgroundColor: const Color(0xFF201941),
-          title: Text('Quanti enigmi chiedi a Surrexi?', style: serif(19)),
+          title: Text('Quanti enigmi chiedi a SUREKSI?', style: serif(19)),
           children: [for (final n in const [5, 10, 20]) SimpleDialogOption(onPressed: () => Navigator.pop(c, n), child: Text('$n enigmi', style: const TextStyle(color: kTesto)))],
         ),
       );
       if (quanti == null || !mounted) return;
       await _azione('espansione-chiedi-aethra', {'id': id, 'quanti': quanti},
-          'Chiesto a Surrexi: crea $quanti enigmi sul tema e li trovi in Enigmi, già destinati a questa espansione.');
+          'Chiesto a SUREKSI: crea $quanti enigmi sul tema e li trovi in Enigmi, già destinati a questa espansione.');
       return;
     }
     if (scelta == 'salva' || scelta == 'pubblica') {
@@ -465,8 +465,8 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   static const _filtri = [
     ('giocatori', 'Proposte giocatori', 'giocatore'),
     ('nuovi', 'Da approvare', 'nuovo'),
-    ('revisione', 'Da Surrexi', 'revisione'),
-    ('tornati', 'Tornati da Surrexi', 'tornati'),
+    ('revisione', 'Da SUREKSI', 'revisione'),
+    ('tornati', 'Tornati da SUREKSI', 'tornati'),
     ('bocciati', 'Non piacciono ai giocatori', 'bocciati'),
     ('rimandati', 'Rimandati in revisione', 'rimandati'),
     ('tenuti', 'Approvati', 'ok'),
@@ -516,7 +516,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       if (err == null && j != null) _pausa = pausa;
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? (pausa ? 'Produzione fermata: Surrexi non crea più enigmi da sola.' : 'Produzione ripresa: Surrexi torna a creare enigmi.')),
+      content: Text(err ?? (pausa ? 'Produzione fermata: SUREKSI non crea più enigmi da sola.' : 'Produzione ripresa: SUREKSI torna a creare enigmi.')),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
   }
@@ -573,7 +573,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
               leading: Icon(p['id'] == e['perEspansione'] ? Icons.star_rounded : Icons.auto_awesome, color: kOro),
               title: Text(p['titolo'].toString(), style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
               subtitle: Text('${(p['enigmi'] as List? ?? const []).length}/${taglie[p['taglia']] ?? '?'} enigmi · ${p['taglia']}'
-                  '${p['id'] == e['perEspansione'] ? ' · creato da Surrexi per questa' : ''}', style: const TextStyle(color: kSmorto)),
+                  '${p['id'] == e['perEspansione'] ? ' · creato da SUREKSI per questa' : ''}', style: const TextStyle(color: kSmorto)),
               onTap: () => Navigator.pop(c, p['id'].toString()),
             ),
           ListTile(
@@ -588,7 +588,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     return nuovaEspansione(context, widget.gioco);
   }
 
-  /// Nomi delle espansioni (per mostrare dove Surrexi vuole mettere ogni enigma).
+  /// Nomi delle espansioni (per mostrare dove SUREKSI vuole mettere ogni enigma).
   Map<String, String> _nomiEsp = {};
   Future<void> _caricaNomiEsp() async {
     final (j, _) = await widget.gioco.account.gestione('espansioni');
@@ -630,12 +630,12 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 
 
-  /// Rifai: tutto l'enigma torna a Surrexi; quando l'ha riscritto ricompare in «Tornati da Surrexi».
+  /// Rifai: tutto l'enigma torna a SUREKSI; quando l'ha riscritto ricompare in «Tornati da SUREKSI».
   Future<void> _rifai(Map<String, dynamic> e, [String? segnalazione]) async {
     final motivo = segnalazione ?? await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
-        spiega: 'Surrexi riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da Surrexi».',
-        pulsante: 'Manda a Surrexi');
+        spiega: 'SUREKSI riscrive tutti gli indizi. Quando ha finito lo ritrovi in «Tornati da SUREKSI».',
+        pulsante: 'Manda a SUREKSI');
     if (motivo == null || !mounted) return;
     final prima = _stato(e);
     setState(() {
@@ -646,14 +646,14 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     });
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo});
-    _esito(err, 'Mandato a Surrexi da rifare: lo ritrovi in «Tornati da Surrexi».');
+    _esito(err, 'Mandato a SUREKSI da rifare: lo ritrovi in «Tornati da SUREKSI».');
   }
 
-  /// Elimina: via per sempre dalla bacheca; Surrexi riceve il perché e impara a non ripetere quella struttura.
+  /// Elimina: via per sempre dalla bacheca; SUREKSI riceve il perché e impara a non ripetere quella struttura.
   Future<void> _elimina(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Eliminare «${e['parola']}» per sempre?',
-        spiega: 'Sparisce dalla bacheca e dal gioco. Surrexi riceve l\'enigma con le sue revisioni e impara che quella struttura non va.',
+        spiega: 'Sparisce dalla bacheca e dal gioco. SUREKSI riceve l\'enigma con le sue revisioni e impara che quella struttura non va.',
         pulsante: 'Elimina');
     if (motivo == null || !mounted) return;
     final prima = _stato(e);
@@ -663,7 +663,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     });
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo});
-    _esito(err, 'Eliminato. Surrexi ne terrà conto.');
+    _esito(err, 'Eliminato. SUREKSI ne terrà conto.');
   }
 
   Future<void> _inSerie(String azione) async {
@@ -674,9 +674,9 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       final m = await _chiediPerche(context,
           titolo: azione == 'elimina' ? 'Eliminare ${lista.length} enigmi per sempre?' : 'Rifare ${lista.length} enigmi?',
           spiega: azione == 'elimina'
-              ? 'Spariscono dalla bacheca e dal gioco. Surrexi riceve il perché e impara a non ripetere quelle strutture.'
-              : 'Surrexi riscrive tutti gli indizi di ciascuno; li ritrovi in «Tornati da Surrexi».',
-          pulsante: azione == 'elimina' ? 'Elimina tutti' : 'Manda a Surrexi');
+              ? 'Spariscono dalla bacheca e dal gioco. SUREKSI riceve il perché e impara a non ripetere quelle strutture.'
+              : 'SUREKSI riscrive tutti gli indizi di ciascuno; li ritrovi in «Tornati da SUREKSI».',
+          pulsante: azione == 'elimina' ? 'Elimina tutti' : 'Manda a SUREKSI');
       if (m == null || !mounted) return;
       motivo = m;
     }
@@ -697,7 +697,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       if (err != null) errori++;
     }
     _esito(errori == 0 ? null : '$errori non riusciti: riprova.',
-        '${lista.length} enigmi ${azione == 'ok' ? 'approvati' : azione == 'elimina' ? 'eliminati' : 'mandati a Surrexi'}.');
+        '${lista.length} enigmi ${azione == 'ok' ? 'approvati' : azione == 'elimina' ? 'eliminati' : 'mandati a SUREKSI'}.');
     _aggiorna();
   }
 
@@ -710,7 +710,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     if (err != null) _aggiorna();
   }
 
-  /// Segnala un indizio sbagliato: l'enigma torna a Surrexi, che lo riscrive e impara dall'errore.
+  /// Segnala un indizio sbagliato: l'enigma torna a SUREKSI, che lo riscrive e impara dall'errore.
   Future<void> _segnala(Map<String, dynamic> e, int indice) async {
     final indizi = [for (final x in e['indizi'] as List? ?? const []) x.toString()];
     final motivo = await _chiediMotivo(context, indizi[indice], indice);
@@ -732,7 +732,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
     final (_, err) = await widget.gioco.account.gestione('segnala', {'id': e['id'], 'indice': indice, 'motivo': motivo});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? 'Mandato a Surrexi: lo riscrive appena il pod è acceso, poi torna qui da approvare.'),
+      content: Text(err ?? 'Mandato a SUREKSI: lo riscrive appena il pod è acceso, poi torna qui da approvare.'),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     if (err != null) _aggiorna();
@@ -757,7 +757,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                _pausa ? 'Produzione di enigmi in pausa' : 'Surrexi produce enigmi in automatico',
+                _pausa ? 'Produzione di enigmi in pausa' : 'SUREKSI produce enigmi in automatico',
                 style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600),
               ),
             ),
@@ -850,7 +850,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
       if (_filtro == 'giocatori')
         const Padding(
           padding: EdgeInsets.fromLTRB(14, 4, 14, 8),
-          child: Text('Proposte inviate dai giocatori: leggi parola e indizi, poi scegli se pubblicare, mandare a Surrexi o eliminare con una motivazione.',
+          child: Text('Proposte inviate dai giocatori: leggi parola e indizi, poi scegli se pubblicare, mandare a SUREKSI o eliminare con una motivazione.',
               style: TextStyle(color: kCiano, fontSize: 12.5, height: 1.3)),
         ),
       Expanded(
@@ -863,10 +863,10 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
                         icona: Icons.task_alt,
                         testo: switch (_filtro) {
                           'nuovi' => 'Nessun enigma da approvare.\nAehtra ne crea altri quando accendi il pod.',
-                          'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato a Surrexi.',
-                          'tornati' => 'Nessun enigma tornato da Surrexi.\nQui arrivano quelli che hai fatto rifare, appena Surrexi li riscrive.',
-                          'bocciati' => 'Nessun enigma bocciato dai giocatori.\nCon troppi 👎 un enigma torna da solo a Surrexi.',
-                          'rimandati' => 'Non hai ancora rimandato nessun enigma a Surrexi.\nQui restano tutti, anche dopo la correzione.',
+                          'revisione' => 'Nessun enigma in revisione.\nQui vedi quelli che hai rimandato a SUREKSI.',
+                          'tornati' => 'Nessun enigma tornato da SUREKSI.\nQui arrivano quelli che hai fatto rifare, appena SUREKSI li riscrive.',
+                          'bocciati' => 'Nessun enigma bocciato dai giocatori.\nCon troppi 👎 un enigma torna da solo a SUREKSI.',
+                          'rimandati' => 'Non hai ancora rimandato nessun enigma a SUREKSI.\nQui restano tutti, anche dopo la correzione.',
                           _ => 'Nessun enigma qui.',
                         },
                         onRiprova: _aggiorna)
@@ -935,7 +935,7 @@ class _EnigmiState extends State<_Enigmi> with AutomaticKeepAliveClientMixin {
   }
 }
 
-// ---------------------------------------------------------------- catalogo (gli enigmi dell'app, non di Surrexi)
+// ---------------------------------------------------------------- catalogo (gli enigmi dell'app, non di SUREKSI)
 
 class _Catalogo extends StatefulWidget {
   final Gioco gioco;
@@ -951,7 +951,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
     ('base', 'Mai controllati'),
     ('bocciati', 'Non piacciono'),
     ('nuovo', 'Da approvare'),
-    ('revisione', 'Da Surrexi'),
+    ('revisione', 'Da SUREKSI'),
     ('ok', 'Corretti'),
     ('no', 'Tolti'),
   ];
@@ -1024,26 +1024,26 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
   Future<void> _rifai(Map<String, dynamic> e, [String? segnalazione]) async {
     final motivo = segnalazione ?? await _chiediPerche(context,
         titolo: 'Rifare «${e['parola']}»?',
-        spiega: 'Surrexi riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
-        pulsante: 'Manda a Surrexi');
+        spiega: 'SUREKSI riscrive tutti gli indizi; intanto l\'enigma non esce nelle partite. Quando torna lo trovi in «Da approvare».',
+        pulsante: 'Manda a SUREKSI');
     if (motivo == null || !mounted) return;
     setState(() => _server[e['id'].toString()] = {...e, 'stato': 'revisione'});
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('rifai', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
-    _avviso(err, 'Mandato a Surrexi da rifare.');
+    _avviso(err, 'Mandato a SUREKSI da rifare.');
     if (err != null) _aggiorna();
   }
 
   Future<void> _elimina(Map<String, dynamic> e) async {
     final motivo = await _chiediPerche(context,
         titolo: 'Eliminare «${e['parola']}» per sempre?',
-        spiega: 'Non uscirà più nelle partite. Surrexi riceve l\'enigma e impara che quella struttura non va.',
+        spiega: 'Non uscirà più nelle partite. SUREKSI riceve l\'enigma e impara che quella struttura non va.',
         pulsante: 'Elimina');
     if (motivo == null || !mounted) return;
     setState(() => _server[e['id'].toString()] = {...e, 'stato': 'no', 'eliminato': true});
     if (widget.prova != null) return;
     final (_, err) = await widget.gioco.account.gestione('elimina', {'id': e['id'], 'motivo': motivo, 'enigma': _corpo(e)});
-    _avviso(err, 'Eliminato: non uscirà più. Surrexi ne terrà conto.');
+    _avviso(err, 'Eliminato: non uscirà più. SUREKSI ne terrà conto.');
     if (err != null) _aggiorna();
   }
 
@@ -1075,7 +1075,7 @@ class _CatalogoState extends State<_Catalogo> with AutomaticKeepAliveClientMixin
       'indice': indice,
       'motivo': motivo,
     });
-    _avviso(err, 'Mandato a Surrexi: finché non lo approvi non esce nelle partite.');
+    _avviso(err, 'Mandato a SUREKSI: finché non lo approvi non esce nelle partite.');
     if (err != null) _aggiorna();
   }
 
@@ -1242,7 +1242,7 @@ Future<String?> _chiediPerche(BuildContext context, {required String titolo, req
             minLines: 1,
             style: const TextStyle(color: kTesto),
             decoration: InputDecoration(
-              hintText: obbligatorio ? 'Motivo richiesto per eliminare' : 'Aggiungi dettagli per Surrexi',
+              hintText: obbligatorio ? 'Motivo richiesto per eliminare' : 'Aggiungi dettagli per SUREKSI',
               hintStyle: const TextStyle(color: kSmorto),
               filled: true,
               fillColor: const Color(0xCC110E26),
@@ -1277,7 +1277,7 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
               const SizedBox(height: 6),
               Text('«$indizio»', style: const TextStyle(color: kTesto, fontSize: 15, fontStyle: FontStyle.italic, height: 1.35)),
               const SizedBox(height: 12),
-              const Text('Perché? Surrexi lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
+              const Text('Perché? SUREKSI lo riscrive e impara a non ripetere l\'errore.', style: TextStyle(color: kSmorto, fontSize: 13)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final m in _motiviRapidi)
@@ -1307,7 +1307,7 @@ Future<String?> _chiediMotivo(BuildContext context, String indizio, int indice) 
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
-              PulsanteOro('Manda a Surrexi', onTap: () {
+              PulsanteOro('Manda a SUREKSI', onTap: () {
                 final t = [if (scelto != null) scelto!, if (ctl.text.trim().isNotEmpty) ctl.text.trim()].join(': ');
                 if (t.length >= 3) Navigator.pop(c, t);
               }),
@@ -1324,18 +1324,18 @@ class _CartaEnigma extends StatelessWidget {
   final Map<String, dynamic> e;
   final VoidCallback onTieni, onScarta, onElimina;
 
-  /// Approva tenendolo per le espansioni (mai gratis): solo per gli enigmi nuovi di Surrexi.
+  /// Approva tenendolo per le espansioni (mai gratis): solo per gli enigmi nuovi di SUREKSI.
   final VoidCallback? onProva, onEspansione;
 
   /// Approva tenendolo per i tornei con monete (mai sui telefoni, usato in un solo torneo).
   final VoidCallback? onTornei;
 
-  /// Enigma che Surrexi ha destinato a un'espansione: «Rendi gratis» lo porta nel gioco normale.
+  /// Enigma che SUREKSI ha destinato a un'espansione: «Rendi gratis» lo porta nel gioco normale.
   final VoidCallback? onGratis;
   final String? nomeEspansione;
   final void Function(int indice) onSegnala;
 
-  /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di Surrexi.
+  /// Per gli enigmi del catalogo dell'app: «Scarta» li toglie dal gioco, «Approva» accetta la correzione di SUREKSI.
   final bool catalogo;
   const _CartaEnigma(
       {required this.e, required this.onTieni, required this.onScarta, required this.onElimina, required this.onSegnala, this.catalogo = false, this.onProva, this.onEspansione, this.onTornei, this.onGratis, this.nomeEspansione});
@@ -1348,7 +1348,7 @@ class _CartaEnigma extends StatelessWidget {
       for (final x in e['segnalati'] as List? ?? const [])
         if (x is Map) (x['indice'] as num).toInt(): x['motivo'].toString()
     };
-    // ultima revisione di Surrexi per ogni indizio (prima → dopo)
+    // ultima revisione di SUREKSI per ogni indizio (prima → dopo)
     final rivisti = <int, Map>{};
     for (final x in e['storia'] as List? ?? const []) {
       if (x is Map) rivisti[(x['indice'] as num).toInt()] = x;
@@ -1356,7 +1356,7 @@ class _CartaEnigma extends StatelessWidget {
     final extra = [
       if (e['tema'] != null) e['tema'].toString(),
       if (e['creato'] != null) _quando(e['creato'].toString()),
-      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da Surrexi ${e['rivisto']}×',
+      if ((e['rivisto'] as num? ?? 0) > 0) 'rivisto da SUREKSI ${e['rivisto']}×',
       if ((e['rifatto'] as num? ?? 0) > 0) 'rifatto ${e['rifatto']}×',
       if (e['origine'] == 'giocatore') 'proposto da @${e['autore']}',
     ];
@@ -1365,9 +1365,9 @@ class _CartaEnigma extends StatelessWidget {
     final (etichetta, colore) = switch (stato) {
       'ok' => (catalogo ? 'CORRETTO' : 'APPROVATO', const Color(0xFF7BE0A0)),
       'no' => (catalogo ? 'TOLTO DAL GIOCO' : 'SCARTATO', const Color(0xFFFF9B9B)),
-      'nuovo' when tornato => ('TORNATO DA SURREXI', const Color(0xFF8FD8FF)),
+      'nuovo' when tornato => ('TORNATO DA SUREKSI', const Color(0xFF8FD8FF)),
       'nuovo' when catalogo => ('DA APPROVARE', kOroChiaro),
-      'revisione' => ('DA SURREXI', const Color(0xFFFFC46B)),
+      'revisione' => ('DA SUREKSI', const Color(0xFFFFC46B)),
       _ => ('', kSmorto),
     };
     return Pannello(
@@ -1403,7 +1403,7 @@ class _CartaEnigma extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
                 'Giocatori: 👍 ${voti['su'] ?? 0} · 👎 ${voti['giu'] ?? 0}'
-                '${(voti['inviati'] as num? ?? 0) > 0 ? ' · mandato da solo a Surrexi ${voti['inviati']}×' : ''}',
+                '${(voti['inviati'] as num? ?? 0) > 0 ? ' · mandato da solo a SUREKSI ${voti['inviati']}×' : ''}',
                 style: TextStyle(
                     color: (voti['giu'] as num? ?? 0) > (voti['su'] as num? ?? 0) ? const Color(0xFFFF9B9B) : const Color(0xFF7BE0A0),
                     fontSize: 13,
@@ -1428,7 +1428,7 @@ class _CartaEnigma extends StatelessWidget {
                   if (segnalati.containsKey(i))
                     Text('⚠ ${segnalati[i]}', style: const TextStyle(color: Color(0xFFFFC46B), fontSize: 12.5)),
                   if (rivisti[i] != null && stato != 'revisione')
-                    Text('Surrexi ha corretto: ${rivisti[i]!['motivo']}', style: const TextStyle(color: kSmorto, fontSize: 12)),
+                    Text('SUREKSI ha corretto: ${rivisti[i]!['motivo']}', style: const TextStyle(color: kSmorto, fontSize: 12)),
                 ]),
               ),
               if (stato != 'revisione')
@@ -1443,7 +1443,7 @@ class _CartaEnigma extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         if (stato == 'revisione')
-          const Text('Surrexi sta riscrivendo gli indizi segnalati: appena ha finito l\'enigma torna in «Da approvare».',
+          const Text('SUREKSI sta riscrivendo gli indizi segnalati: appena ha finito l\'enigma torna in «Da approvare».',
               style: TextStyle(color: kSmorto, fontSize: 13, height: 1.35))
         else
           Row(children: [
@@ -1454,7 +1454,7 @@ class _CartaEnigma extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _Bottone(
-                  testo: e['origine'] == 'giocatore' ? 'Surrexi' : 'Rifai', icona: Icons.autorenew_rounded, colore: const Color(0xFFFFC46B), attivo: true, onTap: onScarta),
+                  testo: e['origine'] == 'giocatore' ? 'SUREKSI' : 'Rifai', icona: Icons.autorenew_rounded, colore: const Color(0xFFFFC46B), attivo: true, onTap: onScarta),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1469,7 +1469,7 @@ class _CartaEnigma extends StatelessWidget {
         if (e['perEspansione'] != null && stato == 'nuovo')
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('✦ Surrexi lo mette nell\'espansione «${nomeEspansione ?? e['perEspansione']}»: «Approva» lo manda lì',
+            child: Text('✦ SUREKSI lo mette nell\'espansione «${nomeEspansione ?? e['perEspansione']}»: «Approva» lo manda lì',
                 style: const TextStyle(color: Color(0xFFC391FF), fontSize: 12.5)),
           ),
         if (stato == 'nuovo' && onGratis != null)
@@ -1494,8 +1494,8 @@ class _CartaEnigma extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-                '🚩 un indizio = Surrexi riscrive solo quello · Rifai = Surrexi rifà tutto l\'enigma e te lo riporta · '
-                'Elimina = via per sempre, e Surrexi impara a non ripetere quella struttura',
+                '🚩 un indizio = SUREKSI riscrive solo quello · Rifai = SUREKSI rifà tutto l\'enigma e te lo riporta · '
+                'Elimina = via per sempre, e SUREKSI impara a non ripetere quella struttura',
                 style: const TextStyle(color: kSmorto, fontSize: 11.5)),
           ),
       ]),
@@ -2143,7 +2143,7 @@ class _Sfondo extends StatelessWidget {
 // ---------------------------------------------------------------- segnalati (idea 85)
 
 /// Gli indizi che i giocatori hanno bocciato con il pollice giù.
-/// Per gli enigmi di Surrexi: «Manda a Surrexi» li rimanda in revisione, così impara.
+/// Per gli enigmi di SUREKSI: «Manda a SUREKSI» li rimanda in revisione, così impara.
 class _Segnalati extends StatefulWidget {
   final Gioco gioco;
   final List<Map<String, dynamic>>? prova;
@@ -2202,7 +2202,7 @@ class _SegnalatiState extends State<_Segnalati> with AutomaticKeepAliveClientMix
     err ??= (await widget.gioco.account.gestione('segnalazione-chiudi', {'chiave': s['chiave']})).$2;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(err ?? (adAehtra ? 'Mandato a Surrexi: lo riscrive e impara dall\'errore.' : 'Segnalazione chiusa.')),
+      content: Text(err ?? (adAehtra ? 'Mandato a SUREKSI: lo riscrive e impara dall\'errore.' : 'Segnalazione chiusa.')),
       backgroundColor: err == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     if (err != null) _aggiorna();
@@ -2250,7 +2250,7 @@ class _SegnalatiState extends State<_Segnalati> with AutomaticKeepAliveClientMix
                   TextButton.icon(
                     onPressed: () => _chiudi(s, adAehtra: true),
                     icon: const Icon(Icons.auto_fix_high, color: kCiano, size: 18),
-                    label: const Text('Manda a Surrexi', style: TextStyle(color: kCiano, fontWeight: FontWeight.w700)),
+                    label: const Text('Manda a SUREKSI', style: TextStyle(color: kCiano, fontWeight: FontWeight.w700)),
                   ),
               ]),
             ]),
@@ -2409,9 +2409,9 @@ class _NumeriState extends State<_Numeri> with AutomaticKeepAliveClientMixin {
   }
 }
 
-// ---------------------------------------------------------------- pagella di Surrexi (idea 84)
+// ---------------------------------------------------------------- pagella di SUREKSI (idea 84)
 
-/// Settimana per settimana: quanti enigmi di Surrexi passano, quanti errori fa e su cosa,
+/// Settimana per settimana: quanti enigmi di SUREKSI passano, quanti errori fa e su cosa,
 /// e quanto indovina la difficoltà. Serve a vedere se sta imparando.
 class _Pagella extends StatefulWidget {
   final Gioco gioco;
@@ -2833,7 +2833,7 @@ String _quando(String iso) {
   return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
 }
 
-// ---------------------------------------------------------------- sottocategorie proposte da Surrexi (1/12/2026)
+// ---------------------------------------------------------------- sottocategorie proposte da SUREKSI (1/12/2026)
 class _ProposteCategorie extends StatefulWidget {
   final Gioco gioco;
   const _ProposteCategorie({required this.gioco});
@@ -2874,7 +2874,7 @@ class _ProposteCategorieState extends State<_ProposteCategorie> with AutomaticKe
     final (_, e) = await widget.gioco.account.gestione('categorie-esito', {'categoria': p['categoria'], 'sottocategoria': p['sottocategoria'], 'ok': ok});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(e ?? (ok ? 'Sottocategoria «${p['sottocategoria']}» aggiunta: Surrexi ora può usarla.' : 'Proposta rifiutata.')),
+      content: Text(e ?? (ok ? 'Sottocategoria «${p['sottocategoria']}» aggiunta: SUREKSI ora può usarla.' : 'Proposta rifiutata.')),
       backgroundColor: e == null ? const Color(0xFF241C3A) : const Color(0xFF5A1F2A),
     ));
     if (e != null) {
@@ -2891,7 +2891,7 @@ class _ProposteCategorieState extends State<_ProposteCategorie> with AutomaticKe
     return RefreshIndicator(
       onRefresh: _aggiorna,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Sottocategorie nuove proposte da Surrexi quando un enigma non sta in nessuna di quelle che ci sono. '
+        const Text('Sottocategorie nuove proposte da SUREKSI quando un enigma non sta in nessuna di quelle che ci sono. '
             'Se le approvi, compaiono nel gioco e lei può usarle.',
             style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 12),
@@ -3024,9 +3024,9 @@ class _ParoleSconosciuteState extends State<_ParoleSconosciute> with AutomaticKe
 }
 
 
-// ---------------------------------------------------------------- regalare l'accesso a Surrexi (dicembre 2026)
+// ---------------------------------------------------------------- regalare l'accesso a SUREKSI (dicembre 2026)
 
-/// L'admin regala il pass Surrexi della stagione, messaggi o giorni senza limiti a un giocatore (non servono monete).
+/// L'admin regala il pass SUREKSI della stagione, messaggi o giorni senza limiti a un giocatore (non servono monete).
 class _RegaloAethra extends StatefulWidget {
   final Gioco gioco;
   const _RegaloAethra({required this.gioco});
@@ -3064,7 +3064,7 @@ class _RegaloAethraState extends State<_RegaloAethra> {
       _occupato = false;
       if (e == null && j != null) _fuori = fuori;
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? (fuori ? 'Surrexi è fuori servizio per i giocatori.' : 'Surrexi è di nuovo in servizio.'))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? (fuori ? 'SUREKSI è fuori servizio per i giocatori.' : 'SUREKSI è di nuovo in servizio.'))));
   }
 
   @override
@@ -3091,9 +3091,9 @@ class _RegaloAethraState extends State<_RegaloAethra> {
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_fuori ? 'Surrexi è FUORI SERVIZIO' : 'Surrexi è in servizio', style: serif(20, color: _fuori ? const Color(0xFFFF8A8A) : kOroChiaro)),
+          Text(_fuori ? 'SUREKSI è FUORI SERVIZIO' : 'SUREKSI è in servizio', style: serif(20, color: _fuori ? const Color(0xFFFF8A8A) : kOroChiaro)),
           const SizedBox(height: 6),
-          const Text('Fuori servizio: i giocatori non possono parlarle e non perdono messaggi né crediti. Tu continui a usare Surrexi come sempre.',
+          const Text('Fuori servizio: i giocatori non possono parlarle e non perdono messaggi né crediti. Tu continui a usare SUREKSI come sempre.',
               style: TextStyle(color: kSmorto, fontSize: 12.5)),
           TextField(controller: _msgFuori, style: const TextStyle(color: kTesto), maxLength: 200,
               decoration: const InputDecoration(labelText: 'Messaggio per i giocatori (facoltativo)')),
@@ -3101,13 +3101,13 @@ class _RegaloAethraState extends State<_RegaloAethra> {
               child: Text(_fuori ? 'Rimetti in servizio' : 'Metti fuori servizio')),
         ])),
         const SizedBox(height: 16),
-        Text('Regala l\'accesso a Surrexi', style: serif(21)),
+        Text('Regala l\'accesso a SUREKSI', style: serif(21)),
         const SizedBox(height: 6),
         const Text('Il pass vale per la stagione in corso. I messaggi restano anche nelle stagioni dopo; i giorni sono senza limiti di messaggi.',
             style: TextStyle(color: kSmorto, fontSize: 12.5)),
         const SizedBox(height: 10),
         TextField(controller: _nick, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Nickname del giocatore')),
-        SwitchListTile(value: _pass, onChanged: (v) => setState(() => _pass = v), title: const Text('Pass Surrexi di questa stagione', style: TextStyle(color: kTesto))),
+        SwitchListTile(value: _pass, onChanged: (v) => setState(() => _pass = v), title: const Text('Pass SUREKSI di questa stagione', style: TextStyle(color: kTesto))),
         TextField(controller: _crediti, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Messaggi')),
         TextField(controller: _giorni, keyboardType: TextInputType.number, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Giorni senza limiti')),
         const SizedBox(height: 14),
@@ -3131,7 +3131,7 @@ Future<String?> nuovaEspansione(BuildContext context, Gioco gioco) async {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: titolo, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Nome (es. Dei moderni e dei antichi)')),
             TextField(controller: descrizione, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Descrizione per lo Shop')),
-            TextField(controller: tema, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Tema per Surrexi (cosa deve contenere)')),
+            TextField(controller: tema, style: const TextStyle(color: kTesto), decoration: const InputDecoration(labelText: 'Tema per SUREKSI (cosa deve contenere)')),
             const SizedBox(height: 10),
             Wrap(spacing: 6, children: [
               for (final (v, t) in const [('piccolo', 'Piccola · 5'), ('medio', 'Media · 10'), ('grande', 'Grande · 20')])
@@ -3158,8 +3158,8 @@ Future<String?> nuovaEspansione(BuildContext context, Gioco gioco) async {
 
 // ---------------------------------------------------------------- casi del Detective (2/12/2026)
 
-/// I gialli preparati da Surrexi sul pod: arrivano ai giocatori solo dopo l'approvazione.
-/// «Segnala» li rimanda a Surrexi con il motivo; lei li riscrive e tornano qui.
+/// I gialli preparati da SUREKSI sul pod: arrivano ai giocatori solo dopo l'approvazione.
+/// «Segnala» li rimanda a SUREKSI con il motivo; lei li riscrive e tornano qui.
 class _CasiAdmin extends StatefulWidget {
   final Gioco gioco;
   const _CasiAdmin({required this.gioco});
@@ -3168,7 +3168,7 @@ class _CasiAdmin extends StatefulWidget {
 }
 
 class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMixin {
-  static const _filtri = {'nuovi': 'Da approvare', 'revisione': 'Da Surrexi', 'tenuti': 'Approvati', 'scartati': 'Scartati'};
+  static const _filtri = {'nuovi': 'Da approvare', 'revisione': 'Da SUREKSI', 'tenuti': 'Approvati', 'scartati': 'Scartati'};
   static const _chiaviConta = {'nuovi': 'nuovo', 'revisione': 'revisione', 'tenuti': 'ok', 'scartati': 'no'};
   static const _motivi = [
     'Il colpevole non si deduce dagli indizi',
@@ -3221,8 +3221,8 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
       _produzioneOccupato = false;
       if (e == null && j != null) _produzioneFerma = j['pausa'] == true;
     });
-    _avviso(e ?? (ferma ? 'Produzione fermata: Surrexi non scrive più casi nuovi (continua a correggere quelli rimandati).'
-        : 'Produzione avviata: Surrexi riprende a scrivere casi nuovi.'), errore: e != null);
+    _avviso(e ?? (ferma ? 'Produzione fermata: SUREKSI non scrive più casi nuovi (continua a correggere quelli rimandati).'
+        : 'Produzione avviata: SUREKSI riprende a scrivere casi nuovi.'), errore: e != null);
   }
 
   Widget _interruttore() {
@@ -3241,7 +3241,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            _produzioneFerma == null ? 'Produzione dei casi…' : (ferma ? 'Produzione di casi ferma' : 'Surrexi scrive casi in automatico'),
+            _produzioneFerma == null ? 'Produzione dei casi…' : (ferma ? 'Produzione di casi ferma' : 'SUREKSI scrive casi in automatico'),
             style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600),
           ),
         ),
@@ -3308,7 +3308,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
                 controller: altro,
                 maxLines: 3,
                 style: const TextStyle(color: kTesto),
-                decoration: const InputDecoration(hintText: 'Spiega a Surrexi cosa correggere (facoltativo)', hintStyle: TextStyle(color: kSmorto)),
+                decoration: const InputDecoration(hintText: 'Spiega a SUREKSI cosa correggere (facoltativo)', hintStyle: TextStyle(color: kSmorto)),
               ),
             ]),
           ),
@@ -3317,7 +3317,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: kOro),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Rimanda a Surrexi', style: TextStyle(color: Color(0xFF1B1433))),
+              child: const Text('Rimanda a SUREKSI', style: TextStyle(color: Color(0xFF1B1433))),
             ),
           ],
         ),
@@ -3333,7 +3333,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
     setState(() => _casi.remove(c));
     final (_, e) = await widget.gioco.account.gestione('caso-segnala', {'id': c['id'], 'dove': dove, 'motivo': motivo});
     if (!mounted) return;
-    _avviso(e ?? 'Rimandato a Surrexi: lo riscrive e torna qui.', errore: e != null);
+    _avviso(e ?? 'Rimandato a SUREKSI: lo riscrive e torna qui.', errore: e != null);
     _aggiorna();
   }
 
@@ -3359,7 +3359,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
         subtitle: Wrap(children: [
           if ((c['tema'] ?? '').toString().isNotEmpty) etichetta('${c['tema']}', kCiano),
           if (verifica != null)
-            etichetta(verifica['giusta'] == true ? 'Surrexi l\'ha risolto' : 'Non risolto da Surrexi',
+            etichetta(verifica['giusta'] == true ? 'SUREKSI l\'ha risolto' : 'Non risolto da SUREKSI',
                 verifica['giusta'] == true ? const Color(0xFF8EE6B0) : const Color(0xFFFF9B9B)),
           if (c['tornato'] == true) etichetta('Riscritto ×${c['rivisto'] ?? 1}', const Color(0xFFBBA6FF)),
         ]),
@@ -3393,7 +3393,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
           Text('Grande indizio', style: serif(15, color: kOroTitolo)),
           Text('${c['finale']}', style: corpo),
           if (verifica != null && verifica['giusta'] != true)
-            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Dagli indizi veri Surrexi aveva capito: ${verifica['risposta']}', style: piccolo)),
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Dagli indizi veri SUREKSI aveva capito: ${verifica['risposta']}', style: piccolo)),
           if (segnalati.isNotEmpty) ...[
             const SizedBox(height: 8),
             for (final x in segnalati) Text('Segnalato · ${x['dove']}: ${x['motivo']}', style: piccolo.copyWith(color: const Color(0xFFFF9B9B))),
@@ -3417,7 +3417,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
               ],
             ])
           else
-            const Text('Surrexi lo sta riscrivendo: quando ha finito torna in «Da approvare».', style: piccolo),
+            const Text('SUREKSI lo sta riscrivendo: quando ha finito torna in «Da approvare».', style: piccolo),
         ],
       ),
     );
@@ -3429,7 +3429,7 @@ class _CasiAdminState extends State<_CasiAdmin> with AutomaticKeepAliveClientMix
     return RefreshIndicator(
       onRefresh: _aggiorna,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Gialli scritti da Surrexi per il Detective. Prima di arrivare qui li ha già risolti lei stessa '
+        const Text('Gialli scritti da SUREKSI per il Detective. Prima di arrivare qui li ha già risolti lei stessa '
             'conoscendo solo sospettati e indizi veri. Arrivano ai giocatori solo quelli che approvi.',
             style: TextStyle(color: kSmorto, fontSize: 13)),
         const SizedBox(height: 10),

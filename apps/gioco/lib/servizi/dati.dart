@@ -626,7 +626,7 @@ class Gioco {
   /// Tema di ogni parola del catalogo (per il Filo e i punti deboli).
   final Map<String, String> temi = {};
 
-  /// Categorie e sottocategorie (1/12/2026): scelte a mano per il catalogo, da Surrexi per i suoi enigmi.
+  /// Categorie e sottocategorie (1/12/2026): scelte a mano per il catalogo, da SUREKSI per i suoi enigmi.
   Categorie categorie = Categorie();
 
   Future<void> aggiornaCategorie() => categorie.aggiorna((p) => server.get(p, attesa: const Duration(seconds: 15)), prefs);
@@ -701,7 +701,7 @@ class Gioco {
       if (r.statusCode != 200) return;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       difficoltaVere = {
-        // partenza: livello stimato (analisi delle parole o stima di Surrexi) per le parole ancora poco giocate
+        // partenza: livello stimato (analisi delle parole o stima di SUREKSI) per le parole ancora poco giocate
         for (final e in (j['partenza'] as Map? ?? const {}).entries) e.key.toString(): {'livello': e.value.toString(), 'provvisorio': true},
         for (final e in (j['parole'] as Map? ?? const {}).entries) e.key.toString(): Map<String, dynamic>.from(e.value as Map)
       };
@@ -714,7 +714,7 @@ class Gioco {
   Enigma? _dailyServer;
   DateTime get oggiDaily => (giornoServer == null ? null : DateTime.tryParse(giornoServer!)) ?? DateTime.now();
 
-  /// Il Daily di oggi: un enigma nuovo di Surrexi approvato e mai visto, se il server lo dà;
+  /// Il Daily di oggi: un enigma nuovo di SUREKSI approvato e mai visto, se il server lo dà;
   /// altrimenti (senza rete) quello del catalogo sul telefono.
   Future<Enigma> dailyDiOggi() async {
     try {
@@ -832,14 +832,14 @@ class Gioco {
     return null;
   }
 
-  /// Gli enigmi speciali della festa vicina (creati da Surrexi e approvati), non ancora risolti.
+  /// Gli enigmi speciali della festa vicina (creati da SUREKSI e approvati), non ancora risolti.
   List<Enigma> enigmiFesta() {
     final f = festa();
     if (f == null) return const [];
     return [for (final e in catalogo.aehtra) if (e.tema == f.$2 && !progressi.risolti.contains(e.id)) e];
   }
 
-  /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo a Surrexi.
+  /// 👍/👎 del giocatore su tutto l'enigma: va al server; con troppi 👎 l'enigma torna da solo a SUREKSI.
   Future<void> votaEnigma(Enigma e, int voto) async {
     if (progressi.votiEnigmi[e.id] == voto) return;
     progressi.votiEnigmi[e.id] = voto;
@@ -1065,7 +1065,7 @@ class Gioco {
     } catch (_) {}
   }
 
-  /// Scarica dal server gli enigmi di Surrexi approvati dall'admin (opt-in: solo quelli).
+  /// Scarica dal server gli enigmi di SUREKSI approvati dall'admin (opt-in: solo quelli).
   /// Sostituisce quelli sul telefono, così valgono anche le correzioni e le esclusioni.
   /// Restituisce quanti sono arrivati di nuovo.
   Future<int> scaricaEnigmiAehtra() async {
@@ -1109,7 +1109,7 @@ class Gioco {
     }
   }
 
-  /// Salva i progressi e manda al server il feedback della partita (per far crescere Surrexi).
+  /// Salva i progressi e manda al server il feedback della partita (per far crescere SUREKSI).
   Future<Ricompensa> fine(Partita p, {bool avventura = false}) async {
     progressi.segnaGiocato(p.enigma.id);
     progressi.storico = [

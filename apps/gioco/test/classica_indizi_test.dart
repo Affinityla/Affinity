@@ -193,7 +193,7 @@ void main() {
     expect(find.text('Storie'), findsOneWidget);
     expect(find.text('Party Mode'), findsOneWidget);
     expect(find.text('Competizioni'), findsOneWidget);
-    expect(find.bySemanticsLabel('Surrexi è in viaggio'), findsOneWidget);
+    expect(find.bySemanticsLabel('SUREKSI è in viaggio'), findsOneWidget);
     await tester.tap(find.text('Classica'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text(Gioco.avvisoPercorsoSolo), findsOneWidget);
@@ -209,10 +209,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    await tester.tap(find.bySemanticsLabel('Surrexi è in viaggio'));
+    await tester.tap(find.bySemanticsLabel('SUREKSI è in viaggio'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Surrexi è in viaggio'), findsOneWidget);
+    expect(find.text('SUREKSI è in viaggio'), findsOneWidget);
     await tester.tap(find.text('Continua a giocare'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -512,7 +512,7 @@ void main() {
     });
   }
 
-  testWidgets('Il viaggio di Surrexi precede chat, pass e crediti', (tester) async {
+  testWidgets('Il viaggio di SUREKSI precede chat, pass e crediti', (tester) async {
     final richieste = <String>[];
     final server = MockClient((req) async {
       richieste.add(req.url.path);
@@ -522,7 +522,7 @@ void main() {
     for (final token in [null, 'sessione-plus']) {
       g.account.token = token;
       await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
-      expect(find.text('Surrexi è in viaggio'), findsOneWidget);
+      expect(find.text('SUREKSI è in viaggio'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text('Continua a giocare'), findsOneWidget);
       expect(richieste.where((p) => p.contains('aethra-stato') || p.endsWith('/parla')), isEmpty);
@@ -723,7 +723,7 @@ void main() {
     final saldo = g.progressi.monete;
     g.progressi.gettoni = 1;
     final gettoni = g.progressi.gettoni;
-    final aiuto = find.textContaining('Chiedi un indizio a Surrexi');
+    final aiuto = find.textContaining('Chiedi un indizio a SUREKSI');
     expect(aiuto, findsNothing);
     expect(g.progressi.monete, saldo);
     for (var i = 1; i < e.indizi.length; i++) {

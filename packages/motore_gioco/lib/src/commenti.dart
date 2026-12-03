@@ -15,9 +15,9 @@ class Personaggio {
   final List<String> temi;
   const Personaggio(this.id, this.nome, this.carattere, {this.sblocco = 0, this.campo = '', this.temi = const []});
 
-  /// Surrexi è la voce principale, ma non entra tra gli specialisti automatici: il client
+  /// SUREKSI è la voce principale, ma non entra tra gli specialisti automatici: il client
   /// la consulta per prima solo se il suo servizio è già disponibile.
-  static const aehtra = Personaggio('aehtra', 'SURREXI', 'guida attenta, luminosa e curiosa', campo: 'connessioni tra le parole');
+  static const aehtra = Personaggio('aehtra', 'SUREKSI', 'guida attenta, luminosa e curiosa', campo: 'connessioni tra le parole');
 
   static const nova = Personaggio('nova', 'NOVA', 'calda e incoraggiante', campo: 'scienza e cielo', temi: [
     'Idee della scienza e del pensiero', 'Vulcani, vette e pianeti', 'Cielo, luce e orientamento', 'Tecnologia di casa', 'Volare in alto',
@@ -52,7 +52,7 @@ class Commento {
   const Commento(this.chi, this.frase);
 }
 
-/// Il regista: sceglie se, chi e cosa commentare (dietro c'è Surrexi, invisibile al giocatore).
+/// Il regista: sceglie se, chi e cosa commentare (dietro c'è SUREKSI, invisibile al giocatore).
 class Regista {
   final math.Random _rnd;
   final Set<String> _usate = {};

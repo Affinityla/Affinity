@@ -380,7 +380,7 @@ function pick(sit,seen){
     for(let i=0;i<10;i++){const c=compose(order[i%3],sit,w);if(c&&!rc.includes(c.k)&&!bad.includes(c.k))return c}
   }
   const f=pickFixed(sit,seen);return f}
-/* 1.37 — Surrexi è la regista: i personaggi le PROPONGONO frasi, lei sceglie chi parla e cosa dice, e riceve i voti */
+/* 1.37 — SUREKSI è la regista: i personaggi le PROPONGONO frasi, lei sceglie chi parla e cosa dice, e riceve i voti */
 async function viaAehtra(sit,seen){
   const base=pick(sit,seen),d=window.__affDir;
   if(!d||!d.commenta)return base;
@@ -393,7 +393,7 @@ async function viaAehtra(sit,seen){
     const L=learned(D,sit);if(L.length){const x=L[Math.floor(Math.random()*L.length)];add({n:x.n,sit,t:x.t,k:x.k})}
     if(d.inventa){try{const sc=last&&last.fs;const inv=await Promise.race([d.inventa(sit,{w,s:sc}),new Promise(res=>setTimeout(()=>res([]),900))]);for(const c of (inv||[]))add(Object.assign({},c,{bonus:c.src==='conoscenza'?.5:0}));const im=d.imparate?d.imparate(sit):[];for(let i=0;i<2&&im.length;i++){const x=im[Math.floor(Math.random()*im.length)];add({n:x.n,sit,t:x.t,k:x.k,bonus:.3})}}catch(e){}}
     const r=await Promise.race([d.commenta(sit,w,cands),new Promise(res=>setTimeout(()=>res(null),1500))]);
-    if(r){const c=cands.find(x=>x.k===r.k);return {n:r.n,sit:r.sit,t:r.t,k:r.k,via:'Surrexi'}}
+    if(r){const c=cands.find(x=>x.k===r.k);return {n:r.n,sit:r.sit,t:r.t,k:r.k,via:'SUREKSI'}}
   }catch(e){}
   return base;
 }

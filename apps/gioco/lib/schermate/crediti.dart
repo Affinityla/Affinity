@@ -17,7 +17,7 @@ class SchermataCrediti extends StatelessWidget {
     ('Paesi e capitali', '«countries» di mledoze, licenza ODbL 1.0.'),
     ('Comuni italiani', '«comuni-italiani» di Michele Locati, dati ISTAT, licenza CC BY 4.0.'),
     ('Lessico di informatica', 'MDN Web Docs in italiano (CC BY-SA 2.5), corso di C (CC BY 4.0) e documentazione di progetti con licenze MIT, BSD e Apache 2.0.'),
-    ('Surrexi', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per Allusive. Voce basata su Qwen3-TTS (Apache 2.0). Allusive non è affiliata né sponsorizzata da Alibaba Cloud.'),
+    ('SUREKSI', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per Allusive. Voce basata su Qwen3-TTS (Apache 2.0). Allusive non è affiliata né sponsorizzata da Alibaba Cloud.'),
   ];
 
   @override

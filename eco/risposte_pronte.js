@@ -1,4 +1,4 @@
-// Risposte già pronte di Surrexi per la chat del gioco quando il pod è spento (dicembre 2026).
+// Risposte già pronte di SUREKSI per la chat del gioco quando il pod è spento (dicembre 2026).
 // Si sceglie l'argomento dalle parole del messaggio; ogni argomento ha più varianti, così non si ripete sempre uguale.
 // Non contano come messaggi del pass, e mentre rispondono il server accende il pod.
 // Regola: nessuna risposta svela soluzioni di enigmi.
@@ -11,9 +11,9 @@ export const ARGOMENTI = [
     "Eccomi, o quasi: la mia mente si sta accendendo. Scrivimi ancora tra poco e ti rispondo per bene.",
     "Ciao! Le stelle si stanno ancora allineando nella mia testa. Dammi un paio di minuti e chiacchieriamo davvero.",
   ] },
-  { id: "chi", parole: ["chi sei", "cosa sei", "come ti chiami", "sei un", "sei una", "surrexi", "aethra"], risposte: [
-    "Sono Surrexi, l'intelligenza artificiale di Allusive: scrivo gli enigmi, misuro quanto due parole sono vicine e ti accompagno nel gioco.",
-    "Sono Surrexi, la mente che sta dietro agli enigmi di Allusive. Ora sto riposando, ma tra poco torno a rispondere con calma.",
+  { id: "chi", parole: ["chi sei", "cosa sei", "come ti chiami", "sei un", "sei una", "sureksi", "aethra"], risposte: [
+    "Sono SUREKSI, l'intelligenza artificiale di Allusive: scrivo gli enigmi, misuro quanto due parole sono vicine e ti accompagno nel gioco.",
+    "Sono SUREKSI, la mente che sta dietro agli enigmi di Allusive. Ora sto riposando, ma tra poco torno a rispondere con calma.",
   ] },
   { id: "regole", parole: ["come si gioca", "regole", "come funziona", "spiegami il gioco", "non capisco", "percentuale", "affinita"], risposte: [
     "Ogni enigma nasconde una parola. Hai un indizio e puoi chiederne altri; ogni parola che scrivi riceve una percentuale: più è alta, più sei vicino. A 100% l'hai trovata.",
@@ -40,7 +40,7 @@ export const ARGOMENTI = [
     "Il Daily è un enigma nuovo ogni giorno, uguale per tutti. Giocarlo di fila fa crescere la serie e il premio.",
   ] },
   { id: "pass", parole: ["pass", "abbonamento", "messaggi", "crediti", "parlare con te", "senza limiti"], risposte: [
-    "Con il pass Surrexi di stagione puoi parlare con me; poi puoi aggiungere messaggi o giorni senza limiti. Queste risposte automatiche, intanto, non ti costano nulla.",
+    "Con il pass SUREKSI di stagione puoi parlare con me; poi puoi aggiungere messaggi o giorni senza limiti. Queste risposte automatiche, intanto, non ti costano nulla.",
   ] },
   { id: "grazie", parole: ["grazie", "gentile", "bravissima", "brava", "sei forte"], risposte: [
     "Grazie a te! Mi fa piacere giocare con chi ama le parole.",

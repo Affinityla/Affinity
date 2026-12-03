@@ -51,7 +51,7 @@ class Notifiche {
       await _plugin.zonedSchedule(
         1,
         'Allusive',
-        'Il Daily di oggi ti aspetta: una parola nuova scelta da Surrexi.',
+        'Il Daily di oggi ti aspetta: una parola nuova scelta da SUREKSI.',
         quando,
         const NotificationDetails(
           android: AndroidNotificationDetails('daily', 'Daily', channelDescription: 'Una notifica al giorno per il Daily'),
