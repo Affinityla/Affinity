@@ -32,6 +32,8 @@ dependencies:
       ref: main
   in_app_purchase: ^3.2.3
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   path_provider_platform_interface: ^2.1.0

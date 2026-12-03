@@ -1,0 +1,40 @@
+name: Prova Duello su iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  simulatore:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: apps/gioco
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dipendenza privata del gioco
+        env: { CHIAVE: '${{ secrets.AEHTRA_DEPLOY_KEY }}' }
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - name: Avvia un iPhone compatto disponibile
+        run: |
+          xcrun simctl list -j devices available > "$RUNNER_TEMP/devices.json"
+          python3 - <<'PY'
+          import json, os
+          groups=json.load(open(os.environ['RUNNER_TEMP']+'/devices.json'))['devices']
+          iphones=[(runtime,d) for runtime,devs in groups.items() if '.iOS-' in runtime for d in devs if 'iPhone' in d['name']]
+          runtime,device=next((x for x in iphones if 'SE' in x[1]['name']),next(x for x in iphones))
+          print(device['name'],runtime)
+          with open(os.environ['GITHUB_ENV'],'a') as f: print('SIM='+device['udid'],file=f)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: print(device['name'],runtime,file=f)
+          PY
+      - run: |
+          xcrun simctl boot "$SIM" || xcrun simctl bootstatus "$SIM" -b
+          flutter create --platforms=ios --org com.affinityla --project-name affinity .
+          /usr/bin/plutil -replace GADApplicationIdentifier -string ca-app-pub-3940256099942544~1458002511 ios/Runner/Info.plist
+          xcrun simctl bootstatus "$SIM" -b
+          flutter test integration_test/duello_iphone_test.dart -d "$SIM" --reporter expanded

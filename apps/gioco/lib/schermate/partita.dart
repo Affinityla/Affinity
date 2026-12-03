@@ -15,6 +15,7 @@ import '../servizi/qualita_vfx.dart';
 import '../tema.dart';
 import '../versione.dart';
 import '../widget/ritratto_vivo.dart';
+import '../widget/sigillo_stellare.dart';
 import '../widget/avatar.dart';
 import '../widget/orbi.dart';
 import '../widget/vfx_cosmici.dart';
@@ -717,7 +718,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   Future<void> _rivela() async {
     if (_p.finita) return;
-    if (await _conferma('Sei sicuro?', 'La parola verrà rivelata e la partita non darà punti.', 'Rivela')) {
+    final duello = widget.duelloConcluso != null;
+    final ok = await _conferma(duello ? 'Abbandonare il duello?' : 'Sei sicuro?',
+      duello ? 'Con la resa concedi il duello all’avversario. Vedrai la soluzione quando il server confermerà il risultato.'
+             : 'La parola verrà rivelata e la partita non darà punti.', duello ? 'Abbandona' : 'Rivela');
+    if (ok && mounted && !_uscendo && !_p.finita) {
       setState(_p.arrenditi);
       await _concludi();
     }
@@ -800,6 +805,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final compatta = schermo.height < 700;
     final misure = SchermataPartita.misurePartita(schermo.height - MediaQuery.paddingOf(context).vertical, ultimo != null);
     final diametroOrbe = math.min(compatta || schermo.width < 365 ? 82.0 : 112.0, misure.$1);
+    final duello = widget.duelloConcluso != null;
     final indizi = [
       for (var i = 0; i < _p.indiziVisibili; i++)
         _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
@@ -855,8 +861,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         Text('☆ Da superare · ${pista.parola.isEmpty ? 'Prima prova' : pista.parola} · ${formattaPct(pista.percentuale)}',
                           style: const TextStyle(color:kSmorto), maxLines:1, overflow:TextOverflow.ellipsis),
                       const SizedBox(height: 4),
-                      if (indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
+                      if (!duello && indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
+                      if (duello && widget.classica && !_p.finita && !_spento && _commento != null)
+                        _Nastro(commento: _commento!, chiave: _chiaveCommento, spento: false,
+                            compatto: compatta, umore: StatoVivo.parla),
                       if (!widget.classica && !_spento)
                         _Nastro(
                           commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
@@ -880,7 +889,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         ),
                     ];
                     final comandi = [
-                      if (widget.classica)
+                      if (widget.classica && !duello)
                         SizedBox(
                           height: math.max(compatta ? 57.0 : 70.0, MediaQuery.textScalerOf(context).scale(16) * 3.6 + 8),
                           child: !_p.finita && !_spento && _commento != null
@@ -888,6 +897,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                 compatto: compatta, umore: StatoVivo.parla)
                             : null,
                         ),
+                      if (duello && indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
                       if (ultimo != null)
                         Row(children: [
                           Expanded(child: SizedBox(height: 40, child: ListView.separated(
@@ -992,8 +1002,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                                   evidenziato: true,
                                   onTap: !_p.finita ? _extra : null)),
                       const SizedBox(width: 8),
-                      Expanded(child: PulsanteScuro(icona: Icons.visibility_outlined, testo: 'Rivela', onTap: _p.finita ? null : _rivela)),
-                      if (widget.modo != Modo.daily) ...[
+                      Expanded(child: PulsanteScuro(icona: duello ? Icons.logout_rounded : Icons.visibility_outlined, testo: duello ? 'Abbandona' : 'Rivela', onTap: _p.finita ? null : _rivela)),
+                      if (widget.modo != Modo.daily && !duello) ...[
                         const SizedBox(width: 8),
                         Expanded(child: PulsanteScuro(icona: Icons.skip_next_outlined, testo: 'Salta', onTap: _p.finita ? null : _salta)),
                       ],
@@ -1151,7 +1161,7 @@ class _FasciaIndizi extends StatelessWidget {
           }),
         child: KeyedSubtree(key: ValueKey(ultimo.numero), child: ultimo),
       ))),
-      IconButton(tooltip: 'Indizi già letti', icon: const Icon(Icons.auto_stories_outlined),
+      IconButton(tooltip: 'Indizi già letti', icon: SigilloStellare(Emblema.atlante, indizi.length < 2 ? kSmorto : kOroChiaro, 31),
         onPressed: indizi.length < 2 ? null : () => showModalBottomSheet<void>(
           context: context, showDragHandle: true, isScrollControlled: true,
           builder: (context) => SafeArea(child: ListView(shrinkWrap: true,
