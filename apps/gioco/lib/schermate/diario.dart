@@ -27,8 +27,10 @@ class _SchermataDiarioState extends State<SchermataDiario> {
       setState(() => _pagine = widget.prova);
       return;
     }
+    if (_errore) setState(() => _errore = false);
     try {
       final r = await widget.gioco.server.get('/api/diario', attesa: const Duration(seconds: 15));
+      if (r.statusCode != 200) throw const FormatException();
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       if (!mounted) return;
       setState(() => _pagine = [for (final x in j['pagine'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]);
@@ -58,7 +60,7 @@ class _SchermataDiarioState extends State<SchermataDiario> {
                 Padding(
                   padding: const EdgeInsets.all(30),
                   child: _errore
-                      ? const Text('Non riesco a leggere il diario: controlla la connessione.', textAlign: TextAlign.center, style: TextStyle(color: kSmorto))
+                      ? ErroreCaricamento('Il diario di Aethra non è disponibile.', riprova: _carica)
                       : const Center(child: CircularProgressIndicator(color: kOro)),
                 )
               else if (_pagine!.isEmpty)

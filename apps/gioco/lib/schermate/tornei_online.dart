@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -41,7 +42,7 @@ class _QuoteTorneo extends StatelessWidget {
       if (data.isNotEmpty) Text('Chiusura iscrizioni · $data'),
       if (dati['minimo'] != null) Text("Parte appena è pieno o, alla scadenza, con almeno ${dati['minimo']} iscritti."),
       if (quota > 0 || (dati['costoCreazione'] as num? ?? 0) > 0)
-        const Text('Se mancano giocatori, le quote tornano agli iscritti e il costo di creazione torna a chi ha organizzato il torneo.'),
+        const Text('Se il torneo viene annullato per iscritti insufficienti, il server rimborsa le quote e il costo di creazione.'),
     ]);
   }
 }
@@ -50,7 +51,8 @@ class _QuoteTorneo extends StatelessWidget {
 class TorneiOnline extends StatefulWidget {
   final Gioco gioco;
   final VoidCallback? esplora;
-  const TorneiOnline({super.key, required this.gioco, this.esplora});
+  final bool soloParty;
+  const TorneiOnline({super.key, required this.gioco, this.esplora, this.soloParty = false});
   @override
   State<TorneiOnline> createState() => _TorneiOnlineState();
 }
@@ -60,7 +62,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
   bool _occupato = false;
   String _formato = 'punteggio';
   bool _ingressoLibero = true;
-  String _visibilita = 'pubblico';
+  late String _visibilita = widget.soloParty ? 'party' : 'pubblico';
   int _posti = 8;
   final _codice = TextEditingController();
   Timer? _poll;
@@ -83,14 +85,20 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => _SchermataSpettatoreTorneo(gioco: widget.gioco, partitaId: id)));
   }
 
+  String? _erroreTornei;
   bool _leggendo = false;
   Future<void> _carica() async {
     if (_leggendo || !widget.gioco.account.registrato) return;
     _leggendo = true;
     final (j, e) = await widget.gioco.account.acc('tornei');
     _leggendo = false;
-    if (!mounted || e != null || j == null) return;
+    if (!mounted) return;
+    if (e != null || j == null) {
+      setState(() => _erroreTornei = e ?? 'Tornei non disponibili.');
+      return;
+    }
     setState(() {
+      _erroreTornei = null;
       _dati = j;
       _sistemaPosti();
     });
@@ -122,8 +130,17 @@ class _TorneiOnlineState extends State<TorneiOnline> {
 
   Future<void> _crea() async {
     if (_occupato || _costo == null) return;
+    setState(() => _occupato = true);
+    try {
+      await _confermaCreazione(_visibilita, _posti);
+    } finally {
+      if (mounted) setState(() => _occupato = false);
+    }
+  }
+
+  Future<void> _confermaCreazione(String visibilita, int posti) async {
     final (preventivo, errorePreventivo) = await widget.gioco.account.acc('torneo-preventivo', {
-      'formato': _formato, 'visibilita': _visibilita, 'capienza': _posti, 'ingressoLibero': _ingressoLibero,
+      'formato': _formato, 'visibilita': visibilita, 'capienza': posti, 'ingressoLibero': _ingressoLibero,
     });
     if (!mounted) return;
     if (preventivo == null) {
@@ -140,9 +157,9 @@ class _TorneiOnlineState extends State<TorneiOnline> {
         backgroundColor: const Color(0xFF211A45),
         scrollable: true,
         title: Text('Crea torneo', style: serif(21)),
-        content: Text(_visibilita == 'party'
-            ? 'Partita privata con amici: niente quota, niente montepremi. Riceverai un codice da dare agli amici.'
-            : 'Torneo online con $_posti posti.\nCosto di creazione · $costo monete\n'
+        content: Text(visibilita == 'party'
+            ? 'Torneo privato con $posti posti. Creazione · $costo monete. Ingresso gratuito, senza montepremi. Riceverai il codice da dare agli amici.'
+            : 'Torneo online con $posti posti.\nCosto di creazione · $costo monete\n'
                 '${quota == 0 ? 'Ingresso libero · Nessun montepremi' : 'Ingresso · $quota monete\nA posti esauriti, ${preventivo['commissione']} monete di trattenuta e $montepremi monete al montepremi (${premi.join(' / ')}).'}'
                 '\nPer giocare anche tu, iscriviti dopo averlo creato. Alla scadenza i rivali simulati possono completare i posti pagando la quota. Se il torneo viene annullato, ricevi il rimborso della creazione.',
             style: const TextStyle(color: kTesto)),
@@ -153,11 +170,9 @@ class _TorneiOnlineState extends State<TorneiOnline> {
       ),
     );
     if (conferma != true || !mounted) return;
-    setState(() => _occupato = true);
     final (j, e) = await widget.gioco.account.acc('torneo-crea', {'preventivo': preventivo['nonce']});
     if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
     if (!mounted) return;
-    setState(() => _occupato = false);
     final codice = (j?['torneo'] as Map?)?['codice'];
     _avvisa(e ?? (j == null ? 'Torneo non creato.' : codice != null ? 'Party creato. Codice per gli amici: $codice' : 'Torneo creato. Attendi gli iscritti.'));
     _carica();
@@ -370,6 +385,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
               else { _entra(t); }
             }),
         ],
+        if (_erroreTornei != null) ErroreCaricamento(_erroreTornei!, riprova: _carica),
         TextButton(onPressed: widget.esplora, child: const Text('Esplora i tornei')),
         const Divider(), Text('Qualificazione · 4 ticket', style: serif(18)),
         if (biglietti == null || biglietti < 4 || _dati?['circuito_annuale']?['finale'] == null) Semantics(label: biglietti == null ? 'Saldo ticket non disponibile' : '$biglietti ticket settimanali',
@@ -377,7 +393,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
             padding: const EdgeInsets.only(right: 6),
             child: Icon(biglietti != null && biglietti > i ? Icons.confirmation_number : Icons.confirmation_number_outlined,
               color: biglietti != null && biglietti > i ? kOroChiaro : kSmorto))])),
-        Text(biglietti == null ? 'Ticket in attesa di conferma' : biglietti >= 4 ? 'Soglia di qualificazione raggiunta · $biglietti ticket'
+        Text(biglietti == null ? (widget.gioco.account.registrato ? 'Saldo ticket non disponibile' : 'Accedi per vedere i tuoi ticket') : biglietti >= 4 ? 'Soglia di qualificazione raggiunta · $biglietti ticket'
           : '$biglietti su 4 · Il primo di ogni qualificazione vince un ticket', style: const TextStyle(color: kSmorto)),
         _qualificazioni(),
         _sigilloFinale(),
@@ -391,7 +407,9 @@ class _TorneiOnlineState extends State<TorneiOnline> {
     final capienze = _capienze;
     final tornei = [for (final x in _dati?['tornei'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     if (widget.esplora != null) return _arena(tornei);
+    final torneiVisibili = tornei.where((t) => widget.soloParty ? t['visibilita'] == 'party' : t['qualificazione'] != true || t['iscritto'] == true);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (!widget.soloParty) ...[
       Text('Arena dei tornei', style: serif(23, color: kOroTitolo)),
       const SizedBox(height: 8),
       Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -401,7 +419,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
           Text('Circuito annuale', style: serif(19, color: kOroTitolo)),
         ]),
         const SizedBox(height: 7),
-        const Text('Puoi giocare una qualificazione a settimana. Il vincitore guadagna un ticket e il prossimo ingresso gratuito. Con 4 ticket si accede alla finale per il ticket mondiale e i premi premium.',
+        const Text('Puoi giocare una qualificazione a settimana. Il vincitore guadagna un ticket e il prossimo ingresso gratuito. Con 4 ticket puoi entrare nella finale del circuito.',
           style: TextStyle(color: kTesto, height: 1.35, fontSize: 13)),
         const SizedBox(height: 5),
         Builder(builder: (_) {
@@ -449,16 +467,13 @@ class _TorneiOnlineState extends State<TorneiOnline> {
           }),
         const SizedBox(height: 6),
       ],
-      if (_dati == null)
-        Pannello(child: Column(children: [
-          const Icon(Icons.public, color: kCiano, size: 36),
-          const SizedBox(height: 6),
-          const Text('Tornei online', style: TextStyle(color: kTesto, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(widget.gioco.account.registrato ? 'Collegamento al server…' : 'Accedi al profilo per creare tornei o entrare in un Party.',
-              textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, height: 1.3)),
-        ]))
-      else ...[
+      ],
+      if (_erroreTornei != null) ErroreCaricamento(_erroreTornei!, riprova: _carica),
+      if (_dati == null && !widget.gioco.account.registrato)
+        InvitoAccount(widget.gioco, 'Accedi per creare tornei o entrare in un Party.')
+      else if (_dati == null && _erroreTornei == null)
+        const LinearProgressIndicator(semanticsLabel: 'Caricamento dei tornei'),
+      if (_dati != null) ...[
         Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Entra in un Party', style: serif(19)),
           const SizedBox(height: 6),
@@ -489,7 +504,7 @@ class _TorneiOnlineState extends State<TorneiOnline> {
                     _sistemaPosti();
                   })),
           ]),
-          Wrap(spacing: 6, children: [
+          if (!widget.soloParty) Wrap(spacing: 6, children: [
             for (final (v, t) in const [('pubblico', 'Pubblico'), ('party', 'Party amici')])
               ChoiceChip(label: Text(t, style: const TextStyle(fontFamily: 'AffinitySans')), selected: _visibilita == v, onSelected: (_) => setState(() {
                     _visibilita = v;
@@ -522,8 +537,8 @@ class _TorneiOnlineState extends State<TorneiOnline> {
         ])),
         const SizedBox(height: 14),
         Text('Tornei', style: serif(19)),
-        if (tornei.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Nessun torneo aperto ora.', style: TextStyle(color: kSmorto))),
-        for (final t in tornei.where((t) => t['qualificazione'] != true || t['iscritto'] == true))
+        if (torneiVisibili.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Nessun torneo da mostrare in questo elenco.', style: TextStyle(color: kSmorto))),
+        for (final t in torneiVisibili)
           Pannello(margin: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t['qualificazione'] == true ? 'Qualificazione settimanale' : t['mondiale'] == true ? 'Torneo mondiale' : t['finaleCircuito'] == true ? 'Finale del circuito' : '${t['visibilita'] == 'party' ? 'Party' : 'Torneo'} ${t['formato'] == 'eliminazione' ? 'a eliminazione' : 'a punteggio'} di @${t['creatore'] ?? ''}',
                 style: serif(18)),
@@ -657,10 +672,17 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
         ],
       ),
     );
-    if (si != true) return;
-    final (j, _) = await widget.gioco.account.acc('torneo-esci', {'id': widget.id});
+    if (si != true || !mounted || _occupato) return;
+    setState(() => _occupato = true);
+    final (j, errore) = await widget.gioco.account.acc('torneo-esci', {'id': widget.id});
     if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    setState(() => _occupato = false);
+    if (j?['ok'] == true) {
+      Navigator.of(context).pop();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errore ?? 'Uscita non confermata. Riprova.')));
+    }
   }
 
   /// L'enigma da giocare ora (dati del server) e il suo indice.
@@ -810,12 +832,13 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
         backgroundColor: Colors.transparent,
         flexibleSpace: Image.asset(kImgArte('anfiteatro'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
         title: Text(t?['mondiale'] == true ? 'Torneo mondiale' : t?['finaleCircuito'] == true ? 'Finale del circuito' : 'Torneo', style: serif(21)),
-        actions: [if (t != null && t['iscritto'] == true && (t['stato'] == 'iscrizioni' || t['stato'] == 'in_corso')) TextButton(onPressed: _esci, child: const Text('Esci'))],
+        actions: [if (t != null && t['iscritto'] == true && (t['stato'] == 'iscrizioni' || t['stato'] == 'in_corso')) TextButton(onPressed: _occupato ? null : _esci, child: const Text('Esci'))],
       ),
       body: Cosmo(scena: 'anfiteatro', child: t == null
-          ? MessaggioScena(child: Text(_errore ?? 'Caricamento…', style: const TextStyle(color: kSmorto)))
+          ? (_errore != null ? ErroreCaricamento(_errore!, riprova: _aggiorna) : const Center(child: CircularProgressIndicator(color: kOro)))
           : ListView(padding: const EdgeInsets.all(14), children: [
-              Text('${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Punteggio'} · ${t['posti']}/${t['capienza']} · ${t['stato']}',
+              if (_errore != null) ErroreCaricamento(_errore!, riprova: _aggiorna),
+              Text('${t['formato'] == 'eliminazione' ? 'Eliminazione' : 'Punteggio'} · ${t['posti']}/${t['capienza']} · ${_TorneiOnlineState._stati[t['stato']] ?? 'Stato in aggiornamento'}',
                   style: const TextStyle(color: kSmorto)),
               if (t['mondiale'] == true) const Text('Torneo mondiale · Eliminazione diretta')
               else if (t['finaleCircuito'] == true) const Text('Podio · Ticket mondiale e giorni senza video', style: TextStyle(color: kOroChiaro))
@@ -842,7 +865,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
                   }, child: const Text('Torna allo stato del server')),
                 ]))
               else if (attuale != null) _gioco(attuale, indice),
-              if (t['stato'] == 'in_corso' && attuale == null)
+              if (t['stato'] == 'in_corso' && t['iscritto'] == true && attuale == null)
                 const Text('Hai finito per ora: aspetta gli altri giocatori o il prossimo turno.', style: TextStyle(color: kTesto)),
               if (t['mio'] is Map) ...[
                 const SizedBox(height: 10),
@@ -882,7 +905,7 @@ class _SchermataTorneoOnlineState extends State<SchermataTorneoOnline> {
               if (t['annullato'] is Map)
                 Text("Annullato: ${(t['annullato'] as Map)['motivo']}. ${(t['mondiale'] == true || t['finaleCircuito'] == true) ? 'Ticket restituiti' : 'Monete restituite'}.", style: const TextStyle(color: kArancio)),
               const SizedBox(height: 14),
-              ExpansionTile(
+              if (_regole.isNotEmpty) ExpansionTile(
                 title: const Text('Regole', style: TextStyle(color: kOroChiaro)),
                 children: [for (final r in _regole) Padding(padding: const EdgeInsets.all(6), child: Text('• $r', style: const TextStyle(color: kSmorto)))],
               ),
@@ -942,20 +965,21 @@ class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> 
         TestataScena(arte: 'anfiteatro', child: Row(children: [
           IconButton(onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back_rounded, color: kOroChiaro)),
-          Expanded(child: Text('Partita in diretta', style: serif(22, color: kOroTitolo))),
-          const Padding(padding: EdgeInsets.only(right: 16), child: _IndicatoreLive()),
+          Expanded(child: Text(_dati?['finita'] == true ? 'Riepilogo partita' : 'Partita in diretta', style: serif(22, color: kOroTitolo))),
+          if (_dati != null && _errore == null && _dati!['finita'] != true)
+            const Padding(padding: EdgeInsets.only(right: 16), child: _IndicatoreLive()),
         ])),
         Expanded(child: _dati == null
-          ? MessaggioScena(child: Text(_errore ?? 'Collegamento alla diretta…',
-              textAlign: TextAlign.center, style: const TextStyle(color: kSmorto)))
+          ? (_errore != null ? ErroreCaricamento(_errore!, riprova: _carica) : const Center(child: CircularProgressIndicator(color: kOro)))
           : ListView(padding: const EdgeInsets.all(16), children: [
+              if (_errore != null) ErroreCaricamento(_errore!, riprova: _carica),
               Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text((_dati!['torneo'] ?? 'Torneo').toString(), style: serif(20)),
                 Text((_dati!['turno'] ?? 'Partita in corso').toString(),
                   style: const TextStyle(color: kCiano)),
                 const SizedBox(height: 4),
-                const Text('Segui i tentativi in diretta. Le parole si rivelano alla fine del duello.',
-                  style: TextStyle(color: kSmorto, fontSize: 12)),
+                Text(_dati!['finita'] == true ? 'La partita è terminata. Qui trovi gli ultimi tentativi.' : 'Segui i tentativi in diretta. Le parole si rivelano alla fine del duello.',
+                  style: const TextStyle(color: kSmorto, fontSize: 12)),
               ])),
               const SizedBox(height: 10),
               for (final d in (_dati?['duelli'] as List? ?? const []).whereType<Map>()) _CieloDuello(d),
@@ -967,8 +991,8 @@ class _SchermataSpettatoreTorneoState extends State<_SchermataSpettatoreTorneo> 
                     '${x is Map ? (x['giocatore'] ?? 'Giocatore') : 'Giocatore'}  ·  '
                     '${x is Map ? (x['tentativo'] ?? 'ha giocato') : 'ha giocato'}',
                     style: const TextStyle(color: kTesto, fontSize: 14))),
-                  if (x is Map && x['affinita'] != null)
-                    Text('${x['affinita']}%', style: const TextStyle(color: kCiano, fontWeight: FontWeight.w800)),
+                  if (x is Map && x['affinita'] is num)
+                    Text(formattaPct((x['affinita'] as num).toDouble()), style: const TextStyle(color: kCiano, fontWeight: FontWeight.w800)),
                 ])),
             ])),
       ]))),

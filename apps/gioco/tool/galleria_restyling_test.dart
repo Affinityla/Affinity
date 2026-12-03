@@ -1,3 +1,5 @@
+import 'package:affinity/schermate/allenamento.dart';
+import 'package:affinity/schermate/sblocco_classica.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -244,6 +246,46 @@ void main() {
   viste['ProfiloAccount'] = viste['SchermataProfilo']!;
   viste['TuttiGliIndizi'] = viste['ParoleInPartita']!;
   viste['PartitaAvanzata'] = viste['ParoleInPartita']!;
+  // Audit opzionale dei riquadri, compresi quelli sotto la prima schermata.
+  final audit = Platform.environment['AFFINITY_AUDIT'] == '1';
+  if (audit) {
+    for (var i = 1; i < 13; i++) {
+      viste['Admin${i + 1}'] = (g) => SchermataAdmin(gioco: g, dettaglio: true, schedaIniziale: i);
+    }
+    viste.addAll({
+      'Allenamento': (g) => Allenamento(gioco: g, enigma: g.catalogo.base.first,
+        titolo: 'Allenamento', esci: () {}, azioni: (_) => const SizedBox()),
+      'SbloccoClassica': (g) => SbloccoClassica(parole: g.catalogo.base.take(10).map((e) => e.parola).toList(),
+        onCerca: () {}, onHome: () {}, onRiepilogo: () {}),
+      'BachecaMedaglie': (g) => SchermataBacheca(gioco: g, scheda: 1),
+      'BachecaTrofei': (g) => SchermataBacheca(gioco: g, scheda: 2),
+      'BachecaTicket': (g) => SchermataBacheca(gioco: g, scheda: 3),
+      'Accesso': (g) => SchermataBenvenuto(gioco: g),
+      'Registrazione': (g) => SchermataBenvenuto(gioco: g),
+      'Daily': (g) => SchermataPartita(gioco:g,enigma:g.catalogo.base.first,modo:Modo.daily,titolo:'DAILY'),
+      'PartyPrimoRound': (g) => SchermataParty(gioco:g),
+      'TutorialInPartita': (g) => SchermataTutorial(gioco:g),
+      'PostaConMessaggio': (g) => SchermataPosta(gioco:g),
+      'SbloccoClassificataHome': (g) => SchermataHome(gioco:g),
+      'HomePrimoEnigma': (g) => SchermataHome(gioco:g),
+      'DuelloAmichevole': (g) => SchermataDuello(gioco:g, amichevole:true),
+      'TorneiParty': (g) => SchermataTorneo(gioco:g, soloParty:true),
+      'TorneoWeekend': (g) => SchermataTorneo(gioco:g, prova:{
+        'weekend':'2026-12-05', 'attivo':true, 'premi':[200,120,80], 'mio':{'punti':0,'fatti':[]},
+        'enigmi':['assente-dal-catalogo', ...g.catalogo.weekend.take(4)], 'classifica':[]}),
+      'TaraturaRivale': (g) => SchermataAdmin(gioco:g, dettaglio:true, schedaIniziale:12),
+      'ProvaSuperata': (g) => SchermataProva(gioco:g,esitiProva:const [true,true,true]),
+      'ClubOspite': (g) => SchermataClub(gioco:g),
+      'ClubDaCercare': (g) => SchermataClub(gioco:g, prova: const {'club':null,'classifica':[]}),
+      'StorieOspite': (g) => SchermataStorie(gioco: g),
+      'SfideAmici': (g) => SchermataAmici(gioco: g, amiciProva: const {}, sfideProva: const {
+        'sfide': [{'tipo':'enigma','avversario':'giocatrice_12345','mio':null,'suo':{'fatto':true}}]}),
+      'LegaConMembri': (g) => SchermataLega(gioco:g, prova: const {
+        'lega':3,'posizione':1,'membri':[{'nick':'giocatrice_12345','punti':320,'partite':10,'io':true}]}),
+      'Graduatoria': (g) => SchermataClassifica(gioco:g, prova: const {
+        'classifica':[{'pos':1,'nick':'giocatrice_12345','valore':1030,'io':true}], 'mia':{'pos':1,'valore':1030}, 'totale':1}),
+    });
+  }
   for (final voce in viste.entries) {
     testWidgets(voce.key, (tester) async {
       final compatta = Platform.environment['AFFINITY_SCHERMO'] == 'compatto';
@@ -254,16 +296,45 @@ void main() {
       addTearDown(() => dati.deleteSync(recursive: true));
       PathProviderPlatform.instance = _Percorsi(dati.path);
       SharedPreferences.setMockInitialValues({
-        'affinity-percorso-ospite-solo': 10,
-        'affinity-percorso-ospite-vittorie': 10,
+        if (voce.key == 'PostaConMessaggio') 'affinity-posta': jsonEncode([{
+          'id':'regalo-di-prova', 'tipo':'regalo', 'titolo':'Un regalo per te', 'testo':'Un amico ti ha inviato un regalo.',
+          'monete':100, 'quando':'2026-12-02T18:15:00Z','letta':false}]),
+        if (voce.key == 'SbloccoClassificataHome') ...{
+          'affinity-percorso-AFF-VISTA-solo':10, 'affinity-percorso-AFF-VISTA-vittorie':10,
+          'affinity-percorso-AFF-VISTA-scena-classificata':true,
+        },
+        'affinity-percorso-ospite-solo': voce.key == 'HomePrimoEnigma' ? 0 : 10,
+        'affinity-percorso-ospite-vittorie': voce.key == 'HomePrimoEnigma' ? 0 : 10,
       });
       late Gioco g;
-      await tester.runAsync(() async { g = await Gioco.carica(); });
-      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity, home: voce.value(g)));
+      if (['SbloccoClassificataHome','DuelloAmichevole','TorneiParty','TorneoWeekend','TaraturaRivale'].contains(voce.key)) {
+        final client = MockClient((req) async {
+          final dati = switch (req.url.pathSegments.last) {
+            'tornei' => {'tornei':[], 'capienze':[4,8], 'scritture':true,
+              'regole':{'party':{'punteggio':{'4':0,'8':0}}}},
+            'rivali-calibra' => {'rivali':[{'id':'nora','nick':'nora','nome':'Nora',
+              'ritmo':12,'pazienza':3,'precisione':60,'curiosita':30,'punti':5,'partite':2,'vinte':1,
+              'umani':{'vinte':0,'partite':1}}], 'recenti':[]},
+            _ => <String,dynamic>{},
+          };
+          return http.Response(jsonEncode(dati),200,headers:{'content-type':'application/json; charset=utf-8'});
+        });
+        await tester.runAsync(() async { g = await http.runWithClient(Gioco.carica, () => client); });
+        g.account.token = 'sessione-locale';
+        g.account.codice = 'AFF-VISTA';
+      } else {
+        await tester.runAsync(() async { g = await Gioco.carica(); });
+      }
+      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: temaAffinity,
+        builder: audit ? (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(compatta ? 1.3 : 1)),
+          child: child!) : null, home: voce.value(g)));
       await tester.pump(const Duration(milliseconds: 600));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
       await tester.pump(const Duration(seconds: 1));
       const azioni = {
+        'TutorialInPartita': 'Proviamo!', 'PartyPrimoRound': 'Inizia la serata',
+        'SfideAmici': 'Sfide', 'Registrazione': 'Crea account', 'Accesso': 'Ho già un account',
         'ClubMembri': 'Membri', 'ClubAttivita': 'Attività', 'ClubNegozio': 'Negozio',
         'ClubClassifica': 'Classifica', 'ClubGestione': 'Gestione', 'ProfiloAccount': 'Account',
         'HomeClassica': 'Classica', 'ShopAspetto': 'Aspetto', 'Esito': 'Mostra esito',
@@ -272,6 +343,10 @@ void main() {
         final pulsante = voce.key == 'ShopMonete'
             ? find.widgetWithText(ChoiceChip, etichetta)
             : find.text(etichetta).first;
+        if (voce.key == 'PartyPrimoRound') {
+          await tester.scrollUntilVisible(find.text(etichetta),300,
+              scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+        }
         if (voce.key.startsWith('Club')) {
           await tester.scrollUntilVisible(find.text(etichetta), 120,
             scrollable: find.byWidgetPredicate(
@@ -355,6 +430,60 @@ void main() {
         await tester.tap(find.text('Continua la storia')); await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Sblocca le altre 9 tappe · 280 monete'), findsOneWidget);
       }
+      if (audit) {
+        if (voce.key == 'SbloccoClassificataHome') {
+          await tester.pump(const Duration(seconds: 9));
+          expect(g.scenaClassificataInAttesa, isNotNull);
+        }
+        if (voce.key == 'PostaConMessaggio') expect(find.text('NUOVA'), findsOneWidget);
+        if (voce.key == 'TaraturaRivale') {
+          await tester.tap(find.byTooltip('Calibra Nora'));
+          await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byType(Slider), findsNWidgets(4));
+        }
+        if (voce.key == 'DuelloAmichevole') {
+          expect(find.text('Cerca avversario'), findsNothing);
+          expect(find.text('Invita al duello'), findsOneWidget);
+        }
+        if (voce.key == 'TorneiParty') {
+          expect(find.text('Qualificazioni settimanali'), findsNothing);
+          expect(find.text('Con quota'), findsNothing);
+          expect(find.text('Entra in un Party'), findsOneWidget);
+        }
+        final cartella = Platform.environment['AFFINITY_AUDIT_FOTO'];
+        Future<void> foto(String fase) async {
+          if (cartella == null) return;
+          final file = File('$cartella/${voce.key}-$fase.png');
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile(file.uri));
+        }
+        await foto('inizio');
+        final scroll = tester.stateList<ScrollableState>(find.byType(Scrollable)).toList();
+        var scorsa = false;
+        for (final state in scroll) {
+          if (!state.mounted || state.widget.axisDirection != AxisDirection.down) continue;
+          final posizione = state.position;
+          // Una pagina alla volta per visitare anche i riquadri costruiti su richiesta.
+          while (state.mounted && posizione.hasContentDimensions &&
+              posizione.maxScrollExtent.isFinite && posizione.extentAfter > .5) {
+            final prima = posizione.pixels;
+            posizione.jumpTo((prima + posizione.viewportDimension * .85).clamp(prima, posizione.maxScrollExtent));
+            await tester.pump(const Duration(milliseconds: 100));
+            if (posizione.pixels <= prima) break;
+            scorsa = true;
+          }
+        }
+        if (scorsa) await foto('fondo');
+        if (voce.key == 'PostaConMessaggio') {
+          final elimina = find.byTooltip('Elimina messaggio');
+          await tester.ensureVisible(elimina);
+          await tester.tap(elimina); await tester.pump();
+          expect(find.text('Un regalo per te'), findsNothing);
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(minutes: 2));
+        PaintingBinding.instance.imageCache.clear();
+        return;
+      }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
       if (voce.key == 'SchermataHome' || voce.key == 'HomeClassica') {
         expect(find.text('Aethra'), findsOneWidget);
@@ -431,6 +560,103 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+  testWidgets('Gli errori social e dei tornei si distinguono da una lista vuota e consentono di riprovare', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('affinity-connessione');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    PathProviderPlatform.instance = _Percorsi(directory.path);
+    SharedPreferences.setMockInitialValues({});
+    final guasti = {'sfide', 'inviti', 'proposte', 'tornei', 'torneo-esci'};
+    final chiamate = <String, int>{};
+    final client = MockClient((req) async {
+      final rotta = req.url.pathSegments.last;
+      chiamate.update(rotta, (n) => n + 1, ifAbsent: () => 1);
+      final dati = guasti.contains(rotta) ? {'errore': 'Non disponibile · $rotta'} : switch (rotta) {
+        'amici' => {'codice': 'AFF-PROVA', 'amici': []},
+        'sfide' => {'sfide': []},
+        'inviti' => {'codice': 'AFF-PROVA', 'invitati': []},
+        'proposte' => {'proposte': []},
+        'tornei' => {'tornei': [{'id':'prova','stato':'in_corso'}], 'partite_live':[{'id':'prova'}]},
+        'torneo-stato' => {'torneo':{'id':'prova','stato':'iscrizioni','formato':'punteggio','visibilita':'party','capienza':4,'posti':1,'iscritto':true}},
+        'torneo-esci' => {'ok':true},
+        'torneo-spettatore' => {'finita': (chiamate[rotta] ?? 0) > 1, 'torneo': 'Coppa delle stelle', 'eventi': []},
+        _ => <String,dynamic>{},
+      };
+      return http.Response(jsonEncode(dati), guasti.contains(rotta) ? 503 : 200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    late Gioco g;
+    await tester.runAsync(() async { g = await http.runWithClient(Gioco.carica, () => client); });
+    g.account.token = 'sessione-locale';
+    Future<void> tempo() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    Future<void> apri(Widget pagina) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), theme: temaAffinity, home: pagina));
+      await tempo();
+    }
+    Future<void> tocca(String testo) async {
+      final pulsante = find.text(testo).hitTestable();
+      expect(pulsante, findsOneWidget);
+      await tester.tap(pulsante);
+      await tempo();
+    }
+    await apri(SchermataAmici(gioco:g));
+    expect(find.text('AFF-PROVA'), findsOneWidget);
+    await tocca('Sfide');
+    expect(find.text('Non disponibile · sfide'), findsOneWidget);
+    guasti.remove('sfide');
+    await tocca('Riprova');
+    expect(find.textContaining('Nessuna sfida.'), findsOneWidget);
+    await tocca('Invita');
+    expect(find.text('Non disponibile · inviti'), findsOneWidget);
+    guasti.remove('inviti');
+    await tocca('Riprova');
+    expect(find.text('AFF-PROVA'), findsOneWidget);
+
+    await apri(SchermataMieProposte(gioco:g));
+    expect(find.text('Non hai ancora proposto enigmi.'), findsNothing);
+    guasti.remove('proposte');
+    await tocca('Riprova');
+    expect(find.text('Non hai ancora proposto enigmi.'), findsOneWidget);
+
+    await apri(Scaffold(body: ListView(children:[TorneiOnline(gioco:g, esplora: () {})])));
+    expect(find.text('Non disponibile · tornei'), findsOneWidget);
+    guasti.remove('tornei');
+    await tocca('Riprova');
+    await tocca('Guarda live');
+    expect(find.text('LIVE'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tempo();
+    expect(find.text('Riepilogo partita'), findsOneWidget);
+    expect(find.text('LIVE'), findsNothing);
+
+    await apri(Scaffold(body: Builder(builder: (context) => TextButton(
+      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataTorneoOnline(gioco:g,id:'prova'))),
+      child: const Text('Apri torneo')))));
+    await tocca('Apri torneo');
+    await tocca('Esci');
+    await tester.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Esci')));
+    await tempo();
+    expect(find.byType(SchermataTorneoOnline), findsOneWidget);
+    expect(find.text('Non disponibile · torneo-esci'), findsOneWidget);
+    guasti.remove('torneo-esci');
+    await tocca('Esci');
+    await tester.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Esci')));
+    await tempo();
+    await tempo();
+    expect(find.text('Apri torneo'),findsOneWidget);
+
+    g.account.token = null;
+    await apri(SchermataClub(gioco:g));
+    await tocca('Accedi o crea account');
+    expect(find.byType(SchermataBenvenuto),findsOneWidget);
+    await tocca('Torna al gioco');
+    expect(find.byType(SchermataClub),findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
   testWidgets('Acquisto e riapertura di Storie dallo stesso account', (tester) async {
     tester.view.physicalSize = Platform.environment['AFFINITY_SCHERMO'] == 'compatto' ? const Size(320,690) : const Size(390,844);
     tester.view.devicePixelRatio = 1; addTearDown(tester.view.reset);

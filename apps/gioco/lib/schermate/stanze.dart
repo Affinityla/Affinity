@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import '../widget/scena_destinazione.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -295,10 +296,7 @@ class _SchermataStanzeState extends State<SchermataStanze> {
               Intestazione(gioco: g, titolo: 'Stanze'),
               if (_errore != null) Padding(padding: const EdgeInsets.all(8), child: Text(_errore!, style: const TextStyle(color: kArancio))),
               if (!g.account.registrato && widget.prova == null)
-                const Expanded(
-                    child: MessaggioScena(icona: Icons.meeting_room_rounded,
-                  child: Text('Crea un account dal profilo per giocare nelle stanze.',
-                    style: TextStyle(color: kSmorto, height: 1.4))))
+                Expanded(child: InvitoAccount(g, 'Accedi per creare una stanza o entrare con un codice.'))
               else
                 Expanded(child: _s == null ? _inizio() : _stanza()),
             ]),

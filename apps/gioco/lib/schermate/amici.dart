@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'modalita.dart' show SchermataDuello;
@@ -27,7 +28,8 @@ class SchermataAmici extends StatefulWidget {
 class _SchermataAmiciState extends State<SchermataAmici> {
   Gioco get g => widget.gioco;
   Map<String, dynamic>? _amici, _sfide, _inviti;
-  String? _errore;
+  String? _erroreAmici, _erroreSfide, _erroreInviti;
+  bool _aggiornamento = false;
   final _codice = TextEditingController();
   final _enigmaCondiviso = TextEditingController();
 
@@ -50,22 +52,29 @@ class _SchermataAmiciState extends State<SchermataAmici> {
     if (_prova) {
       setState(() {
         _amici = widget.amiciProva;
-        _sfide = widget.sfideProva;
-        _inviti = widget.invitiProva;
+        _sfide = widget.sfideProva ?? {};
+        _inviti = widget.invitiProva ?? {};
       });
       return;
     }
-    if (!g.account.registrato) return;
-    final (a, e1) = await g.account.acc('amici');
-    final (s, e2) = await g.account.acc('sfide');
-    final (i, _) = await g.account.acc('inviti');
-    if (!mounted) return;
-    setState(() {
-      _amici = a;
-      _sfide = s;
-      _inviti = i;
-      _errore = e1 ?? e2;
-    });
+    if (!g.account.registrato || _aggiornamento) return;
+    _aggiornamento = true;
+    try {
+      final (amici, sfide, inviti) = await (
+        g.account.acc('amici'), g.account.acc('sfide'), g.account.acc('inviti'),
+      ).wait;
+      if (!mounted) return;
+      setState(() {
+        _amici = amici.$1;
+        _erroreAmici = amici.$2;
+        _sfide = sfide.$1;
+        _erroreSfide = sfide.$2;
+        _inviti = inviti.$1;
+        _erroreInviti = inviti.$2;
+      });
+    } finally {
+      _aggiornamento = false;
+    }
   }
 
   void _messaggio(String t, {bool errore = false}) => ScaffoldMessenger.of(context)
@@ -183,11 +192,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
                   Expanded(child: Text('Amici e sfide', style: serif(24))),
                 ])),
                 if (!g.account.registrato && !_prova)
-                  const Expanded(
-                    child: MessaggioScena(icona: Icons.groups_rounded,
-                      child: Text('Per aggiungere amici e sfidarli serve un account: crealo dal Profilo.',
-                        style: TextStyle(color: kSmorto, fontSize: 15, height: 1.4))),
-                  )
+                  Expanded(child: InvitoAccount(g, 'Accedi per aggiungere amici, invitarli e sfidarli.'))
                 else ...[
                   const TabBar(
                     indicatorColor: kOro,
@@ -258,8 +263,8 @@ class _SchermataAmiciState extends State<SchermataAmici> {
 
   Widget _schedaAmici() {
     if (_amici == null) {
-      return _errore != null
-          ? MessaggioScena(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
+      return _erroreAmici != null
+          ? ErroreCaricamento(_erroreAmici!, riprova: _aggiorna)
           : const Center(child: CircularProgressIndicator(color: kOro));
     }
     final l = [for (final x in _amici!['amici'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
@@ -356,6 +361,7 @@ class _SchermataAmiciState extends State<SchermataAmici> {
 
   Widget _schedaSfide() {
     final l = [for (final x in _sfide?['sfide'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    if (_erroreSfide != null) return ErroreCaricamento(_erroreSfide!, riprova: _aggiorna);
     if (_sfide == null) return const Center(child: CircularProgressIndicator(color: kOro));
     if (l.isEmpty) {
       return const Center(
@@ -419,6 +425,8 @@ class _SchermataAmiciState extends State<SchermataAmici> {
   }
 
   Widget _schedaInviti() {
+    if (_erroreInviti != null) return ErroreCaricamento(_erroreInviti!, riprova: _aggiorna);
+    if (_inviti == null) return const Center(child: CircularProgressIndicator(color: kOro));
     final l = [for (final x in _inviti?['invitati'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     return ListView(padding: const EdgeInsets.all(14), children: [
       _codiceMio(_inviti?['codice'] as String? ?? _amici?['codice'] as String?),

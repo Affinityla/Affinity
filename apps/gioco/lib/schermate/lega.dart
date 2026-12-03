@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import '../widget/scena_destinazione.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
@@ -58,16 +59,12 @@ class _SchermataLegaState extends State<SchermataLega> {
                 Expanded(child: Text('Lega della settimana', style: serif(24))),
               ])),
               if (!g.account.registrato && widget.prova == null)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Text('Le leghe sono per chi ha un account: crealo dal Profilo e la prossima partita ti mette in una lega.',
-                      textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 15)),
-                )
+                InvitoAccount(g, 'Accedi e gioca una partita per entrare nella tua lega settimanale.')
               else if (d == null)
                 Padding(
                   padding: const EdgeInsets.all(40),
                   child: _errore != null
-                      ? Text(_errore!, textAlign: TextAlign.center, style: const TextStyle(color: kSmorto))
+                      ? ErroreCaricamento(_errore!, riprova: _aggiorna)
                       : const Center(child: CircularProgressIndicator(color: kOro)),
                 )
               else ...[

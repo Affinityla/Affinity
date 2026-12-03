@@ -330,7 +330,8 @@ class Account {
       if (e.contains('Sessione')) await _dimentica();
       return;
     }
-    _profilo(j!['profilo'] as Map<String, dynamic>);
+    if (j == null || j['profilo'] is! Map<String, dynamic>) return;
+    _profilo(j['profilo'] as Map<String, dynamic>);
     _riprendi(j['salvataggio']);
     _economia(j['economia']);
     await _ricorda();

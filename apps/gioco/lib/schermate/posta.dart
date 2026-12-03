@@ -16,12 +16,14 @@ class SchermataPosta extends StatefulWidget {
 
 class _SchermataPostaState extends State<SchermataPosta> {
   Gioco get g => widget.gioco;
-  late List<Lettera> _lettere = Posta.tutte(g.prefs);
-  late final Set<String> _nuove = {for (final x in _lettere) if (!x.letta) x.id};
+  late final List<Lettera> _lettere;
+  late final Set<String> _nuove;
 
   @override
   void initState() {
     super.initState();
+    _lettere = Posta.tutte(g.prefs);
+    _nuove = {for (final x in _lettere) if (!x.letta) x.id};
     Posta.segnaTutteLette(g.prefs);
   }
 
@@ -102,8 +104,8 @@ class _SchermataPostaState extends State<SchermataPosta> {
                           const SizedBox(height: 3),
                           Text(x.testo, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
                           const SizedBox(height: 6),
-                          Row(children: [
-                            if (x.monete > 0) ...[Monete(x.monete, dimensione: 14), const SizedBox(width: 10)],
+                          Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            if (x.monete > 0) Monete(x.monete, dimensione: 14),
                             Text(_data(x.quando), style: const TextStyle(color: Color(0xFF8E87B8), fontSize: 11.5)),
                           ]),
                         ]),

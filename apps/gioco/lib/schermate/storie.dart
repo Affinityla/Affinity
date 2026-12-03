@@ -189,18 +189,7 @@ extension _PaginaStorie on _EspansioniNegozioState {
                                 style: serif(25, color: kOroChiaro)),
                             const SizedBox(height: 8),
                             if (!account)
-                              Pannello(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    const Text(
-                                        'Accedi per ritrovare le espansioni del tuo account.'),
-                                    TextButton(
-                                        onPressed: () => _modalita(
-                                            SchermataProfilo(gioco: g)),
-                                        child: const Text('Apri il profilo')),
-                                  ]))
+                              InvitoAccount(g, 'Accedi per ritrovare le espansioni del tuo account.')
                             else if (_errore != null)
                               Pannello(
                                   child: TextButton.icon(

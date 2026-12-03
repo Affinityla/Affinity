@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../servizi/premi.dart';
@@ -181,11 +182,11 @@ class _TicketMondialiState extends State<_TicketMondiali> {
   late var carica = widget.gioco.account.acc('collezione-mondiale');
   @override
   Widget build(BuildContext context) {
-    if (!widget.gioco.account.registrato) return const Center(child: Text('Accedi per vedere i tuoi ticket mondiali.'));
+    if (!widget.gioco.account.registrato) return InvitoAccount(widget.gioco, 'Accedi per vedere i tuoi ticket mondiali.');
     return FutureBuilder(future: carica, builder: (context, snap) {
       if (!snap.hasData && !snap.hasError) return const Center(child: CircularProgressIndicator());
       final dati = snap.data?.$1;
-      if (dati == null) return Center(child: TextButton(onPressed: () => setState(() => carica = widget.gioco.account.acc('collezione-mondiale')), child: const Text('Ricarica i ticket')));
+      if (dati == null) return ErroreCaricamento(snap.data?.$2 ?? 'Impossibile caricare i ticket mondiali.', riprova: () => setState(() => carica = widget.gioco.account.acc('collezione-mondiale')));
       final tickets = (dati['biglietti'] as List? ?? const []).whereType<Map>();
       return ListView(padding: const EdgeInsets.all(16), children: [
         if (tickets.isEmpty) const Pannello(child: Text('Vinci la finale del circuito per conquistare il tuo primo ticket mondiale.')),

@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import '../widget/scena_destinazione.dart';
 import '../widget/figura_atlante.dart';
 import 'dart:convert';
@@ -81,6 +82,7 @@ class _SchermataClubState extends State<SchermataClub> {
   }
 
   Future<void> _carica() async {
+    if (!g.account.registrato) return;
     final (j, e) = await g.account.acc('club');
     if (!mounted) return;
     setState(() {
@@ -1002,8 +1004,10 @@ class _SchermataClubState extends State<SchermataClub> {
                 ),
               ),
             Expanded(
-              child: _d == null
-                  ? Center(child: _errore != null ? Text(_errore!, style: const TextStyle(color: kSmorto)) : const CircularProgressIndicator(color: kOro))
+              child: widget.prova == null && !g.account.registrato
+                  ? InvitoAccount(g, 'Accedi per trovare un club, crearne uno o raggiungere i tuoi compagni.')
+                  : _d == null
+                  ? Center(child: _errore != null ? ErroreCaricamento(_errore!, riprova: _carica) : const CircularProgressIndicator(color: kOro))
                   : ApparizioneCosmica(
                       key: ValueKey((c != null, s)),
                       child: RefreshIndicator(
@@ -1012,6 +1016,7 @@ class _SchermataClubState extends State<SchermataClub> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
                           children: [
+                            if (_errore != null) ErroreCaricamento(_errore!, riprova: _carica),
                             if (c == null)
                               ..._riquadri(_senzaClub())
                             else ...[

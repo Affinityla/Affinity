@@ -144,7 +144,7 @@ final temaAffinity = ThemeData(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(15))),
       side: const BorderSide(color: Color(0xFFFFEEC0), width: 1),
-      textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .2),
+      textStyle: const TextStyle(fontFamily: 'AffinitySans', fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: .2),
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
@@ -524,6 +524,21 @@ class MessaggioScena extends StatelessWidget {
         ExcludeSemantics(child: Icon(icona, color: kOroChiaro, size: 25)),
         const SizedBox(width: 14), Expanded(child: child),
       ]))));
+}
+
+class ErroreCaricamento extends StatelessWidget {
+  final String messaggio;
+  final VoidCallback riprova;
+  const ErroreCaricamento(this.messaggio, {super.key, required this.riprova});
+
+  @override
+  Widget build(BuildContext context) => MessaggioScena(
+    icona: Icons.cloud_off_outlined,
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(messaggio, style: const TextStyle(color: kTesto)),
+      TextButton.icon(onPressed: riprova, icon: const Icon(Icons.refresh), label: const Text('Riprova')),
+    ]),
+  );
 }
 
 (String, Color) temperaturaAffinita(double p) => switch (p) {

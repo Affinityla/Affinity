@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -108,15 +109,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                     style: TextStyle(color: kSmorto, fontSize: 12.5)),
               ),
             if (!g.account.registrato && widget.prova == null)
-              const Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('Crea un account dal profilo per entrare in classifica.',
-                        textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 15)),
-                  ),
-                ),
-              )
+              Expanded(child: InvitoAccount(g, 'Accedi per vedere la classifica e confrontare i tuoi risultati.'))
             else if (_tipo == 'rivali')
               Expanded(child: RivaliClassica(gioco: g))
             else
@@ -124,7 +117,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                 child: _carica
                     ? const Center(child: CircularProgressIndicator(color: kOro))
                     : _errore != null
-                        ? MessaggioScena(child: Text(_errore!, style: const TextStyle(color: kSmorto)))
+                        ? ErroreCaricamento(_errore!, riprova: _aggiorna)
                         : lista.isEmpty
                             ? const Center(
                                 child: Text('Ancora nessuno qui: gioca una partita!', style: TextStyle(color: kSmorto)))
@@ -187,7 +180,8 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
 class SchermataTorneo extends StatefulWidget {
   final Gioco gioco;
   final Map<String, dynamic>? prova;
-  const SchermataTorneo({super.key, required this.gioco, this.prova});
+  final bool soloParty;
+  const SchermataTorneo({super.key, required this.gioco, this.prova, this.soloParty = false});
   @override
   State<SchermataTorneo> createState() => _SchermataTorneoState();
 }
@@ -209,6 +203,7 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
       setState(() => _d = widget.prova);
       return;
     }
+    if (widget.soloParty || !g.account.registrato) return;
     final (j, e) = await g.account.acc('torneo', {});
     if (!mounted) return;
     setState(() {
@@ -225,14 +220,16 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     ));
     final p = fatta;
     if (p != null) {
-      final (j, _) = await g.account.acc('torneo-esito', {
+      final (j, errore) = await g.account.acc('torneo-esito', {
         'weekend': weekend, 'enigma': e.id, if (p.risolta) 'parola': p.tentativi.last.parola,
         'indice': i,
         'risolta': p.risolta,
         'indizi': p.indiziUsati,
         'secondi': p.durata.inSeconds,
       });
-      if (j != null && mounted) setState(() => _d = j);
+      if (!mounted) return;
+      if (errore != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errore)));
+      if (j != null) setState(() => _d = j);
     }
     _aggiorna();
   }
@@ -242,84 +239,82 @@ class _SchermataTorneoState extends State<SchermataTorneo> {
     final d = _d;
     final attivo = d?['attivo'] == true;
     final fatti = {for (final x in (d?['mio'] as Map?)?['fatti'] as List? ?? const []) (x as num).toInt()};
-    final enigmi = [for (final id in (d?['enigmi'] as List? ?? const [])) if (g.catalogo.perId(id.toString()) case final Enigma e) e];
+    final enigmi = [for (final id in (d?['enigmi'] as List? ?? const [])) g.catalogo.perId(id.toString())];
     final lista = [for (final x in d?['classifica'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     return Scaffold(
       body: Cosmo(scena: 'anfiteatro', 
         child: SafeArea(
           child: Column(children: [
-            Intestazione(gioco: g, titolo: 'Tornei'),
+            Intestazione(gioco: g, titolo: widget.soloParty ? 'Tornei Party' : 'Tornei'),
             Expanded(
               child: !g.account.registrato && widget.prova == null
-                  ? const Center(
-                      child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text('Crea un account dal profilo per giocare il torneo.',
-                              textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 15))))
-                  : d == null
-                      ? Center(
-                          child: _errore != null
-                              ? Text(_errore!, style: const TextStyle(color: kSmorto))
-                              : const CircularProgressIndicator(color: kOro))
+                  ? InvitoAccount(g, widget.soloParty ? 'Accedi per creare un torneo privato o entrare con un codice.' : 'Accedi per iscriverti ai tornei e seguire le partite.')
+                  : widget.soloParty
+                      ? ListView(padding: const EdgeInsets.all(16), children: [TorneiOnline(gioco: g, soloParty: true)])
                       : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
                           TorneiOnline(gioco: g),
                           Text('Torneo del weekend', style: serif(21, color: kOroTitolo)),
                           const SizedBox(height: 8),
-                          Pannello(
-                            child: Column(children: [
-                              Image.asset('assets/grafica/coppe/coppa_torneo.webp', height: 90),
-                              const SizedBox(height: 6),
-                              Text(attivo ? 'Il torneo è aperto!' : 'Il torneo apre sabato', style: serif(21)),
-                              const SizedBox(height: 4),
-                              Text(
-                                  '5 enigmi uguali per tutti, si gioca sabato e domenica. Ogni enigma una volta sola: '
-                                  'meno indizi usi, più punti fai. Ai primi 3: ${(d['premi'] as List).join(' · ')} monete e la coppa del torneo.',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
-                              if ((d['mio'] as Map)['punti'] != null && fatti.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text('I tuoi punti: ${(d['mio'] as Map)['punti']}${(d['posizione'] as num? ?? 0) > 0 ? ' · ${d['posizione']}° posto' : ''}',
-                                    style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700, fontSize: 15)),
-                              ],
-                            ]),
-                          ),
-                          const SizedBox(height: 12),
-                          for (var i = 0; i < enigmi.length; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Material(
-                                color: const Color(0xFF1B1738),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14), side: BorderSide(color: fatti.contains(i) ? kBordoOro : const Color(0xFF3F3578))),
-                                child: ListTile(
-                                  enabled: attivo && !fatti.contains(i),
-                                  leading: Text('${i + 1}', style: serif(22, color: kOro)),
-                                  title: Text(fatti.contains(i) ? enigmi[i].parola.toUpperCase() : 'Enigma ${i + 1}',
-                                      style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
-                                  subtitle: Text(fatti.contains(i) ? 'giocato' : (attivo ? 'tocca per giocare' : 'apre sabato'),
-                                      style: const TextStyle(color: kSmorto)),
-                                  trailing: Icon(fatti.contains(i) ? Icons.check_circle : Icons.play_circle_outline,
-                                      color: fatti.contains(i) ? const Color(0xFF7BE0A0) : kOroChiaro),
-                                  onTap: () => _gioca(i, enigmi[i]),
+                          if (d == null)
+                            _errore != null ? ErroreCaricamento(_errore!, riprova: _aggiorna)
+                                : const LinearProgressIndicator(semanticsLabel: 'Caricamento del torneo del weekend')
+                          else ...[
+                            Pannello(
+                              child: Column(children: [
+                                Image.asset('assets/grafica/coppe/coppa_torneo.webp', height: 90),
+                                const SizedBox(height: 6),
+                                Text(attivo ? 'Il torneo è aperto!' : 'Il torneo apre sabato', style: serif(21)),
+                                const SizedBox(height: 4),
+                                Text(
+                                    '5 enigmi uguali per tutti, si gioca sabato e domenica. Ogni enigma una volta sola: '
+                                    'meno indizi usi, più punti fai. Ai primi 3: ${(d['premi'] as List).join(' · ')} monete e la coppa del torneo.',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
+                                if ((d['mio'] as Map)['punti'] != null && fatti.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text('I tuoi punti: ${(d['mio'] as Map)['punti']}${(d['posizione'] as num? ?? 0) > 0 ? ' · ${d['posizione']}° posto' : ''}',
+                                      style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w700, fontSize: 15)),
+                                ],
+                              ]),
+                            ),
+                            const SizedBox(height: 12),
+                            for (var i = 0; i < enigmi.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Material(
+                                  color: const Color(0xFF1B1738),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14), side: BorderSide(color: fatti.contains(i) ? kBordoOro : const Color(0xFF3F3578))),
+                                  child: ListTile(
+                                    enabled: attivo && !fatti.contains(i) && enigmi[i] != null,
+                                    leading: Text('${i + 1}', style: serif(22, color: kOro)),
+                                    title: Text(fatti.contains(i) && enigmi[i] != null ? enigmi[i]!.parola.toUpperCase() : 'Enigma ${i + 1}',
+                                        style: const TextStyle(color: kTesto, fontWeight: FontWeight.w600)),
+                                    subtitle: Text(fatti.contains(i) ? 'giocato' : enigmi[i] == null ? 'Questo enigma richiede un catalogo aggiornato' : (attivo ? 'tocca per giocare' : 'apre sabato'),
+                                        style: const TextStyle(color: kSmorto)),
+                                    trailing: Icon(fatti.contains(i) ? Icons.check_circle : Icons.play_circle_outline,
+                                        color: fatti.contains(i) ? const Color(0xFF7BE0A0) : kOroChiaro),
+                                    onTap: enigmi[i] == null ? null : () => _gioca(i, enigmi[i]!),
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (lista.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Text('Classifica del torneo', style: serif(19)),
-                            const SizedBox(height: 8),
-                            for (var k = 0; k < lista.length; k++)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 4),
-                                child: Row(children: [
-                                  SizedBox(width: 36, child: Text('${k + 1}°', style: const TextStyle(color: kOroChiaro))),
-                                  Expanded(
-                                      child: Text('@${lista[k]['nick']}${lista[k]['simulato']==true ? ' · Rivale' : ''}',
-                                          style: TextStyle(
-                                              color: lista[k]['io'] == true ? kOro : kTesto, fontWeight: FontWeight.w600))),
-                                  Text('${lista[k]['punti']} pt · ${lista[k]['fatti']}/5', style: const TextStyle(color: kSmorto)),
-                                ]),
-                              ),
+                            if (lista.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text('Classifica del torneo', style: serif(19)),
+                              const SizedBox(height: 8),
+                              for (var k = 0; k < lista.length; k++)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 4),
+                                  child: Row(children: [
+                                    SizedBox(width: 36, child: Text('${k + 1}°', style: const TextStyle(color: kOroChiaro))),
+                                    Expanded(
+                                        child: Text('@${lista[k]['nick']}${lista[k]['simulato']==true ? ' · Rivale' : ''}',
+                                            style: TextStyle(
+                                                color: lista[k]['io'] == true ? kOro : kTesto, fontWeight: FontWeight.w600))),
+                                    Text('${lista[k]['punti']} pt · ${lista[k]['fatti']}/5', style: const TextStyle(color: kSmorto)),
+                                  ]),
+                                ),
+                            ],
                           ],
                         ]),
             ),

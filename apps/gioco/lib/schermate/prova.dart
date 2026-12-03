@@ -76,11 +76,19 @@ class _SchermataProvaState extends State<SchermataProva> {
             Pannello(
               raggio: 20,
               child: Column(children: [
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _Grado(_da, attivo: !_superata),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Icon(Icons.arrow_forward, color: kOro)),
-                  _Grado(_a, attivo: _superata),
-                ]),
+                LayoutBuilder(builder: (context, spazio) {
+                  final verticale = spazio.maxWidth < MediaQuery.textScalerOf(context).scale(240);
+                  final prima = _Grado(_da, attivo: !_superata);
+                  final dopo = _Grado(_a, attivo: _superata);
+                  if (verticale) return Column(children: [
+                    prima, const Icon(Icons.arrow_downward, color: kOro), dopo,
+                  ]);
+                  return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Flexible(child: prima),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Icon(Icons.arrow_forward, color: kOro)),
+                    Flexible(child: dopo),
+                  ]);
+                }),
                 const SizedBox(height: 12),
                 Text(
                   'Tre enigmi scelti un po\' sopra il tuo livello onesto (${g.progressi.livelloOnesto}). '
@@ -165,6 +173,6 @@ class _Grado extends StatelessWidget {
           color: attivo ? const Color(0x33E9C88D) : const Color(0xFF15122C),
           border: Border.all(color: attivo ? kOro : const Color(0xFF3F3578)),
         ),
-        child: Text(nome, style: TextStyle(color: attivo ? kOroChiaro : kSmorto, fontSize: 15, fontWeight: FontWeight.w700)),
+        child: Text(nome, textAlign: TextAlign.center, style: TextStyle(color: attivo ? kOroChiaro : kSmorto, fontSize: 15, fontWeight: FontWeight.w700)),
       );
 }

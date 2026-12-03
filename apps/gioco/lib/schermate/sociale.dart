@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
@@ -78,7 +79,8 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
     }
     pr.monete -= quante;
     await pr.salva();
-    if (mounted) _avviso(context, '🎁 $quante monete inviate a @${widget.nick}');
+    if (!mounted) return;
+    _avviso(context, '🎁 $quante monete inviate a @${widget.nick}');
     setState(() {});
   }
 
@@ -101,7 +103,7 @@ class _SchermataProfiloPubblicoState extends State<SchermataProfiloPubblico> {
               child: d == null
                   ? Center(
                       child: _errore != null
-                          ? Text(_errore!, style: const TextStyle(color: kSmorto))
+                          ? ErroreCaricamento(_errore!, riprova: _carica)
                           : const CircularProgressIndicator(color: kOro))
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                       Center(
@@ -175,6 +177,7 @@ class _SchermataAttivitaState extends State<SchermataAttivita> {
   }
 
   Future<void> _carica() async {
+    if (!widget.gioco.account.registrato) return;
     final (j, e) = await widget.gioco.account.acc('attivita-amici');
     if (!mounted) return;
     setState(() {
@@ -190,13 +193,15 @@ class _SchermataAttivitaState extends State<SchermataAttivita> {
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Cosa fanno gli amici'),
               Expanded(
-                child: _l == null
+                child: !widget.gioco.account.registrato
+                    ? InvitoAccount(widget.gioco, 'Accedi per seguire le attività dei tuoi amici.')
+                    : _l == null
                     ? const Center(child: CircularProgressIndicator(color: kOro))
                     : RefreshIndicator(
                         color: kOro,
                         onRefresh: _carica,
                         child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 20), children: [
-                          if (_errore != null) Text(_errore!, style: const TextStyle(color: kSmorto)),
+                          if (_errore != null) ErroreCaricamento(_errore!, riprova: _carica),
                           if (_l!.isEmpty && _errore == null)
                             const Text('Ancora niente: quando i tuoi amici trovano parole, vincono duelli o entrano in un club, lo vedi qui.',
                                 style: TextStyle(color: kSmorto)),

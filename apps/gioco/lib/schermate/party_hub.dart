@@ -1,3 +1,4 @@
+import 'online.dart' show SchermataTorneo;
 import '../widget/scena_destinazione.dart';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
@@ -35,6 +36,12 @@ class SchermataPartyHub extends StatelessWidget {
           azione: 'Crea la sfida',
           onTap: () => Navigator.push(context, MaterialPageRoute(
             builder: (_) => SchermataDuello(gioco: gioco, amichevole: true)))),
+        const SizedBox(height: 12),
+        CartaDestinazione(titolo: 'Torneo tra amici', descrizione: 'Un torneo privato con codice, a punteggio o a eliminazione. Ingresso gratuito, senza montepremi.',
+          arte: kImgArte('anfiteatro'), icona: Icons.emoji_events_outlined,
+          azione: 'Apri i tornei Party',
+          onTap: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => SchermataTorneo(gioco: gioco, soloParty: true)))),
         const SizedBox(height: 18),
         Wrap(spacing: 10, runSpacing: 10, children: [
           OutlinedButton.icon(icon: const Icon(Icons.person_add_alt_1_rounded),

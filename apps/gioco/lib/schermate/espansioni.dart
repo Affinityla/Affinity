@@ -1,6 +1,6 @@
 import 'avventura.dart' show SchermataAvventura;
 import 'detective.dart';
-import 'profilo.dart';
+import 'benvenuto.dart' show InvitoAccount, rottaBenvenuto;
 import '../servizi/segnalibro_storie.dart';
 import 'avventura_espansione.dart';
 import '../widget/figura_atlante.dart';
@@ -296,10 +296,11 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
                     ]))),
               ]),
               const SizedBox(height: 12),
-              Text('Nuovi universi in preparazione', style: serif(18)),
+              Text(widget.gioco.account.registrato ? 'Nuovi universi in preparazione' : 'Espansioni e collezione', style: serif(18)),
               const SizedBox(height: 4),
               Text(widget.gioco.account.registrato ? 'I prossimi album appariranno qui quando gli enigmi saranno pronti.' :
-                'Accedi per consultare le espansioni disponibili e la tua collezione.', style: const TextStyle(color: kTesto)),
+                'Le tue espansioni si conservano nel tuo account.', style: const TextStyle(color: kTesto)),
+              if (!widget.gioco.account.registrato) TextButton(onPressed: () => Navigator.push(context, rottaBenvenuto(widget.gioco)), child: const Text('Accedi o crea account')),
             ]),
           )
         else

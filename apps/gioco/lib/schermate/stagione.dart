@@ -85,11 +85,11 @@ class _SchermataStagioneState extends State<SchermataStagione> {
                     : Row(children: [
                         const Icon(Icons.lock_outline, color: kSmorto),
                         const SizedBox(width: 10),
-                        Text(
+                        Expanded(child: Text(
                             i == sett
                                 ? 'Capitolo ${i + 1}: si svela tra ${Stagioni.giorniAlCapitolo()} ${Stagioni.giorniAlCapitolo() == 1 ? 'giorno' : 'giorni'}'
                                 : 'Capitolo ${i + 1}: settimana ${i + 1}',
-                            style: const TextStyle(color: kSmorto)),
+                            style: const TextStyle(color: kSmorto))),
                       ]),
               ),
             const SizedBox(height: 6),
@@ -112,12 +112,12 @@ class _SchermataStagioneState extends State<SchermataStagione> {
                 style: TextStyle(color: kSmorto, fontSize: 12)),
             const SizedBox(height: 10),
             GridView.count(
-              crossAxisCount: 4,
+              crossAxisCount: MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 280 ? 3 : 4,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: .82,
+              mainAxisExtent: 42 + MediaQuery.textScalerOf(context).scale(48),
               children: [
                 for (var l = 1; l <= Stagioni.livelliPass; l++)
                   GestureDetector(
@@ -190,11 +190,7 @@ class SchermataArchivio extends StatelessWidget {
               Expanded(child: Text('Archivio delle stagioni', style: serif(22))),
             ])),
             if (l.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(30),
-                child: Text('Qui troverai le stagioni finite, con la tua medaglia e tutta la storia.',
-                    textAlign: TextAlign.center, style: TextStyle(color: kSmorto)),
-              ),
+              const MessaggioScena(icona: Icons.history, child: Text('A fine stagione ritroverai qui la tua medaglia e tutti i capitoli della storia.', style: TextStyle(color: kTesto))),
             for (final x in l)
               Builder(builder: (context) {
                 final n = (x['n'] as num).toInt(), s = Stagioni.storia(n), med = x['medaglia'] as String?;

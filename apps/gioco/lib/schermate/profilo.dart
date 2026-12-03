@@ -212,7 +212,7 @@ class _SchermataProfiloState extends State<SchermataProfilo> {
           const Row(children: [
             Icon(Icons.person_outline, color: kOro),
             SizedBox(width: 8),
-            Text('Stai giocando come ospite', style: TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w600)),
+            Expanded(child: Text('Stai giocando come ospite', style: TextStyle(color: kTesto, fontSize: 15.5, fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 6),
           const Text('Crea un account per scegliere il tuo nickname e non perdere i progressi. Quelli fatti finora passano all\'account.',

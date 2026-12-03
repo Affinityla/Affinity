@@ -1,3 +1,4 @@
+import 'benvenuto.dart' show InvitoAccount;
 import '../widget/pista_duello.dart';
 import '../widget/costellazione_tentativi.dart';
 import '../widget/sigillo_stellare.dart';
@@ -302,6 +303,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   final _duelloConcluso = ValueNotifier(false);
   bool _inArena = false;
   final _codice = TextEditingController();
+  final _nickAmico = TextEditingController();
   Map<String, dynamic>? _d;
   Timer? _attesa;
   bool _occupato = false;
@@ -319,6 +321,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     _orologio?.cancel();
     if (_cerca != null && _d != null) g.account.acc('duello-annulla', {'codice': _d!['codice']});
     _codice.dispose();
+    _nickAmico.dispose();
     super.dispose();
   }
 
@@ -636,15 +639,13 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         body: Cosmo(scena: 'anfiteatro', 
           child: SafeArea(
             child: Column(children: [
-              Intestazione(gioco: g, titolo: widget.classificata ? 'Duello classificato' : 'Duello classico online'),
+              Intestazione(gioco: g, titolo: widget.amichevole ? 'Duello amichevole' : widget.classificata ? 'Duello classificato' : 'Duello classico online'),
               Expanded(
                 child: ListView(padding: const EdgeInsets.all(16), children: [
                   if (!g.account.registrato) ...[
                     _ArenaDuello(amichevole: widget.amichevole, classificata: widget.classificata, abilita: g.progressi.livelloOnesto),
                     const SizedBox(height: 12),
-                    const Pannello(
-                        child: Text('Per giocare un duello dal vivo serve un account: crealo dal profilo.',
-                            style: TextStyle(color: kTesto, fontSize: 15))),
+                    InvitoAccount(g, widget.amichevole ? 'Accedi per invitare un amico al duello.' : 'Accedi per cercare un avversario e giocare un duello online.'),
                   ]
                   else if (_cerca != null) ...[
                     Pannello(
@@ -714,23 +715,36 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                     const SizedBox(height: 18),
                     Pannello(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(widget.classificata ? 'Sfida classificata' : 'Sfida classica', style: serif(21)),
-                        const SizedBox(height: 6),
-                        Text(widget.classificata ? 'Prima cerchiamo un giocatore, poi un rivale simulato. Il risultato conta per il rating di entrambi.' : 'Cerchiamo prima un giocatore. Dopo cinque secondi può entrare un rivale simulato del circuito.',
-                            style: TextStyle(color: kSmorto, height: 1.35)),
-                        const SizedBox(height: 12),
-                        if (!widget.classificata && g.vittorieClassiche < 10)
-                          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
-                            '${g.vittorieClassiche}/10 vittorie per la Classificata. Conta anche un enigma risolto contro un rivale del circuito.',
-                            style: const TextStyle(color: kOroChiaro))),
-                        _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
-                        const SizedBox(height: 22),
+                        if (!widget.amichevole) ...[
+                          Text(widget.classificata ? 'Sfida classificata' : 'Sfida classica', style: serif(21)),
+                          const SizedBox(height: 6),
+                          Text(widget.classificata ? 'Prima cerchiamo un giocatore, poi un rivale simulato. Il risultato conta per il rating di entrambi.' : 'Cerchiamo prima un giocatore. Dopo cinque secondi può entrare un rivale simulato del circuito.',
+                              style: TextStyle(color: kSmorto, height: 1.35)),
+                          const SizedBox(height: 12),
+                          if (!widget.classificata && g.vittorieClassiche < 10)
+                            Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
+                              '${g.vittorieClassiche}/10 vittorie per la Classificata. Conta anche un enigma risolto contro un rivale del circuito.',
+                              style: const TextStyle(color: kOroChiaro))),
+                          _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
+                          const SizedBox(height: 22),
+                        ],
                         Text('Sfida un amico', style: serif(21)),
                         const SizedBox(height: 6),
-                        const Text('Create il duello, giocate lo stesso enigma nello stesso momento e vedete in diretta quanto è vicino l\'altro.',
-                            style: TextStyle(color: kSmorto, height: 1.35)),
-                        const SizedBox(height: 12),
-                        _occupato ? const Center(child: CircularProgressIndicator(color: kOro)) : PulsanteOro('Crea un duello', onTap: _crea),
+                        if (widget.amichevole) ...[
+                          const Text('Invita un amico o un membro del tuo club. Questa partita non modifica la classifica.'),
+                          TextField(controller: _nickAmico, autocorrect: false, decoration: const InputDecoration(labelText: 'Nickname del giocatore')),
+                          const SizedBox(height: 12),
+                          PulsanteOro('Invita al duello', onTap: _occupato ? null : () {
+                            final nick = _nickAmico.text.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+                            if (nick.isEmpty) { _avviso(context, 'Inserisci il nickname del giocatore.'); return; }
+                            _invita(nick);
+                          }),
+                        ] else ...[
+                          const Text('Create il duello, giocate lo stesso enigma nello stesso momento e vedete in diretta quanto è vicino l\'altro.',
+                              style: TextStyle(color: kSmorto, height: 1.35)),
+                          const SizedBox(height: 12),
+                          _occupato ? const Center(child: CircularProgressIndicator(color: kOro)) : PulsanteOro('Crea un duello', onTap: _crea),
+                        ],
                       ]),
                     ),
                     const SizedBox(height: 14),
@@ -1070,11 +1084,12 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
   }
 
   Future<void> _carica() async {
+    if (!widget.gioco.account.registrato) return;
     final (j, e) = await widget.gioco.account.acc('proposte');
     if (!mounted) return;
     setState(() {
       _errore = e;
-      _lista = [for (final x in j?['proposte'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+      _lista = e != null ? null : [for (final x in j?['proposte'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
     });
   }
 
@@ -1092,8 +1107,10 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
             child: Column(children: [
               Intestazione(gioco: widget.gioco, titolo: 'Le mie proposte'),
               Expanded(
-                child: _lista == null
-                    ? Center(child: _errore != null ? Text(_errore!, style: const TextStyle(color: kSmorto)) : const CircularProgressIndicator(color: kOro))
+                child: !widget.gioco.account.registrato
+                    ? InvitoAccount(widget.gioco, 'Accedi per seguire la revisione dei tuoi enigmi.')
+                    : _lista == null
+                    ? Center(child: _errore != null ? ErroreCaricamento(_errore!, riprova: _carica) : const CircularProgressIndicator(color: kOro))
                     : RefreshIndicator(
                         color: kOro,
                         onRefresh: _carica,

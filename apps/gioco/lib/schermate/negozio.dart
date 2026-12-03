@@ -137,7 +137,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
 
   Widget _provaOrbe(SkinOrbe skin) => Pannello(
         opaco: true,
-        child: Center(child: OrbGioca(dimensione: 125, trama: skin.trama, titolo: 'DUELLO', sotto: '1 CONTRO 1', onTap: () {})),
+        child: Center(child: OrbGioca(dimensione: 125, trama: skin.trama, titolo: 'CLASSICA', sotto: 'ONLINE · 1 CONTRO 1', onTap: null)),
       );
 
   Widget _provaSfondo(SfondoGioco sfondo) => ClipRRect(

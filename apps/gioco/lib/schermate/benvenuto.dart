@@ -40,11 +40,11 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         _errore = null;
       });
 
-  void _apriHome() => Navigator.of(context).pushReplacement(PageRouteBuilder(
+  void _apriHome() => Navigator.of(context).pushAndRemoveUntil(PageRouteBuilder(
         pageBuilder: (_, __, ___) => SchermataHome(gioco: g),
         transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
         transitionDuration: const Duration(milliseconds: 450),
-      ));
+      ), (_) => false);
 
   Future<void> _ospite() async {
     if (!g.account.registrato) {
@@ -223,8 +223,8 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         ],
         const SizedBox(height: 14),
         TextButton(
-          onPressed: _ospite,
-          child: const Text('Entra come ospite', style: TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
+          onPressed: Navigator.canPop(context) ? () => Navigator.pop(context) : _ospite,
+          child: Text(Navigator.canPop(context) ? 'Torna al gioco' : 'Entra come ospite', style: const TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
         ),
         const Text('Da ospite i progressi restano solo su questo telefono.',
             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 12.5)),
@@ -350,6 +350,8 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Column(children: [
+                    if (_fase == _Fase.scelta && Navigator.canPop(context))
+                      const Align(alignment: Alignment.centerLeft, child: BackButton()),
                     if (_fase == _Fase.scelta) ...[_logo(), const SizedBox(height: 30)] else const SizedBox(height: 8),
                     Pannello(
                       padding: const EdgeInsets.all(20),
@@ -381,24 +383,39 @@ class _PulsanteBordo extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Ink(
-            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: kOro, width: 1.3),
               color: const Color(0x55241C3A),
             ),
-            child: Center(
+            child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 38), child: Center(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icona != null) ...[Icon(icona, color: kOroChiaro, size: 20), const SizedBox(width: 8)],
-                  Text(testo, style: const TextStyle(color: kOroChiaro, fontSize: 17, fontWeight: FontWeight.w700)),
+                  Flexible(child: Text(testo, textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, fontSize: 17, fontWeight: FontWeight.w700))),
                 ],
               ),
-            ),
+            )),
           ),
         ),
       );
+}
+
+class InvitoAccount extends StatelessWidget {
+  final Gioco gioco;
+  final String testo;
+  const InvitoAccount(this.gioco, this.testo, {super.key});
+
+  @override
+  Widget build(BuildContext context) => MessaggioScena(
+    icona: Icons.account_circle_outlined,
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(testo, style: const TextStyle(color: kTesto, height: 1.35)),
+      TextButton(onPressed: () => Navigator.push(context, rottaBenvenuto(gioco)), child: const Text('Accedi o crea account')),
+    ]),
+  );
 }
 
 /// Usato da altre schermate per riportare al benvenuto (dopo «Esci dall'account»).

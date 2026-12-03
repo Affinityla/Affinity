@@ -180,6 +180,7 @@ class _EspansioniAdmin extends StatefulWidget {
 class _EspansioniAdminState extends State<_EspansioniAdmin> {
   Map<String, dynamic>? _dati;
   bool _occupato = false;
+  String? _erroreLettura;
   @override
   void initState() {
     super.initState();
@@ -187,8 +188,8 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
   }
 
   Future<void> _carica() async {
-    final (j, _) = await widget.gioco.account.gestione('espansioni');
-    if (mounted) setState(() => _dati = j);
+    final (j, errore) = await widget.gioco.account.gestione('espansioni');
+    if (mounted) setState(() { _dati = j; _erroreLettura = errore; });
   }
 
   /// «Crea enigmi ora»: il server avvisa il pod, che controlla ogni 10 minuti e fa partire il lotto.
@@ -365,11 +366,11 @@ class _EspansioniAdminState extends State<_EspansioniAdmin> {
       Pannello(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Fucina delle costellazioni', style: serif(22)),
         const SizedBox(height: 8),
-        Text(_dati == null
-            ? 'La generazione sarà disponibile quando il server delle espansioni sarà collegato.'
-            : 'Crea pacchetti con enigmi approvati. Nessun pacchetto va nello shop finché non è completo e pubblicato.',
-            style: const TextStyle(color: kTesto, height: 1.4)),
+        const Text('Crea pacchetti con enigmi approvati. Nessun pacchetto va nello shop finché non è completo e pubblicato.',
+            style: TextStyle(color: kTesto, height: 1.4)),
       ])),
+      if (_erroreLettura != null) ErroreCaricamento(_erroreLettura!, riprova: _carica)
+      else if (_dati == null) const LinearProgressIndicator(semanticsLabel: 'Caricamento del catalogo'),
       const SizedBox(height: 12),
       if (_dati != null) ...[
         PulsanteOro('Nuova avventura narrativa', onTap: _occupato ? null : () async {
@@ -2568,10 +2569,14 @@ class _Backup extends StatefulWidget {
 class _BackupState extends State<_Backup> {
   List<Map<String, dynamic>>? _l;
   bool _aperto = false, _lavoro = false;
+  String? _erroreElenco;
 
   Future<void> _carica() async {
-    final (j, _) = await widget.gioco.account.gestione('backup-elenco');
-    if (mounted) setState(() => _l = [for (final x in j?['backup'] as List? ?? const []) Map<String, dynamic>.from(x as Map)]);
+    final (j, errore) = await widget.gioco.account.gestione('backup-elenco');
+    if (mounted) setState(() {
+      _erroreElenco = errore;
+      _l = j == null ? null : [for (final x in j['backup'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
+    });
   }
 
   void _avviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -2646,7 +2651,8 @@ class _BackupState extends State<_Backup> {
             },
           ),
           if (_aperto) ...[
-            if (_lavoro) const LinearProgressIndicator(color: kOro),
+            if (_erroreElenco != null) ErroreCaricamento(_erroreElenco!, riprova: _carica),
+            if (_lavoro || (_l == null && _erroreElenco == null)) const LinearProgressIndicator(color: kOro),
             for (final b in _l ?? const <Map<String, dynamic>>[])
               ListTile(
                 dense: true,
@@ -2679,6 +2685,7 @@ class _DiagnosticaState extends State<_Diagnostica> with AutomaticKeepAliveClien
   List<Map<String, dynamic>> _problemi = [], _errori = [];
   List<List<dynamic>> _uso = [];
   bool _carico = true;
+  String? _erroreProblemi, _erroreRegistro, _erroreUso;
   final _nome = TextEditingController(), _build = TextEditingController(), _note = TextEditingController();
 
   @override
@@ -2700,12 +2707,13 @@ class _DiagnosticaState extends State<_Diagnostica> with AutomaticKeepAliveClien
 
   Future<void> _aggiorna() async {
     final a = widget.gioco.account;
-    final (p, _) = await a.gestione('problemi');
-    final (e, _) = await a.gestione('errori');
-    final (u, _) = await a.gestione('uso');
+    final ((p, ep), (e, ee), (u, eu)) = await (a.gestione('problemi'), a.gestione('errori'), a.gestione('uso')).wait;
     if (!mounted) return;
     setState(() {
       _carico = false;
+      _erroreProblemi = ep;
+      _erroreRegistro = ee;
+      _erroreUso = eu;
       _problemi = [for (final x in p?['problemi'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
       _errori = [for (final x in e?['errori'] as List? ?? const []) Map<String, dynamic>.from(x as Map)];
       _uso = [for (final x in u?['uso'] as List? ?? const []) List<dynamic>.from(x as List)];
@@ -2738,8 +2746,9 @@ class _DiagnosticaState extends State<_Diagnostica> with AutomaticKeepAliveClien
       color: kOro,
       onRefresh: _aggiorna,
       child: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
-        _titolo('Segnalazioni dei giocatori · $nuovi da guardare'),
-        if (_problemi.isEmpty) const Text('Nessuna segnalazione.', style: TextStyle(color: kSmorto)),
+        _titolo(_erroreProblemi == null ? 'Segnalazioni dei giocatori · $nuovi da guardare' : 'Segnalazioni dei giocatori'),
+        if (_erroreProblemi != null) ErroreCaricamento(_erroreProblemi!, riprova: _aggiorna)
+        else if (_problemi.isEmpty) const Text('Nessuna segnalazione.', style: TextStyle(color: kSmorto)),
         for (final x in _problemi)
           Container(
             margin: const EdgeInsets.only(bottom: 8),
@@ -2759,24 +2768,26 @@ class _DiagnosticaState extends State<_Diagnostica> with AutomaticKeepAliveClien
                     child: Text(x['stato'] == 'risolto' ? 'Riapri' : 'Risolto', style: const TextStyle(color: kCiano))),
               ]),
               Text(x['testo'].toString(), style: const TextStyle(color: kTesto, height: 1.35)),
-              Text('${x['dispositivo']} · ${x['quando'].toString().substring(0, 16).replaceFirst('T', ' ')}',
+              Text('${x['dispositivo']} · ${_quando(x['quando']?.toString() ?? '')}',
                   style: const TextStyle(color: kSmorto, fontSize: 11.5)),
             ]),
           ),
-        _titolo('Errori dell\'app · ${_errori.length}'),
-        if (_errori.isEmpty) const Text('Nessun errore registrato.', style: TextStyle(color: kSmorto)),
+        _titolo(_erroreRegistro == null ? "Errori dell’app · ${_errori.length}" : "Errori dell’app"),
+        if (_erroreRegistro != null) ErroreCaricamento(_erroreRegistro!, riprova: _aggiorna)
+        else if (_errori.isEmpty) const Text('Nessun errore registrato.', style: TextStyle(color: kSmorto)),
         for (final x in _errori)
           ExpansionTile(
             tilePadding: const EdgeInsets.symmetric(horizontal: 4),
             title: Text(x['messaggio'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kTesto, fontSize: 14)),
-            subtitle: Text('${x['n']} volte · ultima ${x['ultimo'].toString().substring(0, 16).replaceFirst('T', ' ')} · ${(x['versioni'] as List? ?? const []).join(', ')}',
+            subtitle: Text('${x['n']} volte · ultima ${_quando(x['ultimo']?.toString() ?? '')} · ${(x['versioni'] as List? ?? const []).join(', ')}',
                 style: const TextStyle(color: kSmorto, fontSize: 12)),
             children: [
               SelectableText(x['stack'].toString(), style: const TextStyle(color: kSmorto, fontSize: 11, fontFamily: 'monospace')),
             ],
           ),
         _titolo('Più usate negli ultimi 7 giorni'),
-        if (_uso.isEmpty) const Text('Ancora nessun dato.', style: TextStyle(color: kSmorto)),
+        if (_erroreUso != null) ErroreCaricamento(_erroreUso!, riprova: _aggiorna)
+        else if (_uso.isEmpty) const Text('Ancora nessun dato.', style: TextStyle(color: kSmorto)),
         for (final x in _uso.take(20))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
@@ -2817,7 +2828,7 @@ class _DiagnosticaState extends State<_Diagnostica> with AutomaticKeepAliveClien
 /// Data e ora di produzione di un enigma, nell'ora del telefono (es. «30/11/2026 · 22:14»).
 String _quando(String iso) {
   final d = DateTime.tryParse(iso)?.toLocal();
-  if (d == null) return iso.split('T').first;
+  if (d == null) return iso.trim().isEmpty ? 'Data non disponibile' : iso.split('T').first;
   String due(int n) => n.toString().padLeft(2, '0');
   return '${due(d.day)}/${due(d.month)}/${d.year} · ${due(d.hour)}:${due(d.minute)}';
 }
