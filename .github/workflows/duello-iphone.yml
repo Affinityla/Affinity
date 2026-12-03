@@ -1,10 +1,17 @@
 name: Prova Duello su iPhone
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Runner del simulatore iOS
+        type: choice
+        options: [macos-15-intel, macos-15]
+        default: macos-15-intel
 permissions:
   contents: read
 jobs:
   simulatore:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 80
     defaults:
       run:
