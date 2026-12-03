@@ -8,5 +8,26 @@
   "triggers": { "crons": ["0 */2 * * *"] },
   "durable_objects": { "bindings": [{ "name": "RACCOLTA", "class_name": "Raccolta" }, { "name": "UTENTI", "class_name": "Utenti" }, { "name": "ARCHIVIO", "class_name": "Archivio" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raccolta"] }, { "tag": "v2", "new_sqlite_classes": ["Utenti"] }, { "tag": "v3", "new_sqlite_classes": ["Archivio"] }],
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "RACCOLTA",
+          "class_name": "Raccolta"
+        },
+        {
+          "name": "UTENTI",
+          "class_name": "Utenti"
+        },
+        {
+          "name": "ARCHIVIO",
+          "class_name": "Archivio"
+        }
+      ]
+    },
+    "ai": {
+      "binding": "AI"
+    }
+  },
   "observability": { "logs": { "enabled": true } }
 }

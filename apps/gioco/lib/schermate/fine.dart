@@ -19,7 +19,7 @@ String _linkSfida(Enigma enigma) =>
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
-Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua}) async {
+Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento}) async {
   final esito = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -27,7 +27,7 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompens
     isDismissible: false,
     enableDrag: false,
     backgroundColor: Colors.transparent,
-    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua),
+    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua, commento: commento),
   );
   return esito ?? false;
 }
@@ -37,7 +37,8 @@ class _Fine extends StatelessWidget {
   final Gioco g;
   final Ricompensa r;
   final String? uscita, continua;
-  const _Fine({required this.p, required this.g, required this.r, this.uscita, this.continua});
+  final Commento? commento;
+  const _Fine({required this.p, required this.g, required this.r, this.uscita, this.continua, this.commento});
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +103,8 @@ class _Fine extends StatelessWidget {
           else
             Text(e.parola.toUpperCase(),
                 style: serif(34).copyWith(shadows: const [Shadow(color: Color(0xFFBB7DFF), blurRadius: 18)])),
+          if (commento case final c?)
+            Text('${c.chi.nome} · «${c.frase}»', textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro)),
           if (p.risolta) ...[
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [

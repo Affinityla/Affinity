@@ -310,7 +310,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       };
       if (e == null) break;
       final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: modo),
+        builder: (_) => SchermataPartita(gioco: g, enigma: e, modo: modo, classica: modo == Modo.classic),
       ));
       prossimo = r == true && modo != Modo.daily;
       if (mounted) setState(() {});

@@ -2,6 +2,7 @@ worker.js
 wrangler.jsonc
 .assetsignore
 .git
+.wrangler/
 eco/
 test/
 package.json

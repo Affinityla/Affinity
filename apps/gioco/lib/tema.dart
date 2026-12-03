@@ -431,7 +431,8 @@ class PulsanteScuro extends StatelessWidget {
   final String testo;
   final VoidCallback? onTap;
   final bool evidenziato;
-  const PulsanteScuro({super.key, required this.icona, required this.testo, this.onTap, this.evidenziato = false});
+  final String? dettaglio;
+  const PulsanteScuro({super.key, required this.icona, required this.testo, this.onTap, this.evidenziato = false, this.dettaglio});
   @override
   Widget build(BuildContext context) => Opacity(
         opacity: onTap == null ? .45 : 1,
@@ -453,6 +454,8 @@ class PulsanteScuro extends StatelessWidget {
                 Text(testo,
                     style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600, color: evidenziato ? kOroChiaro : const Color(0xFFD7D0F5))),
+                if (dettaglio != null)
+                  Text(dettaglio!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, height: 1.15, color: kTesto)),
               ]),
             ),
           ),
