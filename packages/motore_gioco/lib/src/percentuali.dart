@@ -13,7 +13,9 @@ class Percentuali {
   late final Set<String> idsEditoriali;
   final _recenti = <String, ByteData>{};
 
-  Percentuali(this.archivio, int base) {
+  Map<String, dynamic> _motivi = const {};
+
+  Percentuali(this.archivio, int base, [Uint8List? motivi]) {
     final n = ByteData.sublistView(archivio).getUint32(0, Endian.little);
     final j = jsonDecode(utf8.decode(Uint8List.sublistView(archivio, 4, 4+n))) as Map;
     if (j['versione'] != 1) throw const FormatException('Archivio percentuali incompatibile');
@@ -23,7 +25,26 @@ class Percentuali {
     _inizio = 4+n;
     _righe = j['righe'] as Map<String, dynamic>;
     firma = j['vocabolario'] as String;
+    if (motivi != null) {
+      final dati = jsonDecode(utf8.decode(gzip.decode(motivi))) as Map;
+      if (dati['firma'] == firma) _motivi = dati['motivi'] as Map<String, dynamic>;
+    }
     idsEditoriali = Set<String>.from(j['ids'] as List);
+  }
+
+  String? motivo(String soluzione, int indice) {
+    final coppie = _motivi[soluzione] as List?;
+    if (coppie == null) return null;
+    var da = 0, a = coppie.length;
+    while (da < a) {
+      final m = (da + a) ~/ 2, codice = coppie[m] as int;
+      final parola = codice ~/ 4;
+      if (parola == indice) {
+        return const ['Stesso contesto', 'Legame diretto', 'Categoria vicina', 'Significati vicini'][codice % 4];
+      }
+      if (parola < indice) { da = m + 1; } else { a = m; }
+    }
+    return null;
   }
 
   bool contiene(String parola) => _recenti.containsKey(parola) || _righe.containsKey(parola);

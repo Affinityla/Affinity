@@ -16,11 +16,12 @@ class Affinita {
   /// Vero se è la risposta (anche come plurale, forma flessa o sinonimo rigoroso).
   final bool esatta;
   final bool datiMancanti;
+  final String? motivo;
 
   /// Se la parola è stata corretta, quella scritta davvero (per mostrare «bicchere → bicchiere»).
   final String? correttaDa;
 
-  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa, this.datiMancanti = false});
+  const Affinita(this.percentuale, this.parola, {this.esatta = false, this.correttaDa, this.datiMancanti = false, this.motivo});
 }
 
 /// SASD (Sistema di Affinità Semantica Dinamica), versione leggera per il telefono.
@@ -64,6 +65,7 @@ class Sasd {
     required String vocabolario,
     required Uint8List vettori,
     Uint8List? archivioPercentuali,
+    Uint8List? motiviAffinita,
     String plurali = '[]',
     String sinonimi = '{}',
   }) {
@@ -89,7 +91,7 @@ class Sasd {
       for (final e in (jsonDecode(sinonimi) as Map<String, dynamic>).entries)
         e.key: [for (final x in e.value as List) x.toString()]
     };
-    return Sasd._(indice, v, norme, archivioPercentuali == null ? null : Percentuali(archivioPercentuali, parole.length), pl, sin);
+    return Sasd._(indice, v, norme, archivioPercentuali == null ? null : Percentuali(archivioPercentuali, parole.length, motiviAffinita), pl, sin);
   }
 
   /// Vicinanza tra due parole (0..1), null se una delle due non è conosciuta.
@@ -254,6 +256,7 @@ class Sasd {
     if (indice == null) return Affinita(null, scritta);
     final pct = percentuali?.leggi(e.parola, indice);
     return Affinita(pct, equivalente == null ? t : scritta,
+        motivo: percentuali?.motivo(e.parola, indice),
         correttaDa: t != scritta && equivalente == null ? scritta : null, datiMancanti: pct == null);
   }
 

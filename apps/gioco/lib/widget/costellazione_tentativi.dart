@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 
 import '../tema.dart';
-import 'orbi.dart';
 import '../servizi/qualita_vfx.dart';
 
 /// Cielo dei tentativi dietro all'orbe. I nuovi tentativi occupano le posizioni libere.
@@ -51,6 +50,18 @@ class RiquadroAffinita extends StatelessWidget {
                   altezza * (.1 + .75 * ((t.ordine * .61803398875) % 1)),
                 ),
             ];
+            final indiceRecord = recenti.indexWhere((t) => t.ordine == impulso);
+            Widget disegnaStelle(double fase) {
+              final posizioni = [...punti];
+              if (indiceRecord >= 0 && !risolta && fase < 1) {
+                final fine = punti[indiceRecord];
+                final bordo = fine.dx < centro.dx ? 4.0 : larghezza - 4;
+                posizioni[indiceRecord] = Offset.lerp(Offset(bordo, fine.dy), fine, fase)!;
+              }
+              return CustomPaint(painter: _StelleTentativi(posizioni,
+                [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
+                kViola, risolta, migliore: recenti.indexWhere((t) => t == migliore)));
+            }
             return Stack(alignment: Alignment.center, children: [
               if (fascia > 24 && archivio.isNotEmpty)
                 Positioned.fill(
@@ -64,12 +75,12 @@ class RiquadroAffinita extends StatelessWidget {
                 ),
               if (fascia > 24 && recenti.isNotEmpty) ...[
                 Positioned.fill(
-                  child: RepaintBoundary(child: CustomPaint(
-                    painter: _StelleTentativi(
-                      punti, [for (final t in recenti) coloreAffinita(t.percentuale)], centro,
-                      kViola, risolta, migliore: recenti.indexWhere((t) => t == migliore),
-                    ),
-                  )),
+                  child: RepaintBoundary(child: indiceRecord >= 0 && !risolta &&
+                      !MediaQuery.disableAnimationsOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco
+                    ? TweenAnimationBuilder<double>(key: ValueKey(impulso), tween: Tween(begin: 0, end: 1),
+                        curve: Curves.easeOutCubic, duration: const Duration(milliseconds: 540),
+                        builder: (_, fase, __) => disegnaStelle(fase))
+                    : disegnaStelle(1)),
                 ),
                 for (var i = 0; i < recenti.length; i++)
                   Positioned(
@@ -91,7 +102,7 @@ class RiquadroAffinita extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (impulso != null)
+                if (impulso != null && risolta)
                   Positioned.fill(child: _ImpulsoCostellazione(
                     key: ValueKey(impulso),
                     punti: punti,
@@ -109,31 +120,6 @@ class RiquadroAffinita extends StatelessWidget {
     final vicinanza = (percentuale / 100).clamp(0, 1);
     final x = fascia * (.3 + .4 * vicinanza);
     return Offset(indice.isEven ? x : larghezza - x, altezza * (indice < 2 ? .14 : .55));
-  }
-}
-
-class CostellazioneFinale extends StatelessWidget {
-  final List<Tentativo> tentativi;
-  const CostellazioneFinale({super.key, required this.tentativi});
-
-  @override
-  Widget build(BuildContext context) {
-    if (tentativi.isEmpty) return const SizedBox.shrink();
-    final ultimo = tentativi.last;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text('La tua costellazione', style: serif(19, color: kOroChiaro)),
-      Semantics(
-        container: true,
-        excludeSemantics: true,
-        label: tentativi.map((t) => '${t.parola}, ${formattaPct(t.percentuale)}').join('. '),
-        child: RiquadroAffinita(
-          diametro: 82,
-          tentativi: tentativi,
-          risolta: ultimo.percentuale >= 100,
-          orbe: OrbAffinita(dimensione: 82, percentuale: ultimo.percentuale, parola: ultimo.parola),
-        ),
-      ),
-    ]);
   }
 }
 
@@ -256,4 +242,44 @@ class _StelleTentativi extends CustomPainter {
       destinazione != oldDelegate.destinazione ||
       coloreDestinazione != oldDelegate.coloreDestinazione ||
       rivelata != oldDelegate.rivelata || migliore != oldDelegate.migliore;
+}
+
+/// I nodi seguono l'ordine delle parole realmente inviate dal giocatore.
+class CostellazioneFinale extends StatelessWidget {
+  final List<Tentativo> tentativi;
+  const CostellazioneFinale({super.key, required this.tentativi});
+
+  @override
+  Widget build(BuildContext context) {
+    final tappe = tappeCostellazione(tentativi);
+    if (tappe.isEmpty) return const SizedBox.shrink();
+    final animato = !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context) && GraficaVfx.qualita.value != QualitaVfx.eco;
+    return Column(children: [
+      Text('La tua costellazione', style: serif(19, color: kOroChiaro)),
+      const SizedBox(height: 8),
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: animato ? 0 : 1, end: 1),
+        duration: animato ? Duration(milliseconds: 360 * tappe.length) : Duration.zero,
+        builder: (_, fase, __) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < tappe.length; i++) Expanded(child: Builder(builder: (_) {
+            final t = tappe[i].tentativo;
+            final luce = (fase * tappe.length - i).clamp(0.0, 1.0);
+            final colore = Color.lerp(kSmorto, i == tappe.length - 1 ? kOroChiaro : kCiano, luce)!;
+            return Semantics(label: '${tappe[i].titolo}, ${t.parola}, ${formattaPct(t.percentuale)}',
+              excludeSemantics: true, child: Column(children: [
+                Row(children: [
+                  Expanded(child: Divider(color: i == 0 ? Colors.transparent : colore, thickness: 1)),
+                  Icon(Icons.auto_awesome, size: 22, color: colore),
+                  Expanded(child: Divider(color: i == tappe.length - 1 ? Colors.transparent : colore, thickness: 1)),
+                ]),
+                Text(tappe[i].titolo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kSmorto)),
+                Text(t.parola, textAlign: TextAlign.center, style: TextStyle(color: colore, fontWeight: FontWeight.bold)),
+                Text(formattaPct(t.percentuale), style: const TextStyle(fontSize: 12, color: kTesto)),
+              ]));
+          })),
+        ]),
+      ),
+    ]);
+  }
 }

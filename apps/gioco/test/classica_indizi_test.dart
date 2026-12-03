@@ -79,6 +79,7 @@ void main() {
     expect(g.vittorieClassiche, 0);
     final ripreso = await tester.runAsync(Gioco.carica);
     expect(ripreso!.soloRisolti, 10);
+    expect(ripreso.semiCostellazioniSolo, g.semiCostellazioniSolo);
     for (var n=0; n<100; n++) {
       expect(g.catalogo.classica, contains(g.enigmaDuello().id));
       expect(g.catalogo.classificata, contains(g.enigmaDuello(classificata:true).id));
@@ -180,6 +181,7 @@ void main() {
       if (ospite) {
         final ripreso = await tester.runAsync(Gioco.carica);
         expect(ripreso!.soloRisolti, 10);
+    expect(ripreso.semiCostellazioniSolo, g.semiCostellazioniSolo);
         await tester.tap(find.text('Salta animazione'));
       } else {
         for (var i = 0; i <= SbloccoClassica.durata.inSeconds; i++) {
@@ -312,6 +314,7 @@ void main() {
     await tester.pump();
     expect(partita.tentativi.last.parola, 'calice');
     expect(find.text('+38,90 pt'), findsOneWidget);
+    expect(find.text('calice · Stesso contesto'), findsOneWidget);
     for (var i = 0; i < 50; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       expect(tester.getTopLeft(tastiera), posizioneTastiera);

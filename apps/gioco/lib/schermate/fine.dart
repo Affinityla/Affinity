@@ -1,4 +1,5 @@
 import '../widget/atlante_partita.dart';
+import '../widget/nascita_orbe.dart';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/aehtra_gioco.dart';
@@ -19,7 +20,7 @@ String _linkSfida(Enigma enigma) =>
 
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
-Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento}) async {
+Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento, bool percorsoSolo = false}) async {
   final esito = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -27,7 +28,7 @@ Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompens
     isDismissible: false,
     enableDrag: false,
     backgroundColor: Colors.transparent,
-    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua, commento: commento),
+    builder: (c) => _Fine(p: p, g: g, r: r, uscita: uscita, continua: continua, commento: commento, percorsoSolo: percorsoSolo),
   );
   return esito ?? false;
 }
@@ -38,22 +39,13 @@ class _Fine extends StatelessWidget {
   final Ricompensa r;
   final String? uscita, continua;
   final Commento? commento;
-  const _Fine({required this.p, required this.g, required this.r, this.uscita, this.continua, this.commento});
+  final bool percorsoSolo;
+  const _Fine({required this.percorsoSolo,required this.p, required this.g, required this.r, this.uscita, this.continua, this.commento});
 
   @override
   Widget build(BuildContext context) {
     final e = p.enigma;
     final percorso = [for (final t in p.tentativi) t.percentuale.toDouble()];
-    Tentativo? svolta;
-    var migliorSalto = 0.0, record = 0.0;
-    for (final t in p.tentativi) {
-      final salto = t.percentuale - record;
-      if (t.percentuale < 100 && salto > migliorSalto) {
-        svolta = t;
-        migliorSalto = salto;
-      }
-      if (t.percentuale > record) record = t.percentuale;
-    }
     final azioni = Row(children: [
             Expanded(
               child: OutlinedButton(
@@ -116,6 +108,10 @@ class _Fine extends StatelessWidget {
             const SizedBox(height: 8),
             CostellazioneFinale(tentativi: p.tentativi),
           ],
+          if (percorsoSolo && p.risolta) ...[
+            const SizedBox(height: 12),
+            MappaSolo(semi: g.semiCostellazioniSolo, completate: g.soloRisolti),
+          ],
           if (r.totale > 0) ...[
             const SizedBox(height: 10),
             Container(
@@ -152,18 +148,6 @@ class _Fine extends StatelessWidget {
                 'in media con ${(dv['i'] as num).toStringAsFixed(1).replaceAll('.', ',')} indizi',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
-          ],
-          if (svolta != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF18283D),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: kCiano.withValues(alpha: .5))),
-              child: Text('La svolta · «${svolta.parola}»\n+${migliorSalto.toStringAsFixed(1).replaceAll(".", ",")} punti di affinità al tentativo ${svolta.ordine}',
-                textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, height: 1.4)),
-            ),
           ],
           if (p.tentativi.length > 1)
             ExpansionTile(
@@ -410,16 +394,7 @@ class _RaccontoState extends State<_Racconto> {
     final w = p.enigma.parola;
     if (t.isEmpty) return 'Questa volta «$w» è rimasta nell\'ombra: nessun tentativo.';
     final primo = t.first;
-    // il salto più grande del percorso
-    var salto = 0.0;
-    Tentativo? chiave;
-    for (var i = 1; i < t.length; i++) {
-      final d = t[i].percentuale - t[i - 1].percentuale;
-      if (d > salto && t[i].percentuale < 100) {
-        salto = d;
-        chiave = t[i];
-      }
-    }
+    final chiave = tappeCostellazione(t).where((v) => v.titolo == 'Svolta').firstOrNull?.tentativo;
     if (!p.risolta) {
       final migliore = p.classifica.first;
       return 'Hai girato intorno a «$w»: il tentativo più vicino è stato «${migliore.parola}» (${_pct(migliore.percentuale)}). '
@@ -427,7 +402,7 @@ class _RaccontoState extends State<_Racconto> {
     }
     if (t.length == 1) return 'Un colpo solo: hai letto ${p.indiziUsati == 1 ? 'il primo indizio' : '${p.indiziUsati} indizi'} e sei andato dritto a «$w».';
     return 'Sei partito da «${primo.parola}» (${_pct(primo.percentuale)})'
-        '${chiave != null && salto >= 10 ? ', poi «${chiave.parola}» ti ha fatto salire al ${_pct(chiave.percentuale)}' : ''}, '
+        '${chiave != null ? ', poi «${chiave.parola}» ti ha fatto salire al ${_pct(chiave.percentuale)}' : ''}, '
         'e in ${t.length} tentativi con ${p.indiziUsati} indizi hai trovato «$w».';
   }
 

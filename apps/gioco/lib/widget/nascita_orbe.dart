@@ -350,3 +350,51 @@ class NascitaOrbe extends CustomPainter {
       old.centro != centro ||
       old.raggio != raggio;
 }
+
+/// La stessa geometria che si disgrega all'inizio della sequenza di sblocco.
+class MappaSolo extends StatelessWidget {
+  final List<String> semi;
+  final int completate;
+  const MappaSolo({super.key, required this.semi, required this.completate});
+
+  @override
+  Widget build(BuildContext context) {
+    final titolo = 'Costellazioni Solo · $completate/${semi.length}';
+    return Column(children: [
+      Text(titolo, textAlign: TextAlign.center, style: serif(17, color: kOroChiaro)),
+      ExcludeSemantics(child: SizedBox(width: 188, height: 130,
+        child: CustomPaint(painter: _MappaSolo(CieloSblocco(semi, QualitaVfx.eco), completate)))),
+    ]);
+  }
+}
+
+class _MappaSolo extends CustomPainter {
+  final CieloSblocco cielo;
+  final int completate;
+  _MappaSolo(this.cielo, this.completate);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centro = size.center(Offset.zero);
+    final r = math.min(size.width / 3.5, size.height / 3.8);
+    final pennello = Paint()..strokeCap = StrokeCap.round;
+    for (var i = 0; i < cielo.gruppi.length; i++) {
+      final origine = centro + cielo.centri[i] * r;
+      if (i >= completate) {
+        canvas.drawCircle(origine, 2, pennello..color = kSmorto.withValues(alpha: .45));
+        continue;
+      }
+      final colore = _palette[i % _palette.length];
+      Offset? prima;
+      for (final nodo in cielo.gruppi[i]) {
+        final punto = origine + nodo * r;
+        if (prima != null) canvas.drawLine(prima, punto, pennello..color = colore.withValues(alpha: .7));
+        canvas.drawCircle(punto, i == completate - 1 ? 2 : 1.5, pennello..color = colore);
+        prima = punto;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MappaSolo old) => old.cielo != cielo || old.completate != completate;
+}

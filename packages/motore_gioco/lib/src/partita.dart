@@ -13,6 +13,31 @@ class Tentativo {
   const Tentativo(this.parola, this.percentuale, this.ordine);
 }
 
+/// La svolta è il maggiore guadagno su un record già stabilito, prima della soluzione.
+List<({String titolo, Tentativo tentativo})> tappeCostellazione(List<Tentativo> tentativi) {
+  if (tentativi.isEmpty) return [];
+  final primo = tentativi.first, ultimo = tentativi.last;
+  if (tentativi.length == 1) {
+    return [(titolo: primo.percentuale == 100 ? 'Al primo colpo' : 'Prima parola', tentativo: primo)];
+  }
+  var record = primo.percentuale, salto = 0.0;
+  Tentativo? svolta;
+  for (final t in tentativi.skip(1)) {
+    if (t.percentuale == 100) break;
+    final delta = t.percentuale - record;
+    if (delta > salto) {
+      salto = delta;
+      svolta = t;
+    }
+    if (delta > 0) record = t.percentuale;
+  }
+  return [
+    (titolo: 'Prima parola', tentativo: primo),
+    if (svolta != null) (titolo: 'Svolta', tentativo: svolta),
+    if (ultimo != svolta) (titolo: ultimo.percentuale == 100 ? 'Soluzione' : 'Ultima parola', tentativo: ultimo),
+  ];
+}
+
 class Esito {
   final TipoEsito tipo;
   final Tentativo? tentativo;

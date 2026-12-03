@@ -494,8 +494,6 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     final classica = !widget.classificata && !widget.amichevole && (d['invitato'] ?? '') == '';
     Commento? commentoFinale;
     List<Tentativo> tentativi = const [];
-    var massimoSalto = 0.0, da = 0.0, a = 0.0;
-    var ordine = 0;
     Map<String,dynamic> stato = d;
     Future<void> invii = Future.value();
     _duelloConcluso.value = false;
@@ -516,10 +514,6 @@ class _SchermataDuelloState extends State<SchermataDuello> {
           final t = p.tentativi.lastOrNull;
           if (t == null) return;
           tentativi = p.tentativi;
-          final prima = p.tentativi.length >= 2 ? p.tentativi[p.tentativi.length-2].percentuale : 0.0;
-          if (p.tentativi.length > 1 && t.percentuale - prima > massimoSalto) {
-            massimoSalto = t.percentuale-prima; da = prima; a = t.percentuale; ordine = p.tentativi.length;
-          }
           _mioBest.value = p.classifica.first.percentuale;
           final dati = {'codice':codice,'best':_mioBest.value,'tentativi':p.tentativi.length,'risolta':p.risolta,if(p.risolta)'parola':e.parola};
           invii = invii.then((_) async {
@@ -551,8 +545,6 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       content: SizedBox(width: 350, child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi),
         if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
-        Text(ordine>0 ? 'Al tentativo $ordine sei passato da ${formattaPct(da)} a ${formattaPct(a)}. È stato il tuo salto maggiore.'
-        : 'La tua migliore affinità: ${formattaPct(_mioBest.value)}.'),
       ])),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Esci')),

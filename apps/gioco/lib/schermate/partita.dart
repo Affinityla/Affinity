@@ -85,6 +85,8 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   );
   double? _saltoRecord;
   int? _recordInScena;
+  String? _motivoRecord;
+  Timer? _timerRecord;
   EventoVfx? _eventoVfx;
   int _sequenzaVfx = 0;
   void _impulso(EventoVfx e) { _eventoVfx = e; _sequenzaVfx++; }
@@ -182,6 +184,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   @override
   void dispose() {
+    _timerRecord?.cancel();
     widget.duelloConcluso?.removeListener(_esitoRemoto);
     Effetti.vicinanza(0);
     _orologio?.cancel();
@@ -368,8 +371,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     }
     if (e.tentativo case final tentativo? when e.tipo == TipoEsito.valido || e.tipo == TipoEsito.risolto) {
       final delta = recordPrima == null ? null : tentativo.percentuale - recordPrima;
+      _timerRecord?.cancel();
       setState(() {
         _saltoRecord = delta != null && delta > 0 ? delta : null;
+        _motivoRecord = !_p.risolta && _saltoRecord != null ? a.motivo ?? 'Nuovo record' : null;
         _recordInScena = _saltoRecord != null || _p.risolta ? tentativo.ordine : null;
         if (_p.risolta) {
           _impulso(_p.tentativi.length == 1 && _p.indiziUsati == 1 ? EventoVfx.perfetto : EventoVfx.soluzione);
@@ -377,6 +382,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
           _impulso(EventoVfx.vicino);
         }
       });
+      if (_motivoRecord != null) {
+        _timerRecord = Timer(const Duration(seconds: 3), () {
+          if (mounted) setState(() => _motivoRecord = null);
+        });
+      }
     }
     if (e.tipo == TipoEsito.risolto) {
       Effetti.vibra(3);
@@ -407,7 +417,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     _timerCommento?.cancel();
     _codaCommenti.clear();
     final sbloccata = widget.percorsoSolo && _p.risolta &&
-        await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola);
+        await widget.gioco.risoltoInSolo(_p.enigma, _p.tentativi.last.parola, tentativi: _p.tentativi);
     final r = await widget.gioco.fine(_p, avventura: widget.avventura);
     widget.onFine?.call(_p);
     if (!_p.risolta) Effetti.suono('persa');
@@ -424,7 +434,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final prossimo = await mostraFineGioco(context, _p, widget.gioco, r, uscita: widget.etichettaUscita, continua: widget.etichettaContinua,
-        commento: widget.classica ? VociClassica.finale(_p) : null);
+        commento: widget.classica ? VociClassica.finale(_p) : null, percorsoSolo: widget.percorsoSolo);
     if (!mounted) return;
     await _chiudi(prossimo);
   }
@@ -709,11 +719,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (premio != null) {
       final g = widget.gioco;
       return SbloccoClassica(
-        parole: [for (final id in g.catalogo.solo) g.catalogo.perId(id)!.parola],
+        parole: g.semiCostellazioniSolo,
         onCerca: () => _chiudi(true),
         onHome: () => _chiudi(false),
         onRiepilogo: () async {
-          final cerca = await mostraFineGioco(context, _p, g, premio, continua: 'Cerca un avversario');
+          final cerca = await mostraFineGioco(context, _p, g, premio, continua: 'Cerca un avversario', percorsoSolo: true);
           if (mounted) await _chiudi(cerca);
         },
       );
@@ -778,7 +788,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                             Positioned(bottom: 1, child: _Variazione(key: ValueKey(_recordInScena), delta: delta)),
                         ]),
                       ),
-                      if (ultimo != null && migliore != null) _CaldoFreddo(pct: ultimo.percentuale, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
+                      if (ultimo != null && migliore != null) _CaldoFreddo(pct: ultimo.percentuale, motivo: _motivoRecord, migliore: migliore, apri: () => _mostraTentativi(evidenzia: migliore)),
                       const SizedBox(height: 4),
                       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
@@ -1264,7 +1274,8 @@ class _CaldoFreddo extends StatelessWidget {
   final double pct;
   final Tentativo migliore;
   final VoidCallback apri;
-  const _CaldoFreddo({required this.pct, required this.migliore, required this.apri});
+  final String? motivo;
+  const _CaldoFreddo({this.motivo, required this.pct, required this.migliore, required this.apri});
   static (String, Color) etichetta(double p) => switch (p) {
         >= 90 => ('🔥 Bollente!', const Color(0xFFFF5A3C)),
         >= 75 => ('Caldissimo', const Color(0xFFFF8A3C)),
@@ -1276,13 +1287,17 @@ class _CaldoFreddo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (t, c) = etichetta(pct);
-    return Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
-      Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
-      TextButton(style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap, minimumSize: const Size(44,30)),
-        onPressed: apri, child: Text('Pista migliore · ${migliore.parola} ${formattaPct(migliore.percentuale)}',
-          textAlign: TextAlign.center, style: const TextStyle(color: kOroChiaro, fontSize: 13))),
-    ]);
+    final messaggio = motivo == null
+        ? '$t · Pista migliore · ${migliore.parola} ${formattaPct(migliore.percentuale)}'
+        : '${migliore.parola} · $motivo';
+    return SizedBox(height: math.max(30, MediaQuery.textScalerOf(context).scale(13) * 1.5),
+      child: Semantics(liveRegion: motivo != null, child: TextButton(
+        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        onPressed: apri, child: Text(messaggio, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: motivo != null ? kOroChiaro : c, fontWeight: FontWeight.w700, fontSize: 13)),
+      )));
+
   }
 }
 

@@ -504,11 +504,20 @@ class Gioco {
   static const avvisoPercorsoSolo = 'Completa i dieci enigmi iniziali in Solo per giocare a questa modalità.';
   Enigma? get prossimoSolo => soloRisolti < catalogo.solo.length ? catalogo.perId(catalogo.solo[soloRisolti]) : null;
 
+  List<String> get semiCostellazioniSolo => [
+    for (final id in catalogo.solo)
+      prefs.getString('$_chiavePercorso-cielo-$id') ?? catalogo.perId(id)?.parola ?? id,
+  ];
+
   /// Restituisce true solo per la soluzione che apre la Classica.
-  Future<bool> risoltoInSolo(Enigma e, String tentativo) async {
+  Future<bool> risoltoInSolo(Enigma e, String tentativo, {List<Tentativo> tentativi = const []}) async {
     if (prossimoSolo?.id != e.id || !sasd.formeEsatte(e).contains(normalizza(tentativo))) return false;
     final k = _chiavePercorso;
     final salvato = await prefs.setString('$k-risposte', jsonEncode({..._risposteSolo(k), e.id: tentativo}));
+    if (salvato) {
+      final parole = tappeCostellazione(tentativi).map((t) => t.tentativo.parola);
+      await prefs.setString('$k-cielo-${e.id}', [e.id, ...parole, if (parole.isEmpty) tentativo].join('|'));
+    }
     return salvato && e.id == catalogo.solo.last;
   }
 
@@ -526,6 +535,12 @@ class Gioco {
     for (final origine in [k, _ospitePercorso]) {
       final locali = _risposteSolo(origine);
       if (locali.isEmpty) continue;
+      if (origine == _ospitePercorso) {
+        for (final id in locali.keys.where(confermati.contains)) {
+          final seme = prefs.getString('$origine-cielo-$id');
+          if (seme != null && !prefs.containsKey('$k-cielo-$id')) await prefs.setString('$k-cielo-$id', seme);
+        }
+      }
       locali.removeWhere((id, _) => confermati.contains(id));
       await prefs.setString('$origine-risposte', jsonEncode(locali));
     }
@@ -965,6 +980,8 @@ class Gioco {
     final voc = await testo('vocabolario.txt');
     final vet = (await rootBundle.load('assets/dati/vettori.bin')).buffer.asUint8List();
     final aff = (await rootBundle.load('assets/dati/affinita.bin')).buffer.asUint8List();
+    final motivi = await rootBundle.load('assets/dati/motivi_affinita.gz');
+    final datiMotivi = Uint8List.sublistView(motivi);
     final plu = await testo('plurali.json');
     final sin = await testo('sinonimi.json');
     final cat = await testo('enigmi.json');
@@ -975,7 +992,7 @@ class Gioco {
     Effetti.carica(prefs);
     GraficaVfx.carica(prefs);
     await Stagioni.carica();
-    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, plurali: plu, sinonimi: sin));
+    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, motiviAffinita: datiMotivi, plurali: plu, sinonimi: sin));
     final catalogo = Catalogo.daJson(cat);
     final server = Server();
     final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);

@@ -49,6 +49,13 @@ void main() {
     expect(find.text('0,0%'), findsOneWidget);
   });
 
+  test('La svolta richiede un record distinto dalla prima parola e dalla soluzione', () {
+    const parole = [Tentativo('mare', 41, 1), Tentativo('sale', 38, 2),
+      Tentativo('acqua', 53, 3), Tentativo('calice', 62, 4), Tentativo('bicchiere', 100, 5)];
+    expect(tappeCostellazione(parole).map((t) => t.tentativo.parola), ['mare', 'acqua', 'bicchiere']);
+    expect(tappeCostellazione([parole.last]).single.titolo, 'Al primo colpo');
+    expect(tappeCostellazione(parole.take(2).toList()).map((t) => t.titolo), ['Prima parola', 'Ultima parola']);
+  });
   test('La cartolina produce un PNG anche con un unico tentativo', () async {
     final dati = await cartolinaPartita([100], 1, true);
     expect(dati.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);

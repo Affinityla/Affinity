@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widget/nascita_orbe.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../servizi/effetti.dart';
@@ -69,7 +70,12 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
         if (_tentativi.length >= 8) _passo = 4;
       }
     });
-    if (a.esatta) await g.risoltoInSolo(_e, w);
+    if (a.esatta) {
+      final tappe = _tentativi.reversed.indexed
+          .map((voce) => Tentativo(voce.$2.$1, voce.$2.$2, voce.$1 + 1)).toList();
+      await g.risoltoInSolo(_e, w, tentativi: tappe);
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _fine() async {
@@ -155,6 +161,9 @@ class _SchermataTutorialState extends State<SchermataTutorial> {
                 ),
               ),
             ] else ...[
+              if (_trovata && _passo == 4 && g.catalogo.solo.contains(_e.id))
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                  child: MappaSolo(semi: g.semiCostellazioniSolo, completate: g.soloRisolti))),
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.all(20),

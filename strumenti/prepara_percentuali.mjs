@@ -13,11 +13,30 @@ const cat=leggi('enigmi.json');
 const revisioni=leggi('../eco/revisione_catalogo.json',new URL('./',import.meta.url));
 const parole=new Set([...cat.enigmi,...cat.classicaExtra,...revisioni.filter(r=>r.indizi)].map(e=>e.parola));
 const indice={}, blocchi=[];
+const motivi = {};
+// Conserva solo un segnale documentato e forte. Un punto vale la sua quota nel calcolo reale.
+function motiviRecord(evidenze) {
+  const risultato = [];
+  for (let i = 0; i < evidenze.length; i += 2) {
+    const valori = evidenze[i + 1];
+    let scelto = -1, peso = 0;
+    for (const [tipo, quota] of [30, 30, 25, 10].entries()) {
+      const forza = (valori >>> (8 * tipo)) & 255;
+      if (forza >= 65 && forza * quota > peso) {
+        scelto = tipo;
+        peso = forza * quota;
+      }
+    }
+    if (scelto >= 0) risultato.push(evidenze[i] * 4 + scelto);
+  }
+  return risultato;
+}
 let offset=0;
 for(let i=0;i<64;i++){
   const profilo=JSON.parse(gunzipSync(readFileSync(new URL(i+'.gz',profili))));
   for(const parola of parole){
     if(modello.indice.get(parola)%64!==i) continue;
+    motivi[parola] = motiviRecord(profilo[parola] || []);
     const riga=rigaPercentuali(modello,parola,profilo[parola]||[]);
     const z=gzipSync(new Uint8Array(riga.buffer),{level:6});
     indice[parola]=[offset,z.length]; offset+=z.length; blocchi.push(z);
@@ -27,3 +46,7 @@ const header=Buffer.from(JSON.stringify({versione:1,extra,ids:[...cat.enigmi,...
 const size=Buffer.alloc(4);size.writeUInt32LE(header.length);
 writeFileSync(new URL('affinita.bin',dati), Buffer.concat([size,header,...blocchi]));
 console.log(Object.keys(indice).length+' soluzioni, '+offset+' byte compressi.');
+
+writeFileSync(new URL('motivi_affinita.gz', dati), gzipSync(JSON.stringify({
+  firma: leggi('versione.json', profili).firma, motivi
+})));
