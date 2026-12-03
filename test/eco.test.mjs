@@ -1197,6 +1197,26 @@ test("Affinità: pesi, tetto, vettori reali e parità fra il Worker e l'archivio
     assert.deepEqual(Buffer.from(await response.arrayBuffer()),mobile);
     assert.equal(await percentualeTorneo(env,parola,tentativo),mobile.readUInt16LE(2*vocab.indexOf(tentativo))/100);
   }
+  // Ogni enigma iniziale deve avere almeno due buone piste distinte dalla soluzione.
+  const legami = JSON.parse(await readFile(new URL("eco/legami_editoriali.json", root), "utf8")).vicinanzeSolo;
+  for (const id of percorsi.solo) {
+    const e = catalogoPercorsi.get(id);
+    const [offset, length] = h.righe[e.parola];
+    const start = size + 4 + offset;
+    const mobile = gunzipSync(file.subarray(start, start + length));
+    const vicine = [];
+    for (const tentativo of Object.keys(legami[e.parola])) {
+      assert.ok(!e.forme.includes(tentativo), tentativo);
+      const risultato = await percentualeTorneo(env, e.parola, tentativo);
+      assert.ok(risultato !== null && risultato < 100, tentativo);
+      if (risultato >= 80) vicine.push(tentativo);
+      assert.equal(risultato, mobile.readUInt16LE(2 * vocab.indexOf(tentativo)) / 100);
+    }
+    assert.ok(vicine.length >= 2, e.parola);
+  }
+  for (const [prima, dopo] of [["vetro", "acqua"], ["acqua", "tazza"], ["tazza", "boccale"], ["boccale", "calice"]]) {
+    assert.ok(await percentualeTorneo(env, "bicchiere", prima) < await percentualeTorneo(env, "bicchiere", dopo));
+  }
   assert.ok(await percentualeTorneo(env,"candela","stoppino") >= 30);
   assert.ok(await percentualeTorneo(env,"candela","automobile") <= 5);
 });

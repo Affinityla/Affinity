@@ -1,4 +1,68 @@
 {
+  "vicinanzeSolo": {
+    "bicchiere": {
+      "calice": [100, 100, 100, 85, "Tipo di bicchiere con stelo usato per bere a tavola."],
+      "boccale": [90, 100, 100, 65, "Recipiente da cui si beve direttamente, in genere con manico."],
+      "coppa": [80, 85, 90, 65, "Recipiente aperto da cui si può bere, spesso con stelo."],
+      "tazza": [90, 70, 100, 55, "Recipiente individuale per bere, in genere con manico."]
+    },
+    "ombrello": {
+      "ombrellone": [90, 100, 100, 80, "Stessa struttura a telo e stecche, con uso e dimensioni differenti."],
+      "parasole": [80, 100, 100, 75, "Accessorio che ripara con una copertura simile, destinato al sole."],
+      "impermeabile": [90, 90, 55, 40, "Si usa nella stessa situazione e protegge dalla pioggia indossandolo."]
+    },
+    "forchetta": {
+      "forchettina": [95, 100, 100, 90, "Variante per dolce o frutta con rebbi e dimensioni ridotte."],
+      "forchettone": [80, 100, 100, 80, "Utensile con rebbi più grandi usato per servire o cucinare."],
+      "cucchiaio": [95, 65, 100, 50, "Posata individuale per portare il cibo alla bocca, con una conca."],
+      "coltello": [100, 55, 95, 35, "Posata affiancata alla forchetta, con funzione di taglio."],
+      "rebbio": [85, 100, 0, 45, "Dente della forchetta che infilza il cibo."]
+    },
+    "orologio": {
+      "sveglia": [95, 100, 100, 80, "Orologio dotato di funzione di allarme."],
+      "cronometro": [85, 100, 100, 75, "Strumento per misurare il tempo trascorso."],
+      "clessidra": [80, 85, 95, 60, "Misura un intervallo con la sabbia."],
+      "lancetta": [95, 100, 0, 40, "Parte che indica l’ora o i minuti sul quadrante."],
+      "tempo": [90, 95, 0, 25, "Grandezza indicata o misurata dallo strumento."]
+    },
+    "sedia": {
+      "poltrona": [95, 95, 100, 80, "Seduta individuale con schienale, di solito imbottita e dotata di braccioli."],
+      "sgabello": [90, 90, 100, 65, "Seduta individuale, normalmente senza schienale."],
+      "panca": [85, 80, 95, 60, "Mobile per sedersi che può accogliere più persone."],
+      "schienale": [95, 100, 0, 40, "Parte della sedia che sostiene la schiena."]
+    },
+    "gatto": {
+      "gattino": [100, 100, 100, 90, "È il piccolo della specie domestica indicata negli indizi."],
+      "felino": [80, 100, 100, 70, "Famiglia a cui appartiene il gatto."],
+      "lince": [50, 65, 100, 55, "Altro felino, selvatico."],
+      "miagolio": [95, 100, 0, 45, "Verso tipico del gatto, un suono."],
+      "fusa": [95, 100, 0, 55, "Suono caratteristico del gatto."]
+    },
+    "pane": {
+      "pagnotta": [100, 100, 100, 85, "Pane nella forma di un unico pezzo grande, spesso rotondo."],
+      "panino": [95, 100, 100, 80, "Piccolo pezzo di pane, eventualmente farcito."],
+      "focaccia": [95, 70, 90, 60, "Prodotto affine ottenuto cuocendo un impasto, con forma e preparazione distinte."]
+    },
+    "chiave": {
+      "passepartout": [90, 100, 100, 80, "Tipo di chiave progettato per aprire più serrature."],
+      "grimaldello": [85, 95, 90, 65, "Utensile che aziona una serratura mediante manipolazione."],
+      "serratura": [100, 100, 40, 30, "Meccanismo che riceve la chiave e la cui apertura ne dipende."],
+      "porta": [95, 80, 0, 25, "La chiave apre la serratura montata sulla porta."]
+    },
+    "specchio": {
+      "specchietto": [95, 100, 100, 85, "Tipo di specchio di piccole dimensioni."],
+      "retrovisore": [80, 100, 100, 75, "Specchio usato per vedersi alle spalle durante la guida."],
+      "specchiera": [90, 95, 95, 75, "Arredo composto da specchio e cornice."],
+      "riflesso": [100, 100, 0, 60, "Immagine prodotta dallo specchio."]
+    },
+    "candela": {
+      "cero": [90, 100, 100, 85, "Tipo di candela di cera, solitamente grande e usata nei riti."],
+      "lumino": [90, 100, 100, 80, "Piccola candela o lampada con fiamma usata per luce tenue o nei riti."],
+      "lampada": [95, 45, 100, 45, "Fonte di luce usata negli stessi ambienti, con meccanismo diverso."],
+      "stoppino": [95, 100, 0, 35, "Componente che alimenta la fiamma."],
+      "cera": [95, 100, 0, 40, "Materiale che brucia e alimenta la fiamma della candela."]
+    }
+  },
   "situazioni": [
     [
       "apparecchiare",

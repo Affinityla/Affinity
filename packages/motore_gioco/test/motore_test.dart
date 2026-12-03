@@ -51,6 +51,7 @@ void main() {
 
   test('Le equivalenze seguono il significato degli indizi', () {
     expect(pct('automobile', 'auto'), 100);
+    expect(pct('sedia', 'seggiola'), 100);
     expect(pct('mosca', 'mosche'), lessThan(5));
     expect(sasd.valuta(per('candela'), 'can1dela').esatta, isFalse);
     expect(pct('calcio', 'pallone'), greaterThan(pct('calcio', 'metallo')));

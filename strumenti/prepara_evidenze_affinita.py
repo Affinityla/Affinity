@@ -25,6 +25,8 @@ for gruppo in editor['situazioni'] + editor['categorie']:
     extra.update(gruppo)
 for w,legami in editor['relazioni'].items():
     extra.update([w, *legami])
+for parola, vicine in editor['vicinanzeSolo'].items():
+    extra.update([parola, *vicine])
 for e in catalogo['enigmi'] + catalogo['classicaExtra']:
     extra.update(e['forme'])
 # Il dizionario mobile è un sottoinsieme del modello di gioco originale a 300 dimensioni.
@@ -92,6 +94,13 @@ for g in editor['categorie']:
         voto(x,y,2,100)
 for x,legami in editor['relazioni'].items():
     for y in legami: voto(x,y,1,100)
+
+# Valutazione delle singole coppie nei dieci enigmi iniziali. Le motivazioni
+# editoriali spiegano i legami; il motore applica gli stessi cinque pesi.
+for parola, vicine in editor['vicinanzeSolo'].items():
+    for altra, (contesto, relazione, categoria, somiglianza, _motivo) in vicine.items():
+        for tipo, valore in enumerate((contesto, relazione, categoria, somiglianza)):
+            voto(parola, altra, tipo, valore)
 
 # Nei lemmi polisemici gli indizi stabiliscono il significato in gioco. Gli archi
 # di un'altra accezione non costituiscono evidenza per le prime quattro dimensioni.
