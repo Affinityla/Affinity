@@ -414,7 +414,8 @@ void main() {
     tester.view.devicePixelRatio = 1; addTearDown(tester.view.reset);
     final directory = Directory.systemTemp.createTempSync('affinity-biblioteca');
     addTearDown(() => directory.deleteSync(recursive:true));
-    PathProviderPlatform.instance = _Percorsi(directory.path); SharedPreferences.setMockInitialValues({});
+    PathProviderPlatform.instance = _Percorsi(directory.path);
+    SharedPreferences.setMockInitialValues({'affinity-percorso-AFF-LETT-solo': 10});
     late Gioco g;
     int acquisti = 0;
     final client = MockClient((req) async {
