@@ -4,8 +4,8 @@ permissions:
   contents: read
 jobs:
   simulatore:
-    runs-on: macos-15-intel
-    timeout-minutes: 50
+    runs-on: macos-15
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: apps/gioco
@@ -19,7 +19,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
       - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
+        with: {channel: stable}
       - name: Avvia un iPhone compatto disponibile
         run: |
           xcrun simctl list -j devices available > "$RUNNER_TEMP/devices.json"
@@ -32,9 +32,11 @@ jobs:
           with open(os.environ['GITHUB_ENV'],'a') as f: print('SIM='+device['udid'],file=f)
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: print(device['name'],runtime,file=f)
           PY
-      - run: |
+      - name: Prepara il progetto e il simulatore
+        run: |
           xcrun simctl boot "$SIM" || xcrun simctl bootstatus "$SIM" -b
           flutter create --platforms=ios --org com.affinityla --project-name affinity .
           /usr/bin/plutil -replace GADApplicationIdentifier -string ca-app-pub-3940256099942544~1458002511 ios/Runner/Info.plist
           xcrun simctl bootstatus "$SIM" -b
-          flutter test integration_test/duello_iphone_test.dart -d "$SIM" --reporter expanded
+      - name: Prova resa, ripresa e conferma differita sul dispositivo
+        run: flutter test integration_test/duello_iphone_test.dart -d "$SIM" --reporter expanded
