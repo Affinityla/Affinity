@@ -171,7 +171,7 @@ class _SchermataHomeState extends State<SchermataHome> {
   Map<String, dynamic>? _versioneNuova;
   int _daApprovare = 0, _inRevisione = 0;
 
-  /// Solo per l'admin: quanti enigmi di SUREKSI aspettano una decisione.
+  /// Solo per l'admin: quanti enigmi di Surrexi aspettano una decisione.
   Future<void> _contaRevisione() async {
     if (!g.account.admin) return;
     final (j, e) = await g.account.gestione('enigmi?filtro=nuovi');
@@ -226,7 +226,7 @@ class _SchermataHomeState extends State<SchermataHome> {
             '🏆 ${vinte.length} parole trovate (${(100 * vinte.length / sett.length).round()}%)',
             if (vinte.isNotEmpty) '💡 ${indizi.toStringAsFixed(1).replaceAll('.', ',')} indizi in media',
             if (veloce != null) '⚡ La più veloce: «${veloce['p']}» in ${veloce['s']} s',
-            'SUREKSI: «$frase»',
+            'Surrexi: «$frase»',
           ].join('\n'),
         ));
     if (mounted) setState(() {});
@@ -408,7 +408,7 @@ class _SchermataHomeState extends State<SchermataHome> {
               .push(MaterialPageRoute(builder: (_) => SchermataPartita(gioco: g, enigma: l.first, modo: Modo.aehtra, titolo: 'SPECIALE ${f.$2.toUpperCase()}')));
           if (mounted) setState(() {});
         },
-        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da SUREKSI: tocca per giocare'),
+        child: _Avviso(icona: '🎉', titolo: 'Speciale ${f.$2}', testo: '${g.enigmiFesta().length} enigmi a tema scritti da Surrexi: tocca per giocare'),
       );
     } else if ([DateTime.saturday, DateTime.sunday].contains(DateTime.now().weekday)) {
       w = GestureDetector(
@@ -442,7 +442,7 @@ class _SchermataHomeState extends State<SchermataHome> {
     } else if (nuovo != null && _nuoviArrivati > 0) {
       w = GestureDetector(
         onTap: () => _gioca(Modo.aehtra),
-        child: _Avviso(icona: '🧩', titolo: 'Nuovi enigmi', testo: '$_nuoviArrivati enigmi appena creati da SUREKSI: tocca per giocare'),
+        child: _Avviso(icona: '🧩', titolo: 'Nuovi enigmi', testo: '$_nuoviArrivati enigmi appena creati da Surrexi: tocca per giocare'),
       );
     }
     return w == null ? const [] : [w, const SizedBox(height: 10)];
@@ -1026,7 +1026,7 @@ class _AccessoAethra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: aethraDisponibile ? 'Parla con SUREKSI' : 'SUREKSI è in viaggio',
+    label: aethraDisponibile ? 'Parla con Surrexi' : 'Surrexi è in viaggio',
     onTap: onTap,
     excludeSemantics: true,
     child: Material(
@@ -1054,7 +1054,7 @@ class _AccessoAethra extends StatelessWidget {
               const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FiligranaAethra()))),
             ]),
           )),
-          Text('SUREKSI', textAlign: TextAlign.center, style: serif(16, color: kOroChiaro, spacing: .02)
+          Text('Surrexi', textAlign: TextAlign.center, style: serif(16, color: kOroChiaro, spacing: .02)
               .copyWith(height: 1, fontWeight: FontWeight.w700)),
         ]),
       ),

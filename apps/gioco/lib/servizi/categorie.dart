@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Categorie e sottocategorie degli enigmi (1/12/2026).
 /// Le 390 parole del catalogo sono classificate a mano in assets/dati/categorie.json;
-/// gli enigmi di SUREKSI portano categoria e sottocategoria scelte da lei.
+/// gli enigmi di Surrexi portano categoria e sottocategoria scelte da lei.
 /// Le sottocategorie nuove approvate dall'admin arrivano da /api/categorie.
 class Categorie {
   /// Categoria -> sottocategorie, nell'ordine in cui si mostrano.
@@ -60,7 +60,7 @@ class Categorie {
     } catch (_) {}
   }
 
-  /// Categoria e sottocategoria di un enigma: quelle scelte da SUREKSI, altrimenti quelle del catalogo.
+  /// Categoria e sottocategoria di un enigma: quelle scelte da Surrexi, altrimenti quelle del catalogo.
   (String, String)? di(Enigma e) {
     final c = e.categoria, s = e.sottocategoria;
     if (c != null && c.isNotEmpty && s != null && s.isNotEmpty) return (c, s);

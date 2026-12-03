@@ -57,7 +57,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Questa settimana non ci sono ancora enigmi dei giocatori.')));
       return;
     }
-    await _partita(e, titolo: 'ENIGMA DELLA SETTIMANA · @${e.autore == 'aehtra' ? 'SUREKSI' : e.autore}');
+    await _partita(e, titolo: 'ENIGMA DELLA SETTIMANA · @${e.autore == 'aehtra' ? 'Surrexi' : e.autore}');
   }
 
   @override
@@ -111,7 +111,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
           SezionePortale(titolo: 'Modalità principali', figli: [
             CartaPortale(titolo: 'Classica', descrizione: 'Indovina la parola', icona: Icons.blur_circular_rounded, accento: kOroChiaro, larghezza: _w,
               immagine: 'assets/studio/banner/classica.webp', onTap: () => _partita(g.enigmaDuello(), classica: true)),
-            CartaPortale(titolo: 'Detective', descrizione: 'Un giallo di SUREKSI: trova il colpevole', icona: Icons.manage_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
+            CartaPortale(titolo: 'Detective', descrizione: 'Un giallo di Surrexi: trova il colpevole', icona: Icons.manage_search_rounded, accento: const Color(0xFFFFA86A), larghezza: _w,
               immagine: 'assets/studio/banner/impostore.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDetective(gioco: g)))),
             CartaPortale(titolo: 'Avventura', descrizione: 'Mondi e costellazioni', icona: Icons.explore_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
               immagine: 'assets/grafica/arte/avventura.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataAvventura(gioco: g)))),
@@ -122,15 +122,15 @@ class _SchermataModalitaState extends State<SchermataModalita> {
             CartaPortale(titolo: 'Categorie', descrizione: '${g.categorie.tassonomia.length} argomenti', icona: Icons.category_rounded, accento: kCiano, larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCategorie(gioco: g)))),
             if (nuovo != null)
-              CartaPortale(titolo: 'Nuovi enigmi', descrizione: 'Appena creati da SUREKSI', icona: Icons.auto_awesome, accento: const Color(0xFFC9AEFF), larghezza: _w,
-                onTap: () => _partita(nuovo, modo: Modo.aehtra, titolo: 'SUREKSI')),
+              CartaPortale(titolo: 'Nuovi enigmi', descrizione: 'Appena creati da Surrexi', icona: Icons.auto_awesome, accento: const Color(0xFFC9AEFF), larghezza: _w,
+                onTap: () => _partita(nuovo, modo: Modo.aehtra, titolo: 'SURREXI')),
             CartaPortale(titolo: 'Lampo', descrizione: '90 secondi · serie e bonus', icona: Icons.bolt_rounded, accento: const Color(0xFFFFD978), larghezza: _w,
               onTap: () => giocaLampo(context, g)),
             CartaPortale(titolo: 'Allenamento', descrizione: g.temaDebole ?? 'Rinforza i tuoi punti deboli', icona: Icons.fitness_center_rounded, accento: const Color(0xFF8FE5BE), larghezza: _w,
               onTap: () => giocaAllenamento(context, g)),
             CartaPortale(titolo: 'Enigma della settimana', descrizione: 'Creato da un giocatore', icona: Icons.star_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
               onTap: _settimana),
-            CartaPortale(titolo: 'Al contrario', descrizione: 'Dai gli indizi: SUREKSI indovina', icona: Icons.swap_horiz_rounded, accento: const Color(0xFFC7AEFF), larghezza: _w,
+            CartaPortale(titolo: 'Al contrario', descrizione: 'Dai gli indizi: Surrexi indovina', icona: Icons.swap_horiz_rounded, accento: const Color(0xFFC7AEFF), larghezza: _w,
               immagine: 'assets/studio/banner/telepatia.webp', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataContrario(gioco: g)))),
           ]),
           _SezioneApribile(titolo: 'Minigiochi', descrizione: 'Filo, Catena, Intruso, Ponte, Ordina, Svela', figli: [
@@ -158,7 +158,7 @@ class _SchermataModalitaState extends State<SchermataModalita> {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataParole(gioco: g)))),
             CartaPortale(titolo: 'Costellazioni', descrizione: 'Temi e connessioni', icona: Icons.auto_awesome_rounded, accento: const Color(0xFFC9AEFF), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataCostellazioni(gioco: g)))),
-            CartaPortale(titolo: 'Diario di SUREKSI', descrizione: 'Ricordi di gioco', icona: Icons.menu_book_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
+            CartaPortale(titolo: 'Diario di Surrexi', descrizione: 'Ricordi di gioco', icona: Icons.menu_book_rounded, accento: const Color(0xFFFFC2E8), larghezza: _w,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataDiario(gioco: g)))),
           ]),
         ])),

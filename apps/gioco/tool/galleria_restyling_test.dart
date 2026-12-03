@@ -371,7 +371,7 @@ void main() {
       }
       if (voce.key == 'ShopMonete') expect(find.text('Pacchetti di monete'), findsOneWidget);
       if (voce.key == 'ShopEspansioni') {
-        final album = find.text('Espansioni di SUREKSI');
+        final album = find.text('Espansioni di Surrexi');
         await tester.scrollUntilVisible(album, 180,
           scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
         await Scrollable.ensureVisible(tester.element(album), alignment: .08);
@@ -531,8 +531,8 @@ void main() {
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
       if (voce.key == 'SchermataHome' || voce.key == 'HomeClassica') {
-        expect(find.text('SUREKSI'), findsOneWidget);
-        await tester.tap(find.text('SUREKSI'));
+        expect(find.text('Surrexi'), findsOneWidget);
+        await tester.tap(find.text('Surrexi'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         expect(find.byType(SchermataParlaAethra), findsOneWidget);

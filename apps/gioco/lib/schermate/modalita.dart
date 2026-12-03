@@ -77,7 +77,7 @@ Future<void> giocaAllenamento(BuildContext context, Gioco g) async {
 
 // ---------------------------------------------------------------- idea 3: parola al contrario
 
-/// Al contrario: conosci la parola e scrivi tu gli indizi (una parola alla volta); SUREKSI deve indovinarla.
+/// Al contrario: conosci la parola e scrivi tu gli indizi (una parola alla volta); Surrexi deve indovinarla.
 class SchermataContrario extends StatefulWidget {
   final Gioco gioco;
   const SchermataContrario({super.key, required this.gioco});
@@ -158,7 +158,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
       await g.progressi.guadagna('ipotesi', premio);
       Effetti.suono('trovata');
       Effetti.vibra(3);
-      if (mounted) _avviso(context, 'SUREKSI ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
+      if (mounted) _avviso(context, 'Surrexi ha capito «${_e.parola}» con ${_giri.length} indizi: +$premio monete');
     } else if (_finita) {
       Effetti.suono('persa');
     } else {
@@ -180,7 +180,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                       const SizedBox(height: 4),
                       Text(_e.parola.toUpperCase(), style: serif(32)),
                       const SizedBox(height: 6),
-                      Text('Scrivi un indizio alla volta (una parola). SUREKSI prova a indovinare: hai $massimo indizi.',
+                      Text('Scrivi un indizio alla volta (una parola). Surrexi prova a indovinare: hai $massimo indizi.',
                           textAlign: TextAlign.center, style: const TextStyle(color: kSmorto, fontSize: 13.5, height: 1.35)),
                     ]),
                   ),
@@ -202,8 +202,8 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                             Text(_giri[i].$1, style: const TextStyle(color: kTesto, fontSize: 17, fontWeight: FontWeight.w600)),
                             Text(
                                 _giri[i].$2.isEmpty
-                                    ? 'SUREKSI non ha idee…'
-                                    : 'SUREKSI pensa: ${_giri[i].$2.take(i + 1 >= 3 ? 3 : 1).join(', ')}',
+                                    ? 'Surrexi non ha idee…'
+                                    : 'Surrexi pensa: ${_giri[i].$2.take(i + 1 >= 3 ? 3 : 1).join(', ')}',
                                 style: const TextStyle(color: kCiano, fontSize: 14, fontStyle: FontStyle.italic)),
                           ]),
                         ),
@@ -214,7 +214,7 @@ class _SchermataContrarioState extends State<SchermataContrario> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Column(children: [
-                        Text(_vinto ? 'SUREKSI ha indovinato!' : 'SUREKSI non ci è arrivata',
+                        Text(_vinto ? 'Surrexi ha indovinato!' : 'Surrexi non ci è arrivata',
                             style: serif(22, color: _vinto ? const Color(0xFF7BE0A0) : kOroChiaro)),
                         const SizedBox(height: 10),
                         PulsanteOro('Un\'altra parola', onTap: _nuova),
@@ -1089,7 +1089,7 @@ class _SchermataCreaEnigmaState extends State<SchermataCreaEnigma> {
 
 // ---------------------------------------------------------------- le mie proposte (dicembre 2026)
 
-/// Stato delle proposte inviate: l'admin le legge prima che arrivino a SUREKSI; il motivo del rifiuto è visibile.
+/// Stato delle proposte inviate: l'admin le legge prima che arrivino a Surrexi; il motivo del rifiuto è visibile.
 class SchermataMieProposte extends StatefulWidget {
   final Gioco gioco;
   const SchermataMieProposte({super.key, required this.gioco});
@@ -1103,8 +1103,8 @@ class _SchermataMieProposteState extends State<SchermataMieProposte> {
 
   static const _stati = {
     'in_attesa_admin': ('In attesa dell\'admin', kCiano),
-    'in_revisione_aethra': ('SUREKSI la sta migliorando', kOroChiaro),
-    'in_attesa_admin_dopo_aethra': ('Migliorata da SUREKSI: decide l\'admin', kOroChiaro),
+    'in_revisione_aethra': ('Surrexi la sta migliorando', kOroChiaro),
+    'in_attesa_admin_dopo_aethra': ('Migliorata da Surrexi: decide l\'admin', kOroChiaro),
     'approvata': ('Approvata: è nel gioco', Color(0xFF66E9AE)),
     'rifiutata': ('Non approvata', Color(0xFFFF5C7A)),
     'cancellata': ('Ritirata', kSmorto),

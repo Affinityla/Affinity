@@ -106,7 +106,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final _segnalate = <String>{};
 
 
-  /// Idea 16: indizi personali chiesti a SUREKSI (30 monete l'uno).
+  /// Idea 16: indizi personali chiesti a Surrexi (30 monete l'uno).
   final List<String> _sussurri = [];
   bool _chiedendo = false, _aehtraCommenta = false;
   Commento? _commento;
@@ -119,7 +119,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   Regista get _regista => widget.gioco.regista;
   int get _risolti => widget.gioco.progressi.risolti.length;
 
-  /// Frasi di SUREKSI che partono dai tentativi sbagliati (idea 2): (tentativo, frase).
+  /// Frasi di Surrexi che partono dai tentativi sbagliati (idea 2): (tentativo, frase).
   final List<(String, String)> _ponti = [];
   static int _partiteAperte = 0;
 
@@ -219,14 +219,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final g = widget.gioco, pr = g.progressi, e = widget.enigma;
     if (_chiedendo || _p.finita) return;
     if (pr.monete < 30) {
-      _avvisaInput('Servono 30 monete per un indizio di SUREKSI');
+      _avvisaInput('Servono 30 monete per un indizio di Surrexi');
       return;
     }
     if (widget.classica) {
       if (_sbloccoInCorso) return;
       _sbloccoInCorso = true;
       try {
-        final ok = await _conferma('Chiedere un indizio a SUREKSI?', 'Spendi 30 monete se ricevi un indizio.', 'Chiedi');
+        final ok = await _conferma('Chiedere un indizio a Surrexi?', 'Spendi 30 monete se ricevi un indizio.', 'Chiedi');
         if (!mounted || !ok || _p.finita || pr.monete < 30) return;
       } finally {
         _sbloccoInCorso = false;
@@ -236,7 +236,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final visti = [for (var i = 0; i < _p.indiziVisibili; i++) e.indizi[i], ..._sussurri];
     final tentati = [for (final t in _p.classifica.take(5)) t.parola];
     String? t = await g.aehtra.chiedi(
-        'Sei SUREKSI e conduci un gioco di parole. Il giocatore deve indovinare la parola «${e.parola}». '
+        'Sei Surrexi e conduci un gioco di parole. Il giocatore deve indovinare la parola «${e.parola}». '
         'Indizi già visti: ${visti.join(' / ')}. Parole già provate: ${tentati.join(', ')}. '
         'Scrivi UN indizio nuovo e diverso, al massimo 14 parole, in italiano, senza scrivere la parola né parole con la stessa radice. '
         'Rispondi solo con l\'indizio.',
@@ -245,7 +245,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         temperatura: .7);
     if (t != null && !AehtraGioco.nonSvela(t, e.parola, e.forme)) t = null;
     if (t == null && tentati.isNotEmpty) {
-      // senza SUREKSI: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione
+      // senza Surrexi: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione
       final ponte = g.sasd.ponte(tentati.first, e.parola, escludi: {...tentati});
       if (ponte != null) t = 'Da «${tentati.first}» passa per «$ponte».';
     }
@@ -253,7 +253,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     setState(() {
       _chiedendo = false;
       if (t == null) {
-        _avvisaInput('SUREKSI ora non risponde: nessuna moneta spesa');
+        _avvisaInput('Surrexi ora non risponde: nessuna moneta spesa');
       } else {
         pr.monete -= 30;
         pr.movimentoMonete?.call('spesa:indizio-aethra', 30, null);
@@ -270,9 +270,9 @@ class _SchermataPartitaState extends State<SchermataPartita> {
   final List<Commento> _codaCommenti = [];
   Timer? _timerCommento;
 
-  /// Un solo personaggio parla alla volta. SUREKSI può prendere il turno e gli altri
+  /// Un solo personaggio parla alla volta. Surrexi può prendere il turno e gli altri
   /// commenti attendono in coda, così le battute non si coprono a vicenda.
-  /// SUREKSI ha due secondi per rispondere, con il backoff già gestito dal servizio.
+  /// Surrexi ha due secondi per rispondere, con il backoff già gestito dal servizio.
   /// Le risposte relative a un tentativo o a indizi superati vengono scartate.
   Future<void> _mostraConPrioritaAethra(Commento fallback, [Esito? esito]) async {
     final aehtra = widget.gioco.aehtra;
@@ -286,7 +286,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     try {
       final tentativo = esito?.tentativo;
       frase = await aehtra.chiedi(
-        'Sei SUREKSI, guida del gioco Allusive. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
+        'Sei Surrexi, guida del gioco Allusive. Rispondi con una sola battuta naturale in italiano, massimo 14 parole. '
         '${tentativo == null ? "La partita sta iniziando: invitalo a leggere gli indizi." : "Ha provato «${tentativo.parola}» con affinità ${formattaPct(tentativo.percentuale)}."} '
         'Indizi già visibili: ${widget.enigma.indizi.take(_p.indiziVisibili).join(' / ')}. '
         '${esito?.tipo == TipoEsito.risolto ? 'Ha trovato la parola: congratulati con una frase personale.' : 'Commenta la direzione o incoraggialo con un suggerimento indiretto.'} '
@@ -313,7 +313,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (c == null || !mounted || _uscendo) return;
     _codaCommenti.removeWhere((m) => m.chi.id == c.chi.id);
     if (_commento != null && !_spento) {
-      // Finisci la frase corrente. Le risposte di SUREKSI precedono gli altri bot.
+      // Finisci la frase corrente. Le risposte di Surrexi precedono gli altri bot.
       if (c.chi.id == 'aehtra') {
         final primoBot = _codaCommenti.indexWhere((m) => m.chi.id != 'aehtra');
         _codaCommenti.insert(primoBot < 0 ? _codaCommenti.length : primoBot, c);
@@ -598,11 +598,11 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     );
   }
 
-  /// Idea 2: SUREKSI scrive una frase che parte dal tuo ultimo tentativo sbagliato
+  /// Idea 2: Surrexi scrive una frase che parte dal tuo ultimo tentativo sbagliato
   /// e ti orienta verso la parola, senza svelarla.
   Future<void> _ponteDalTentativo() async {
     // con moderazione: al massimo 2 per partita, solo dal 2° tentativo e solo se il tentativo è a metà strada.
-    // La parola-ponte la calcola il gioco con i suoi vettori (non la inventa SUREKSI): è sempre una parola vera
+    // La parola-ponte la calcola il gioco con i suoi vettori (non la inventa Surrexi): è sempre una parola vera
     // vicina sia al tentativo sia alla soluzione.
     if (_p.tentativi.length < 2 || _ponti.length >= 2) return;
     final t = _p.tentativi.last;
@@ -885,7 +885,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                         TextButton.icon(
                           onPressed: _chiedendo ? null : _sussurro,
                           icon: const Icon(Icons.auto_awesome, color: kCiano, size: 18),
-                          label: Text(_chiedendo ? 'SUREKSI ci pensa…' : 'Chiedi un indizio a SUREKSI · 30 🪙'),
+                          label: Text(_chiedendo ? 'Surrexi ci pensa…' : 'Chiedi un indizio a Surrexi · 30 🪙'),
                         ),
                     ];
                     final comandi = [
@@ -1088,7 +1088,7 @@ class _Gemme extends StatelessWidget {
       ]);
 }
 
-/// Frase di SUREKSI che parte da un tentativo sbagliato (idea 2).
+/// Frase di Surrexi che parte da un tentativo sbagliato (idea 2).
 class _Ponte extends StatelessWidget {
   final String tentativo, frase;
   final void Function(bool) onVoto;
@@ -1128,7 +1128,7 @@ class _Sussurro extends StatelessWidget {
           border: Border.all(color: const Color(0x99C9A0FF)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          const Text('SUREKSI TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const Text('SURREXI TI SUSSURRA', style: TextStyle(color: Color(0xFFC9A0FF), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
           Text(testo, textAlign: TextAlign.right, style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.3, fontStyle: FontStyle.italic)),
         ]),

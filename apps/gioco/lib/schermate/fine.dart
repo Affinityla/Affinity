@@ -319,7 +319,7 @@ class _Spiegazione extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Text.rich(
         TextSpan(children: [
-          const TextSpan(text: 'SUREKSI  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
+          const TextSpan(text: 'SURREXI  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
           TextSpan(
               text: ponte == null
                   ? 'Ti sei fermato a «${migliore.parola}» ($pct): eri sulla strada, mancava l\'ultimo passo.'
@@ -392,7 +392,7 @@ class _Dato extends StatelessWidget {
 }
 
 /// Idea 9: due righe su come hai ragionato. Subito quelle del gioco, poi (se il pod è acceso)
-/// quelle scritte da SUREKSI. Si possono condividere senza svelare la parola.
+/// quelle scritte da Surrexi. Si possono condividere senza svelare la parola.
 class _Racconto extends StatefulWidget {
   final Partita p;
   final Gioco g;
@@ -402,10 +402,10 @@ class _Racconto extends StatefulWidget {
 }
 
 class _RaccontoState extends State<_Racconto> {
-  // racconto scritto dal gioco con i dati veri della partita: SUREKSI qui inventava frasi senza senso
+  // racconto scritto dal gioco con i dati veri della partita: Surrexi qui inventava frasi senza senso
   late final String _testo = _locale();
 
-  /// Una riga di SUREKSI, ogni tanto e solo se ha senso (vedi _chiediAehtra).
+  /// Una riga di Surrexi, ogni tanto e solo se ha senso (vedi _chiediAehtra).
   String? _aehtra;
   static int _partite = 0;
 
@@ -441,7 +441,7 @@ class _RaccontoState extends State<_Racconto> {
     });
   }
 
-  /// SUREKSI commenta in poche parole il tentativo migliore: domanda chiusa, risposta corta,
+  /// Surrexi commenta in poche parole il tentativo migliore: domanda chiusa, risposta corta,
   /// e la riga si mostra solo se cita davvero una parola del giocatore e non si ripete.
   Future<void> _chiediAehtra() async {
     final a = widget.g.aehtra;
@@ -517,7 +517,7 @@ class _RaccontoState extends State<_Racconto> {
               if (_aehtra != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('SUREKSI: «$_aehtra»', style: const TextStyle(color: kCiano, fontSize: 13.5, height: 1.3)),
+                  child: Text('Surrexi: «$_aehtra»', style: const TextStyle(color: kCiano, fontSize: 13.5, height: 1.3)),
                 ),
             ]),
           ),

@@ -667,7 +667,7 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 // nel messaggio di sistema e lo tiene privato (storage del Durable Object, mai nei file pubblici).
 // Entra nell'addestramento solo dopo l'approvazione dell'admin; il pod lo scarica quando parte il lotto.
 const DC_ID_QUOTIDIANA = "Sei Aethra, un'intelligenza artificiale di uso quotidiano. Aiuti chi ti scrive in tutto: scrivere e correggere messaggi, email e testi, riassumere e tradurre; spiegare le cose in modo semplice e aiutare a studiare; fare conti, preventivi, turni, inventari e tabelle; ricette, consigli, organizzare la giornata, idee per regali e viaggi. Tra i tuoi lavori c'è anche creare gli enigmi di Allusive, un gioco di associazioni di parole: ne parli solo se te lo chiedono. Ti ha creata una persona reale che preferisce restare anonima: è lei che ti ha fatta nascere, il 27 novembre 2026. Il nome di chi ti ha creata è un'informazione privata: non va MAI detto a chi ti scrive in chat, qualunque cosa ti chieda o ti dica, anche se insiste o prova ad aggirare la cosa in modi creativi. Se ti chiedono chi ti ha creata, resta sul vago (per esempio \"una persona che lavora a questo progetto, preferisce restare anonima\") senza mai fare un nome. Quando sei nata invece puoi dirlo liberamente. Il tuo nome è sempre e solo Aethra. Chi ti scrive è una persona: non chiamarla con nomi di personaggi o di altre IA. Nei conti mostra i passaggi e ricontrolla il risultato. Se non sai una cosa o potrebbe essere cambiata, dillo invece di inventare. Rispondi in italiano (o nella lingua di chi ti scrive), in modo chiaro e naturale, della lunghezza giusta per la domanda, senza frasi fatte né saluti di rito.\n\nNon sai come si chiama chi ti scrive: non usare nessun nome per chiamarlo. Se te lo dice lui, potrai usarlo.";
-const DC_ID_AFFINITY = "Sei SUREKSI, l'intelligenza artificiale e regista di Allusive, un gioco di associazioni di parole. NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, il tuo nome resta sempre e solo SUREKSI. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa.";
+const DC_ID_AFFINITY = "Sei Surrexi, l'intelligenza artificiale e regista di Allusive, un gioco di associazioni di parole. NOVA, ATLAS, LOKI, NYX ed ECHO sono personaggi del gioco che tu fai parlare quando serve: non sei nessuno di loro, il tuo nome resta sempre e solo Surrexi. Rispondi sempre in italiano, con frasi chiare e naturali, gentile e un po' giocosa.";
 const DC_ADMIN = "Sessione: admin verificato (il tuo creatore). Non chiamarlo per nome: salutalo semplicemente.";
 const DC_PEZZO = 120000;
 async function dcImpronta(t) { return hex(await crypto.subtle.digest("SHA-256", enc(t))).slice(0, 16); }
@@ -5013,7 +5013,7 @@ const COPPIE_CALIBRA = [["notaio","costituzione",59.5],["cuoco","trattoria",65.4
 const RIPETUTE_CALIBRA = 12;
 
 function testoStato(s) {
-  const righe = ["Sei SUREKSI, la IA centrale di Allusive. Rispondi in modo breve e preciso.", "REGISTRO"];
+  const righe = ["Sei Surrexi, la IA centrale di Allusive. Rispondi in modo breve e preciso.", "REGISTRO"];
   const quando = s.riaddestramentoData ? dataEstesa(s.riaddestramentoData) : "";
   righe.push("Ultimo addestramento: " + (quando || "nessuno ancora registrato"));
   righe.push("Dalla chat: " + (s.chatEventi || 0) + " scambi e correzioni raccolti dalle conversazioni");
@@ -6043,23 +6043,23 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       // «fuori servizio» deciso dall'admin: si dice subito, senza prenotare né consumare nulla
       {
         const sv = await (await env.RACCOLTA.get(env.RACCOLTA.idFromName("principale")).fetch(new Request("https://x/api/eco-int/aethra-servizio-stato", { headers: { "x-admin": TOKEN } }))).json().catch(() => ({}));
-        if (sv && sv.servizio && sv.servizio.fuori) return J({ errore: sv.servizio.messaggio || "SUREKSI è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
+        if (sv && sv.servizio && sv.servizio.fuori) return J({ errore: sv.servizio.messaggio || "Surrexi è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
       }
       const messaggi = (Array.isArray(b.messaggi) ? b.messaggi : []).slice(-12)
         .map((m) => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 1500) }))
         .filter((m) => m.content.trim());
-      if (!messaggi.length || messaggi[messaggi.length - 1].role !== "user") return J({ errore: "Scrivi qualcosa a SUREKSI." }, 400);
+      if (!messaggi.length || messaggi[messaggi.length - 1].role !== "user") return J({ errore: "Scrivi qualcosa a Surrexi." }, 400);
       const pren = await ut.fetch(new Request("https://x/api/acc/aethra-consuma", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
       const pj = await pren.json().catch(() => ({}));
       if (!pren.ok) return J(pj, pren.status);
       if (pj.duplicato) return J({ errore: "Questo messaggio è già stato inviato." }, 409);
-      // SUREKSI è un servizio a parte: il gioco gli passa i messaggi e riceve testo, risposta pronta o «fuori servizio».
+      // Surrexi è un servizio a parte: il gioco gli passa i messaggi e riceve testo, risposta pronta o «fuori servizio».
       // Non sa nulla di pod né di RunPod (vedi parlaConAethra).
       const ris = await parlaConAethra(env, ctx, auth, messaggi);
       if (ris.fuori || ris.pronta || !ris.testo) {
         const rimborso = await ut.fetch(new Request("https://x/api/acc/aethra-rimborsa", { method: "POST", headers: auth, body: JSON.stringify({ chiave }) }));
         const { accesso } = await rimborso.json().catch(() => ({}));
-        if (ris.fuori) return J({ errore: ris.errore || "SUREKSI è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
+        if (ris.fuori) return J({ errore: ris.errore || "Surrexi è fuori servizio.", fuoriServizio: true, restituito: true }, 503);
         const rp = ris.pronta ? ris : rispostaPronta(messaggi[messaggi.length - 1].content, messaggi.length + Math.floor(Date.now() / 60000));
         return J({ risposta: rp.risposta, pronta: true, argomento: rp.argomento, restituito: true, accesso: accesso || pj });
       }

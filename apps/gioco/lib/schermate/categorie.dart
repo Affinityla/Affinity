@@ -9,7 +9,7 @@ import 'partita.dart';
 
 /// Gioca per categoria (1/12/2026): Geografia, Storia… e dentro le sottocategorie
 /// (Fiumi, Antico Egitto…). Le sottocategorie ancora senza enigmi si vedono «in arrivo»:
-/// le riempie SUREKSI.
+/// le riempie Surrexi.
 class SchermataCategorie extends StatefulWidget {
   final Gioco gioco;
   const SchermataCategorie({super.key, required this.gioco});
