@@ -537,7 +537,7 @@ class _SchermataClubState extends State<SchermataClub> {
       for (final (i, x) in ((c['torneo'] as Map?)?['classifica'] as List? ?? const []).take(5).indexed)
         _riga(Icons.emoji_events_outlined, '${i + 1}° ${x['nome']}', destra: '${x['punti']}'),
       if ((c['aethra'] as Map?)?['commento'].toString().isNotEmpty == true) ...[
-        _titolo('Il commento di Aethra'),
+        _titolo('Il commento di Surrexi'),
         Text('«${(c['aethra'] as Map)['commento']}»', style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
       ],
       if ((c['onori'] as List? ?? const []).isNotEmpty) ...[
@@ -608,7 +608,7 @@ class _SchermataClubState extends State<SchermataClub> {
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text.rich(TextSpan(children: [
-            const TextSpan(text: 'AETHRA  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
+            const TextSpan(text: 'SURREXI  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
             TextSpan(text: ((c['aethra'] as Map?)?['motto'] ?? '').toString()),
           ]), style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic, fontSize: 13.5)),
         ),

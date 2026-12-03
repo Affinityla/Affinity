@@ -10,7 +10,7 @@ class Enigma {
   final String autore;
   final String? tema;
 
-  /// Categoria e sottocategoria scelte da Aehtra (per il catalogo stanno in categorie.json).
+  /// Categoria e sottocategoria scelte da Surrexi (per il catalogo stanno in categorie.json).
   final String? categoria, sottocategoria;
 
   const Enigma({

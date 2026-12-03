@@ -203,19 +203,19 @@ const tabs={
    b.style.padding='';b.style.display='';b.style.overflow='';
    b.replaceChildren(el('p',{class:'note'},'Apro la memoria…'));
    let D;try{D=await ensureAsker()}catch(e){b.replaceChildren(el('p',{class:'note'},'Non riesco ad aprire la rete: '+e.message));return}
-   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Scrivi ad Aehtra…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
+   const log=el('div',{class:'chat'}),inp=el('input',{placeholder:'Scrivi a Surrexi…',autocapitalize:'none',autocomplete:'off',enterkeyhint:'send'});
    const down=()=>{const sc=log.parentElement;requestAnimationFrame(()=>{try{sc.scrollTop=sc.scrollHeight}catch(e){}})};
    const add=(cls,t,why)=>{const m=el('div',{class:'msg '+cls},t);if(why&&why.length)m.append(el('details',null,el('summary',null,'Come ci sono arrivata'),...why.map(w=>el('div',null,'• '+w))));log.append(m);down();return m};
    const sug=el('div',{class:'sug'});
    const chips=['A che punto sei?','Come funziona il gioco?','Che personaggi ci sono?','Cosa hai imparato?','Dammi un consiglio'];
-   const send=async q=>{q=(typeof q==='string'?q:inp.value).trim();if(!q)return;inp.value='';sug.style.display='none';add('me',q);const t=add('ai typing','Aehtra sta pensando…');try{const MA=window.__affMaestro;const rc0=MA&&MA.recall(q);let r=rc0?{text:rc0.a,kind:'vuota'}:await D.ask(q);let from='';
+   const send=async q=>{q=(typeof q==='string'?q:inp.value).trim();if(!q)return;inp.value='';sug.style.display='none';add('me',q);const t=add('ai typing','Surrexi sta pensando…');try{const MA=window.__affMaestro;const rc0=MA&&MA.recall(q);let r=rc0?{text:rc0.a,kind:'vuota'}:await D.ask(q);let from='';
  if(MA){if(r.kind==='vuota'||r.kind==='ignoto'){const rc=rc0;if(rc){r={text:rc.a,kind:'maestro',why:['L\'ho imparata dal Maestro e adesso la so io: non lo disturbo più.']};MA.bump('mem')}else if(MA.isOn()){const x=await MA.ask(q);if(x.a){r={text:x.a,kind:'maestro',why:['Non lo sapevo: l\'ho chiesto al Maestro e adesso la imparo. La prossima volta rispondo io.']};MA.bump('maestro');try{const T=await ensureTeach();T&&T.teach&&T.teach(x.a,{manual:true,minNew:1,minPair:1})}catch(e){}}else if(x.limite)r.text='Oggi il Maestro è stanco (limite giornaliero). Riprova domani.';else if(x.off)r.text=r.text||'Non so ancora rispondere a questo.'}}else MA.bump('auto')}
  t.remove();const m=add('ai',r.text,r.why);if(r.kind==='maestro'&&!rc0)m.prepend(el('div',{class:'tag'},'🎓 appena imparato — la prossima volta rispondo io'));if(r.kind!=='vuota'){const vb=el('div',{class:'vote'},el('span',null,'Risposta giusta?'));const mk=(x,g)=>el('button',{onclick:()=>{try{D.rate(g)}catch(e){}vb.replaceChildren(el('span',null,g?'Grazie, la tengo.':'Segnato: imparo da come me la riformuli.'))}},x);vb.append(mk('👍',true),mk('👎',false));const MM=window.__affMaestro;if(MM&&r.kind!=='maestro')vb.append(el('button',{class:'mq',onclick:async()=>{vb.replaceChildren(el('span',null,'Chiedo al Maestro…'));const rc=MM.recall(q),x=rc?{a:rc.a}:await MM.ask(q);if(x.a){MM.bump(rc?'mem':'maestro');try{const T=await ensureTeach();T&&T.teach&&T.teach(x.a,{manual:true,minNew:1,minPair:1})}catch(e){}const n=add('ai',x.a,['Il Maestro me l\'ha insegnata: adesso la ricordo.']);n.prepend(el('div',{class:'tag'},'🎓 dal Maestro'));vb.remove()}else vb.replaceChildren(el('span',null,x.off?'Il Maestro non è ancora collegato.':x.limite?'Maestro stanco per oggi.':'Il Maestro non risponde. '+(x.det||'')))}},'🎓 Chiedi al Maestro'));m.append(vb)}}catch(er){t.remove();add('ai','Errore: '+er.message)}down()};
    inp.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
    inp.addEventListener('focus',()=>setTimeout(down,300));
    try{const MP=window.__affMaestro;if(MP){const pe=MP.pending().slice(0,25);if(pe.length){ensureTeach().then(T=>{if(T&&T.teach){for(const x of pe)try{T.teach(x,{manual:true,minNew:1,minPair:1})}catch(e){}MP.clearPending(pe.length)}}).catch(()=>{})}}}catch(e){}
-   add('ai','Ciao, sono Aehtra 👋\nSono la rete che impara giocando con te. Puoi chiedermi:\n• come sto andando e cosa ho imparato\n• come funziona il gioco\n• chi sono i miei personaggi\n• un consiglio per giocare meglio\n\nScrivi qui sotto oppure tocca un suggerimento.');
-   const MA0=window.__affMaestro;if(MA0){const st=el('button',{class:'mst'},'');const up=()=>{st.textContent=(MA0.isOn()?'🎓 Maestro attivo':'🎓 Maestro spento')+' · Aehtra autonoma '+MA0.pct()+'%'};up();st.onclick=()=>{MA0.set(!MA0.isOn());up()};sug.append(st)}
+   add('ai','Ciao, sono Surrexi 👋\nSono la rete che impara giocando con te. Puoi chiedermi:\n• come sto andando e cosa ho imparato\n• come funziona il gioco\n• chi sono i miei personaggi\n• un consiglio per giocare meglio\n\nScrivi qui sotto oppure tocca un suggerimento.');
+   const MA0=window.__affMaestro;if(MA0){const st=el('button',{class:'mst'},'');const up=()=>{st.textContent=(MA0.isOn()?'🎓 Maestro attivo':'🎓 Maestro spento')+' · Surrexi autonoma '+MA0.pct()+'%'};up();st.onclick=()=>{MA0.set(!MA0.isOn());up()};sug.append(st)}
    chips.forEach(c=>sug.append(el('button',{onclick:()=>send(c)},c)));
    const sc=el('div',{class:'cscroll'},log,sug);b.replaceChildren(el('div',{class:'cwrap'},sc,el('div',{class:'cbar'},inp,el('button',{class:'pri',onclick:()=>send()},'➤'))));
  }},
@@ -431,7 +431,7 @@ function led(){const L=overlay&&overlay.querySelector('.led'),sub=overlay&&overl
 function open(tab){
   if(!overlay){
     overlay=el('div',{id:'affNeu',role:'dialog','aria-label':'Rete neurale'});
-    const head=el('header',null,el('span',{class:'led'}),el('div',{class:'t'},el('b',null,'Aehtra · Cervello'),el('small',null,'')),el('button',{'aria-label':'Chiudi',onclick:()=>overlay.classList.remove('on')},'✕'));
+    const head=el('header',null,el('span',{class:'led'}),el('div',{class:'t'},el('b',null,'Surrexi · Cervello'),el('small',null,'')),el('button',{'aria-label':'Chiudi',onclick:()=>overlay.classList.remove('on')},'✕'));
     const nav=el('nav'),body=el('div',{class:'body'});overlay.append(head,body,nav);overlay._nav=nav;overlay._body=body;
     for(const k of MAIN)nav.append(el('button',{'data-tab':k,onclick:()=>show(k)},el('i',null,tabs[k].icon),tabs[k].label));
     document.body.appendChild(overlay);setInterval(led,3000);
@@ -481,7 +481,7 @@ window.AffinityNeuralUI={open,ensureNet,ensurePuz,tabs};
 function addCard(){
   if(document.getElementById('affinityNeuralOpen'))return;
   const home=document.getElementById('homeview');if(!home)return;
-  const btn=el('button',{id:'affinityNeuralOpen',type:'button',class:'modecard','data-art':'classic',style:'width:100%;margin:14px 0',onclick:()=>open('cervello')},el('strong',null,'🧠 AEHTRA · RETE NEURALE'),el('span',null,'Enigmi della rete · proposte · mappa a gesture'));
+  const btn=el('button',{id:'affinityNeuralOpen',type:'button',class:'modecard','data-art':'classic',style:'width:100%;margin:14px 0',onclick:()=>open('cervello')},el('strong',null,'🧠 SURREXI · RETE NEURALE'),el('span',null,'Enigmi della rete · proposte · mappa a gesture'));
   const anchor=document.getElementById('affinityBotOpen')||home.querySelector('.hero');
   if(anchor)anchor.insertAdjacentElement('afterend',btn);else home.prepend(btn);
 }

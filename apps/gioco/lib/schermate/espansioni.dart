@@ -270,7 +270,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
           child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
+            Text('Espansioni di Surrexi', style: serif(21, color: kOroTitolo)),
             TextButton.icon(icon: const Icon(Icons.auto_stories_outlined, size: 18), label: const Text('Apri Storie'), onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStorie(gioco: widget.gioco)));
               if (mounted) await _carica();

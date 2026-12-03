@@ -1,8 +1,8 @@
 import { applicaRevisione, enigmi as base, soluzioneClassica, percorsi } from './percorsi.js';
 import * as Avventure from './avventure.js';
-// Lato Raccolta (contenuti): espansioni di Aethra e coda delle proposte dei giocatori.
-// Regola: niente di questo file scrive negli eventi di addestramento (e:), nelle lezioni (l:) o negli errori di Aethra
-// (qErrori/qEliminati). L'unico passaggio verso Aethra è «invia ad Aethra», che usa lo stesso rifaiEnigma di sempre.
+// Lato Raccolta (contenuti): espansioni di Surrexi e coda delle proposte dei giocatori.
+// Regola: niente di questo file scrive negli eventi di addestramento (e:), nelle lezioni (l:) o negli errori di Surrexi
+// (qErrori/qEliminati). L'unico passaggio verso Surrexi è «invia a Surrexi», che usa lo stesso rifaiEnigma di sempre.
 import { TAGLIE, PREZZI_ESPANSIONI, PREZZO_MIN, PREZZO_MAX } from "./config.js";
 import * as Parole from "./parole.js";
 
@@ -12,7 +12,7 @@ const pulisci = (t, n) => String(t == null ? "" : t).replace(/[<>\u0000-\u001f]/
 const chiaveQ = (id) => { const t = String(id || ""); if (!t.startsWith("aehtra-")) return base.has(t) ? "base:" + t : null; const n = +t.slice(7); return n > 0 ? "q:" + pad9(n) : null; };
 
 // ======================= ESPANSIONI =======================
-// Un enigma è «riservato» quando l'admin lo approva con destinazione espansioni: è approvato (stato ok, identico per Aethra)
+// Un enigma è «riservato» quando l'admin lo approva con destinazione espansioni: è approvato (stato ok, identico per Surrexi)
 // ma non viene mai distribuito gratis. Le chiavi ris:/pa: stanno fuori dal record q: (che il pod legge e non cambia).
 export async function idsRiservati(st) {
   const s = new Set();
@@ -59,7 +59,7 @@ function titoloPredefinito(scelti, taglia) {
   for (const v of scelti) if (v.categoria) conta[v.categoria] = (conta[v.categoria] || 0) + 1;
   const top = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
   const nome = { piccolo: "Scintilla", medio: "Costellazione", grande: "Galassia" }[taglia];
-  return top && top[1] * 2 > scelti.length ? `${nome} · ${top[0]}` : `${nome} di Aethra`;
+  return top && top[1] * 2 > scelti.length ? `${nome} · ${top[0]}` : `${nome} di Surrexi`;
 }
 
 // Crea una BOZZA (mai pubblicata da sola). Fallisce senza toccare niente se gli enigmi non bastano.
@@ -130,7 +130,7 @@ export async function aggiungiTxn(txn, id, enigmaId, chi) {
   return { ok: true, pacchetto: p };
 }
 const normTitolo = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-// Aethra sceglie l'espansione di un enigma: una aperta con quel titolo, oppure una nuova che crea lei (nome, tema, taglia)
+// Surrexi sceglie l'espansione di un enigma: una aperta con quel titolo, oppure una nuova che crea lei (nome, tema, taglia)
 export async function espansionePerAethra(st, proposta, ora) {
   const pr = typeof proposta === "string" ? { titolo: proposta } : proposta || {};
   const titolo = pulisci(pr.titolo, 60);
@@ -141,7 +141,7 @@ export async function espansionePerAethra(st, proposta, ora) {
     const num = ((await txn.get("pkN")) || 0) + 1, id = "esp-" + num;
     const p = { id, taglia, titolo, descrizione: pulisci(pr.descrizione, 300), tema: pulisci(pr.tema || titolo, 200), prezzoMonete: PREZZI_ESPANSIONI[taglia],
       stato: "bozza", enigmi: [], creato: iso(ora), versione: 1, daAethra: true };
-    audit(p, "Aethra", "creata da Aethra", titolo);
+    audit(p, "Surrexi", "creata da Surrexi", titolo);
     await txn.put("pk:" + id, p); await txn.put("pkN", num);
     return id;
   });
@@ -159,21 +159,21 @@ export async function seguito(st, id, ora) {
   }
   return null;
 }
-// Elenco per Aethra: espansioni aperte con i posti liberi (le sceglie lei quando crea gli enigmi)
+// Elenco per Surrexi: espansioni aperte con i posti liberi (le sceglie lei quando crea gli enigmi)
 export async function aperte(st) {
   const out = [];
   for (const [, p] of await st.list({ prefix: "pk:" })) if (p.stato === "bozza")
     out.push({ id: p.id, titolo: p.titolo, tema: p.tema || "", taglia: p.taglia, liberi: TAGLIE[p.taglia] - p.enigmi.length });
   return out;
 }
-// Chiede ad Aethra enigmi apposta per un'espansione (il pod li crea sul tema e li manda all'admin già destinati)
+// Chiede a Surrexi enigmi apposta per un'espansione (il pod li crea sul tema e li manda all'admin già destinati)
 export async function chiediAethra(st, id, quanti, chi) {
   return st.transaction(async (txn) => {
     const p = await txn.get("pk:" + id);
     if (!p || p.stato !== "bozza") return { errore: "Si chiede solo per un'espansione in bozza.", status: 409 };
     const n = Math.max(0, Math.min(60, Math.floor(+quanti || 0)));
     p.richiesta = n ? { quanti: n, t: new Date().toISOString() } : null;
-    audit(p, chi, n ? "chiesti ad Aethra " + n + " enigmi" : "richiesta ad Aethra annullata");
+    audit(p, chi, n ? "chiesti a Surrexi " + n + " enigmi" : "richiesta a Surrexi annullata");
     await txn.put("pk:" + id, p);
     return { ok: true, pacchetto: p };
   });
@@ -380,7 +380,7 @@ export async function decidi(rac, id, b, chi, ora) {
       return { ok: true, proposta: p };
     }
     if (await txn.get("qd:" + p.parola)) return { errore: "Nel frattempo è entrato un enigma con la stessa parola: rifiutala come duplicato.", status: 409 };
-    // approva o invia ad Aethra: entra nella coda degli enigmi come oggi (stesso formato dei record q:)
+    // approva o invia a Surrexi: entra nella coda degli enigmi come oggi (stesso formato dei record q:)
     const n = ((await txn.get("qN")) || 0) + 1, eid = "aehtra-" + n;
     const v = { parola: p.parola, indizi: [...p.indizi], difficolta: "normal", id: eid, creato: iso(ora), origine: "giocatore", autore: p.autore, autoreId: p.autoreId, propostaId: p.id };
     if (azione === "approva") { v.stato = "ok"; v.revisionato = iso(ora); v.premiato = true; }
@@ -396,12 +396,12 @@ export async function decidi(rac, id, b, chi, ora) {
   }
   return r;
 }
-// Quando l'admin decide sull'enigma tornato da Aethra (rotte di sempre), la proposta segue
+// Quando l'admin decide sull'enigma tornato da Surrexi (rotte di sempre), la proposta segue
 export async function seguiEnigma(st, v, esito, motivo) {
   if (!v || !v.propostaId) return;
   const k = chiaveP(v.propostaId), p = k && (await st.get(k));
   if (!p || p.stato !== "inviata_ad_aethra") return;
-  const voce = { t: new Date().toISOString(), azione: esito === "ok" ? "approvata dopo Aethra" : "rifiutata dopo Aethra", da: "admin", ...(motivo ? { motivo: pulisci(motivo, 300) } : {}) };
+  const voce = { t: new Date().toISOString(), azione: esito === "ok" ? "approvata dopo Surrexi" : "rifiutata dopo Surrexi", da: "admin", ...(motivo ? { motivo: pulisci(motivo, 300) } : {}) };
   p.storia = [...p.storia, voce]; p.decisione = voce;
   p.stato = esito === "ok" ? "approvata" : "rifiutata";
   if (esito !== "ok") p.motivoPubblico = pulisci(motivo, 300) || "Non è diventato un enigma valido.";
@@ -547,9 +547,9 @@ export async function rotte(rac, pth, req, token, ora) {
       return R({ ok: true });
     }
     case "aethra-servizio-stato": return R({ servizio: (await st.get("cfg:aethra-fuori")) || { fuori: false, messaggio: "" } });
-    case "aethra-servizio": { // interruttore «Aethra fuori servizio» per i giocatori (la chat dell'admin con Aehtra resta libera)
+    case "aethra-servizio": { // interruttore «Surrexi fuori servizio» per i giocatori (la chat dell'admin con Surrexi resta libera)
       const fuori = !!b.fuori;
-      const messaggio = String(b.messaggio || "").trim().slice(0, 200) || "Aethra è fuori servizio per un po'. I tuoi messaggi non vengono consumati: riprova più tardi.";
+      const messaggio = String(b.messaggio || "").trim().slice(0, 200) || "Surrexi è fuori servizio per un po'. I tuoi messaggi non vengono consumati: riprova più tardi.";
       const v = { fuori, messaggio: fuori ? messaggio : "", t: new Date(ora).toISOString(), chi };
       await st.put("cfg:aethra-fuori", v);
       return R({ ok: true, servizio: v });

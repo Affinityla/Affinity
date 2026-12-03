@@ -122,7 +122,7 @@ void main() {
     expect(cat.daily(DateTime(2026, 12, 1)).id, isNot(cat.daily(DateTime(2026, 12, 2)).id));
   });
 
-  test('enigmi di Aehtra: doppioni scartati', () {
+  test('enigmi di Surrexi: doppioni scartati', () {
     final n = cat.aggiungiAehtra([
       Enigma.daJson({'id': 'aehtra-1', 'parola': 'astronave', 'indizi': ['a', 'b', 'c', 'd', 'e'], 'autore': 'aehtra'}),
       Enigma.daJson({'id': 'aehtra-2', 'parola': 'candela', 'indizi': ['a', 'b', 'c', 'd', 'e']}),
