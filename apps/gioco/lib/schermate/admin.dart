@@ -1,6 +1,7 @@
 import 'progetto_avventura.dart';
 import '../widget/scena_destinazione.dart';
 import 'revisione_cieca.dart';
+import 'rivali.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -39,7 +40,7 @@ class SchermataAdmin extends StatefulWidget {
 }
 
 class _SchermataAdminState extends State<SchermataAdmin> {
-  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective'];
+  static const _nomi = ['Enigmi', 'Catalogo', 'Segnalati', 'Categorie', 'Pagella', 'Numeri', 'Diagnostica', 'Giocatori e regali', 'Espansioni', 'Parole', 'Aethra', 'Casi Detective', 'Rivali della Classica'];
 
   List<Widget> get _pagine => [
     _Enigmi(gioco: widget.gioco, prova: widget.enigmiProva),
@@ -54,6 +55,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
     _ParoleSconosciute(gioco: widget.gioco),
     _RegaloAethra(gioco: widget.gioco),
     _CasiAdmin(gioco: widget.gioco),
+    RivaliClassica(gioco: widget.gioco, admin: true),
   ];
 
   Widget _voce(int indice, String descrizione, IconData icona, Color accento) {
@@ -152,6 +154,7 @@ class _SchermataAdminState extends State<SchermataAdmin> {
             _gruppo('Controllo e qualità', 'Numeri, feedback e aggiornamenti', Icons.insights_rounded, [
               _voce(4, 'Leggi la pagella dei contenuti', Icons.rate_review_rounded, const Color(0xFFFFA86A)),
               _voce(5, 'Statistiche e uso dell’app', Icons.bar_chart_rounded, kCiano),
+              _voce(12, 'Calibra le personalità e confronta i risultati', Icons.tune_rounded, kCiano),
               _voce(6, 'Segnalazioni, errori e aggiornamenti', Icons.science_rounded, const Color(0xFFBBA6FF)),
             ], const Color(0xFFFFA86A)),
             _gruppo('Aethra e Shop', 'Espansioni e servizio dell’assistente', Icons.auto_awesome, [

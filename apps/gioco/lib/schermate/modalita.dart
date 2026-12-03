@@ -11,7 +11,7 @@ import '../servizi/effetti.dart';
 import '../tema.dart';
 import '../widget/tastiera.dart';
 import 'negozio.dart' show Intestazione;
-import 'online.dart' show giocaControLoki;
+import 'rivali.dart';
 import '../servizi/voci_classica.dart';
 import 'partita.dart';
 
@@ -308,6 +308,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
 
   /// Idea 14: ricerca di un avversario casuale (secondi passati), null se non si sta cercando.
   int? _cerca;
+  int _ricercaId = 0;
 
   Gioco get g => widget.gioco;
 
@@ -316,7 +317,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     _duelloConcluso.dispose();
     _attesa?.cancel();
     _orologio?.cancel();
-    if (_cerca != null && _d != null) g.account.acc('duello-annulla', {});
+    if (_cerca != null && _d != null) g.account.acc('duello-annulla', {'codice': _d!['codice']});
     _codice.dispose();
     super.dispose();
   }
@@ -340,8 +341,9 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   int _secondi = 0;
   Timer? _orologio;
 
-  /// Cerca un avversario di livello simile; dopo 30 secondi senza nessuno propone LOKI.
   Future<void> _cercaAvversario() async {
+    final ricerca = ++_ricercaId;
+    final account = g.account;
     _orologio?.cancel();
     _secondi = 0;
     _orologio = Timer.periodic(const Duration(seconds: 1), (t) {
@@ -353,9 +355,13 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     });
     setState(() => _cerca = 0);
     await g.sincronizzaPercorso();
-    if (!mounted || _cerca == null) return;
+    if (!mounted || _cerca == null || ricerca != _ricercaId) return;
     final (j, err) = await g.account.acc(widget.classificata ? 'duello-cerca' : 'duello-classica-cerca', {'enigma': g.enigmaDuello(classificata: widget.classificata).id, 'elo': g.progressi.livelloOnesto, if (!widget.classificata) 'classificata': false});
-    if (!mounted) return;
+    if (!mounted || _cerca == null || ricerca != _ricercaId) {
+      final codice = j?['duello']?['codice'];
+      if (codice != null) await account.acc('duello-annulla', {'codice': codice});
+      return;
+    }
     if (err != null) {
       setState(() => _cerca = null);
       _avviso(context, err, errore: true);
@@ -368,46 +374,25 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       return;
     }
     setState(() => _d = d);
-    _attesa = Timer.periodic(const Duration(seconds: 2), (t) async {
-      final (s, _) = await g.account.acc('duello-stato', {'codice': d['codice']});
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      final x = s == null ? null : Map<String, dynamic>.from(s['duello'] as Map);
-      if (x != null && x['iniziato'] == true) {
+    var leggendo = false;
+    final intervallo = Duration(seconds: widget.classificata ? 2 : 1);
+    _attesa = Timer.periodic(intervallo, (t) async {
+      if (leggendo) return;
+      leggendo = true;
+      final (s, errore) = await account.acc('duello-stato', {'codice': d['codice']});
+      leggendo = false;
+      if (!mounted || !t.isActive || ricerca != _ricercaId || _cerca == null) return;
+      final x = s?['duello'];
+      if (x is Map && x['iniziato'] == true) {
         t.cancel();
         setState(() => _cerca = null);
-        _gioca(x);
-        return;
-      }
-      setState(() => _cerca = (_cerca ?? 0) + 2);
-      if ((_cerca ?? 0) >= 30) {
+        _gioca(Map<String, dynamic>.from(x));
+      } else if (_secondi >= 30) {
         t.cancel();
-        await g.account.acc('duello-annulla', {});
-        if (!mounted) return;
-        setState(() {
-          _cerca = null;
-          _d = null;
-        });
-        if (!widget.classificata) {
-          _avviso(context, 'Nessun giocatore disponibile. Puoi riprovare la ricerca.');
-          return;
-        }
-        final loki = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            backgroundColor: const Color(0xFF1C1838),
-            title: Text('Nessuno libero adesso', style: serif(20)),
-            content: const Text('LOKI ti sfida al posto loro: trova la parola prima di lui per vincere 15 monete.',
-                style: TextStyle(color: kSmorto, height: 1.4)),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No grazie', style: TextStyle(color: kSmorto))),
-              SizedBox(width: 130, child: PulsanteOro('Sfida LOKI', altezza: 42, dimensione: 15, onTap: () => Navigator.pop(c, true))),
-            ],
-          ),
-        );
-        if (loki == true && mounted) await giocaControLoki(context, g);
+        await account.acc('duello-annulla', {'codice': d['codice']});
+        if (!mounted || ricerca != _ricercaId) return;
+        setState(() { _cerca = null; _d = null; });
+        _avviso(context, errore ?? 'Nessun avversario disponibile. Puoi riprovare la ricerca.');
       }
     });
   }
@@ -675,7 +660,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                         TextButton(
                             onPressed: () {
                               _attesa?.cancel();
-                              g.account.acc('duello-annulla', {});
+                              ++_ricercaId;
+                              if (_d != null) g.account.acc('duello-annulla', {'codice': _d!['codice']});
                               setState(() {
                                 _cerca = null;
                                 _d = null;
@@ -719,7 +705,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                           Text('Aspetto che entri…', style: TextStyle(color: kTesto)),
                         ]),
                         const SizedBox(height: 6),
-                        Text(widget.classificata ? 'Trova la parola prima del tuo avversario.' : 'Classica tra giocatori: 20 monete a partita risolta e 15 in più a chi vince, entro il limite giornaliero.',
+                        Text(widget.classificata ? 'Trova la parola prima del tuo avversario.' : 'Classica 1v1: 20 monete a partita risolta e 15 in più a chi vince, entro il limite giornaliero.',
                             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 13)),
                       ]),
                     ),
@@ -730,9 +716,13 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text(widget.classificata ? 'Sfida classificata' : 'Sfida classica', style: serif(21)),
                         const SizedBox(height: 6),
-                        Text(widget.classificata ? 'Cerca un avversario per la classifica.' : 'Gioca online senza modificare il tuo punteggio in classifica.',
+                        Text(widget.classificata ? 'Cerca un avversario per la classifica.' : 'Cerchiamo prima un giocatore. Dopo cinque secondi può entrare un rivale simulato del circuito.',
                             style: TextStyle(color: kSmorto, height: 1.35)),
                         const SizedBox(height: 12),
+                        if (!widget.classificata && g.vittorieClassiche < 10)
+                          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
+                            '${g.vittorieClassiche}/10 vittorie per la Classificata. Conta anche un enigma risolto contro un rivale del circuito.',
+                            style: const TextStyle(color: kOroChiaro))),
                         _occupato ? const SizedBox() : PulsanteOro('Cerca avversario', onTap: _cercaAvversario),
                         const SizedBox(height: 22),
                         Text('Sfida un amico', style: serif(21)),
@@ -925,10 +915,11 @@ class _BarraDuelloState extends State<_BarraDuello> {
         gradient: const LinearGradient(colors: [Color(0xFF37263A), Color(0xFF17162F), Color(0xFF163544)]),
         borderRadius: BorderRadius.circular(14), border: Border.all(color: kBordoOro)),
       child: Column(children: [
-        PistaDuello(mio: ((_d?['io'] as Map?)?['best'] as num?)?.toDouble() ?? 0,
+        InkWell(onTap: a?['simulato'] == true ? () => mostraProfiloRivale(context, a!) : null,
+          child: PistaDuello(mio: ((_d?['io'] as Map?)?['best'] as num?)?.toDouble() ?? 0,
           vinteIo: ((_d?['serie'] as Map?)?['io'] as num?)?.toInt(),
           vinteRivale: ((_d?['serie'] as Map?)?['rivale'] as num?)?.toInt(),
-          altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : '@${a['nick']}'),
+          altro: (a?['best'] as num?)?.toDouble(), rivale: a == null ? 'In attesa…' : a['simulato'] == true ? '@${a['nick']} · Circuito' : '@${a['nick']}')),
         if (vincitore.isNotEmpty || a?['arreso'] == true)
           Text(vincitore == '-' ? 'Nessun vincitore' : vincitore.isNotEmpty ? 'Vince @$vincitore' : 'Il rivale si è arreso',
             style: const TextStyle(color: kOroChiaro)),

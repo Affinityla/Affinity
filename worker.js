@@ -1,3 +1,4 @@
+import * as Rivali from "./eco/rivali.js";
 import { percorsi, scegliDuello, percorsoUtente, registraSolo, registraVittoria, rispostaEsatta, enigmi as catalogoEditoriale } from './eco/percorsi.js';
 import { accendiGiorno, atlanteClub } from "./eco/cielo_club.js";
 import { rivincita } from "./eco/rivincita.js";
@@ -2944,6 +2945,7 @@ export class Utenti extends DurableObject {
         return r.json().catch(() => ({}));
       } };
   }
+  async incontroRivali(ora) { return Rivali.incontroCircuito(this.ctx.storage,this.env,ora); }
   async alarm() { prendiSegreti(this.env); try { await EcoU.sveglia(this.ecoCx(null)); } catch (e) {} }
   // true/false se il server conosce le risposte di quell'enigma; null se non può controllarlo (enigmi di club, personali…)
   async rispostaGiusta(enigmaId, parola) {
@@ -3190,6 +3192,15 @@ export class Utenti extends DurableObject {
       if ((p === "duello-cerca" || p === "duello-crea" || p === "duello-invita" && !b.amichevole) && progressi.vittorie < 10)
         return J({ errore: "Vinci dieci duelli classici per sbloccare la Classificata." }, 403);
     }
+    if (p === "rivali-circuito") return J(await Rivali.quadro(st));
+    if (p === "rivali-calibra") {
+      if (!s.u.admin) return J({errore:"Solo per gli admin."},403);
+      if (req.method === "POST") {
+        const r = await Rivali.calibra(st,b);
+        if (r.errore) return J({errore:r.errore},r.status);
+      }
+      return J(await Rivali.quadro(st,true));
+    }
     if (p === "io") return J({ profilo: this.pub(s.u), salvataggio: (await st.get("d:" + s.id)) || null, economia: EcoL.vista(await EcoL.leggi(st, s.id)) });
     {
       const ECO = { "affinita-tentativo": () => req.method === "POST" ? EcoU.affinitaTentativo(cx,b) : J({errore:"Usa POST."},405),
@@ -3346,28 +3357,46 @@ export class Utenti extends DurableObject {
       return J({ ok: true });
     }
     if (p === "duello-entra") {
-      const d = await st.get("dl:" + String(b.codice || "").replace(/\D/g, "").slice(0, 4));
-      if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
       const progressi = await percorsoUtente(st, s.id);
-      if (progressi.solo.length < 10 || !d.amichevole && progressi.vittorie < 10)
-        return J({ errore: "Completa il percorso per accedere a questo duello." }, 403);
-      if (d.a.id === s.id) return J({ ok: true, duello: this.vistaDuello(d, s.id) });
-      if (d.b && d.b.id !== s.id) return J({ errore: "Questo duello è già pieno." }, 409);
-      if (d.invitato && d.invitato !== s.id) return J({ errore: "Questo duello è un invito per un altro giocatore." }, 403);
-      if (d.rifiutato) return J({ errore: "Invito scaduto." }, 410);
-      if (!d.b) {
-        d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: Date.now() }; d.via = Date.now(); await st.put("dl:" + d.codice, d);
-        if (d.invitato) await st.put("dinv:" + s.id, ((await st.get("dinv:" + s.id)) || []).filter((x) => x.codice !== d.codice));
-      }
-      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+      return st.transaction(async txn => {
+        const d = await txn.get("dl:" + String(b.codice || "").replace(/\D/g, "").slice(0, 4));
+        if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
+        if (progressi.solo.length < 10 || !d.amichevole && progressi.vittorie < 10)
+          return J({ errore: "Completa il percorso per accedere a questo duello." }, 403);
+        if (d.a.id === s.id) return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+        if (d.b && d.b.id !== s.id) return J({ errore: "Questo duello è già pieno." }, 409);
+        if (d.invitato && d.invitato !== s.id) return J({ errore: "Questo duello è un invito per un altro giocatore." }, 403);
+        if (d.rifiutato) return J({ errore: "Invito scaduto." }, 410);
+        if (!d.b) {
+          d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: Date.now() }; d.via = Date.now(); await txn.put("dl:" + d.codice, d);
+          if (d.casuale) {
+            const key = d.classica ? "dqc" : "dq";
+            await txn.put(key, ((await txn.get(key)) || []).filter(x => x.codice !== d.codice));
+          }
+          if (d.invitato) await txn.put("dinv:" + s.id, ((await txn.get("dinv:" + s.id)) || []).filter((x) => x.codice !== d.codice));
+        }
+        return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+      });
     }
     if (p === "duello-stato" || p === "duello-mossa") {
-      const d = await st.get("dl:" + String(b.codice || u.searchParams.get("codice") || "").replace(/\D/g, "").slice(0, 4));
+      let d = await st.get("dl:" + String(b.codice || u.searchParams.get("codice") || "").replace(/\D/g, "").slice(0, 4));
       if (!d || Date.now() - d.t > 3600000) return J({ errore: "Duello non trovato o scaduto." }, 404);
+      if (d.a.id === s.id && d.classica && d.casuale && !d.b && Date.now()-d.t>=5000) {
+        d = await Rivali.assegnaRivale(st,d.codice,s.id,Date.now());
+      }
+      if (!d) return J({errore:"Duello scaduto."},404);
+      if (d.b?.rivale && d.classica && d.a.id === s.id) {
+        const gara=await Rivali.partitaRivale(st,this.env,d,s.id,p === "duello-mossa" ? b : null,Date.now());
+        if (!gara) return J({errore:"Il duello è cambiato."},409);
+        if (gara.a.risolta && gara.vincitore===gara.a.nick)
+          await this.premiaDuello(gara,s.id,"Hai risolto l’enigma della Classica!");
+        return J({ok:true,duello:this.vistaDuello(gara,s.id)});
+      }
       const io = d.a.id === s.id ? d.a : d.b && d.b.id === s.id ? d.b : null;
       if (!io) return J({ errore: "Non sei in questo duello." }, 403);
       if (await this.muoviBot(d)) await st.put("dl:" + d.codice, d);
       if (p === "duello-mossa" && !d.b) return J({ errore: "In attesa del secondo giocatore." }, 409);
+      if (!d.b) return J({ok:true,duello:this.vistaDuello(d,s.id)});
       // Chi si arrende o sparisce (app chiusa: nessuna notizia da 45 secondi) perde; chi resta vince e ha il premio
       {
         const ora = Date.now(), altro = io === d.a ? d.b : d.a;
@@ -3672,37 +3701,42 @@ export class Utenti extends DurableObject {
       // dicembre 2026: «Classica» online = stesso abbinamento in una coda separata, partita amichevole (il rating non cambia)
       const classica = p === "duello-classica-cerca", kc = classica ? "dqc" : "dq";
       const ora = Date.now();
-      const elo = (await st.get("de:" + s.id)) || EcoC.RATING_INIZIALE;
-      let coda = ((await st.get(kc)) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
-      if (p === "duello-annulla") {
-        await st.put("dq", coda);
-        await st.put("dqc", ((await st.get("dqc")) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id));
-        return J({ ok: true });
-      }
-      const risolti = async uid => {
-        if (!classica) return [];
-        const p = await percorsoUtente(st, uid);
-        return p.vittorie < 10 ? p.classicheRisolte || [] : [];
-      };
-      const miei = await risolti(s.id);
-      const vicini = coda.filter((x) => Math.abs(x.elo - elo) <= 300);
-      const scelto = (vicini.length ? vicini : coda)[0];
-      if (scelto) {
-        coda = coda.filter((x) => x !== scelto); await st.put(kc, coda);
-        const d = await st.get("dl:" + scelto.codice);
-        if (d && !d.b && (classica ? percorsi.classica : percorsi.classificata).includes(d.enigma)) {
-          d.enigma = scegliDuello(classica, d.enigma, [...miei, ...await risolti(d.a.id)]);
-          d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: ora }; d.via = ora; await st.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
-      }
-      const enigma = scegliDuello(classica, b.enigma, miei);
-      if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
-      let codice = "";
-      for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await st.get("dl:" + c); if (!v || ora - v.t > 3600000) codice = c; }
-      const d = { codice, enigma, t: ora, casuale: true, elo, botDopo: 6000 + Math.floor(Math.random() * 6000),
-        a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "", ...(classica ? { amichevole: true, classica: true } : {}) };
-      await st.put("dl:" + codice, d);
-      coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await st.put(kc, coda.slice(-50));
-      return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+      return st.transaction(async txn => {
+        const elo = (await txn.get("de:" + s.id)) || EcoC.RATING_INIZIALE;
+        let coda = ((await txn.get(kc)) || []).filter((x) => ora - x.t < 40000 && x.id !== s.id);
+        if (p === "duello-annulla") {
+          for (const key of ["dq", "dqc"]) {
+            const lista = await txn.get(key) || [];
+            await txn.put(key, lista.filter(x => ora-x.t < 40000 && (x.id !== s.id || b.codice && x.codice !== b.codice)));
+          }
+          return J({ ok: true });
+        }
+        const risolti = async uid => {
+          if (!classica) return [];
+          const p = await txn.get("percorso:"+uid);
+          return p && p.vittorie < 10 ? p.classicheRisolte || [] : [];
+        };
+        const miei = await risolti(s.id);
+        const vicini = coda.filter((x) => Math.abs(x.elo - elo) <= 300);
+        const scelto = (vicini.length ? vicini : coda)[0];
+        if (scelto) {
+          coda = coda.filter((x) => x !== scelto); await txn.put(kc, coda);
+          const d = await txn.get("dl:" + scelto.codice);
+          if (d && !d.b && (classica ? percorsi.classica : percorsi.classificata).includes(d.enigma)) {
+            d.enigma = scegliDuello(classica, d.enigma, [...miei, ...await risolti(d.a.id)]);
+            d.b = { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false, visto: ora }; d.via = ora; await txn.put("dl:" + d.codice, d); return J({ ok: true, duello: this.vistaDuello(d, s.id) }); }
+        }
+        const enigma = scegliDuello(classica, b.enigma, miei);
+        if (!enigma) return J({ errore: "Manca l'enigma." }, 400);
+        let codice = "";
+        for (let i = 0; i < 20 && !codice; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const v = await txn.get("dl:" + c); if (!v || ora - v.t > 3600000) codice = c; }
+        if (!codice) return J({errore:"Coda occupata. Riprova."},503);
+        const d = { codice, enigma, t: ora, casuale: true, elo,
+          a: { id: s.id, nick: s.u.nick, best: 0, tent: 0, risolta: false }, b: null, vincitore: "", ...(classica ? { amichevole: true, classica: true } : {}) };
+        await txn.put("dl:" + codice, d);
+        coda.push({ id: s.id, nick: s.u.nick, elo, t: ora, codice }); await txn.put(kc, coda.slice(-50));
+        return J({ ok: true, duello: this.vistaDuello(d, s.id) });
+      });
     }
     if (p === "lega") {
       await this.chiudiLeghe(); await this.chiudiMeseInfinity(); await this.chiudiStagione();
@@ -3760,17 +3794,9 @@ export class Utenti extends DurableObject {
     return { fine, passi, resa: vince ? 0 : 300 + Math.round(Math.random() * 120) };
   }
   async muoviBot(d) {
-    if (!d.casuale || d.vincitore || d.classica && !d.b) return false;
+    // Completa solo le partite già aperte dalle vecchie build.
+    if (!d.casuale || d.vincitore || !d.b?.bot || !d.piano) return false;
     const ora = Date.now();
-    if (!d.b) {
-      if (ora - d.t < (d.botDopo || 9000)) return false;
-      const st = this.ctx.storage;
-      await st.put("dq", ((await st.get("dq")) || []).filter((x) => x.codice !== d.codice));
-      d.b = { id: "bot:" + hex(crypto.getRandomValues(new Uint8Array(4))), bot: true, nick: await this.nomeBot(), best: 0, tent: 0, risolta: false };
-      d.piano = this.pianoBot(d.elo || 1000); d.via = ora;
-      return true;
-    }
-    if (!d.b.bot || !d.piano) return false;
     const sec = (ora - d.via) / 1000, b = d.b, prima = JSON.stringify(b);
     const fatti = d.piano.passi.filter((x) => x[0] <= sec);
     b.tent = fatti.length; b.best = fatti.reduce((m, x) => Math.max(m, x[1]), 0);
@@ -3784,7 +3810,7 @@ export class Utenti extends DurableObject {
     return { ...(d.serie && lui ? { serie: {
       io: d.serie[io.id] || 0, rivale: d.serie[lui.id] || 0,
     } } : {}), rivincitaDisponibile: !!(lui && !lui.bot), creato: d.t, codice: d.codice, enigma: d.enigma, iniziato: !!d.b, vincitore: d.vincitore || "", motivo: d.motivo || "", rifiutato: !!d.rifiutato, invitato: d.invitatoNick || "", io: { nick: io.nick, best: io.best || 0, tent: io.tent || 0, risolta: !!io.risolta },
-      avversario: lui ? { nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
+      avversario: lui ? { ...(lui.rivale ? {rivale:lui.rivale,nome:lui.nome,bio:lui.bio,simulato:true,ultima:lui.ultima} : {}), nick: lui.nick, best: lui.best || 0, tent: lui.tent || 0, risolta: !!lui.risolta, arreso: !!lui.arreso } : null };
   }
   async regalo(id, r) {
     if (String(id).startsWith("bot:")) return;
@@ -3950,7 +3976,9 @@ export class Utenti extends DurableObject {
   async premiaDuello(d, vincitore, messaggio) {
     if (!d.b || d.nonVerificata) return;
     await registraVittoria(this.ctx.storage, d, vincitore);
-    if (!d.classica || d.b.bot || d.a.bot || !(await EcoU.scrittureAttive(this.ctx.storage))) {
+    const scritture = await EcoU.scrittureAttive(this.ctx.storage);
+    if (d.b.rivale && !scritture) return;
+    if (!d.classica || (d.b.bot && !d.b.rivale) || d.a.bot || !scritture) {
       await this.regalo(vincitore, { monete: 25, messaggio, chiave: "duello:" + d.codice + ":" + d.t });
       return;
     }
@@ -3959,6 +3987,7 @@ export class Utenti extends DurableObject {
     const giorno = new Date(ora).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
     await this.ctx.storage.transaction(async txn => {
       for (const giocatore of [d.a, d.b]) {
+        if (giocatore.bot) continue;
         const uid = giocatore.id;
         const chiave = "classica:" + d.codice + ":" + d.t + ":" + uid;
         if (await txn.get("lk:" + chiave)) continue;
@@ -5082,6 +5111,7 @@ const Principale = {
   // privato risponde 404 alla stessa chiamata, che trattiamo come "non
   // pubblico" anche se in realtà non sappiamo se esiste).
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(env.UTENTI.get(env.UTENTI.idFromName("utenti")).incontroRivali(event.scheduledTime));
     const ora = +new Intl.DateTimeFormat("it-IT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Rome" }).format(new Date());
     if (ora >= 2 && ora < 4) ctx.waitUntil(env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/backup", { method: "POST", body: "{}" })).catch(() => {}));
     ctx.waitUntil((async () => {

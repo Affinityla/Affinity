@@ -66,7 +66,9 @@ export async function registraSolo(st, uid, soluzioni) {
   });
 }
 export async function registraVittoria(st, d, uid) {
-  if (d.motivo === "resa" || d.motivo === "abbandono" || !d.classica || !d.b || d.b.bot || d.a.bot || d.nonVerificata || !percorsi.classica.includes(d.enigma)) return;
+  if (!d.classica || !d.b || d.a.bot || d.nonVerificata || !percorsi.classica.includes(d.enigma)) return;
+  if (d.motivo === "resa" || d.motivo === "abbandono") return;
+  if (d.b.bot && !(d.b.rivale && d.a.id === uid && d.a.risolta)) return;
   await st.transaction(async txn => {
     const p = await recuperaPercorso(txn, uid);
     const vinte = p.classicheRisolte || [];

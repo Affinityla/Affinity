@@ -5,6 +5,7 @@ import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
 import 'sociale.dart';
+import 'rivali.dart';
 import 'negozio.dart' show Intestazione;
 import 'partita.dart';
 import 'tornei_online.dart';
@@ -36,6 +37,8 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
       _carica = true;
       _errore = null;
     });
+    if (_tipo == 'rivali') return;
+    final tipo = _tipo, ambito = _ambito;
     if (widget.prova != null) {
       setState(() {
         _d = widget.prova;
@@ -44,7 +47,7 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
       return;
     }
     final (j, e) = await widget.gioco.account.acc('classifica', {'tipo': _tipo, 'ambito': _ambito});
-    if (!mounted) return;
+    if (!mounted || tipo != _tipo || ambito != _ambito) return;
     setState(() {
       _carica = false;
       _errore = e;
@@ -88,9 +91,10 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                 _scelta('settimana', 'Settimana', _tipo, (v) => _tipo = v),
                 _scelta('mese', 'Stagione (mese)', _tipo, (v) => _tipo = v),
                 _scelta('duelli', 'Classificata 1v1', _tipo, (v) => _tipo = v),
+                _scelta('rivali', 'Circuito dei rivali', _tipo, (v) => _tipo = v),
               ]),
             ),
-            SizedBox(
+            if (_tipo != 'rivali') SizedBox(
               height: 46,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                 _scelta('tutti', '🌍 Tutti', _ambito, (v) => _ambito = v),
@@ -113,6 +117,8 @@ class _SchermataClassificaState extends State<SchermataClassifica> {
                   ),
                 ),
               )
+            else if (_tipo == 'rivali')
+              Expanded(child: RivaliClassica(gioco: g))
             else
               Expanded(
                 child: _carica

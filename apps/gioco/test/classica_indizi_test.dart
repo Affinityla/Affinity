@@ -8,6 +8,7 @@ import 'package:affinity/schermate/fine.dart';
 import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
 import 'package:affinity/schermate/club.dart';
+import 'package:affinity/schermate/rivali.dart';
 import 'package:affinity/widget/orbi.dart';
 import 'package:affinity/widget/scia_record.dart';
 import 'package:affinity/servizi/qualita_vfx.dart';
@@ -96,6 +97,39 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+
+  testWidgets('Rivali: profilo riconoscibile e taratura indipendente dal pannello admin', (tester) async {
+    final profilo = <String,dynamic>{'id':'nora','nick':'nora-di-carta','nome':'Nora',
+      'bio':'Libraia di Orione.','punti':6,'partite':2,'vinte':2,'umani':{'partite':3,'vinte':1},
+      'ritmo':14,'pazienza':2,'precisione':75,'curiosita':18};
+    Map? salvato;
+    final g = await preparaGioco(tester,server:MockClient((req) async {
+      if (req.url.path.endsWith('/rivali-calibra') && req.method == 'POST') {
+        salvato = jsonDecode(req.body) as Map;
+      }
+      return http.Response(jsonEncode({'rivali':[profilo],'recenti':[]}),200);
+    }));
+    g.account.token = 'sessione';
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Scaffold(body: RivaliClassica(gioco:g,admin:true))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('@nora-di-carta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rivale simulato della Classica'),findsOneWidget);
+    await tester.tap(find.text('Chiudi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Calibra Nora'));
+    await tester.pumpAndSettle();
+    final sliders = find.byType(Slider);
+    expect(sliders,findsNWidgets(4));
+    await tester.tapAt(tester.getCenter(sliders.first));
+    await tester.pump();
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    expect(salvato?['id'],'nora');
+    expect(salvato?['ritmo'],isNot(14));
+    expect(salvato?['precisione'],75);
+    expect(salvato?['revisione'],0);
+  });
 
   testWidgets('Percorso iniziale: dieci risposte distinte, salvataggio e Classica separata', (tester) async {
     final g = await preparaGioco(tester);
