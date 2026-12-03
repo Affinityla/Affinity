@@ -188,8 +188,8 @@ class _Spicchio extends CustomClipper<Path> {
   bool shouldReclip(_Spicchio old) => i != old.i;
 }
 
-// Il riflesso e le stelle seguono la stessa fase sul testo effettivo della Home.
-double luceSulTitolo(double t) => faseOrbita(t, 11.98, 13.72);
+// Il fuoco si posa sulla parola alla nota di arpa della partitura.
+double fuocoSulTitolo(double t) => faseOrbita(t, 12.39, 13.64);
 
 // Posizioni lette al paint dopo il layout. Font grandi, chip su due righe e
 // dispositivi stretti spostano insieme sia i pulsanti sia le loro orbite.
@@ -323,20 +323,68 @@ class OrbiteClassificate extends CustomPainter {
     if (t < 11.4 || t >= 14.8) return;
     final testo = titolo.currentContext?.findRenderObject() as RenderBox?;
     if (testo == null || !testo.hasSize) return;
-    final rect = Rect.fromPoints(testo.localToGlobal(Offset.zero, ancestor: area),
-        testo.localToGlobal(testo.size.bottomRight(Offset.zero), ancestor: area));
-    final fronte = luceSulTitolo(t);
+    final nucleo = centroDi(testo);
     for (var g = 0; g < 3; g++) {
       final sede = posizioni[g] + Offset.fromDirection(-math.pi / 2 + .31 * (g - 1), 27);
-      final salita = faseOrbita(t, 11.4 + .07 * g, 12.06 + .07 * g);
-      final ritorno = faseOrbita(t, 13.72 + .08 * g, 14.50 + .08 * g);
-      final volo = salita * (1 - ritorno);
-      final punta = Offset(rect.left + rect.width * fronte, rect.center.dy + rect.height * (.13 * (g - 1)));
-      final p = Offset.lerp(sede, punta, volo)! +
-          Offset((g - 1) * d * .20, -d * .13) * math.sin(math.pi * volo);
-      final intensita = salita * (1 - ritorno);
-      _luce(canvas, p, Color.lerp(_colori[g], kOroChiaro, volo)!, g == 1 ? 2 : 1.15, intensita);
+      Offset traiettoria(double tempo) {
+        final salita = faseOrbita(tempo, 11.4 + .045 * g, 12.13 + .025 * g);
+        final ritorno = faseOrbita(tempo, 13.72 + .08 * g, 14.50 + .08 * g);
+        final volo = salita * (1 - ritorno);
+        return Offset.lerp(sede, nucleo, volo)! + Offset.fromDirection(
+          (g - 1) * 2.12 + 2.1 * volo, d * .20 * math.sin(math.pi * volo));
+      }
+      final p = traiettoria(t);
+      final scia = Path()..moveTo(p.dx, p.dy);
+      for (var h = 1; h <= 6; h++) {
+        final q = traiettoria(t - h * .017);
+        scia.lineTo(q.dx, q.dy);
+      }
+      final salita = faseOrbita(t, 11.4 + .045 * g, 11.85 + .045 * g);
+      final luce = salita * (1 - faseOrbita(t, 12.12, 12.27) + faseOrbita(t, 13.74, 13.94)) *
+          (1 - faseOrbita(t, 14.32 + .06 * g, 14.63 + .06 * g));
+      canvas.drawPath(scia, penna..strokeWidth = 1.6..color = _colori[g].withValues(alpha: .64 * luce));
+      _luce(canvas, p, _colori[g], 2.25, luce);
     }
+    // Dentro il disco: contrazione, un punto fermo, poi l'onda supera il testo.
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: d * .49)));
+    final contrazione = faseOrbita(t, 11.66, 12.18);
+    final rilascio = faseOrbita(t, 12.36, 13.32);
+    final fuoco = fuocoSulTitolo(t);
+    final intensita = contrazione * (1 - faseOrbita(t, 12.55, 13.35));
+    if (intensita > 0) {
+      final impulso = math.sin(math.pi * rilascio);
+      final r = d * (.013 + .13 * impulso);
+      final alone = Rect.fromCircle(center: nucleo, radius: r);
+      canvas.drawOval(alone, Paint()..shader = RadialGradient(colors: [
+        Colors.white.withValues(alpha: .87 * intensita),
+        kOroChiaro.withValues(alpha: .53 * intensita),
+        const Color(0x00FFAA58),
+      ], stops: const [0, .16, 1]).createShader(alone));
+      if (impulso > 0) {
+        final bagliore = Rect.fromCenter(center: nucleo, width: d * .90 * impulso, height: d * .019);
+        canvas.drawOval(bagliore, Paint()..shader = RadialGradient(colors: [
+          Colors.white.withValues(alpha: .85 * intensita), const Color(0x00FFE4A9),
+        ]).createShader(Rect.fromCircle(center: nucleo, radius: bagliore.width / 2)));
+      }
+    }
+    final onda = faseOrbita(t, 12.37, 13.51);
+    if (onda > 0 && onda < 1) {
+      final r = d * (.018 + .54 * math.sqrt(onda));
+      final anello = Rect.fromCircle(center: nucleo, radius: r);
+      canvas.drawCircle(nucleo, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1 + 1.4 * (1 - onda)
+        ..shader = SweepGradient(colors: [kOroChiaro, kViola, kOroChiaro]
+          .map((col) => col.withValues(alpha: .53 * (1 - onda))).toList()).createShader(anello));
+      for (var i = 0; i < 32; i++) {
+        final a = i * 2.39996;
+        final distanza = d * (.03 + (.29 + i % 7 * .036) * math.sqrt(onda));
+        final punto = nucleo + Offset.fromDirection(a, distanza);
+        final coda = punto - Offset.fromDirection(a, (1 - onda) * (2 + i % 5));
+        canvas.drawLine(coda, punto, penna..strokeWidth = .7 + i % 3 * .28
+          ..color = kOroChiaro.withValues(alpha: (1 - fuoco) * .75));
+      }
+    }
+    canvas.restore();
   }
 
   @override

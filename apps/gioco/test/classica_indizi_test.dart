@@ -446,7 +446,10 @@ void main() {
       expect(g.scenaClassificataInAttesa, isNull);
       expect(find.byType(OrbGioca), findsNWidgets(4));
       final titolo = tester.getRect(find.text('CLASSIFICATA'));
-      if (rettangoloDuranteLaLuce != null) expect(titolo, rettangoloDuranteLaLuce);
+      if (rettangoloDuranteLaLuce != null) {
+        expect((titolo.center - rettangoloDuranteLaLuce.center).distance, lessThan(.1));
+        expect(rettangoloDuranteLaLuce.width, lessThan(titolo.width));
+      }
       final diametro = tester.widget<OrbGioca>(centrale).dimensione;
       for (final angolo in [titolo.topLeft,titolo.topRight,titolo.bottomLeft,titolo.bottomRight]) {
         expect((angolo - centro).distance, lessThan(diametro / 2));

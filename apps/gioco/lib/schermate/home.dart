@@ -734,9 +734,10 @@ class _HeroState extends State<_Hero> {
         Padding(padding: const EdgeInsets.fromLTRB(6, 48, 6, 16), child: Column(children: [
           LayoutBuilder(builder: (_, bounds) => OrbGioca(key: _centro,
             dimensione: math.min(bounds.maxWidth * .82, math.min(308, MediaQuery.sizeOf(context).height * .38)),
-            opacitaTitolo: trasformando ? 1 - faseOrbita(t, .35, 1.4) + faseOrbita(t, 12.8, 14.6) : 1,
+            opacitaTitolo: trasformando ? 1 - faseOrbita(t, .35, 1.4) + faseOrbita(t, 13.78, 14.87) : 1,
+            ombraNucleo: trasformando ? faseOrbita(t, 11.42, 12.19) * (1 - faseOrbita(t, 13.64, 14.86)) : 0,
             chiaveTitolo: _titoloOrbe,
-            rivelazioneTitolo: trasformando && classificata ? luceSulTitolo(t) : null,
+            rivelazioneTitolo: trasformando && classificata ? fuocoSulTitolo(t) : null,
             titolo: _iniziale ? 'SOLO' : classificata ? 'CLASSIFICATA' : 'CLASSICA',
             sotto: _iniziale ? 'ENIGMA ${widget.enigmiSoloRisolti! + 1} DI ${widget.totaleSolo}' : classificata ? '1V1' : 'ONLINE · 1 CONTRO 1',
             trama: Aspetto.orbe == kImgSfondo ? kImgArte(!_iniziale && classificata && !trasformando ? 'anfiteatro' : 'osservatorio') : Aspetto.orbe,

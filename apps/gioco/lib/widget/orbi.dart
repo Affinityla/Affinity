@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../servizi/ritmo.dart';
 import '../tema.dart';
@@ -62,13 +63,13 @@ class OrbGioca extends StatefulWidget {
   final Color? colore;
   final Emblema? simbolo;
   final bool soloSfera;
-  final double opacitaTitolo, fusione, carica;
+  final double opacitaTitolo, fusione, carica, ombraNucleo;
   final String? secondaTrama;
   final Key? chiaveTitolo;
   final double? rivelazioneTitolo;
   final String sotto, titolo;
   final String? trama;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.opacitaTitolo = 1, this.rivelazioneTitolo, this.chiaveTitolo, this.secondaTrama, this.fusione = 0, this.carica = 0, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.opacitaTitolo = 1, this.ombraNucleo = 0, this.rivelazioneTitolo, this.chiaveTitolo, this.secondaTrama, this.fusione = 0, this.carica = 0, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -107,13 +108,12 @@ class _OrbGiocaState extends State<OrbGioca> {
       style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02));
     final luce = widget.rivelazioneTitolo;
     if (luce == null || luce >= 1) return Opacity(opacity: luce == null ? widget.opacitaTitolo : 1, child: testo);
-    return ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: (rect) {
-      final banda = rect.width * .16;
-      final x = rect.left - banda + (rect.width + 2 * banda) * luce;
-      return const LinearGradient(colors: [kOroTitolo, Color(0xFFFFCF78), Colors.white, Color(0x00FFFFFF)],
-        stops: [0, .45, .72, 1]).createShader(
-          Rect.fromLTRB(x - banda, rect.top, x + banda * .35, rect.bottom));
-    }, child: testo);
+    if (luce <= 0) return Opacity(opacity: 0, child: testo);
+    final distanza = 1 - luce;
+    return Transform.scale(scale: 1 - .63 * distanza * distanza, child: Opacity(
+      opacity: Curves.easeOut.transform(luce),
+      child: ImageFiltered(imageFilter: ImageFilter.blur(
+        sigmaX: 8 * distanza * distanza, sigmaY: 4 * distanza * distanza), child: testo)));
   }
 
   @override
@@ -145,9 +145,12 @@ class _OrbGiocaState extends State<OrbGioca> {
                 image: widget.secondaTrama == null ? null : DecorationImage(
                   image: AssetImage(widget.secondaTrama!), fit: BoxFit.cover, opacity: widget.fusione)),
                 child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
+                  gradient: RadialGradient(colors: [
+                    Color.lerp(const Color(0xAA18102B), const Color(0xF8060614), widget.ombraNucleo)!,
+                    Color.lerp(const Color(0x4417112C), const Color(0xCB100E22), widget.ombraNucleo)!,
+                  ]),
                 ),
                 child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Padding(padding: EdgeInsets.symmetric(horizontal: d * .075), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Opacity(opacity: widget.opacitaTitolo, child: Container(
