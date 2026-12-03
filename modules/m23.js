@@ -117,6 +117,83 @@
       sh.append(E('h3', null, 'Admin · Enigmi'), E('p', 'sub', 'Puoi correggere gli indizi delle bozze di Aethra. Il salvataggio non approva né pubblica.'), x, filtro, refresh, esporta, status, elenco);
       let dati = [], richieste = 0;
       const gestione = (p, body, get) => api(p, body, get, '/api/gestione/');
+      const pianoBox = E('details', 'affrow');
+      const piano = E('textarea'); piano.rows = 4; piano.style.width = '100%';
+      piano.setAttribute('aria-label', 'Piano di revisione JSON');
+      const verifica = E('button', 'btn sec', 'Verifica piano');
+      const conferma = E('input'); conferma.type = 'text'; conferma.autocomplete = 'off';
+      const confermaLabel = E('label', null, 'Per applicare il piano verificato scrivi APPLICA');
+      confermaLabel.append(conferma);
+      const esegui = E('button', 'btn', 'Applica le decisioni'); esegui.disabled = true;
+      const salvaEsiti = E('button', 'btn sec', 'Scarica esiti JSON'); salvaEsiti.disabled = true;
+      const pianoStato = E('p', 'hint'); pianoStato.setAttribute('role', 'status');
+      pianoBox.append(E('summary', null, 'Applica un piano di revisione'), E('p', 'sub', 'Solo bozze invariate. I rinvii e le eliminazioni richiedono un motivo. La cancellazione è definitiva.'), piano, verifica, confermaLabel, esegui, pianoStato, salvaEsiti);
+      sh.insertBefore(pianoBox, filtro);
+      const azioni = { approva: 'Gioco normale', espansioni: 'Riserva espansioni', tornei: 'Riserva tornei', rimanda: 'Rinvio', elimina: 'Eliminazione definitiva' };
+      let verificato = null, risultati = [];
+      const invalida = () => { verificato = null; esegui.disabled = true; conferma.value = ''; };
+      piano.oninput = invalida;
+      verifica.onclick = async () => {
+        invalida();
+        try {
+          const righe = JSON.parse(piano.value);
+          if (!Array.isArray(righe) || righe.length < 1 || righe.length > 250 ||
+              new Set(righe.map(r => r?.id)).size !== righe.length ||
+              !righe.every(r => /^aehtra-[1-9]\d{0,8}$/.test(r?.id || '') && Object.hasOwn(azioni, r.decisione) &&
+                typeof r.parola === 'string' && Array.isArray(r.indizi) && r.indizi.every(t => typeof t === 'string') &&
+                (!['rimanda', 'elimina'].includes(r.decisione) || (typeof r.motivo === 'string' && r.motivo.trim().length >= 12 && r.motivo.length <= 200)))) {
+            throw new Error('Piano non valido: controlla ID, decisioni e motivi.');
+          }
+          const sorgente = piano.value;
+          const live = await gestione('enigmi?filtro=nuovi', null, true);
+          if (piano.value !== sorgente) return;
+          const perId = new Map((live.enigmi || []).map(e => [e.id, e]));
+          const validi = righe.filter(r => {
+            const e = perId.get(r.id);
+            return e && e.stato === 'nuovo' && e.parola === r.parola && JSON.stringify(e.indizi) === JSON.stringify(r.indizi)
+              && (r.decisione !== 'approva' || !e.perEspansione);
+          });
+          verificato = validi.length ? validi : null;
+          const conta = Object.keys(azioni).map(az => [az, validi.filter(r => r.decisione === az).length]);
+          pianoStato.textContent = validi.length + ' azioni verificate · ' + conta.map(([az, v]) => azioni[az] + ': ' + v).join(' · ') + ' · Saltati: ' + (righe.length - validi.length);
+        } catch (err) { pianoStato.textContent = err.message; }
+      };
+      conferma.oninput = () => { esegui.disabled = !verificato || conferma.value !== 'APPLICA'; };
+      esegui.onclick = async () => {
+        if (!verificato || conferma.value !== 'APPLICA') return;
+        const righe = verificato; invalida(); risultati = []; salvaEsiti.disabled = true;
+        piano.disabled = verifica.disabled = conferma.disabled = true;
+        try {
+          for (const r of righe) {
+            const corpo = { id: r.id, atteso: { parola: r.parola, indizi: r.indizi } };
+            let rotta = 'enigma';
+            if (r.decisione === 'elimina' || r.decisione === 'rimanda') {
+              rotta = r.decisione === 'elimina' ? 'elimina' : 'rifai'; corpo.motivo = r.motivo;
+            } else {
+              corpo.stato = 'ok';
+              if (r.decisione !== 'approva') corpo.destinazione = r.decisione;
+            }
+            pianoStato.textContent = 'Applicazione: ' + risultati.length + '/' + righe.length + ' · ' + r.parola;
+            try {
+              const esito = await gestione(rotta, corpo);
+              if (esito.ok !== true) throw new Error('Risposta senza conferma.');
+              risultati.push({ id: r.id, parola: r.parola, decisione: r.decisione, esito: 'ok' });
+            } catch (err) { risultati.push({ id: r.id, parola: r.parola, decisione: r.decisione, esito: err.message }); }
+          }
+        } finally {
+          piano.disabled = verifica.disabled = conferma.disabled = false;
+          const ok = risultati.filter(r => r.esito === 'ok').length;
+          pianoStato.textContent = 'Concluso: ' + ok + '/' + righe.length + ' confermate dal server, ' + (righe.length - ok) + ' non confermate.';
+          salvaEsiti.disabled = !risultati.length;
+          carica();
+        }
+      };
+      salvaEsiti.onclick = () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(risultati, null, 2)], { type: 'application/json' }));
+        const a = E('a'); a.href = url; a.download = 'affinity-esiti-revisione.json';
+        sh.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
       esporta.onclick = () => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(dati.map(({ id, parola, indizi, stato, difficolta }) =>
           ({ id, parola, indizi, stato, difficolta })), null, 2)], { type: 'application/json' }));

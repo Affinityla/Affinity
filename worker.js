@@ -726,6 +726,14 @@ function chiaveEnigma(id) {
   return c ? "cb:" + c : null;
 }
 
+// Usata dal piano web: una bozza cambiata nel frattempo non va toccata.
+function stessaBozzaQuiz(v, b) {
+  if (b.atteso === undefined) return true;
+  return !!v && !v.propostaId && v.origine !== "giocatore" && !v.eliminato &&
+    (v.stato || "nuovo") === "nuovo" && (b.destinazione || !b.stato || !v.perEspansione) &&
+    v.parola === b.atteso?.parola && JSON.stringify(v.indizi) === JSON.stringify(b.atteso?.indizi);
+}
+
 export class Raccolta extends DurableObject {
   // Separazione di Aethra (1/12/2026): il server di Aethra copia da qui i suoi dati, a pagine,
   // con RPC (così passano anche i Float32Array). Si chiama solo dall'ingresso «Verifica».
@@ -1240,6 +1248,7 @@ export class Raccolta extends DurableObject {
     // «Scarta» = tutto l'enigma torna ad Aethra da rifare; quando torna l'admin lo trova in «Tornati da Aethra»
     if (pth === "/api/enigmi-rifai" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (b?.atteso !== undefined && !/^aehtra-[1-9]\d{0,8}$/.test(b?.id || "")) return Response.json({ errore: "Bozza non modificabile." }, { status: 409 });
       if (EcoR.ePropostaId(b.id)) {
         const r = await EcoR.decidi(this, b.id, { azione: "invia_aethra", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
         return Response.json(r.errore ? { errore: r.errore } : { ok: true }, { status: r.errore ? r.status : 200 });
@@ -1249,6 +1258,7 @@ export class Raccolta extends DurableObject {
       if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi) && e.indizi.length >= 3)
         v = { id: String(b.id).slice(0, 80), parola: e.parola.toLowerCase().trim().slice(0, 60), difficolta: String(e.difficolta || "normal").slice(0, 20), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), originali: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo", creato: new Date().toISOString() };
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      if (!stessaBozzaQuiz(v, b)) return Response.json({ errore: "Bozza cambiata: rivedila prima di applicare la decisione." }, { status: 409 });
       const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200) || "scartato dall'admin: rifallo meglio";
       await this.rifaiEnigma(k, v, motivo);
       return Response.json({ ok: true });
@@ -1256,6 +1266,7 @@ export class Raccolta extends DurableObject {
     // «Elimina» = via per sempre; Aethra riceve il perché e la storia, per non ripetere quella struttura
     if (pth === "/api/enigmi-elimina" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (b?.atteso !== undefined && !/^aehtra-[1-9]\d{0,8}$/.test(b?.id || "")) return Response.json({ errore: "Bozza non modificabile." }, { status: 409 });
       if (EcoR.ePropostaId(b.id)) {
         // rifiuto di una proposta: resta nella sua coda con il motivo, non arriva ad Aethra
         const r = await EcoR.decidi(this, b.id, { azione: "rifiuta", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
@@ -1266,6 +1277,7 @@ export class Raccolta extends DurableObject {
       if (!v && k && k.startsWith("cb:") && typeof e.parola === "string" && Array.isArray(e.indizi))
         v = { id: String(b.id).slice(0, 80), parola: e.parola.toLowerCase().trim().slice(0, 60), indizi: e.indizi.slice(0, 8).map((x) => String(x).slice(0, 300)), origine: "catalogo" };
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      if (!stessaBozzaQuiz(v, b)) return Response.json({ errore: "Bozza cambiata: rivedila prima di applicare la decisione." }, { status: 409 });
       const motivo = String(b.motivo || "").replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, 200);
       if (v.propostaId) await EcoR.seguiEnigma(st, v, "no", motivo);
       const giri = (v.rivisto || 0) + (v.rifatto || 0);
@@ -1501,6 +1513,7 @@ export class Raccolta extends DurableObject {
     }
     if (pth === "/api/enigmi-stato" && req.method === "POST") {
       const st = this.ctx.storage; let b; try { b = await req.json(); } catch (e) { return Response.json({ errore: "json" }, { status: 400 }); }
+      if (b?.atteso !== undefined && !/^aehtra-[1-9]\d{0,8}$/.test(b?.id || "")) return Response.json({ errore: "Bozza non modificabile." }, { status: 409 });
       if (EcoR.ePropostaId(b.id)) {
         if (b.stato !== "ok" && b.stato !== "no") return Response.json({ errore: "Stato non valido per una proposta." }, { status: 400 });
         const r = await EcoR.decidi(this, b.id, { azione: b.stato === "ok" ? "approva" : "rifiuta", motivo: b.motivo, motivoCodice: b.motivoCodice }, b.chi || "admin", Date.now());
@@ -1511,6 +1524,7 @@ export class Raccolta extends DurableObject {
       if (!k || !stato) return Response.json({ errore: "dati" }, { status: 400 });
       const v = await st.get(k);
       if (!v) return Response.json({ errore: "Enigma non trovato." }, { status: 404 });
+      if (!stessaBozzaQuiz(v, b)) return Response.json({ errore: "Bozza cambiata: rivedila prima di applicare la decisione." }, { status: 409 });
       // enigma destinato da Aethra a un'espansione: «Approva» lo mette lì; «Rendi gratis» (gratis: true) lo porta nel gioco normale
       if (stato === "ok" && v.stato !== "ok" && v.perEspansione && !b.destinazione) {
         if (b.gratis) { v.resoGratis = { t: new Date().toISOString(), chi: String(b.chi || "admin").slice(0, 30), da: v.perEspansione }; delete v.perEspansione; }
