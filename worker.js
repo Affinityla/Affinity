@@ -1844,7 +1844,7 @@ export class Raccolta extends DurableObject {
     // nel file). Verifichiamo il token come fa già il gioco (tokeninfo di Google), ma con
     // il Client ID web dedicato ad Aethra: chi si registra così non deve mai scegliere
     // una password, il nome arriva dal profilo Google la prima volta.
-    if (["/api/aehtra/account-google", "/api/aehtra/account-google-web"].includes(pth) && req.method === "POST") {
+    if (pth === "/api/aehtra/account-google" && req.method === "POST") {
       let j; try { j = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
       const idToken = String(j.idToken || "");
       if (!idToken) return J({ errore: "Token Google mancante." }, 400);
@@ -1862,9 +1862,8 @@ export class Raccolta extends DurableObject {
         await this.ctx.storage.put(chiave, acc);
       }
       const admin = (g.email_verified === true || g.email_verified === "true") && typeof g.email === "string" && g.email.toLowerCase() === (this.env.AETHRA_ADMIN_EMAIL || ADMIN_EMAIL_AEHTRA).toLowerCase();
-      const sessione = await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin: admin && pth !== "/api/aehtra/account-google-web" });
-      // La sessione web è solo chat: non emette né sostituisce la credenziale del pannello Lab.
-      if (!admin || pth === "/api/aehtra/account-google-web") return J({ ok: true, nome: acc.nome, sessione });
+      const sessione = await creaSessioneAehtra(this.ctx.storage, acc.nome, { conto: chiave, admin });
+      if (!admin) return J({ ok: true, nome: acc.nome, sessione });
       const chiaveAdmin = "lab-" + hex(crypto.getRandomValues(new Uint8Array(32)));
       const accesso = { impronta: await improntaToken(chiaveAdmin), sessione: await improntaToken(sessione), scade: Date.now() + DURATA_ACCESSO_LAB };
       await this.ctx.storage.transaction(async txn => {
@@ -5425,9 +5424,9 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       return stub.fetch(new Request("https://x/api/aehtra/account", { method: "POST", body: await req.text() }));
     }
-    if (["/api/aehtra/account-google", "/api/aehtra/account-google-web"].includes(u.pathname) && req.method === "POST") {
+    if (u.pathname === "/api/aehtra/account-google" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
-      return stub.fetch(new Request("https://x" + u.pathname, { method: "POST", body: await req.text() }));
+      return stub.fetch(new Request("https://x/api/aehtra/account-google", { method: "POST", body: await req.text() }));
     }
     if (u.pathname === "/api/aehtra/account-esci" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
