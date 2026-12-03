@@ -148,7 +148,7 @@ class NascitaOrbe extends CustomPainter {
       canvas.drawCircle(p, i % 9 == 0 ? .009 : .004,
           _p..color = _palette[i % 4].withValues(alpha: .54));
     }
-    final raccogli = _fase(t, .02, .285);
+    final raccogli = _fase(t, .105, .277);
     final scoppio = _fase(t, .277, .416);
     final gravita = _fase(t, .38, .69);
     final sfera = _fase(t, .61, .85);
@@ -233,8 +233,9 @@ class NascitaOrbe extends CustomPainter {
         final x = nucleo * (1.04 + .36 * f);
         final y = nucleo * (1.05 + .22 * f);
         final arco = Rect.fromLTRB(-x, -y, x, y);
-        bordo..color = Color.lerp(const Color(0xFFFFB77E), kOroChiaro, 1 - f)!
-            .withValues(alpha: vis * (1 - sfera) * (.93 - f * .63))
+        bordo
+          ..color = Color.lerp(const Color(0xFFFFB77E), kOroChiaro, 1 - f)!
+              .withValues(alpha: vis * (1 - sfera) * (.93 - f * .63))
           ..strokeWidth = .023 - .011 * f;
         c.drawArc(arco, math.pi + .15, math.pi - .28, false, bordo);
       }
@@ -254,11 +255,7 @@ class NascitaOrbe extends CustomPainter {
     for (var i = 0; i < cielo.gruppi.length; i++) {
       Offset? precedente;
       final origine = cielo.centri[i];
-      final compagno = cielo.centri[(i.isEven ? i + 1 : i - 1) % cielo.centri.length];
-      final fusione = _fase(t, .013, .185);
-      final coppia = Offset.lerp(origine, (origine + compagno) / 2, fusione)!;
-      final centroGruppo = _polare(coppia.direction + unione * 1.15,
-          coppia.distance * (1 - unione));
+      final ritardo = (i * 7 % 10) * .005;
       for (var j = 0; j < cielo.gruppi[i].length; j++) {
         final indice = i * 5 + j;
         final angolo = origine.direction + j * .085 + .48 * unione;
@@ -271,15 +268,50 @@ class NascitaOrbe extends CustomPainter {
         }
         final r = (1.28 + j * .21) * (1 - sfera) +
             (1.08 + .08 * math.sin(indice * 4.3)) * sfera;
-        final partenza = centroGruppo + cielo.gruppi[i][j] * (1 - unione);
+        final nodo = cielo.gruppi[i][j];
+        final scarto = _polare(nodo.direction + .56 * math.sin(indice * 2.4),
+            .20 + (indice % 4) * .085);
+        Offset frammento(double tempo) {
+          final rottura =
+              _fase(tempo, .032 + ritardo + j * .004, .115 + ritardo);
+          final caduta = _fase(tempo, .116 + ritardo + j * .003, .277);
+          final sciolto = origine + nodo + scarto * rottura;
+          // Velocità tangenziale diversa per stella, stesso fuoco di attrazione.
+          return _polare(
+              sciolto.direction + caduta * (.76 + (indice % 5) * .20),
+              sciolto.distance * (1 - caduta));
+        }
+
+        final partenza = t < .277 ? frammento(t) : Offset.zero;
         final espansa = _polare(angolo, onda * (1.65 + (indice % 7) * .15));
         final orbita = _orbita(spin, r, .27 + .69 * sfera);
         final p = Offset.lerp(partenza + espansa, orbita, gravita)!;
         final colore = _palette[i % 4];
         if (precedente != null && unione < 1) {
-          _linea(c, precedente, p, colore, .68 * (1 - unione), .009);
+          final taglio = .032 + ritardo + j * .004;
+          final crepa = _fase(t, taglio, taglio + .052);
+          if (crepa < 1) {
+            final lunghezza = .5 * (1 - crepa);
+            _linea(c, precedente, Offset.lerp(precedente, p, lunghezza)!,
+                colore, .85 * (1 - crepa), .012);
+            _linea(c, p, Offset.lerp(p, precedente, lunghezza)!, colore,
+                .85 * (1 - crepa), .012);
+            if (crepa > 0) {
+              final scheggia =
+                  Offset.lerp(precedente, p, .5)! + scarto * (.26 * crepa);
+              _stella(
+                  c, scheggia, .018 * math.sin(math.pi * crepa), kOroChiaro);
+            }
+          }
         }
         precedente = p;
+        if (unione > 0 && t < .277) {
+          final scia = math.sin(unione * math.pi);
+          final coda = frammento(t - .011);
+          final mezzo = frammento(t - .005);
+          _linea(c, coda, mezzo, colore, scia * .32, .012);
+          _linea(c, mezzo, p, colore, scia * .80, .018);
+        }
         if (gravita > 0 && sfera < 1) {
           final coda = _orbita(spin - .28 * gravita, r, .27 + .69 * sfera);
           _linea(c, Offset.lerp(partenza + espansa, coda, gravita)!, p, colore,

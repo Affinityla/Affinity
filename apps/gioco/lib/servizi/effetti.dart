@@ -14,7 +14,7 @@ class Effetti {
   static final bool _prova = Platform.environment.containsKey('FLUTTER_TEST');
 
   static AudioPlayer? _sfx, _calma, _calda;
-  static bool _musicaAccesa = false;
+  static bool _musicaAccesa = false, _sbloccoInPrimoPiano = false;
   static AppLifecycleListener? _ciclo;
 
   static void carica(SharedPreferences p) {
@@ -66,7 +66,7 @@ class Effetti {
     try {
       _calma ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
       _calda ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
-      await _calma!.play(AssetSource('suoni/musica_calma.mp3'), volume: .35);
+      await _calma!.play(AssetSource('suoni/musica_calma.mp3'), volume: _sbloccoInPrimoPiano ? 0 : .35);
       await _calda!.play(AssetSource('suoni/musica_calda.mp3'), volume: 0);
       _musicaAccesa = true;
       // fuori dall'app la musica si ferma, al ritorno riparte
@@ -93,13 +93,19 @@ class Effetti {
     } catch (_) {}
   }
 
+  /// Il silenzio tra impatto e buco nero fa parte della colonna sonora.
+  static Future<void> primoPianoSblocco(bool attivo) async {
+    _sbloccoInPrimoPiano = attivo;
+    await vicinanza(0);
+  }
+
   /// Da chiamare dopo ogni tentativo con la percentuale migliore (0-100).
   static Future<void> vicinanza(double pct) async {
     if (!_musicaAccesa) return;
     final caldo = ((pct - 20) / 70).clamp(0.0, 1.0);
     try {
-      await _calma!.setVolume(.35 * (1 - caldo * .7));
-      await _calda!.setVolume(.4 * caldo);
+      await _calma!.setVolume(_sbloccoInPrimoPiano ? 0 : .35 * (1 - caldo * .7));
+      await _calda!.setVolume(_sbloccoInPrimoPiano ? 0 : .4 * caldo);
     } catch (_) {}
   }
 }

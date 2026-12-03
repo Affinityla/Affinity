@@ -12,6 +12,7 @@ import '../widget/nascita_orbe.dart';
 
 /// La partita mostra questa scena dopo aver registrato la decima soluzione.
 class SbloccoClassica extends StatefulWidget {
+  static const durata = Duration(milliseconds: 10600);
   final List<String> parole;
   final VoidCallback onCerca, onHome, onRiepilogo;
 
@@ -28,13 +29,22 @@ class SbloccoClassica extends StatefulWidget {
 
 class _SbloccoClassicaState extends State<SbloccoClassica>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  static const durata = Duration(milliseconds: 8400);
+  static const durata = SbloccoClassica.durata;
   late final _tempo = AnimationController(vsync: this, duration: durata)
     ..addStatusListener(_stato);
   late final _cielo = CieloSblocco(widget.parole, GraficaVfx.qualita.value);
+  // L'implosione ha spazio per le fratture. Dal ritorno della luce,
+  // il disco e il titolo riprendono il ritmo della sequenza originale.
+  late final _cosmo = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: .277), weight: 4.12),
+    TweenSequenceItem(tween: Tween(begin: .277, end: .352), weight: .50),
+    TweenSequenceItem(tween: Tween(begin: .352, end: .39), weight: .86),
+    TweenSequenceItem(tween: Tween(begin: .39, end: 1), weight: 5.12),
+  ]).animate(_tempo);
   late final _trama =
-      CurvedAnimation(parent: _tempo, curve: const Interval(.65, .86));
+      CurvedAnimation(parent: _cosmo, curve: const Interval(.65, .86));
   AudioPlayer? _audio;
+  bool _musicaAbbassata = false;
   bool _pronta = false, _avviata = false, _attiva = true, _ridotta = false;
 
   @override
@@ -53,6 +63,8 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
     } else if (!_avviata && !_tempo.isCompleted) {
       _avviata = true;
       _tempo.forward();
+      _musicaAbbassata = true;
+      unawaited(Effetti.primoPianoSblocco(true));
       if (Effetti.suoni && !Platform.environment.containsKey('FLUTTER_TEST')) {
         unawaited(_preparaAudio());
       }
@@ -99,8 +111,15 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
   void _stato(AnimationStatus stato) {
     if (stato == AnimationStatus.completed) {
       unawaited(_sincronizzaAudio());
+      _ripristinaMusica();
       setState(() {});
     }
+  }
+
+  void _ripristinaMusica() {
+    if (!_musicaAbbassata) return;
+    _musicaAbbassata = false;
+    unawaited(Effetti.primoPianoSblocco(false));
   }
 
   void _salta() {
@@ -110,6 +129,7 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ripristinaMusica();
     _trama.dispose();
     _tempo.dispose();
     _audio?.dispose();
@@ -121,77 +141,105 @@ class _SbloccoClassicaState extends State<SbloccoClassica>
     final finita = _tempo.isCompleted;
     final scena = Scaffold(
       backgroundColor: kInchiostro,
-      body: Stack(fit: StackFit.expand, children: [
-        ExcludeSemantics(child: Image.asset(kImgNebulosa, fit: BoxFit.cover)),
-        const DecoratedBox(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-              Color(0xB207081A),
-              Color(0x79100D27),
-              Color(0xED060916)
-            ]))),
-        SafeArea(child: LayoutBuilder(builder: (context, box) {
-          final r = math.min(box.maxWidth * .28, box.maxHeight * .215);
-          final centro = Offset(box.maxWidth / 2, box.maxHeight * .43);
-          return Stack(fit: StackFit.expand, children: [
-            Positioned.fromRect(
-                rect: Rect.fromCircle(center: centro, radius: r),
-                child: FadeTransition(
-                    opacity: _trama,
-                    child: ClipOval(
-                        child: Image.asset(
-                            Aspetto.orbe == kImgSfondo
-                                ? kImgArte('osservatorio')
-                                : Aspetto.orbe,
-                            fit: BoxFit.cover,
-                            excludeFromSemantics: true)))),
-            RepaintBoundary(
-                child: CustomPaint(
-                    painter: NascitaOrbe(_tempo, _cielo, centro, r))),
-            if (!finita)
-              Positioned(
-                  top: 8,
-                  right: 12,
-                  child: TextButton(
-                      onPressed: _salta,
-                      child: const Text('Salta animazione',
-                          style: TextStyle(color: kTesto)))),
-            if (finita)
-              Positioned(
-                  left: 14,
-                  right: 14,
-                  top: centro.dy + r * 1.18,
-                  bottom: 4,
-                  child: SingleChildScrollView(
-                      child: Column(children: [
-                    Semantics(
-                        header: true,
-                        liveRegion: true,
-                        label: 'Classica 1v1 sbloccata',
-                        child: ExcludeSemantics(
-                            child: Text('Duelli online sbloccati',
-                                textAlign: TextAlign.center,
-                                style: serif(25, spacing: 0)))),
-                    const SizedBox(height: 14),
-                    ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 300),
-                        child: PulsanteOro('Cerca un avversario',
-                            onTap: widget.onCerca)),
-                    Wrap(alignment: WrapAlignment.center, children: [
-                      TextButton(
-                          onPressed: widget.onRiepilogo,
-                          child: const Text('Riepilogo partita')),
-                      TextButton(
-                          onPressed: widget.onHome,
-                          child: const Text('Torna alla Home')),
-                    ]),
+      body: LayoutBuilder(builder: (context, box) {
+        final bordo = MediaQuery.paddingOf(context);
+        final h = box.maxHeight - bordo.vertical;
+        final r = math.min((box.maxWidth - bordo.horizontal) * .28, h * .215);
+        final centro = Offset(
+            bordo.left + (box.maxWidth - bordo.horizontal) / 2,
+            bordo.top + h * .43);
+        return Stack(fit: StackFit.expand, children: [
+          AnimatedBuilder(
+            animation: _tempo,
+            child: Stack(fit: StackFit.expand, children: [
+              ExcludeSemantics(
+                  child: Image.asset(kImgNebulosa, fit: BoxFit.cover)),
+              const DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                    Color(0xB207081A),
+                    Color(0x79100D27),
+                    Color(0xED060916)
                   ]))),
-          ]);
-        })),
-      ]),
+              Positioned.fromRect(
+                  rect: Rect.fromCircle(center: centro, radius: r),
+                  child: FadeTransition(
+                      opacity: _trama,
+                      child: ClipOval(
+                          child: Image.asset(
+                              Aspetto.orbe == kImgSfondo
+                                  ? kImgArte('osservatorio')
+                                  : Aspetto.orbe,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true)))),
+              RepaintBoundary(
+                  child: CustomPaint(
+                      painter: NascitaOrbe(_cosmo, _cielo, centro, r))),
+            ]),
+            builder: (_, child) {
+              final sec = _tempo.value * durata.inMilliseconds / 1000;
+              double fase(double inizio, double fine) => Curves.easeInOut
+                  .transform(((sec - inizio) / (fine - inizio)).clamp(0, 1));
+              final spinta = fase(.7, 4.12) * (1 - fase(4.34, 5.47));
+              final urto = fase(3.35, 4.12) * (1 - fase(4.12, 4.64));
+              final tremore = 4.6 * urto;
+              final buio = fase(4.57, 4.70) * (1 - fase(5.08, 5.53));
+              return Stack(fit: StackFit.expand, children: [
+                Transform.translate(
+                    offset: Offset(tremore * math.sin(sec * 61),
+                        tremore * .68 * math.sin(sec * 83)),
+                    child: Transform.scale(
+                        scale: 1 + .10 * spinta,
+                        alignment: const Alignment(0, -.14),
+                        child: child)),
+                if (buio > 0)
+                  ColoredBox(color: Colors.black.withValues(alpha: buio)),
+              ]);
+            },
+          ),
+          if (!finita)
+            Positioned(
+                top: bordo.top + 8,
+                right: bordo.right + 12,
+                child: TextButton(
+                    onPressed: _salta,
+                    child: const Text('Salta animazione',
+                        style: TextStyle(color: kTesto)))),
+          if (finita)
+            Positioned(
+                left: bordo.left + 14,
+                right: bordo.right + 14,
+                top: centro.dy + r * 1.18,
+                bottom: bordo.bottom + 4,
+                child: SingleChildScrollView(
+                    child: Column(children: [
+                  Semantics(
+                      header: true,
+                      liveRegion: true,
+                      label: 'Classica 1v1 sbloccata',
+                      child: ExcludeSemantics(
+                          child: Text('Duelli online sbloccati',
+                              textAlign: TextAlign.center,
+                              style: serif(25, spacing: 0)))),
+                  const SizedBox(height: 14),
+                  ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: PulsanteOro('Cerca un avversario',
+                          onTap: widget.onCerca)),
+                  Wrap(alignment: WrapAlignment.center, children: [
+                    TextButton(
+                        onPressed: widget.onRiepilogo,
+                        child: const Text('Riepilogo partita')),
+                    TextButton(
+                        onPressed: widget.onHome,
+                        child: const Text('Torna alla Home')),
+                  ]),
+                ]))),
+        ]);
+      }),
     );
     if (!_ridotta) return scena;
     return TweenAnimationBuilder<double>(

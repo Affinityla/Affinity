@@ -182,7 +182,7 @@ void main() {
         expect(ripreso!.soloRisolti, 10);
         await tester.tap(find.text('Salta animazione'));
       } else {
-        for (var i = 0; i < 10; i++) {
+        for (var i = 0; i <= SbloccoClassica.durata.inSeconds; i++) {
           await tester.pump(const Duration(seconds: 1));
         }
       }
@@ -216,6 +216,21 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+
+  testWidgets('Il taglio al nero mantiene Salta e non ritarda lo sblocco', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: SbloccoClassica(
+      parole: const ['candela', 'bicchiere'], onHome: () {}, onRiepilogo: () {}, onCerca: () {},
+    )));
+    final nero = find.byWidgetPredicate((w) => w is ColoredBox && w.color == Colors.black);
+    await tester.pump(const Duration(milliseconds: 4120));
+    expect(nero, findsNothing);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(nero, findsOneWidget);
+    await tester.tap(find.text('Salta animazione'));
+    await tester.pump();
+    expect(nero, findsNothing);
+    expect(find.text('Cerca un avversario'), findsOneWidget);
+  });
 
   testWidgets('Riduci movimento apre il finale accessibile anche a schermo piccolo', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
