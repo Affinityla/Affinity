@@ -116,6 +116,7 @@ export async function registraTappa(cx, b) {
   if (risolta && ![enigma.parola, ...(enigma.forme || [])].some(v => norma(v) === norma(b.parola))) return Response.json({ errore: 'Soluzione non confermata.' }, { status: 409 });
   const risultato = await st.transaction(async txn => {
     const p = await progresso(txn, uid, id);
+    if (!p.esplorate.includes(enigma.id) || risolta && !p.risolte.includes(enigma.id)) p.aggiornato = new Date(ora).toISOString();
     p.esplorate = [...new Set([...p.esplorate, enigma.id])];
     if (risolta) p.risolte = [...new Set([...p.risolte, enigma.id])];
     if (!p.premio && avventura && avventura.tappe.every(t => p.esplorate.includes(t.enigma))) {

@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:affinity/schermate/espansioni.dart';
 import 'package:affinity/schermate/avventura_espansione.dart';
 import 'package:affinity/schermate/progetto_avventura.dart';
 import 'package:affinity/schermate/revisione_cieca.dart';
@@ -90,6 +94,17 @@ Map<String, dynamic> avventuraProva(Gioco g, int esplorate) {
     'progresso': {'esplorate': e.take(esplorate).map((e) => e.id).toList(), 'risolte': e.take(esplorate > 0 ? esplorate - 1 : 0).map((e) => e.id).toList(), 'premio': false}};
 }
 
+Map<String, dynamic> episodioStorie(Gioco g, {bool possiede = true, bool demoGiocata = false, int lette = 5}) {
+  final originale = avventuraProva(g, lette), a = originale['avventura'], e = g.catalogo.base.take(10).toList();
+  return {'titolo': originale['titolo'], 'id': originale['id'], 'possiede': possiede,
+    'taglia': 'medio', 'stato': possiede ? 'ritirato' : 'pronto', 'prezzoMonete': 280,
+    'numeroEnigmi': 10, 'racconto': {'scena':'osservatorio', 'premio':a['premio'], 'prologo':a['prologo'],
+      'capitoli':[for(final c in a['capitoli']) {'titolo': c['titolo'], 'tappe':5}]},
+    'demo': {...e.first.toJson(), 'prima': 'Una debole luce arriva dalla cupola.', 'dopo': 'Una luce risponde oltre le montagne.'},
+    'demoGiocata': demoGiocata, 'enigmi': [if (possiede) for (final x in e) x.toJson()],
+    if (possiede) ...{'avventura': a, 'progresso': originale['progresso']}};
+}
+
 void main() {
   setUpAll(() async {
     await _font('AffinitySans', ['assets/caratteri/DMSans.ttf']);
@@ -102,6 +117,10 @@ void main() {
 
 
   final viste = <String, Widget Function(Gioco)>{
+    'StorieRiprendi': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g)]),
+    'StorieNuovoLettore': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g,possiede:false)]),
+    'StorieBiblioteca': (g) => EspansioniNegozio(gioco:g,storie:true,soloBiblioteca:true,catalogoProva:[episodioStorie(g)]),
+    'StorieDopoDemo': (g) => SchermataStorie(gioco:g,catalogoProva:[episodioStorie(g,possiede:false,demoGiocata:true)]),
     'AvventuraNarrativa': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 0), enigmi: g.catalogo.base.take(10).toList()),
     'AvventuraCapitoloDue': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 5), enigmi: g.catalogo.base.take(10).toList()),
     'AvventuraEpilogo': (g) => SchermataAvventuraEspansione(gioco: g, pacchetto: avventuraProva(g, 10), enigmi: g.catalogo.base.take(10).toList()),
@@ -315,7 +334,34 @@ void main() {
         expect(tester.getTopLeft(tastiera), posizione,
           reason: 'Leggere tutti gli indizi mantiene ferma la tastiera');
       }
+      if (voce.key == 'StorieDopoDemo') {
+        await tester.tap(find.text('Continua la storia')); await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Sblocca le altre 9 tappe · 280 monete'), findsOneWidget);
+      }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('galleria/${compatta ? '320' : '390'}/${voce.key}.png'));
+      if (voce.key == 'SchermataHome' || voce.key == 'SchermataAltreModalita') {
+        final link = find.text(voce.key == 'SchermataHome' ? 'Storie' : 'Apri Storie');
+        await tester.ensureVisible(link); await tester.tap(link); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
+        expect(find.byType(SchermataStorie), findsOneWidget);
+        expect(find.text('Detective'), findsOneWidget); expect(find.text('Avventura'), findsOneWidget);
+        await tester.ensureVisible(find.text('Espansioni')); await tester.tap(find.text('Espansioni')); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text('La mia biblioteca'), findsOneWidget);
+      }
+      if (voce.key == 'StorieRiprendi' || voce.key == 'StorieBiblioteca') {
+        final link = voce.key == 'StorieRiprendi' ? find.text('Riprendi · Scoperta 6') : find.text('Capitolo 2 · Riprendi');
+        await tester.ensureVisible(link); await tester.tap(link); await tester.pump(); await tester.pump(const Duration(milliseconds: 650));
+        await tester.pump(); await tester.pump(const Duration(milliseconds: 650));
+        final partita = tester.widget<SchermataPartita>(find.byType(SchermataPartita));
+        expect(partita.enigma.id, g.catalogo.base[5].id);
+      }
+      if (voce.key == 'StorieNuovoLettore') {
+        await tester.tap(find.text('Prova la prima tappa')); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
+        expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).enigma.id, g.catalogo.base.first.id);
+      }
+      if (voce.key == 'StorieDopoDemo') {
+        await tester.tap(find.text('Torna a Storie')); await tester.pump(); await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text('Continua la storia'), findsOneWidget);
+      }
       if (voce.key == 'AvventuraNarrativa') {
         final prima = find.widgetWithText(ListTile, '1. Scoperta 1');
         final seconda = find.widgetWithText(ListTile, '2. Scoperta 2');
@@ -350,4 +396,39 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+  testWidgets('Acquisto e riapertura di Storie dallo stesso account', (tester) async {
+    tester.view.physicalSize = Platform.environment['AFFINITY_SCHERMO'] == 'compatto' ? const Size(320,690) : const Size(390,844);
+    tester.view.devicePixelRatio = 1; addTearDown(tester.view.reset);
+    final directory = Directory.systemTemp.createTempSync('affinity-biblioteca');
+    addTearDown(() => directory.deleteSync(recursive:true));
+    PathProviderPlatform.instance = _Percorsi(directory.path); SharedPreferences.setMockInitialValues({});
+    late Gioco g;
+    int acquisti = 0;
+    final client = MockClient((req) async {
+      final risposta = switch (req.url.path) {
+        '/api/acc/espansioni' => {'pacchetti': [episodioStorie(g,possiede:acquisti > 0,demoGiocata:true,lette:1)]},
+        '/api/acc/espansione-acquista' => {'ok':true, 'saldo':{'monete':420}, 'numero':++acquisti},
+        '/api/acc/io' => {'profilo':{'codice':'AFF-LETT','nick':'lettrice'}},
+        _ => <String,dynamic>{},
+      };
+      return http.Response(jsonEncode(risposta), 200, headers:{'content-type':'application/json; charset=utf-8'});
+    });
+    Future<void> avvia() async {
+      await tester.runAsync(() async { g = await http.runWithClient(Gioco.carica, () => client); });
+      g.account.token = 'sessione-di-test'; g.account.codice = 'AFF-LETT';
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity,home: SchermataStorie(gioco:g)));
+      await tester.pump(); await tester.pump(const Duration(milliseconds:500));
+    }
+    await avvia(); await tester.tap(find.text('Continua la storia')); await tester.pump(); await tester.pump(const Duration(milliseconds:400));
+    await tester.tap(find.text('Sblocca le altre 9 tappe · 280 monete')); await tester.pump(); await tester.pump(const Duration(milliseconds:650));
+    await tester.pump(); await tester.pump(const Duration(milliseconds:650));
+    expect(acquisti,1);
+    expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).enigma.id,g.catalogo.base[1].id);
+    await tester.pumpWidget(const SizedBox()); await tester.pump(const Duration(minutes:2));
+    await avvia(); await tester.tap(find.text('Riprendi · Scoperta 2')); await tester.pump(); await tester.pump(const Duration(milliseconds:650));
+    await tester.pump(); await tester.pump(const Duration(milliseconds:650));
+    expect(tester.widget<SchermataPartita>(find.byType(SchermataPartita)).enigma.id,g.catalogo.base[1].id);
+    expect(acquisti,1); await tester.pumpWidget(const SizedBox()); await tester.pump(const Duration(minutes:2));
+  });
+
 }

@@ -1,3 +1,4 @@
+import 'espansioni.dart' show SchermataStorie;
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
@@ -51,6 +52,10 @@ class _SchermataAltreModalitaState extends State<SchermataAltreModalita> {
             arte: kImgArte('avventura'), icona: Icons.wb_twilight_rounded,
             azione: completata ? 'Completata' : 'Gioca il Daily',
             onTap: completata ? null : _daily),
+          const SizedBox(height: 16),
+          CartaDestinazione(titolo: 'Storie', descrizione: 'Detective, Avventura e la tua biblioteca di espansioni.',
+            arte: kImgArte('atlante'), icona: Icons.auto_stories_rounded, azione: 'Apri Storie',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStorie(gioco: g)))),
           const SizedBox(height: 16),
           CartaDestinazione(titolo: 'Minigiochi', descrizione: 'Catena, Intruso, Ponte, Ordina e Svela. Scegli la tua prossima sfida.',
             arte: kImgArte('lanterne'), icona: Icons.sports_esports_rounded,

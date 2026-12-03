@@ -1,3 +1,4 @@
+import '../servizi/segnalibro_storie.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -43,7 +44,8 @@ int stelleDa(Partita p) => !p.risolta ? 0 : p.indiziUsati <= 2 ? 3 : p.indiziUsa
 
 class SchermataAvventura extends StatefulWidget {
   final Gioco gioco;
-  const SchermataAvventura({super.key, required this.gioco});
+  final bool riprendi;
+  const SchermataAvventura({super.key, required this.gioco, this.riprendi = false});
   @override
   State<SchermataAvventura> createState() => _SchermataAvventuraState();
 }
@@ -56,8 +58,25 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
   int _stelleMondo(Mondo m) => m.livelli.fold(0, (t, e) => t + (_stelle[e.id] ?? 0));
   bool _sbloccato(int i) => i == 0 || _stelleMondo(_mondi[i - 1]) >= 15;
 
+  @override
+  void initState() {
+    super.initState();
+    final b = SegnalibroStorie.leggi(widget.gioco, 'mondo');
+    final i = _mondi.indexWhere((m) => m.tema == b['tema']);
+    if (i < 0 || !_sbloccato(i)) return;
+    _aperto = i;
+    final m = _mondi[i], k = m.livelli.indexWhere((e) => e.id == b['enigma']);
+    if (widget.riprendi && k >= 0 && (k == 0 || (_stelle[m.livelli[k-1].id] ?? 0) > 0)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _gioca(m, k); });
+    }
+  }
+  void _segna(Mondo m, int k) {
+    SegnalibroStorie.tocca(widget.gioco, 'mondi');
+    SegnalibroStorie.scrivi(widget.gioco, 'mondo', {'tema': m.tema, 'livello': k, 'enigma': m.livelli[k].id});
+  }
   Future<void> _gioca(Mondo m, int k) async {
     final g = widget.gioco, e = m.livelli[k];
+    _segna(m, k);
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SchermataPartita(
         gioco: g,
@@ -70,6 +89,16 @@ class _SchermataAvventuraState extends State<SchermataAvventura> {
             final prima = _stelle[e.id] ?? 0;
             _stelle[e.id] = s;
             g.progressi.guadagna('avventura', (s - prima) * 5);
+            g.progressi.salva();
+          }
+          if (s > 0) {
+            final prossimo = m.livelli.indexWhere((e) => (_stelle[e.id] ?? 0) == 0);
+            if (prossimo >= 0) { _segna(m, prossimo); }
+            else {
+              final indice = _mondi.indexOf(m) + 1;
+              if (indice < _mondi.length && _sbloccato(indice)) { _segna(_mondi[indice], 0); }
+              else { g.prefs.remove(SegnalibroStorie.chiave(g, 'mondo')); }
+            }
           }
         },
       ),

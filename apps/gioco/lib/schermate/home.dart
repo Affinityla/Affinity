@@ -1,3 +1,4 @@
+import 'espansioni.dart' show SchermataStorie;
 import '../widget/sigillo_stellare.dart';
 import '../widget/marchio.dart';
 import 'dart:async';
@@ -511,6 +512,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                     child: _Hero(
                       onClassificata: () => _apri(SchermataDuello(gioco: g, cercaSubito: true)),
                       onClassica: () => _apri(SchermataDuello(gioco: g, cercaSubito: true, classificata: false)),
+                      onStorie: () => _apri(SchermataStorie(gioco: g)),
                       onSolo: () => _apri(SchermataModalita(gioco: g, soloFocus: true)),
                       onTornei: () => _apri(SchermataCompetizioni(gioco: g)),
                       onParty: () => _apri(SchermataPartyHub(gioco: g)),
@@ -611,13 +613,13 @@ class _Pallino extends StatelessWidget {
 
 /// Hub principale: una sola grande orbe online, con accessi rapidi alle attività.
 class _Hero extends StatefulWidget {
-  final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onAethra;
+  final VoidCallback onClassificata, onClassica, onSolo, onTornei, onParty, onRuota, onAethra, onStorie;
   const _Hero({
     required this.onClassificata,
     required this.onClassica,
     required this.onSolo,
     required this.onTornei,
-    required this.onParty,
+    required this.onParty, required this.onStorie,
     required this.onRuota,
     required this.onAethra,
   });
@@ -666,6 +668,12 @@ class _HeroState extends State<_Hero> {
               icona: Icons.groups_rounded, colore: kCiano, onTap: widget.onParty)),
           ]),
         ])),
+        Positioned(top: 4, left: 4, child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(backgroundColor: const Color(0xE321183C),
+            foregroundColor: kOroChiaro, side: const BorderSide(color: kBordoOro),
+            minimumSize: const Size(88, 44)),
+          icon: const Icon(Icons.auto_stories_rounded, size: 20), label: Text('Storie', style: serif(19)),
+          onPressed: widget.onStorie)),
         Positioned(top: 5, right: 6, child: _PulsanteRuotaHome(onTap: widget.onRuota)),
       ]);
 }

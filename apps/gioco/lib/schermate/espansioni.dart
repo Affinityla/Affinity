@@ -1,3 +1,7 @@
+import 'avventura.dart' show SchermataAvventura;
+import 'detective.dart';
+import 'profilo.dart';
+import '../servizi/segnalibro_storie.dart';
 import 'avventura_espansione.dart';
 import '../widget/figura_atlante.dart';
 import 'allenamento.dart';
@@ -8,6 +12,8 @@ import '../servizi/dati.dart';
 import '../tema.dart';
 import '../widget/avatar.dart';
 import 'partita.dart';
+
+part 'storie.dart';
 
 (String, Emblema, Color) _copertina(Object? taglia) => switch (taglia) {
   'grande' => ('cittadella', Emblema.arena, Color(0xFFFFC782)),
@@ -56,7 +62,9 @@ class _Frontespizio extends StatelessWidget {
 /// Il server restituisce soltanto pacchetti completi e approvati.
 class EspansioniNegozio extends StatefulWidget {
   final Gioco gioco;
-  const EspansioniNegozio({super.key, required this.gioco});
+  final bool storie, soloBiblioteca;
+  @visibleForTesting final List<Map<String, dynamic>>? catalogoProva;
+  const EspansioniNegozio({super.key, required this.gioco, this.storie = false, this.soloBiblioteca = false, this.catalogoProva});
   @override
   State<EspansioniNegozio> createState() => _EspansioniNegozioState();
 }
@@ -64,7 +72,7 @@ class EspansioniNegozio extends StatefulWidget {
 class _EspansioniNegozioState extends State<EspansioniNegozio> {
   List<Map<String, dynamic>> _pacchetti = [];
   bool _occupato = false, _caricamento = false;
-  String? _errore;
+  String? _errore, _tokenLista;
 
   @override
   void initState() {
@@ -73,10 +81,13 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
   }
 
   Future<void> _carica() async {
-    if (!widget.gioco.account.registrato) return;
+    if (widget.catalogoProva != null) { setState(() => _pacchetti = widget.catalogoProva!); return; }
+    final token = widget.gioco.account.token;
+    if (_tokenLista != token) { _tokenLista = token; _pacchetti = []; }
+    if (token == null) { setState(() { _pacchetti = []; _errore = null; _caricamento = false; }); return; }
     setState(() { _caricamento = true; _errore = null; });
     final (j, e) = await widget.gioco.account.acc('espansioni');
-    if (!mounted) return;
+    if (!mounted || token != widget.gioco.account.token) return;
     setState(() {
       _caricamento = false;
       if (e != null || j == null) _errore = 'Catalogo non disponibile.';
@@ -110,7 +121,7 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     final costo = (pacchetto['prezzoMonete'] as num? ?? 0).toInt();
     if (costo <= 0) return;
     final demo = _demo(pacchetto);
-    final si = await showDialog<bool>(
+    final scelta = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF201941),
@@ -132,35 +143,52 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
           Text('$costo monete · Gli enigmi resteranno nella tua collezione.', style: const TextStyle(color: kOroChiaro)),
         ]),
         actions: [
-          if(demo!=null) TextButton(onPressed:() async {
-            if (pacchetto['demo'] is Map) {
-              final acc = widget.gioco.account;
-              final codice = acc.codice;
-              Future<void>? registrazione;
-              await Navigator.of(c).push(MaterialPageRoute(builder: (_) => SchermataPartita(
-                gioco: widget.gioco, enigma: demo, modo: Modo.classic, titolo: 'PRIMA TAPPA GRATUITA',
-                etichettaUscita: 'Espansione', etichettaContinua: 'Continua', avventura: true,
-                onFine: (p) { registrazione = acc.accInCoda('espansione-tappa', {
-                  'id': pacchetto['id'], 'demo': true, 'enigma': demo.id, 'risolta': p.risolta,
-                  'parola': p.risolta ? demo.parola : '', 'account': codice}); })));
-              await registrazione;
-              if (registrazione != null && c.mounted) {
-                await showDialog<void>(context: c, builder: (fine) => AlertDialog(scrollable: true,
-                  title: Text('La prima scoperta', style: serif(23)), content: Text(pacchetto['demo']['dopo'].toString()),
-                  actions: [TextButton(onPressed: () => Navigator.pop(fine), child: const Text('Torna all’espansione'))]));
-              }
-            } else {
-              await Navigator.of(c).push(MaterialPageRoute(builder:(pagina)=>Allenamento(
-                gioco:widget.gioco,enigma:demo,titolo:'Enigma dimostrativo',esci:()=>Navigator.pop(pagina),
-                azioni:(_)=>PulsanteOro('Torna all’album',onTap:()=>Navigator.pop(pagina)))));
-            }
-          },child:Text(pacchetto['demo'] is Map ? 'Gioca la prima tappa gratuita' : 'Prova un enigma gratuito')),
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conferma', style: TextStyle(color: kOroChiaro))),
+          if (demo != null) TextButton(onPressed: () => Navigator.pop(c, 'demo'),
+              child: Text(pacchetto['demo'] is Map ? 'Gioca la prima tappa gratuita' : 'Prova un enigma gratuito')),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Indietro')),
+          FilledButton(onPressed: () => Navigator.pop(c, 'compra'), child: Text('Acquista · $costo monete')),
         ],
       ),
     );
-    if (si != true || !mounted) return;
+    if (!mounted) return;
+    if (scelta == 'demo' && demo != null) {
+      if (pacchetto['demo'] is Map) { await _provaStoria(pacchetto); }
+      else { await Navigator.push(context, MaterialPageRoute(builder: (pagina) => Allenamento(
+        gioco: widget.gioco, enigma: demo, titolo: 'Enigma dimostrativo', esci: () => Navigator.pop(pagina),
+        azioni: (_) => PulsanteOro('Torna all’album', onTap: () => Navigator.pop(pagina))))); }
+    } else if (scelta == 'compra') { await _compra(pacchetto); }
+  }
+
+  Future<void> _provaStoria(Map<String, dynamic> p) async {
+    if (_occupato || p['demo'] is! Map || p['possiede'] == true) return;
+    final e = _demo(p)!;
+    final g = widget.gioco, account = g.account.codice;
+    Future<void>? registrazione;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataPartita(
+      gioco: g, enigma: e, modo: Modo.classic, titolo: 'PRIMA TAPPA GRATUITA',
+      etichettaUscita: 'Espansione', etichettaContinua: 'Continua', avventura: true,
+      onFine: (risultato) { registrazione = g.account.accInCoda('espansione-tappa', {
+        'id': p['id'], 'demo': true, 'enigma': e.id, 'risolta': risultato.risolta,
+        'parola': risultato.risolta ? e.parola : '', 'account': account}); })));
+    if (registrazione == null) return;
+    await registrazione;
+    if (!mounted || g.account.codice != account) return;
+    await _fineDemo(p);
+  }
+
+  Future<void> _fineDemo(Map<String, dynamic> p) async {
+    final compra = await showDialog<bool>(context: context, builder: (c) => _FinaleDemo(pacchetto: p));
+    if (!mounted) return;
+    if (compra == true) { await _compra(p); return; }
+    if (compra == false && widget.soloBiblioteca) { Navigator.pop(context); return; }
+    if (compra == false && !widget.storie) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStorie(gioco: widget.gioco)));
+    }
+    if (mounted) await _carica();
+  }
+
+  Future<void> _compra(Map<String, dynamic> pacchetto) async {
+    if (_occupato || !widget.gioco.account.registrato || pacchetto['possiede'] == true) return;
     setState(() => _occupato = true);
     final (j, err) = await widget.gioco.account.acc('espansione-acquista', {'id': pacchetto['id']});
     if (j != null) widget.gioco.account.applicaSaldo(j['saldo']);
@@ -173,13 +201,13 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     for (final aggiornato in _pacchetti) {
       if (aggiornato['id'] == pacchetto['id'] && aggiornato['possiede'] == true) {
-        await _apri(aggiornato);
+        await _apri(aggiornato, riprendi: widget.storie);
         break;
       }
     }
   }
 
-  Future<void> _apri(Map<String, dynamic> pacchetto) async {
+  Future<void> _apri(Map<String, dynamic> pacchetto, {bool riprendi = false}) async {
     if (pacchetto['possiede'] != true) {
       await _acquista(pacchetto);
       return;
@@ -203,19 +231,24 @@ class _EspansioniNegozioState extends State<EspansioniNegozio> {
       transitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 460),
       reverseTransitionDuration: riduci ? Duration.zero : const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => pacchetto['avventura'] is Map
-        ? SchermataAvventuraEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi)
+        ? SchermataAvventuraEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi, riprendi: riprendi)
         : _AlbumEspansione(gioco: widget.gioco, pacchetto: pacchetto, enigmi: enigmi),
       transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation,
         child: ScaleTransition(scale: Tween(begin: .93, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child)),
     ));
-    if (mounted) setState(() {});
+    if (mounted) await _carica();
   }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => widget.storie ? _paginaStorie(context) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
-          child: Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('Espansioni di Aethra', style: serif(21, color: kOroTitolo)),
+            TextButton.icon(icon: const Icon(Icons.auto_stories_outlined, size: 18), label: const Text('Apri Storie'), onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => SchermataStorie(gioco: widget.gioco)));
+              if (mounted) await _carica();
+            })]),
         ),
         if (_caricamento && _pacchetti.isEmpty)
           const LinearProgressIndicator(semanticsLabel: 'Caricamento delle espansioni')

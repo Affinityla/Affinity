@@ -1,3 +1,4 @@
+import '../servizi/segnalibro_storie.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:motore_gioco/motore_gioco.dart';
@@ -13,13 +14,13 @@ class SchermataAvventuraEspansione extends StatefulWidget {
   final Gioco gioco;
   final Map<String, dynamic> pacchetto;
   final List<Enigma> enigmi;
-  final bool anteprima;
+  final bool anteprima, riprendi;
   const SchermataAvventuraEspansione(
       {super.key,
       required this.gioco,
       required this.pacchetto,
       required this.enigmi,
-      this.anteprima = false});
+      this.anteprima = false, this.riprendi = false});
   @override
   State<SchermataAvventuraEspansione> createState() => _AvventuraState();
 }
@@ -43,6 +44,11 @@ class _AvventuraState extends State<SchermataAvventuraEspansione> {
       _applica(confermato);
       _premio = confermato['premio'] == true;
       if (widget.gioco.account.registrato) _sincronizza();
+      if (widget.riprendi) WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final i = _tappe.indexWhere((t) => !_esplorate.contains(t['enigma']));
+        if (i >= 0) _gioca(i, diretta: true);
+      });
     }
   }
 
@@ -85,13 +91,14 @@ class _AvventuraState extends State<SchermataAvventuraEspansione> {
                 ]));
   }
 
-  Future<void> _gioca(int indice) async {
+  Future<void> _gioca(int indice, {bool diretta = false}) async {
     if (_occupato) return;
     final t = _tappe[indice];
     final e = widget.enigmi.where((e) => e.id == t['enigma']).firstOrNull;
     if (e == null) return;
     setState(() => _occupato = true);
-    await _scena(t['titolo'].toString(), t['prima'].toString());
+    if (!widget.anteprima) SegnalibroStorie.tocca(widget.gioco, widget.pacchetto['id'].toString());
+    if (!diretta) await _scena(t['titolo'].toString(), t['prima'].toString());
     if (!mounted) return;
     Partita? partita;
     bool visitata = false;
