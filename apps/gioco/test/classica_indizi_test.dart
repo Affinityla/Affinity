@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/home.dart';
+import 'package:affinity/schermate/fine.dart';
 import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
 import 'package:affinity/schermate/club.dart';
@@ -61,6 +62,36 @@ void main() {
       await font.load();
     }
   });
+  for (final risolta in [true, false]) {
+    testWidgets('Riepilogo con statistiche provvisorie, vittoria = $risolta', (tester) async {
+      final g = await preparaGioco(tester);
+      final e = g.catalogo.base.first;
+      g.difficoltaVere[e.parola] = {'livello': 'normal', 'provvisorio': true};
+      final partita = Partita(e, g.sasd);
+      if (risolta) {
+        partita.prova(e.parola);
+      } else {
+        partita.arrenditi();
+      }
+      await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => mostraFineGioco(context, partita, g, const Ricompensa()),
+          child: const Text('Apri risultato')),
+      )));
+      await tester.tap(find.text('Apri risultato'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+      expect(find.text(risolta ? 'Hai trovato la parola' : 'La parola era'), findsOneWidget);
+      await tester.tap(find.text('Home'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Apri risultato'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
+
   testWidgets('Percorso iniziale: dieci risposte distinte, salvataggio e Classica separata', (tester) async {
     final g = await preparaGioco(tester);
     final intro = g.prossimoSolo!;

@@ -8,6 +8,7 @@ class SchermataCrediti extends StatelessWidget {
   const SchermataCrediti({super.key});
 
   static const voci = <(String, String)>[
+    ('Colonna sonora e suoni di gioco', 'Musica originale per AFFINITY. Registrazioni strumentali di Versilian Studios e dei collaboratori di VSCO 2 Community Edition, CC0 1.0.'),
     ('Caratteri tipografici', 'DM Sans e Cormorant Garamond. SIL Open Font License 1.1.'),
     ('Vettori delle parole', 'Derivati da fastText cc.it.300 (Facebook AI Research), licenza CC BY-SA 3.0. I vettori del gioco sono un\'opera derivata distribuita con la stessa licenza.'),
     ('Dizionario, definizioni e sinonimi', 'Wikizionario italiano (it.wiktionary.org) tramite wiktextract e kaikki.org, licenza CC BY-SA 4.0. Le equivalenze tra parole e il dizionario sono opere derivate con la stessa licenza.'),

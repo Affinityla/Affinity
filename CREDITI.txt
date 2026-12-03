@@ -116,3 +116,5 @@ v1.83 Nessuna nuova fonte (amici e sfide dirette, inviti con premio, leghe setti
 --- Modelli (aggiornato 1/12/2026) ---
 Aehtra: Qwen3.5-9B (Alibaba Cloud, Apache 2.0), sul pod RedHatAI/Qwen3.5-9B-quantized.w4a16 (Apache 2.0). Voce: Qwen3-TTS-12Hz-1.7B-Base (Apache 2.0).
 Le attribuzioni sono anche nell'app: Impostazioni → Crediti e licenze.
+
+Musica ambient e segnali di gioco: composizione e montaggio per AFFINITY con campioni VSCO 2 Community Edition (Versilian Studios e collaboratori, CC0 1.0). https://github.com/sgossner/VSCO-2-CE

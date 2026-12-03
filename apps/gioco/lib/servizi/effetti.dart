@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +15,15 @@ class Effetti {
   /// Nelle prove automatiche non c'è audio.
   static final bool _prova = Platform.environment.containsKey('FLUTTER_TEST');
 
-  static AudioPlayer? _sfx, _calma, _calda;
+  static final _voci = List<AudioPlayer?>.filled(2, null);
+  static int _voce = 0;
+  static final _varianti = <String, int>{};
+  static final _casuale = math.Random();
+  static AudioPlayer? _calma, _calda;
+  static Future<void> _operazioneMusica = Future.value();
+  static double _mix = 0, _obiettivo = 0;
+  static int _transizione = 0;
+  static bool _visibile = true;
   static bool _musicaAccesa = false, _sbloccoInPrimoPiano = false;
   static AppLifecycleListener? _ciclo;
 
@@ -55,57 +65,94 @@ class Effetti {
   static Future<void> suono(String nome) async {
     if (!suoni || _prova) return;
     try {
-      _sfx ??= AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-      await _sfx!.stop();
-      await _sfx!.play(AssetSource('suoni/$nome.mp3'), volume: .7);
+      var file = nome;
+      if (const {'freddo', 'vicino', 'tocco'}.contains(nome)) {
+        final precedente = _varianti[nome];
+        final indice = precedente == null ? 0 : (precedente + 1 + _casuale.nextInt(2)) % 3;
+        _varianti[nome] = indice;
+        if (indice != 0) file = '${nome}_${indice + 1}';
+      }
+      final i = _voce++ % _voci.length;
+      final player = _voci[i] ??= AudioPlayer();
+      await player.stop();
+      if (suoni) await player.play(AssetSource('suoni/$file.mp3'), volume: .7);
     } catch (_) {}
   }
 
-  static Future<void> avviaMusica() async {
-    if (!musica || _prova || _musicaAccesa) return;
-    try {
-      _calma ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
-      _calda ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
-      await _calma!.play(AssetSource('suoni/musica_calma.mp3'), volume: _sbloccoInPrimoPiano ? 0 : .35);
-      await _calda!.play(AssetSource('suoni/musica_calda.mp3'), volume: 0);
-      _musicaAccesa = true;
-      // fuori dall'app la musica si ferma, al ritorno riparte
-      _ciclo ??= AppLifecycleListener(
-        onHide: () {
-          _calma?.pause();
-          _calda?.pause();
-        },
-        onShow: () {
-          if (_musicaAccesa) {
-            _calma?.resume();
-            _calda?.resume();
-          }
-        },
-      );
-    } catch (_) {}
+  static Future<void> avviaMusica() {
+    if (!musica || _prova) return Future.value();
+    return _operazioneMusica = _operazioneMusica.then((_) async {
+      if (!musica || _musicaAccesa) return;
+      final calma = _calma ??= AudioPlayer(), calda = _calda ??= AudioPlayer();
+      try {
+        _ciclo ??= AppLifecycleListener(
+          onHide: () => _visibilita(false),
+          onShow: () => _visibilita(true),
+        );
+        await Future.wait([calma.setReleaseMode(ReleaseMode.loop), calda.setReleaseMode(ReleaseMode.loop)]);
+        await Future.wait([
+          calma.setSource(AssetSource('suoni/musica_calma.mp3')),
+          calda.setSource(AssetSource('suoni/musica_calda.mp3')),
+        ]);
+        if (!musica) return;
+        _mix = _obiettivo;
+        await _volumi();
+        _musicaAccesa = true;
+        if (_visibile) await Future.wait([calma.resume(), calda.resume()]);
+      } catch (_) {
+        _musicaAccesa = false;
+        try { await Future.wait([calma.stop(), calda.stop()]); } catch (_) {}
+      }
+    });
   }
 
-  static Future<void> fermaMusica() async {
-    _musicaAccesa = false;
-    try {
-      await _calma?.stop();
-      await _calda?.stop();
-    } catch (_) {}
+  static void _visibilita(bool visibile) {
+    _visibile = visibile;
+    _operazioneMusica = _operazioneMusica.then((_) async {
+      if (!_musicaAccesa) return;
+      try {
+        for (final player in [_calma!, _calda!]) {
+          if (_visibile && musica) { await player.resume(); } else { await player.pause(); }
+        }
+      } catch (_) {}
+    });
   }
 
-  /// Il silenzio tra impatto e buco nero fa parte della colonna sonora.
+  static Future<void> fermaMusica() {
+    ++_transizione;
+    return _operazioneMusica = _operazioneMusica.then((_) async {
+      _musicaAccesa = false;
+      try { await _calma?.stop(); await _calda?.stop(); } catch (_) {}
+    });
+  }
+
+  static Future<void> _volumi() => Future.wait([
+    _calma!.setVolume(_sbloccoInPrimoPiano ? 0 : .58 * (1 - .20 * _mix)),
+    _calda!.setVolume(_sbloccoInPrimoPiano ? 0 : .49 * _mix),
+  ]);
+
   static Future<void> primoPianoSblocco(bool attivo) async {
     _sbloccoInPrimoPiano = attivo;
-    await vicinanza(0);
+    if (_musicaAccesa) {
+      try { await _volumi(); } catch (_) {}
+    }
   }
 
-  /// Da chiamare dopo ogni tentativo con la percentuale migliore (0-100).
   static Future<void> vicinanza(double pct) async {
-    if (!_musicaAccesa) return;
     final caldo = ((pct - 20) / 70).clamp(0.0, 1.0);
+    if (_obiettivo == caldo) return;
+    _obiettivo = caldo;
+    final id = ++_transizione;
+    if (!_musicaAccesa) return;
+    final prima = _mix;
     try {
-      await _calma!.setVolume(_sbloccoInPrimoPiano ? 0 : .35 * (1 - caldo * .7));
-      await _calda!.setVolume(_sbloccoInPrimoPiano ? 0 : .4 * caldo);
+      for (var passo = 1; passo <= 12; passo++) {
+        if (id != _transizione || !_musicaAccesa || !musica) return;
+        final t = passo / 12;
+        _mix = prima + (caldo - prima) * t * t * (3 - 2 * t);
+        await _volumi();
+        if (passo < 12) await Future<void>.delayed(const Duration(milliseconds: 60));
+      }
     } catch (_) {}
   }
 }

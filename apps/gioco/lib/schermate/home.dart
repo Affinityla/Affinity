@@ -1,3 +1,4 @@
+import '../servizi/effetti.dart';
 import 'espansioni.dart' show SchermataStorie;
 import '../widget/sigillo_stellare.dart';
 import '../widget/marchio.dart';
@@ -261,6 +262,7 @@ class _SchermataHomeState extends State<SchermataHome> {
       if (mounted && v != null) setState(() => _versioneNuova = v);
     });
     g.pubblicita.avvia();
+    Effetti.avviaMusica();
     g.scaricaEnigmiAehtra().then((n) {
       if (mounted) setState(() => _nuoviArrivati = n);
     });

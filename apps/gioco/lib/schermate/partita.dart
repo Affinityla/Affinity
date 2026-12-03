@@ -462,6 +462,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _p.mostraIndizio();
         _impulso(EventoVfx.indizio);
       });
+      Effetti.suono('tocco');
       return;
     }
     _sbloccoInCorso = true;
@@ -472,6 +473,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _p.mostraIndizio();
         _impulso(EventoVfx.indizio);
       });
+      Effetti.suono('tocco');
       _mostra(_regista.indizio(_p.indiziVisibili));
       _ponteDalTentativo();
     } finally {

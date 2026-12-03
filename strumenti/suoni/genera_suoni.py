@@ -1,78 +1,145 @@
-"""Genera i suoni e la musica ambient di AFFINITY (sintesi, nessun file di terzi).
-Uso: python3 genera_suoni.py <cartella di uscita>   (serve ffmpeg per l'mp3)"""
-import os, subprocess, sys, wave
+"""Rigenera le due parti della colonna sonora e i sei segnali di gioco.
+Uso: python3 strumenti/suoni/genera_suoni.py
+Richiede numpy, scipy e ffmpeg. I campioni VSCO 2 CE (CC0) sono salvati in /tmp.
+"""
+import subprocess
+import tempfile
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import quote
+from urllib.request import urlopen
+
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 SR = 44100
-OUT = sys.argv[1] if len(sys.argv) > 1 else "."
+OUT = Path(__file__).resolve().parents[2] / 'apps/gioco/assets/suoni'
+CACHE = Path(tempfile.gettempdir()) / 'affinity-vsco-4403009'
+SOURCE = 'https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/'
+rng = np.random.default_rng(599)
+
+# Le note sono scritte in altezza MIDI. Ogni strumento usa registrazioni in più registri.
+BANK = {
+    'piano': {n: f'Keys/Upright Nr1/UR1_{k}_pp_RR1.wav' for n,k in
+              [(48,'C3'), (55,'G3'), (60,'C4'), (67,'G4'), (72,'C5')]},
+    'arpa': {n: f'Strings/Harp/KSHarp_{k}_mf.wav' for n,k in
+             [(55,'G3'), (62,'D4'), (69,'A4'), (72,'C5'), (76,'E5')]},
+    'cello': {n: f'Strings/Cello Section/susvib/susvib_{k}_v1_1.wav' for n,k in
+              [(36,'C1'), (40,'E1'), (43,'G1'), (50,'D2'), (57,'A2')]},
+    'pizz': {n: f'Strings/Cello Section/pizzT/pizzT_{k}_v1_RR1.wav' for n,k in
+             [(43,'G1'), (50,'D2'), (57,'A2')]},
+    'legno': {i: f'VSCO 1 Percussion/varWood/log_drum/slitdrum0_ppp_{i}.wav' for i in [1,2,3]},
+    'metallo': {1: 'VSCO 1 Percussion/varMetal/triangle/2/triangle2_hit_p.wav'},
+}
 
 
-def env(n, a=0.005, r=0.3):
-    t = np.arange(n) / SR
-    e = np.minimum(1, t / a) * np.exp(-t / r)
-    return e
+@lru_cache(maxsize=24)
+def campione(path):
+    CACHE.mkdir(exist_ok=True)
+    file = CACHE / path.replace('/', '-')
+    if not file.exists():
+        with urlopen(SOURCE + quote(path), timeout=35) as risposta:
+            data = risposta.read()
+        if data[:4] != b'RIFF':
+            raise ValueError(path)
+        file.write_bytes(data)
+    raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(file),'-ac','2','-ar',str(SR),'-f','f32le','-'])
+    v = np.frombuffer(raw, '<f4').reshape(-1,2)
+    attacco = np.flatnonzero(np.max(np.abs(v), axis=1) > np.max(np.abs(v)) * .012)[0]
+    v = v[max(0, attacco - 500):]
+    return v / max(.003, np.abs(v).max())
 
 
-def tono(f, dur, r=0.3, armoniche=(1, .35, .12)):
-    n = int(SR * dur); t = np.arange(n) / SR
-    s = sum(a * np.sin(2 * np.pi * f * (k + 1) * t) for k, a in enumerate(armoniche))
-    return s * env(n, r=r)
+def suona(bus, quando, strumento, nota, durata, volume, pan=0, attacco=.009, coda=.24):
+    radice = min(BANK[strumento], key=lambda k: abs(k-nota))
+    v = campione(BANK[strumento][radice])
+    passo = 2 ** ((nota-radice)/12)
+    tempo = np.arange(min(round(durata*SR), int((len(v)-1)/passo))) / SR
+    pos = tempo * SR * passo
+    segnale = np.column_stack([np.interp(pos, np.arange(len(v)), canale) for canale in v.T])
+    inv = np.minimum(1, tempo/attacco) * np.minimum(1, np.maximum(0,(tempo[-1]-tempo)/coda))
+    segnale *= (inv*volume)[:,None] * np.sqrt([1-pan,1+pan])
+    # Riporta le risonanze della chiusura all'inizio del loop.
+    inizio = round(quando * SR) % len(bus)
+    prima = min(len(bus)-inizio, len(segnale))
+    bus[inizio:inizio+prima] += segnale[:prima]
+    if prima < len(segnale):
+        bus[:len(segnale)-prima] += segnale[prima:]
 
 
-def mix(*parti):
-    n = max(len(p) + o for p, o in parti)
-    out = np.zeros(n)
-    for p, o in parti:
-        out[o:o + len(p)] += p
-    return out
+def stanza(bus, loop):
+    # Prime riflessioni e coda diffusa, lasciando leggibile l'attacco originale.
+    riverbero = np.zeros_like(bus)
+    for tempo in [.031,.049,.079,.117,.164,.213,.297,.396,.533,.689,.84,1.08]:
+        ritardo = int(SR*tempo)
+        if ritardo >= len(bus):
+            continue
+        riflesso = np.roll(bus[:,::-1],ritardo,axis=0)
+        if not loop:
+            riflesso[:ritardo] = 0
+        riverbero += riflesso * (.115*np.exp(-2.8*tempo))
+    return bus + sosfilt(butter(2,3400,fs=SR,output='sos'),riverbero,axis=0)
 
 
-def salva(nome, x, vol=0.6, bitrate="96k"):
-    x = x / (np.max(np.abs(x)) + 1e-9) * vol
-    w = os.path.join(OUT, nome + ".wav")
-    with wave.open(w, "w") as f:
-        f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR)
-        f.writeframes((x * 32767).astype(np.int16).tobytes())
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", w, "-b:a", bitrate, os.path.join(OUT, nome + ".mp3")], check=True)
-    os.remove(w)
+def salva(nome, bus, loop=False):
+    x = stanza(bus, loop).astype('<f4')
+    if not loop:
+        n = min(len(x), int(.09*SR))
+        x[-n:] *= np.linspace(1,0,n)[:,None]
+    subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-',
+        '-codec:a','libmp3lame','-b:a','128k' if loop else '112k',str(OUT/(nome+'.mp3'))],
+        input=x.tobytes(),check=True)
 
 
-o = lambda s: int(SR * s)
-# tasto / tentativo: un tocco morbido
-salva("tocco", tono(880, .12, r=.04, armoniche=(1, .2)), vol=.35)
-# tentativo freddo: nota bassa e breve
-salva("freddo", tono(330, .25, r=.08), vol=.4)
-# vicino: due note che salgono
-salva("vicino", mix((tono(660, .3, r=.12), 0), (tono(990, .4, r=.15), o(.09))), vol=.5)
-# trovata: arpeggio luminoso (do-mi-sol-do)
-salva("trovata", mix(*[(tono(f, 1.2, r=.45), o(i * .09)) for i, f in enumerate([523.25, 659.25, 783.99, 1046.5])]), vol=.6)
-# moneta: due campanelli acuti
-salva("moneta", mix((tono(1318.5, .35, r=.1, armoniche=(1, .5, .2)), 0), (tono(1975.5, .5, r=.15, armoniche=(1, .4)), o(.07))), vol=.45)
-# persa: nota che scende
-n = o(.9); t = np.arange(n) / SR
-salva("persa", np.sin(2 * np.pi * (440 - 160 * t) * t) * env(n, r=.35), vol=.35)
+def musica():
+    # Otto frasi con respiri di lunghezze diverse. La parte calda risponde al piano sulle stesse armonie.
+    durate = [8.4,8.0,9.0,8.6,8.0,9.1,8.5,9.4]
+    armonie = [
+        (38,[57,62,64,69]), (35,[54,59,62,66]), (43,[55,59,62,69]), (40,[55,59,64,66]),
+        (38,[54,57,62,66]), (42,[54,57,61,64]), (43,[55,59,62,66]), (45,[52,57,62,64])]
+    melodie = [[69,66,64], [62,61], [59,62,69], [67,66], [69,73,71], [69,64], [66,62,59], [64,62]]
+    calma = np.zeros((round(sum(durate)*SR),2), np.float32)
+    calda = np.zeros_like(calma)
+    inizio = 0
+    for i, (durata,(basso, accordo),frase) in enumerate(zip(durate,armonie,melodie)):
+        suona(calma,inizio-.21,'cello',basso,5.9+rng.uniform(-.45,.65),.15,-.14,.92,1.15)
+        suona(calma,inizio+.18,'piano',basso+12,4.6,.19,-.12)
+        for t,nota,vel in zip([.73,2.38,4.21], frase, [.31,.23,.21]):
+            suona(calma,inizio+t+rng.uniform(-.16,.19),'piano',nota,3.8,vel,.07)
+        if i in (0,2,4,7):
+            suona(calma,inizio+durata-1.42,'arpa',accordo[1],3.1,.105,.26)
+        suona(calda,inizio+.36,'cello',accordo[0]-12,5.65,.21,.18,.81,1.06)
+        for t,nota in zip([1.54,2.87,5.10,6.38], [accordo[0],accordo[2],accordo[3],accordo[1]]):
+            suona(calda,inizio+t+rng.uniform(-.14,.16),'arpa',nota,3.1,rng.uniform(.14,.20),.22)
+        inizio += durata
+    salva('musica_calma',calma,True)
+    salva('musica_calda',calda,True)
 
 
-def pad(accordi, dur=32.0, luce=0.0):
-    """Musica ambient in loop: accordi lenti con battimenti, il finale si ricollega all'inizio."""
-    n = o(dur); t = np.arange(n) / SR; x = np.zeros(n)
-    passo = dur / len(accordi)
-    for i, acc in enumerate(accordi):
-        c = np.clip(1 - np.abs((t - (i + .5) * passo) / passo), 0, 1) ** 1.5  # dissolvenza tra accordi
-        c += np.clip(1 - np.abs((t - (i + .5) * passo + dur) / passo), 0, 1) ** 1.5
-        c += np.clip(1 - np.abs((t - (i + .5) * passo - dur) / passo), 0, 1) ** 1.5
-        for f in acc:
-            for d in (-0.6, 0.6):
-                x += c * (np.sin(2 * np.pi * (f + d) * t) + luce * .4 * np.sin(2 * np.pi * 2 * (f + d) * t))
-    # scintillii lontani nella versione «calda»
-    if luce > 0:
-        rng = np.random.default_rng(7)
-        for s in rng.uniform(0, dur - 2, 14):
-            f = rng.choice([1046.5, 1174.7, 1318.5, 1568.0]); k = o(s); m = o(1.6)
-            x[k:k + m] += .5 * tono(f, 1.6, r=.6, armoniche=(1,))
-    return x
+def effetti():
+    # Le tre articolazioni brevi cambiano esecuzione e dinamica, mantenendo identificabile l'evento.
+    for i in range(3):
+        variante = '' if i == 0 else f'_{i+1}'
+        for nome,durata in [('tocco',.34),('freddo',.74),('vicino',1.18)]:
+            x = np.zeros((round(durata*SR),2),np.float32)
+            if nome == 'tocco':
+                suona(x,0,'legno',i+1,.16,.28,attacco=.002,coda=.07)
+            if nome == 'freddo':
+                suona(x,0,'pizz',[48,50,47][i],.60,.39,-.06,attacco=.004,coda=.22)
+            if nome == 'vicino':
+                suona(x,0,'arpa',[62,62,66][i],.83,.40,-.12)
+                suona(x,[.16,.19,.14][i],'piano',[69,66,69][i],.86,.31,.16)
+            salva(nome+variante,x)
+    for nome,durata,note in [
+        ('trovata',3.3,[(0,'cello',50,2.7,.21),(.03,'piano',62,2.3,.46),(.27,'arpa',69,2.0,.38),(.64,'piano',73,2.3,.37),(.70,'arpa',76,1.8,.18)]),
+        ('moneta',1.04,[(0,'arpa',74,.72,.34),(.08,'metallo',1,.75,.22)]),
+        ('persa',2.0,[(0,'piano',57,1.6,.34),(.34,'cello',50,1.5,.20)])]:
+        x = np.zeros((round(durata*SR),2),np.float32)
+        for t,strumento,nota,lung,vol in note:
+            suona(x,t,strumento,nota,lung,vol)
+        salva(nome,x)
 
 
-salva("musica_calma", pad([[110, 164.8, 220, 261.6], [98, 146.8, 196, 246.9], [87.3, 130.8, 174.6, 220], [98, 146.8, 196, 293.7]]), vol=.5, bitrate="64k")
-salva("musica_calda", pad([[130.8, 196, 261.6, 329.6], [146.8, 220, 293.7, 370], [123.5, 185, 246.9, 311.1], [130.8, 196, 261.6, 392]], luce=1.0), vol=.5, bitrate="64k")
-print("ok")
+if __name__ == '__main__':
+    musica()
+    effetti()

@@ -18,6 +18,21 @@ import '../widget/voto_enigma.dart';
 String _linkSfida(Enigma enigma) =>
     'https://affinity.sascau1607.workers.dev/e/${Uri.encodeComponent(enigma.id)}';
 
+String? _statisticheDifficolta(Map<String, dynamic>? dati) {
+  if (dati == null) return null;
+  final livello = Enigma.nomiDifficolta[dati['livello']];
+  if (livello == null) return null;
+  final giocate = dati['g'], vinte = dati['v'], indizi = dati['i'];
+  if (dati['provvisorio'] == true || giocate is! num || !giocate.isFinite || giocate <= 0 ||
+      vinte is! num || !vinte.isFinite || vinte < 0 || vinte > giocate ||
+      indizi is! num || !indizi.isFinite || indizi < 0) {
+    return 'Difficoltà stimata · $livello';
+  }
+  final percentuale = (vinte / giocate * 100).round();
+  return 'Difficoltà $livello · La trova il $percentuale% dei giocatori, '
+      'in media con ${indizi.toStringAsFixed(1).replaceAll('.', ',')} indizi';
+}
+
 /// Fine partita nello stile del gioco web: la parola, la definizione (resta leggibile
 /// finché non si va avanti), stelle e punti. Restituisce true per il prossimo enigma.
 Future<bool> mostraFineGioco(BuildContext context, Partita p, Gioco g, Ricompensa r, {String? uscita, String? continua, Commento? commento, bool percorsoSolo = false}) async {
@@ -141,11 +156,9 @@ class _Fine extends StatelessWidget {
             ),
             child: Text(e.definizione, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4, color: kTesto)),
           ),
-          if (g.difficoltaVere[e.parola] case final dv?) ...[
+          if (_statisticheDifficolta(g.difficoltaVere[e.parola]) case final descrizione?) ...[
             const SizedBox(height: 6),
-            Text(
-                'Difficoltà vera: ${Enigma.nomiDifficolta[dv['livello']] ?? '—'} · la trova il ${(100 * (dv['v'] as num) / (dv['g'] as num)).round()}% dei giocatori, '
-                'in media con ${(dv['i'] as num).toStringAsFixed(1).replaceAll('.', ',')} indizi',
+            Text(descrizione,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kSmorto, fontSize: 12.5)),
           ],
