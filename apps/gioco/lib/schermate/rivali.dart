@@ -9,6 +9,12 @@ const _ritratti = {
   'teo': 'cartografo',
   'lia': 'viaggiatrice',
   'nico': 'alchimista',
+  'ada': 'astronoma', 'elia': 'pilota', 'iris': 'bibliotecaria',
+  'leo': 'viaggiatrice', 'gine': 'gufo', 'ario': 'monaco',
+  'maia': 'sirena', 'remo': 'cartografo', 'clea': 'volpe',
+  'enzo': 'alchimista', 'zita': 'drago', 'aldo': 'cartografo',
+  'ines': 'sirena', 'noe': 'robot', 'dina': 'drago',
+  'ivan': 'pilota', 'vera': 'viaggiatrice', 'ugo': 'gufo',
 };
 
 Widget _ritratto(Map p, double raggio) {
@@ -48,6 +54,7 @@ class RivaliClassica extends StatefulWidget {
 class _RivaliClassicaState extends State<RivaliClassica> {
   Map<String, dynamic>? dati;
   String? errore;
+  String ricerca = '';
 
   @override
   void initState() {
@@ -71,7 +78,7 @@ class _RivaliClassicaState extends State<RivaliClassica> {
     if (aggiornati != null) {
       setState(() => dati = aggiornati);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Personalità aggiornata per le prossime partite.')));
+          .showSnackBar(const SnackBar(content: Text('Profilo aggiornato per le prossime partite.')));
     } else {
       await carica();
     }
@@ -87,6 +94,7 @@ class _RivaliClassicaState extends State<RivaliClassica> {
       ]));
     if (dati == null) return const Center(child: CircularProgressIndicator());
     final rivali = (dati!['rivali'] as List).whereType<Map>();
+    final visibili = rivali.where((p) => "${p['nome']} ${p['nick']}".toLowerCase().contains(ricerca));
     final recenti = (dati!['recenti'] as List).whereType<Map>();
     return RefreshIndicator(
         onRefresh: carica,
@@ -96,11 +104,14 @@ class _RivaliClassicaState extends State<RivaliClassica> {
             children: [
               Text('Circuito dei rivali', style: serif(23, color: kOroChiaro)),
               const SizedBox(height: 6),
-              const Text(
-                  'Ogni due ore due rivali simulati giocano una Classificata. Una vittoria vale 3 punti, un pareggio 1.',
-                  style: TextStyle(color: kSmorto)),
+              Text('${rivali.length} rivali simulati. Una vittoria nel circuito vale 3 punti, un pareggio 1.',
+                  style: const TextStyle(color: kSmorto)),
+              if (widget.admin && rivali.length > 10)
+                TextField(decoration: const InputDecoration(labelText: 'Cerca per nome o nickname', prefixIcon: Icon(Icons.search)),
+                  onChanged: (v) => setState(() => ricerca = v.trim().toLowerCase())),
+              if (visibili.isEmpty && ricerca.isNotEmpty) const Text('Nessun rivale trovato.'),
               const SizedBox(height: 12),
-              for (final p in rivali)
+              for (final p in visibili)
                 Pannello(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
@@ -150,6 +161,8 @@ class _TaraturaState extends State<_Taratura> {
     ('curiosita', 'Probabilità di esplorare una pista alternativa', 0, 100, '%'),
   ];
   late final valori = <String, int>{for (final c in campi) c.$1: widget.profilo[c.$1] as int};
+  late String nome = widget.profilo['nome'] as String;
+  late String nick = widget.profilo['nick'] as String;
   bool salva = false;
   String? errore;
 
@@ -159,9 +172,15 @@ class _TaraturaState extends State<_Taratura> {
       errore = null;
     });
     final (j, e) = await widget.gioco.account.acc('rivali-calibra',
-        {'id': widget.profilo['id'], 'revisione': widget.profilo['revisione'] ?? 0, ...valori});
+        {'id': widget.profilo['id'], 'nome': nome.trim(), 'nick': nick.trim().toLowerCase(), 'revisione': widget.profilo['revisione'] ?? 0, ...valori});
     if (!mounted) return;
     if (j != null && e == null) {
+      final confermato = (j['rivali'] as List?)?.whereType<Map>().any((p) =>
+          p['id'] == widget.profilo['id'] && p['nome'] == nome.trim() && p['nick'] == nick.trim().toLowerCase());
+      if (confermato != true) {
+        setState(() { salva = false; errore = 'Il server non ha confermato il nuovo nome.'; });
+        return;
+      }
       Navigator.pop(context, j);
       return;
     }
@@ -182,6 +201,12 @@ class _TaraturaState extends State<_Taratura> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    TextFormField(initialValue: nome, enabled: !salva, maxLength: 24,
+                        decoration: const InputDecoration(labelText: 'Nome del profilo'),
+                        onChanged: (v) => nome = v),
+                    TextFormField(initialValue: nick, enabled: !salva, maxLength: 16,
+                        autocorrect: false, decoration: const InputDecoration(labelText: 'Nickname pubblico', prefixText: '@'),
+                        onChanged: (v) => nick = v),
                     for (final c in campi) ...[
                       Text('${c.$2} · ${valori[c.$1]}${c.$5}', style: const TextStyle(color: kTesto)),
                       Slider(

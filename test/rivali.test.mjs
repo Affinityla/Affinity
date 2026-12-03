@@ -76,8 +76,42 @@ test('la taratura richiede il ruolo admin, isola i profili e respinge un salvata
   assert.equal((await api(a,admin,priv,richiesta)).status,409);
   assert.ok((await api(a,admin,priv,{...richiesta,ritmo:-2,revisione:1})).status>=400);
   const pubblico=(await api(a,u,'rivali-circuito')).j.rivali;
-  assert.equal(pubblico.length,6);
+  assert.equal(pubblico.length,24);
+  assert.equal(new Set(pubblico.map(p=>p.nick)).size,24);
   assert.equal(pubblico[0].ritmo,undefined);
+});
+
+test('rinomina stabile, nickname univoco e compatibilità con il pannello precedente',async()=>{
+  const a=crea(), st=a.U.ctx.storage, admin=await a.giocatore('Curatore',{admin:true}), u=await a.giocatore('Giulia');
+  const salva=corpo=>api(a,admin,'rivali-calibra',corpo);
+  const {id,...p}=(await api(a,admin,'rivali-calibra')).j.rivali[0];
+  const base={...p,id,revisione:0};
+  await st.put('de:bot:'+id,1070);
+  assert.equal((await salva({...base,nick:'giulia'})).status,409);
+  assert.equal((await salva({...base,nick:'milo-blu'})).status,409);
+  assert.equal((await salva({...base,nome:' '})).status,400);
+  assert.equal((await salva({...base,nick:' astro_LUCE ',nome:'Astra'})).status,200);
+  const lista=(await api(a,u,'classifica',{tipo:'duelli'})).j.classifica;
+  assert.deepEqual([lista[0].nick,lista[0].nome,lista[0].valore],['astro_luce','Astra',1070]);
+  assert.equal((await api(a,u,'profilo',{nick:'astro_luce',nome:'Giulia'})).status,409);
+  const {ritmo,pazienza,precisione,curiosita}=p;
+  const vecchio=await salva({id,ritmo,pazienza,precisione,curiosita,revisione:1});
+  assert.equal(vecchio.j.rivali.find(x=>x.id===id).nick,'astro_luce');
+  assert.equal((await salva({...base,revisione:2,nick:'astro-verde'})).status,200);
+  assert.equal((await api(a,u,'profilo',{nick:'astro_luce',nome:'Giulia'})).status,200);
+});
+
+test('la cadenza migra dal vecchio slot e ruota tutti i 24 rivali nel circuito',async()=>{
+  const a=crea(), st=a.U.ctx.storage;
+  assets(a);
+  const inizio=7200000*1000;
+  await st.put('rivali:circuito',{slot:1000,stat:{},recenti:[]});
+  await a.U.incontroRivali(inizio);
+  assert.equal((await st.get('rivali:circuito')).recenti.length,0);
+  for (let n=1;n<=24;n++) await a.U.incontroRivali(inizio+n*900000);
+  const c=await st.get('rivali:circuito');
+  assert.equal(Object.keys(c.stat).length,24);
+  assert.equal(Object.values(c.stat).reduce((somma,p)=>somma+p.partite,0),48);
 });
 
 test('il circuito registra mosse effettive e punti una volta per fascia, senza esporre le soluzioni',async()=>{

@@ -13,13 +13,31 @@ const definizioni = [
   ['teo','teo-rame','Teo','Cartografo di Perseo. Confronta più piste prima di scegliere.',16,2,82,28],
   ['lia','lia-menta','Lia','Botanica di Cassiopea. Esplora volentieri parole insolite.',11,3,63,70],
   ['nico','nico-polare','Nico','Orologiaio del Cigno. Cerca il dettaglio decisivo.',13,2,86,12],
+  ["ada", "ada-prisma", "Ada", "Scompone ogni indizio in forme e colori.", 17, 2, 84, 24],
+  ["elia", "elia-vento", "Elia", "Cambia rotta quando una pista si raffredda.", 9, 4, 58, 77],
+  ["iris", "iris-seta", "Iris", "Raccoglie dettagli piccoli come punti di ricamo.", 15, 2, 79, 20],
+  ["leo", "leo-onda", "Leo", "Cerca un ritmo comune tra le parole.", 7, 4, 53, 60],
+  ["gine", "gine-salvia", "Ginevra", "Le prime ipotesi nascono dalle cose che crescono.", 18, 2, 81, 35],
+  ["ario", "ario-lente", "Ario", "Torna su un indizio prima di chiedere il prossimo.", 20, 5, 85, 14],
+  ["maia", "maia-ambra", "Maia", "Si lascia guidare dalle immagini più insolite.", 12, 3, 65, 84],
+  ["remo", "remo-faro", "Remo", "Prova una direzione alla volta con pazienza.", 19, 3, 80, 22],
+  ["clea", "clea-corda", "Clea", "Segue le associazioni come accordi di una melodia.", 10, 4, 61, 57],
+  ["enzo", "enzo-pietra", "Enzo", "Misura con calma la distanza tra due significati.", 21, 2, 89, 13],
+  ["zita", "zita-neve", "Zita", "Fa tentativi rapidi e cambia spesso prospettiva.", 8, 3, 57, 79],
+  ["aldo", "aldo-sestante", "Aldo", "Cerca riferimenti precisi prima di esporsi.", 16, 3, 83, 27],
+  ["ines", "ines-marea", "Ines", "Alterna intuizioni veloci e piste laterali.", 10, 3, 69, 55],
+  ["noe", "noe-argilla", "Noè", "Dà forma alle ipotesi un dettaglio alla volta.", 14, 4, 72, 37],
+  ["dina", "dina-fiamma", "Dina", "Apre con una parola istintiva e corregge il tiro.", 7, 3, 60, 67],
+  ["ivan", "ivan-selce", "Ivan", "Stringe il campo seguendo gli indizi più concreti.", 15, 2, 87, 16],
+  ["vera", "vera-foglia", "Vera", "Cerca parentela tra parole apparentemente lontane.", 13, 4, 74, 63],
+  ["ugo", "ugo-eco", "Ugo", "Ascolta le somiglianze prima di cambiare pista.", 17, 3, 76, 45],
 ];
 const limiti = {ritmo:[4,30], pazienza:[1,5], precisione:[0,100], curiosita:[0,100]};
 const schede = definizioni.map(([id,nick,nome,bio,ritmo,pazienza,precisione,curiosita]) =>
   ({id,nick,nome,bio,ritmo,pazienza,precisione,curiosita}));
 const profilo = (p) => ({id:p.id,nick:p.nick,nome:p.nome,bio:p.bio,simulato:true});
-export function profiloRivale(uid) {
-  const p = schede.find(p => 'bot:'+p.id === uid);
+export function profiloRivale(uid, schedeAttuali = schede) {
+  const p = schedeAttuali.find(p => 'bot:'+p.id === uid);
   return p && profilo(p);
 }
 
@@ -53,7 +71,18 @@ export async function calibra(st,b) {
     const cfg = await tx.get('rivali:config') || {};
     const rev = cfg[b.id]?.revisione || 0;
     if (b.revisione !== rev) return {errore:'Il profilo è cambiato. Ricarica prima di salvare.',status:409};
-    cfg[b.id] = Object.fromEntries(Object.keys(limiti).map(k=>[k,b[k]]));
+    const corrente = {...schede.find(p=>p.id===b.id), ...cfg[b.id]};
+    const nome = b.nome === undefined ? corrente.nome : String(b.nome ?? '').trim();
+    const nick = b.nick === undefined ? corrente.nick : String(b.nick ?? '').trim().toLowerCase();
+    if ((b.nome !== undefined && typeof b.nome !== 'string') || (b.nick !== undefined && typeof b.nick !== 'string') || !nome || nome.length>24 || /[<>\p{C}]/u.test(nome) || !/^[a-z0-9][a-z0-9_.-]{2,15}$/.test(nick))
+      return {errore:'Nome da 1 a 24 caratteri e nickname da 3 a 16 (lettere, numeri, punto, trattino o underscore).',status:400};
+    if (nick!==corrente.nick) {
+      if (await tx.get('n:'+nick) || schede.some(p=>p.id!==b.id && (cfg[p.id]?.nick ?? p.nick)===nick))
+        return {errore:'Nickname già in uso.',status:409};
+      await tx.delete('rivali:nick:'+corrente.nick);
+      await tx.put('rivali:nick:'+nick,b.id);
+    }
+    cfg[b.id] = {nome,nick,...Object.fromEntries(Object.keys(limiti).map(k=>[k,b[k]]))};
     cfg[b.id].revisione = rev+1;
     await tx.put('rivali:config',cfg);
     return {ok:true};
@@ -217,10 +246,11 @@ export async function partitaRivale(st,env,d,uid,b,ora) {
   });
 }
 
-// Una sfida per ciascun evento cron di due ore. Un retry non crea un secondo risultato.
+// Gli archivi precedenti indicizzavano le fasce di due ore.
+const ultimoQuarto = c => c?.quarto ?? (Number.isInteger(c?.slot) ? c.slot * 8 : -1);
 export async function incontroCircuito(st,env,ora) {
-  const slot=Math.floor(ora/7200000);
-  if ((await st.get('rivali:circuito'))?.slot>=slot) return;
+  const slot=Math.floor(ora/900000);
+  if (ultimoQuarto(await st.get('rivali:circuito'))>=slot) return;
   const tutti=await leggiRivali(st), a=tutti[slot%tutti.length];
   const b=scegli(tutti.filter(p=>p.id!==a.id));
   const e=enigmi.get(scegli(percorsi.classificata));
@@ -232,7 +262,7 @@ export async function incontroCircuito(st,env,ora) {
   const diff=Math.sign(best(ma)-best(mb));
   await st.transaction(async tx=>{
     const c=await tx.get('rivali:circuito')||{stat:{},recenti:[]};
-    if(c.slot>=slot)return;
+    if(ultimoQuarto(c)>=slot)return;
     conta(c.stat,a.id,diff);conta(c.stat,b.id,-diff);
     const idA='bot:'+a.id, idB='bot:'+b.id;
     if (diff) {
@@ -240,7 +270,7 @@ export async function incontroCircuito(st,env,ora) {
       if ((await tx.get('cfg:eco'))?.scritture)
         await L.muoviTxn(tx,diff>0?idA:idB,{chiave:'vittoria-circuito:'+slot,tipo:'duello',monete:25,rif:'circuito:'+slot},ora);
     }
-    c.slot=slot;
+    c.quarto=slot;
     c.recenti=[{ora,a:a.nick,b:b.nick,vincitore:diff>0?a.nick:diff<0?b.nick:null,
       parola:e.parola,mosseA:ma,mosseB:mb},...c.recenti].slice(0,8);
     await tx.put('rivali:circuito',c);

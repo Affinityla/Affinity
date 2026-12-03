@@ -1,4 +1,5 @@
 import 'package:affinity/schermate/allenamento.dart';
+import 'package:affinity/schermate/rivali.dart';
 import 'package:affinity/schermate/sblocco_classica.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -560,6 +561,50 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+  testWidgets('Admin cerca e rinomina un rivale mantenendo la taratura', (tester) async {
+    tester.view.physicalSize = const Size(320,690);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final directory = Directory.systemTemp.createTempSync('affinity-nomi');
+    addTearDown(() => directory.deleteSync(recursive:true));
+    PathProviderPlatform.instance = _Percorsi(directory.path);
+    SharedPreferences.setMockInitialValues({});
+    final rivali = List.generate(24,(i) => <String,dynamic>{
+      'id':'r$i','nome':'Nome $i','nick':'nick-$i','bio':'Profilo di prova','ritmo':12,'pazienza':3,'precisione':60,
+      'curiosita':30,'punti':0,'partite':0,'vinte':0,'umani':{'partite':0,'vinte':0}});
+    final client = MockClient((req) async {
+      if (req.method=='POST') {
+        final campi=jsonDecode(req.body) as Map<String,dynamic>;
+        expect(campi['id'],'r23');
+        expect(campi['ritmo'],12);
+        rivali.last.addAll(campi);
+      }
+      return http.Response(jsonEncode({'rivali':rivali,'recenti':[]}),200,
+          headers:{'content-type':'application/json; charset=utf-8'});
+    });
+    late Gioco g;
+    await tester.runAsync(() async { g=await http.runWithClient(Gioco.carica,()=>client); });
+    g.account.token='sessione-di-prova';
+    await tester.pumpWidget(MaterialApp(theme:temaAffinity,home:Scaffold(body:RivaliClassica(gioco:g,admin:true))));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField),'nick-23');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Calibra Nome 23'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first,'Iris');
+    await tester.enterText(find.byType(TextFormField).last,'iride');
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog),findsNothing);
+    expect(rivali.last['nome'],'Iris');
+    await tester.enterText(find.byType(TextField),'iride');
+    await tester.pump();
+    expect(find.text('@iride'),findsOneWidget);
+    expect(find.byTooltip('Calibra Iris'),findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes:2));
+  });
+
   testWidgets('Gli errori social e dei tornei si distinguono da una lista vuota e consentono di riprovare', (tester) async {
     final directory = Directory.systemTemp.createTempSync('affinity-connessione');
     addTearDown(() => directory.deleteSync(recursive: true));

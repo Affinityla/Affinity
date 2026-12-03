@@ -2927,6 +2927,24 @@ const pulisciNome = (n) => String(n || "").replace(/[<>\u0000-\u001f]/g, "").tri
 // parole offensive: vietate nei nickname e filtrate dai testi
 const PAROLE_VIETATE = /(cazz|merd|troia|puttan|stronz|vaffanc|coglion|froci|nazis|hitler|mussolin|porcodio|dioporc|porcamadonn|bastard|zoccol|suicid|porno|stupr|pedofil|vagin|sborr|minchi|terron|ricchion|negro$|negri$)/;
 const okNick = (n) => /^[a-z0-9_.]{3,16}$/.test(n) && !PAROLE_VIETATE.test(n.replace(/[._0-9]/g, ""));
+const nickOccupato = async (tx,nick) => !!(await tx.get("n:"+nick) || await tx.get("rivali:nick:"+nick));
+// Riserva il nickname e registra il profilo nella stessa transazione delle rinomine.
+async function salvaIdentita(st,rec,precedente) {
+  return st.transaction(async tx => {
+    if (await nickOccupato(tx,rec.nick)) return false;
+    if (precedente) {
+      if (await tx.get("n:"+precedente)!==rec.id) return false;
+      await tx.delete("n:"+precedente);
+    } else {
+      if (await tx.get("e:"+rec.email)) return false;
+      await tx.put("e:"+rec.email,rec.id);
+      await tx.put("c:"+rec.codice,rec.id);
+    }
+    await tx.put("n:"+rec.nick,rec.id);
+    await tx.put("u:"+rec.id,rec);
+    return true;
+  });
+}
 const okMail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 
 const DURATA_SESSIONE_GIOCO = 30 * 24 * 60 * 60 * 1000;
@@ -3026,7 +3044,7 @@ export class Utenti extends DurableObject {
     if (p === "nick" && req.method === "GET") {
       const n = (u.searchParams.get("n") || "").toLowerCase();
       if (!okNick(n)) return J({ libero: false, motivo: /^[a-z0-9_.]{3,16}$/.test(n) ? "Questo nickname non è permesso." : "3-16 caratteri: lettere, numeri, _ e ." });
-      return J({ libero: !(await st.get("n:" + n)) });
+      return J({ libero: !(await nickOccupato(st,n)) });
     }
     if (req.method !== "POST" && req.method !== "GET") return J({ errore: "metodo" }, 405);
     let b = {};
@@ -3061,8 +3079,7 @@ export class Utenti extends DurableObject {
       if (p === "admin-blocca") { v.bloccato = !!b.blocca; await st.put("u:" + id, v); return J({ ok: true, bloccato: v.bloccato }); }
       const nuovo = String(b.nuovo || "").trim().toLowerCase();
       if (!okNick(nuovo)) return J({ errore: "Nickname non valido o non permesso." }, 400);
-      if (await st.get("n:" + nuovo)) return J({ errore: "Nickname già preso." }, 409);
-      await st.delete("n:" + v.nick); await st.put("n:" + nuovo, id); v.nick = nuovo; v.nome = nuovo; await st.put("u:" + id, v);
+      if (!await salvaIdentita(st,{...v,nick:nuovo,nome:nuovo},v.nick)) return J({ errore: "Nickname già preso." }, 409);
       return J({ ok: true, nick: nuovo });
     }
     if (p === "admin-economia" || p === "admin-torneo-annulla" || p === "admin-aethra-regala" || p === "admin-pagamenti") {
@@ -3126,7 +3143,7 @@ export class Utenti extends DurableObject {
       // idea 95: codice di chi ti ha invitato (il suo codice amico AFF-…)
       const inv = String(b.invito || "").trim().toUpperCase(), invId = inv && (await st.get("c:" + inv));
       if (invId) rec.invitatoDa = invId;
-      await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
+      if (!await salvaIdentita(st,rec)) return J({ errore: "Email o nickname già in uso." }, 409);
       return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), salvataggio: null });
     }
     if (p === "entra") {
@@ -3150,9 +3167,9 @@ export class Utenti extends DurableObject {
       if (!id) {
         id = hex(crypto.getRandomValues(new Uint8Array(8))); nuovo = true;
         let nick = (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 12) || "giocatore"); if (nick.length < 3) nick += "000";
-        while (await st.get("n:" + nick)) nick = nick.slice(0, 12) + Math.floor(Math.random() * 9000 + 1000);
+        while (await nickOccupato(st,nick)) nick = nick.slice(0, 12) + Math.floor(Math.random() * 9000 + 1000);
         rec = { id, codice: await this.nuovoCodice(), email, nick, nome: pulisciNome(g.given_name || g.name || nick) || nick, creato: new Date().toISOString(), provider: "google" };
-        await st.put("u:" + id, rec); await st.put("e:" + email, id); await st.put("n:" + nick, id); await st.put("c:" + rec.codice, id);
+        if (!await salvaIdentita(st,rec)) return J({ errore: "Email o nickname già in uso." }, 409);
       } else rec = await st.get("u:" + id);
       if (!rec || rec.bloccato) return J({ errore: "Accesso a questo account non consentito." }, 403);
       return J({ token: await this.nuovaSessione(id), profilo: this.pub(rec), nuovo, salvataggio: (await st.get("d:" + id)) || null });
@@ -3206,6 +3223,7 @@ export class Utenti extends DurableObject {
     if (p === "rivali-calibra") {
       if (!s.u.admin) return J({errore:"Solo per gli admin."},403);
       if (req.method === "POST") {
+        if (b.nick != null && PAROLE_VIETATE.test(String(b.nick).toLowerCase().replace(/[-._0-9]/g, ""))) return J({errore:"Nickname non permesso."},400);
         const r = await Rivali.calibra(st,b);
         if (r.errore) return J({errore:r.errore},r.status);
       }
@@ -3236,10 +3254,9 @@ export class Utenti extends DurableObject {
       if (!okNick(nick)) return J({ errore: "Nickname: 3-16 caratteri, solo lettere, numeri, _ e ." }, 400);
       if (!nome) return J({ errore: "Scegli un nome." }, 400);
       if (nick !== s.u.nick) {
-        if (await st.get("n:" + nick)) return J({ errore: "Nickname già preso." }, 409);
-        await st.delete("n:" + s.u.nick); await st.put("n:" + nick, s.id);
-      }
-      s.u.nick = nick; s.u.nome = nome; await st.put("u:" + s.id, s.u);
+        if (!await salvaIdentita(st,{...s.u,nick,nome},s.u.nick)) return J({ errore: "Nickname già preso." }, 409);
+      } else await st.put("u:"+s.id,{...s.u,nome});
+      s.u.nick = nick; s.u.nome = nome;
       return J({ profilo: this.pub(s.u) });
     }
     if (p === "salva") {
@@ -3660,8 +3677,9 @@ export class Utenti extends DurableObject {
       }
       const valori = amici ? tutti.filter((x) => amici.has(x[0])) : tutti;
       const out = [], sigle = {};
+      const profili = tipo === "duelli" ? await Rivali.leggiRivali(st) : [];
       for (let i = 0; i < valori.length && out.length < 100; i++) {
-        const rivale = tipo === "duelli" && Rivali.profiloRivale(valori[i][0]);
+        const rivale = tipo === "duelli" && Rivali.profiloRivale(valori[i][0], profili);
         if (rivale) {
           out.push({...rivale, pos:out.length+1, valore:valori[i][1], io:false, sigla:""});
           continue;
@@ -3712,7 +3730,8 @@ export class Utenti extends DurableObject {
         tn.membri = aggiornato.membri;
       }
       const out = [];
-      for (const [id, m] of Object.entries(tn.membri)) { const u = Rivali.profiloRivale(id) || await st.get("u:" + id); if (u) out.push({ nick: u.nick, ...(u.simulato ? {simulato:true} : {}), punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
+      const profili = await Rivali.leggiRivali(st);
+      for (const [id, m] of Object.entries(tn.membri)) { const u = Rivali.profiloRivale(id, profili) || await st.get("u:" + id); if (u) out.push({ nick: u.nick, ...(u.simulato ? {simulato:true} : {}), punti: m.p, fatti: m.fatti.length, io: id === s.id }); }
       out.sort((a, b) => b.punti - a.punti || b.fatti - a.fatti);
       const mio = tn.membri[s.id] || { p: 0, fatti: [] };
       return J({ weekend: w.chiave, enigmi: tn.enigmi, attivo: w.attivo, classifica: out.slice(0, 50), posizione: out.findIndex((x) => x.io) + 1, mio: { punti: mio.p, fatti: mio.fatti }, premi: PREMI_TORNEO });
@@ -5163,7 +5182,10 @@ const Principale = {
   // pubblico" anche se in realtà non sappiamo se esiste).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(env.UTENTI.get(env.UTENTI.idFromName("utenti")).incontroRivali(event.scheduledTime));
-    const ora = +new Intl.DateTimeFormat("it-IT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Rome" }).format(new Date());
+    // Lascia backup e controlli del repository alla cadenza originale di due ore.
+    const scadenza = new Date(event.scheduledTime);
+    if (scadenza.getUTCMinutes() !== 0 || scadenza.getUTCHours() % 2 !== 0) return;
+    const ora = +new Intl.DateTimeFormat("it-IT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Rome" }).format(scadenza);
     if (ora >= 2 && ora < 4) ctx.waitUntil(env.ARCHIVIO.get(env.ARCHIVIO.idFromName("archivio")).fetch(new Request("https://x/backup", { method: "POST", body: "{}" })).catch(() => {}));
     ctx.waitUntil((async () => {
       let pubblico = false;
