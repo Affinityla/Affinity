@@ -188,43 +188,16 @@ class _Spicchio extends CustomClipper<Path> {
   bool shouldReclip(_Spicchio old) => i != old.i;
 }
 
-// Punti di luce del titolo. Le stesse stelle partono dagli orbi e vi rientrano.
-const _glifi = {
-  'C': ['0111', '1000', '1000', '1000', '0111'],
-  'L': ['100', '100', '100', '100', '111'],
-  'A': ['0110', '1001', '1111', '1001', '1001'],
-  'S': ['0111', '1000', '0110', '0001', '1110'],
-  'I': ['111', '010', '010', '010', '111'],
-  'F': ['1111', '1000', '1110', '1000', '1000'],
-  'T': ['11111', '00100', '00100', '00100', '00100'],
-  '1': ['010', '110', '010', '010', '111'],
-  'V': ['10001', '10001', '01010', '01010', '00100'],
-};
-
-List<Offset> _lettere(String scritta, double y) {
-  final punti = <Offset>[];
-  var x = 0;
-  for (final c in scritta.split('')) {
-    final righe = _glifi[c]!;
-    for (var r = 0; r < righe.length; r++) {
-      for (var i = 0; i < righe[r].length; i++) {
-        if (righe[r][i] == '1') punti.add(Offset((x + i).toDouble(), y + r));
-      }
-    }
-    x += righe.first.length + 1;
-  }
-  return [for (final p in punti) p - Offset((x - 2) / 2, 0)];
-}
-
-final _titolo = [..._lettere('CLASSIFICATA', 0), ..._lettere('1V1', 7)];
+// Il riflesso e le stelle seguono la stessa fase sul testo effettivo della Home.
+double luceSulTitolo(double t) => faseOrbita(t, 11.98, 13.72);
 
 // Posizioni lette al paint dopo il layout. Font grandi, chip su due righe e
 // dispositivi stretti spostano insieme sia i pulsanti sia le loro orbite.
 class OrbiteClassificate extends CustomPainter {
   final double t;
-  final GlobalKey campo, orbe;
+  final GlobalKey campo, orbe, titolo;
   final List<GlobalKey> sedi;
-  OrbiteClassificate(this.t, this.campo, this.orbe, this.sedi);
+  OrbiteClassificate(this.t, this.campo, this.orbe, this.sedi, this.titolo);
 
   Offset _orbita(Offset c, double d, double tempo, double fase, double raggio) {
     final a = fase + tempo;
@@ -347,20 +320,22 @@ class OrbiteClassificate extends CustomPainter {
     for (var g = 0; g < 3; g++) {
       _pozzo(canvas, c, posizioni[g], d, g);
     }
-    // La scritta occupa il 76% del diametro e rimane nel disco a qualsiasi risoluzione.
-    if (t >= 11.4 && t < 14.8) {
-      for (var i = 0; i < _titolo.length; i++) {
-        final g = i % 3, ritardo = i % 11 * .019;
-        final sede = posizioni[g] + Offset.fromDirection(i * 2.39996, 27);
-        final s = faseOrbita(t, 11.4 + ritardo, 12.52 + ritardo);
-        final ritorno = faseOrbita(t, 13.42 + ritardo, 14.55 + ritardo);
-        final parola = s * (1 - ritorno);
-        final punto = c + (_titolo[i] - const Offset(0, 5.5)) * (d * .0135);
-        final p =
-            Offset.lerp(sede, punto, parola)! + Offset(d * .16 * math.sin(i), 0) * math.sin(math.pi * parola);
-        _luce(canvas, p, Color.lerp(_colori[g], kOroChiaro, parola)!, d * .006,
-            faseOrbita(t, 11.4 + ritardo, 11.75 + ritardo) * (1 - ritorno));
-      }
+    if (t < 11.4 || t >= 14.8) return;
+    final testo = titolo.currentContext?.findRenderObject() as RenderBox?;
+    if (testo == null || !testo.hasSize) return;
+    final rect = Rect.fromPoints(testo.localToGlobal(Offset.zero, ancestor: area),
+        testo.localToGlobal(testo.size.bottomRight(Offset.zero), ancestor: area));
+    final fronte = luceSulTitolo(t);
+    for (var g = 0; g < 3; g++) {
+      final sede = posizioni[g] + Offset.fromDirection(-math.pi / 2 + .31 * (g - 1), 27);
+      final salita = faseOrbita(t, 11.4 + .07 * g, 12.06 + .07 * g);
+      final ritorno = faseOrbita(t, 13.72 + .08 * g, 14.50 + .08 * g);
+      final volo = salita * (1 - ritorno);
+      final punta = Offset(rect.left + rect.width * fronte, rect.center.dy + rect.height * (.13 * (g - 1)));
+      final p = Offset.lerp(sede, punta, volo)! +
+          Offset((g - 1) * d * .20, -d * .13) * math.sin(math.pi * volo);
+      final intensita = salita * (1 - ritorno);
+      _luce(canvas, p, Color.lerp(_colori[g], kOroChiaro, volo)!, g == 1 ? 2 : 1.15, intensita);
     }
   }
 

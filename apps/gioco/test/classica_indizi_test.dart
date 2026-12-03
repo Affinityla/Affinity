@@ -425,6 +425,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       final centrale = find.byType(OrbGioca).first;
       final centro = tester.getCenter(centrale);
+      Rect? rettangoloDuranteLaLuce;
       if (!riduci) {
         expect(find.byType(MedaglioneHome), findsNWidgets(3));
         await tester.pump(const Duration(seconds: 6));
@@ -435,12 +436,17 @@ void main() {
         expect(find.byType(OrbGioca), findsNWidgets(2));
         await tester.pump(const Duration(milliseconds: 1550));
         expect(find.byType(OrbGioca), findsNWidgets(3));
-        await tester.pump(const Duration(seconds: 6));
+        await tester.pump(const Duration(milliseconds: 2800));
+        final luce = tester.widget<OrbGioca>(centrale).rivelazioneTitolo!;
+        expect(luce, allOf(greaterThan(0), lessThan(1)));
+        rettangoloDuranteLaLuce = tester.getRect(find.text('CLASSIFICATA'));
+        await tester.pump(const Duration(milliseconds: 3200));
       }
       await tester.pump();
       expect(g.scenaClassificataInAttesa, isNull);
       expect(find.byType(OrbGioca), findsNWidgets(4));
       final titolo = tester.getRect(find.text('CLASSIFICATA'));
+      if (rettangoloDuranteLaLuce != null) expect(titolo, rettangoloDuranteLaLuce);
       final diametro = tester.widget<OrbGioca>(centrale).dimensione;
       for (final angolo in [titolo.topLeft,titolo.topRight,titolo.bottomLeft,titolo.bottomRight]) {
         expect((angolo - centro).distance, lessThan(diametro / 2));

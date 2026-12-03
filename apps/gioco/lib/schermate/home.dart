@@ -712,7 +712,7 @@ class _Hero extends StatefulWidget {
 
 class _HeroState extends State<_Hero> {
   bool _preferisceClassificata = true;
-  final _campo = GlobalKey(), _centro = GlobalKey();
+  final _campo = GlobalKey(), _centro = GlobalKey(), _titoloOrbe = GlobalKey();
   final _sedi = List.generate(3, (_) => GlobalKey());
   @override
   void didUpdateWidget(_Hero old) {
@@ -729,12 +729,14 @@ class _HeroState extends State<_Hero> {
       final evoluta = widget.vittorie >= 10 && (!widget.inAttesa || tempo != null);
       final trasformando = tempo != null;
       final t = tempo ?? 15;
-      final classificata = _classificata && evoluta && t >= 12.6;
+      final classificata = _classificata && evoluta && t >= 11.4;
       return Stack(key: _campo, children: [
         Padding(padding: const EdgeInsets.fromLTRB(6, 48, 6, 16), child: Column(children: [
           LayoutBuilder(builder: (_, bounds) => OrbGioca(key: _centro,
             dimensione: math.min(bounds.maxWidth * .82, math.min(308, MediaQuery.sizeOf(context).height * .38)),
             opacitaTitolo: trasformando ? 1 - faseOrbita(t, .35, 1.4) + faseOrbita(t, 12.8, 14.6) : 1,
+            chiaveTitolo: _titoloOrbe,
+            rivelazioneTitolo: trasformando && classificata ? luceSulTitolo(t) : null,
             titolo: _iniziale ? 'SOLO' : classificata ? 'CLASSIFICATA' : 'CLASSICA',
             sotto: _iniziale ? 'ENIGMA ${widget.enigmiSoloRisolti! + 1} DI ${widget.totaleSolo}' : classificata ? '1V1' : 'ONLINE · 1 CONTRO 1',
             trama: Aspetto.orbe == kImgSfondo ? kImgArte(!_iniziale && classificata && !trasformando ? 'anfiteatro' : 'osservatorio') : Aspetto.orbe,
@@ -777,7 +779,7 @@ class _HeroState extends State<_Hero> {
           ]),
         ])),
         if (trasformando) Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(
-          painter: OrbiteClassificate(t, _campo, _centro, _sedi))))),
+          painter: OrbiteClassificate(t, _campo, _centro, _sedi, _titoloOrbe))))),
         Positioned(top: 4, left: 4, child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(backgroundColor: const Color(0xE321183C),
             foregroundColor: kOroChiaro, side: const BorderSide(color: kBordoOro),

@@ -64,9 +64,11 @@ class OrbGioca extends StatefulWidget {
   final bool soloSfera;
   final double opacitaTitolo, fusione, carica;
   final String? secondaTrama;
+  final Key? chiaveTitolo;
+  final double? rivelazioneTitolo;
   final String sotto, titolo;
   final String? trama;
-  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.opacitaTitolo = 1, this.secondaTrama, this.fusione = 0, this.carica = 0, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
+  const OrbGioca({super.key, this.dimensione = 170, required this.onTap, this.colore, this.simbolo, this.soloSfera = false, this.opacitaTitolo = 1, this.rivelazioneTitolo, this.chiaveTitolo, this.secondaTrama, this.fusione = 0, this.carica = 0, this.sotto = 'QUICK PLAY', this.titolo = 'GIOCA', this.trama});
   @override
   State<OrbGioca> createState() => _OrbGiocaState();
 }
@@ -98,6 +100,20 @@ class _OrbGiocaState extends State<OrbGioca> {
     GraficaVfx.qualita.removeListener(_aggiorna);
     _a.dispose();
     super.dispose();
+  }
+
+  Widget _titolo(double d) {
+    final testo = Text(widget.titolo, key: widget.chiaveTitolo, maxLines: 1, softWrap: false,
+      style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02));
+    final luce = widget.rivelazioneTitolo;
+    if (luce == null || luce >= 1) return Opacity(opacity: luce == null ? widget.opacitaTitolo : 1, child: testo);
+    return ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: (rect) {
+      final banda = rect.width * .16;
+      final x = rect.left - banda + (rect.width + 2 * banda) * luce;
+      return const LinearGradient(colors: [kOroTitolo, Color(0xFFFFCF78), Colors.white, Color(0x00FFFFFF)],
+        stops: [0, .45, .72, 1]).createShader(
+          Rect.fromLTRB(x - banda, rect.top, x + banda * .35, rect.bottom));
+    }, child: testo);
   }
 
   @override
@@ -133,8 +149,8 @@ class _OrbGiocaState extends State<OrbGioca> {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [Color(0xAA18102B), Color(0x4417112C)]),
                 ),
-                child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Opacity(opacity: widget.opacitaTitolo, child: Padding(padding: EdgeInsets.symmetric(horizontal: d * .075), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Container(
+                child: widget.soloSfera ? (widget.simbolo == null ? null : Center(child: SigilloStellare(widget.simbolo!, tinta ?? kOroChiaro, d * .60))) : Padding(padding: EdgeInsets.symmetric(horizontal: d * .075), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Opacity(opacity: widget.opacitaTitolo, child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: kOroChiaro,
@@ -142,12 +158,12 @@ class _OrbGiocaState extends State<OrbGioca> {
                       boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
                     ),
                     child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF24163F), size: 26),
-                  ),
+                  )),
                   const SizedBox(height: 6),
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(widget.titolo, maxLines: 1, softWrap: false, style: serif(d * (widget.titolo.length > 9 ? .105 : widget.titolo.length > 5 ? .155 : .2), spacing: .02))),
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(widget.sotto,
-                      style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6)))),
-                ]))),
+                  FittedBox(fit: BoxFit.scaleDown, child: _titolo(d)),
+                  Opacity(opacity: widget.opacitaTitolo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(widget.sotto,
+                      style: TextStyle(fontSize: d * (widget.sotto.length > 10 ? .06 : .075), letterSpacing: widget.sotto.length > 10 ? 1 : 2, color: const Color(0xFFE3D8F6))))),
+                ])),
               )),
             ),
             SizedBox(width: d * 1.2, height: d * 1.12, child: NucleoCosmico(colore: tinta ?? const Color(0xFFE9C88D), potenza: .4 + .55 * widget.carica)),
