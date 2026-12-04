@@ -27,9 +27,19 @@ class InMemoria implements Archivio {
 void main() {
   for (final admin in [false, true]) {
     testWidgets('La Home apre il pannello solo per il ruolo admin ($admin)', (t) async {
-      final server = MockClient((_) async => http.Response('{}', 200));
+      final letture = <String>[];
+      final server = MockClient((req) async {
+        if (req.url.path.startsWith('/api/gestione/')) {
+          expect(req.method, 'GET');
+          letture.add(req.url.path);
+          if (!admin) return http.Response('{}', 403);
+          return http.Response(jsonEncode({'enigmi': [], 'casi': []}), 200);
+        }
+        return http.Response('{}', 200);
+      });
       final g = await preparaGioco(t, server: server);
       g.account.admin = admin;
+      g.account.token = 'sessione-fixture';
       await t.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataHome(gioco: g)));
       await t.tap(find.byKey(const ValueKey('menu-home')));
       await t.pump();
@@ -42,7 +52,22 @@ void main() {
         await t.pump();
         await t.pump(const Duration(milliseconds: 400));
         expect(find.byType(SchermataAdmin), findsOneWidget);
-        expect(find.text('Enigmi'), findsWidgets);
+        for (final (titolo, percorso, messaggio) in [
+          ('Enigmi', 'enigmi', 'Nessun enigma da approvare'),
+          ('Casi Detective', 'casi', 'Nessun caso qui.'),
+        ]) {
+          final voce = find.text(titolo);
+          await t.ensureVisible(voce);
+          await t.tap(voce);
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+          await t.pump();
+          expect(letture, contains('/api/gestione/$percorso'));
+          expect(find.textContaining(messaggio), findsOneWidget);
+          Navigator.of(t.element(find.textContaining(messaggio))).pop();
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+        }
       }
       await t.pumpWidget(const SizedBox.shrink());
       await t.pump(const Duration(minutes: 2));
