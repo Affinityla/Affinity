@@ -55,6 +55,9 @@ class SchermataPartita extends StatefulWidget {
   final String? etichettaUscita, etichettaContinua;
   final bool avventura, classica;
 
+  /// Riusa solo il layout Classica, senza abilitarne regole, ricompense o indizi.
+  final bool graficaDuelloClassica;
+
   /// Chiamato a fine partita con il risultato (sfide tra amici, Detective…).
   final void Function(Partita p)? onFine;
 
@@ -69,16 +72,18 @@ class SchermataPartita extends StatefulWidget {
   final Map<String,dynamic>? ripresaDuello;
   final void Function(Partita p)? salvaDuello;
   final ValueNotifier<bool>? duelloConcluso;
+  final Future<Widget> Function(Partita p, VoidCallback tornaAllaHome, VoidCallback continua)? fineDuelloInPartita;
   const SchermataPartita(
       {super.key,
       required this.gioco, this.percorsoSolo = false, this.pistaAllenamento, this.allenamentoOffline = false,
       required this.enigma,
       required this.modo,
       this.titolo, this.etichettaUscita, this.etichettaContinua, this.avventura = false, this.classica = false,
+      this.graficaDuelloClassica = false,
       this.onFine,
       this.limite,
       this.onMossa,
-      this.ripresaDuello, this.salvaDuello, this.duelloConcluso, this.sopra});
+      this.ripresaDuello, this.salvaDuello, this.duelloConcluso, this.fineDuelloInPartita, this.sopra});
   @override
   State<SchermataPartita> createState() => _SchermataPartitaState();
 }
@@ -185,7 +190,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final rotta = ModalRoute.of(context);
     if (rotta == null || !rotta.isActive) return;
     Navigator.of(context).popUntil((r) => r == rotta);
-    _chiudi();
+    if (widget.fineDuelloInPartita != null) {
+      _p.arrenditi();
+      unawaited(_mostraFineDuello());
+    } else {
+      _chiudi();
+    }
   }
 
   Commento? _saluto() {
@@ -462,6 +472,20 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   Ricompensa? _premioSblocco;
   bool _conclusioneAvviata = false;
+  bool _attendeEsitoDuello = false;
+  Widget? _finaleDuello;
+
+  Future<void> _mostraFineDuello() async {
+    final prepara = widget.fineDuelloInPartita;
+    if (prepara == null || !mounted || _attendeEsitoDuello || _finaleDuello != null) return;
+    setState(() => _attendeEsitoDuello = true);
+    final finale = await prepara(_p, () => unawaited(_chiudi(true)), () => unawaited(_chiudi(false)));
+    if (!mounted) return;
+    setState(() {
+      _attendeEsitoDuello = false;
+      _finaleDuello = finale;
+    });
+  }
 
   Future<void> _concludi({bool mostraFine = true}) async {
     if (_conclusioneAvviata) return;
@@ -475,6 +499,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     if (!_p.risolta) Effetti.suono('persa');
     Effetti.vicinanza(0);
     if (!mounted) return;
+    if (widget.fineDuelloInPartita != null) {
+      await _mostraFineDuello();
+      return;
+    }
     if (!mostraFine || widget.duelloConcluso != null) {
       await _chiudi(true);
       return;
@@ -734,8 +762,14 @@ class _SchermataPartitaState extends State<SchermataPartita> {
 
   /// Uscita con Indietro (o lo scorrimento indietro): prima chiede 👍/👎 sull'enigma, se non l'ha già votato.
   Future<void> _esci() async {
+    if (_attendeEsitoDuello || _finaleDuello != null) return;
     if (_daVotare && !await chiediVotoUscita(context, widget.gioco, widget.enigma)) return;
-    await _chiudi();
+    if (widget.fineDuelloInPartita != null && mounted && !_p.finita) {
+      setState(_p.arrenditi);
+      await _concludi();
+    } else {
+      await _chiudi();
+    }
   }
 
   /// Esce dalla schermata: prima ricostruisce, così il blocco dell'uscita (PopScope) sa che si può.
@@ -807,6 +841,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
     final misure = SchermataPartita.misurePartita(schermo.height - MediaQuery.paddingOf(context).vertical, ultimo != null);
     final diametroOrbe = math.min(compatta || schermo.width < 365 ? 82.0 : 112.0, misure.$1);
     final duello = widget.duelloConcluso != null;
+    final aspettoClassico = widget.classica || (duello && widget.graficaDuelloClassica);
     final indizi = [
       for (var i = 0; i < _p.indiziVisibili; i++)
         _Indizio(numero: i + 1, testo: widget.enigma.indizi[i], recente: i == _p.indiziVisibili - 1 && _p.extraSvelati == 0,
@@ -815,7 +850,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         _Indizio(numero: _p.indiziTotali + i + 1, testo: _p.indiziExtra[i], recente: i == _p.extraSvelati - 1, extra: true),
     ];
     return PopScope(
-      canPop: !_daVotare,
+      canPop: !_daVotare && (widget.fineDuelloInPartita == null || _uscendo),
       onPopInvokedWithResult: (fatto, _) {
         if (!fatto) _esci();
       },
@@ -864,10 +899,10 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const SizedBox(height: 4),
                       if (!duello && indizi.isNotEmpty) _FasciaIndizi(indizi: indizi),
                       _Gemme(totali: _p.indiziTotali, accese: _p.indiziVisibili),
-                      if (duello && widget.classica && !_p.finita && !_spento && _commento != null)
+                      if (duello && aspettoClassico && !_p.finita && !_spento && _commento != null)
                         _Nastro(commento: _commento!, chiave: _chiaveCommento, spento: false,
                             compatto: compatta, umore: StatoVivo.parla),
-                      if (!widget.classica && !_spento)
+                      if (!aspettoClassico && !_spento)
                         _Nastro(
                           commento: _commento ?? _benvenuto, chiave: _chiaveCommento,
                           spento: _spento, compatto: compatta,
@@ -989,7 +1024,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
                       const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
-                          flex: widget.classica ? 2 : 1,
+                          flex: aspettoClassico ? 2 : 1,
                           child: _p.altriIndizi || !_p.altriExtra
                               ? PulsanteScuro(
                                   icona: Icons.lightbulb_outline,
@@ -1030,6 +1065,12 @@ class _SchermataPartitaState extends State<SchermataPartita> {
               )),
             if (_p.tentativi.isEmpty)
               IgnorePointer(child: IngressoCosmetico(ingresso: sceltaCosmetica(pr, 'ingressi'))),
+            if (_attendeEsitoDuello || _finaleDuello != null)
+              const ModalBarrier(dismissible: false, color: Color(0x78100D22)),
+            if (_attendeEsitoDuello)
+              const Center(child: CircularProgressIndicator(color: kOro)),
+            if (_finaleDuello case final finale?)
+              Positioned.fill(child: finale),
           ]),
         ),
       ),

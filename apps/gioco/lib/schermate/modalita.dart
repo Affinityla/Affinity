@@ -313,6 +313,9 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   int _ricercaId = 0;
 
   Gioco get g => widget.gioco;
+  bool get _incontroCasuale => !widget.amichevole &&
+      widget.invita == null && widget.codiceInvito == null;
+  bool get _saltaLobby => _incontroCasuale && (widget.cercaSubito || widget.riprendi);
 
   @override
   void dispose() {
@@ -332,7 +335,12 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _riprendi());
       return;
     }
-    if (widget.cercaSubito && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _cercaAvversario());
+    if (widget.cercaSubito && g.account.registrato) {
+      _cerca = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _cerca != null) unawaited(_cercaAvversario());
+      });
+    }
     if (widget.invita != null && g.account.registrato) WidgetsBinding.instance.addPostFrameCallback((_) => _invita(widget.invita!));
     if (widget.codiceInvito != null && g.account.registrato) {
       _codice.text = widget.codiceInvito!;
@@ -345,6 +353,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
   Timer? _orologio;
 
   Future<void> _cercaAvversario() async {
+    if (!mounted || !g.account.registrato || _inArena) return;
     final ricerca = ++_ricercaId;
     final account = g.account;
     _orologio?.cancel();
@@ -505,8 +514,14 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     Future<void> riepilogoRipresa(Map stato) async {
       final e = g.catalogo.perId(d['enigma'].toString());
       if (!mounted) return;
-      await _riepilogo(stato['vincitore'].toString(), soluzione:e?.parola);
+      final home = await _riepilogo(stato['vincitore'].toString(), soluzione: e?.parola);
       await g.prefs.remove(SchermataDuello.chiaveRipresa(g));
+      if (!mounted) return;
+      if (home == true) {
+        _tornaAllaHome();
+      } else if (home == false && _incontroCasuale) {
+        await _cercaAvversario();
+      }
     }
     if ((d['vincitore'] ?? '').toString().isNotEmpty) {
       await riepilogoRipresa(d);
@@ -519,7 +534,8 @@ class _SchermataDuelloState extends State<SchermataDuello> {
       if (stato is Map && (stato['vincitore'] ?? '').toString().isNotEmpty) {
         await riepilogoRipresa(stato);
       } else {
-        await _riepilogo('');
+        final home = await _riepilogo('');
+        if (mounted && home == true) _tornaAllaHome();
       }
       return;
     }
@@ -568,13 +584,50 @@ class _SchermataDuelloState extends State<SchermataDuello> {
     Map<String,dynamic> stato = d;
     Future<void> invii = Future.value();
     _duelloConcluso.value = false;
-    await Navigator.of(context).push(MaterialPageRoute(
+    String esitoFinale = '';
+    Future<Widget> preparaFinale(Partita p, VoidCallback esci, VoidCallback continua) async {
+      if (p.tentativi.isNotEmpty) tentativi = p.tentativi;
+      risolta = risolta || p.risolta;
+      await invii;
+      if (!risolta && vincitore == null && (stato['vincitore'] ?? '').toString().isEmpty) {
+        if (d['creato'] != null) {
+          final salvato = SchermataDuello.salvato(g) ?? base;
+          await g.prefs.setString(chiave,jsonEncode({...salvato,'resaInAttesa':true}));
+        }
+        final (j, _) = await g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
+        if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
+      }
+      if (!mounted) return const SizedBox.shrink();
+      final nome = (stato['avversario'] as Map?)?['nick']?.toString();
+      final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
+      if (classica && g.vittorieClassiche < 10 && esito.isNotEmpty && esito.toLowerCase() == g.account.nick.toLowerCase()) {
+        await g.sincronizzaPercorso();
+        if (!mounted) return const SizedBox.shrink();
+      }
+      final serie = stato['serie'] as Map?;
+      final mioNick = (stato['io'] as Map?)?['nick'];
+      final mie = ((serie?['io'] as num?)?.toInt() ?? 0) + (esito == mioNick ? 1 : 0);
+      final sue = ((serie?['rivale'] as num?)?.toInt() ?? 0) + (esito == nome ? 1 : 0);
+      esitoFinale = esito;
+      return _pannelloFineDuello(esito, soluzione: e.parola, onHome: esci, onContinua: continua,
+        dettagli: (serie != null || tentativi.isNotEmpty || commentoFinale != null)
+          ? Column(mainAxisSize:MainAxisSize.min,children:[
+        if (serie != null && esito.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
+            mie == sue ? '$mie–$sue, siete pari' : mie > sue ? '$mie–$sue per te' : '$sue–$mie per @$nome',
+            style: serif(22, color: kOroChiaro), textAlign: TextAlign.center)),
+        if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi, spiega: (parola) => g.sasd.percentuali?.spiegaLegame(e.id, e.parola, parola)),
+        if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
+      ]) : null);
+    }
+    final home = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
       builder: (_) => SchermataPartita(
         gioco: g,
         enigma: e,
         modo: Modo.classic,
         titolo: 'DUELLO · @${(d['avversario'] as Map?)?['nick'] ?? '…'}'.toUpperCase(),
         classica: classica,
+        graficaDuelloClassica: widget.classificata,
         ripresaDuello: ripresa,
         salvaDuello: (p) {
           if (d['creato'] != null) g.prefs.setString(chiave,jsonEncode({...base,
@@ -583,6 +636,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
             ]}));
         },
         duelloConcluso: _duelloConcluso,
+        fineDuelloInPartita: preparaFinale,
         sopra: _BarraDuello(gioco: g, codice: codice, iniziale: d, onEsito: (ultimo) {
           stato = ultimo; vincitore = ultimo['vincitore']?.toString();
           _duelloConcluso.value = true;
@@ -603,69 +657,108 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         },
       ),
     ));
-    await invii;
-    if (!risolta && vincitore == null && (stato['vincitore'] ?? '').toString().isEmpty) {
-      if (d['creato'] != null) {
-        final salvato = SchermataDuello.salvato(g) ?? base;
-        await g.prefs.setString(chiave,jsonEncode({...salvato,'resaInAttesa':true}));
-      }
-      final (j, _) = await g.account.acc('duello-mossa', {'codice': codice, 'arreso': true});
-      if (j?['duello'] case final Map ultimo) stato = Map<String,dynamic>.from(ultimo);
-    }
-    if (!mounted) return;
-    final nome = (stato['avversario'] as Map?)?['nick']?.toString();
-    final esito = (vincitore ?? stato['vincitore'] ?? '').toString();
-    if (classica && g.vittorieClassiche < 10 && esito.isNotEmpty && esito.toLowerCase() == g.account.nick.toLowerCase()) {
-      await g.sincronizzaPercorso();
-      if (!mounted) return;
-    }
-    final serie = stato['serie'] as Map?;
-    final mioNick = (stato['io'] as Map?)?['nick'];
-    final mie = ((serie?['io'] as num?)?.toInt() ?? 0) + (esito == mioNick ? 1 : 0);
-    final sue = ((serie?['rivale'] as num?)?.toInt() ?? 0) + (esito == nome ? 1 : 0);
-    final sbloccoInHome = classica && g.scenaClassificataInAttesa != null;
     _inArena = false;
-    setState(() => _d = null);
-    if (ModalRoute.of(context)?.isCurrent != true) return;
-    final ancora = await _riepilogo(esito,soluzione:e.parola,
-      rivincita:nome!=null && esito.isNotEmpty && stato['rivincitaDisponibile']==true,
-      dettagli:Column(mainAxisSize:MainAxisSize.min,children:[
-        if (serie != null && esito.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(
-            mie == sue ? '$mie–$sue, siete pari' : mie > sue ? '$mie–$sue per te' : '$sue–$mie per @$nome',
-            style: serif(22, color: kOroChiaro), textAlign: TextAlign.center)),
-        if (tentativi.isNotEmpty) CostellazioneFinale(tentativi: tentativi, spiega: (parola) => g.sasd.percentuali?.spiegaLegame(e.id, e.parola, parola)),
-        if (commentoFinale case final c?) Text('${c.chi.nome} · «${c.frase}»', style: const TextStyle(color: kOroChiaro)),
-      ]));
-    if (esito.isNotEmpty) await g.prefs.remove(chiave);
     if (!mounted) return;
-    if (ancora == true && nome != null) {
-      await _invita(nome, ritorno: codice, precedente: e.id);
-    } else if (sbloccoInHome) {
-      await Navigator.of(context).maybePop();
+    setState(() => _d = null);
+    if (esitoFinale.isNotEmpty) await g.prefs.remove(chiave);
+    if (!mounted) return;
+    if (home == true) {
+      _tornaAllaHome();
+    } else if (home == false && esitoFinale.isNotEmpty && _incontroCasuale) {
+      await _cercaAvversario();
     }
   }
 
-  Future<bool?> _riepilogo(String esito, {String? soluzione, Widget? dettagli, bool rivincita = false}) =>
-    showDialog<bool>(context:context, barrierDismissible:false, builder:(c)=>PopScope(canPop:false,child:AlertDialog(
-      scrollable: true,
-      icon: const SigilloStellare(Emblema.arena,kOroChiaro,52),
-      title: Text(esito.isEmpty ? 'Risultato in attesa di conferma' : esito=='-' ? 'Nessun vincitore' :
-        esito.toLowerCase()==g.account.nick.toLowerCase() ? 'Hai vinto il duello' : 'Vince @$esito',style:serif(21)),
-      content: SizedBox(width: 350, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (esito.isNotEmpty && soluzione != null) ...[
-          const Text('La soluzione',style:TextStyle(color:kSmorto)),
-          Text(soluzione.toUpperCase(),style:serif(29,color:kOroChiaro),textAlign:TextAlign.center),
-          const SizedBox(height:12),
-        ],
-        if (esito.isEmpty) const Text('La soluzione sarà disponibile alla conferma del risultato. Puoi riaprire il duello dalla Home.'),
-        if (dettagli != null) dettagli,
-      ])),
-      actions:[
-        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Continua')),
-        if (rivincita)
-          TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Rivincita amichevole')),
-      ])));
+  void _tornaAllaHome() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Future<bool?> _riepilogo(String esito, {String? soluzione}) {
+    var chiuso = false;
+    void chiudi(BuildContext c, bool home) {
+      if (chiuso) return;
+      chiuso = true;
+      Navigator.pop(c, home);
+    }
+    return showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (c) => PopScope(canPop: false,
+        child: _pannelloFineDuello(esito, soluzione: soluzione,
+          onHome: () => chiudi(c, true), onContinua: () => chiudi(c, false))),
+    );
+  }
+
+  Widget _pannelloFineDuello(String esito,
+      {String? soluzione, Widget? dettagli, required VoidCallback onHome, required VoidCallback onContinua}) {
+    final confermato = esito.isNotEmpty;
+    final vinto = confermato && esito != '-' &&
+        esito.toLowerCase() == g.account.nick.toLowerCase();
+    final titolo = !confermato ? 'Risultato in attesa di conferma'
+        : esito == '-' ? 'Nessun vincitore'
+        : vinto ? 'Hai vinto il duello' : 'Hai perso il duello';
+    return SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: FractionallySizedBox(
+            heightFactor: .78,
+            alignment: Alignment.bottomCenter,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SingleChildScrollView(
+                child: Pannello(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: SigilloStellare(Emblema.arena, kOroChiaro, 44)),
+                      const SizedBox(height: 8),
+                      Text(titolo, style: serif(25, color: kOroChiaro), textAlign: TextAlign.center),
+                      if (confermato && !vinto && esito != '-')
+                        Text('Vince @$esito', textAlign: TextAlign.center, style: const TextStyle(color: kSmorto)),
+                      const SizedBox(height: 14),
+                      if (confermato && soluzione != null) ...[
+                        const Text('La parola era', style: TextStyle(color: kSmorto), textAlign: TextAlign.center),
+                        Text(soluzione.toUpperCase(), style: serif(28, color: kOroChiaro), textAlign: TextAlign.center),
+                      ],
+                      if (!confermato)
+                        const Text('La soluzione comparirà quando il server confermerà il risultato. Puoi riaprire il duello dalla Home.',
+                          textAlign: TextAlign.center),
+                      if (confermato && dettagli != null)
+                        ExpansionTile(
+                          title: const Text('Vedi dettagli'),
+                          tilePadding: EdgeInsets.zero,
+                          children: [dettagli],
+                        ),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        Expanded(child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: kOroChiaro,
+                            minimumSize: const Size(0, 50),
+                            side: const BorderSide(color: kBordoOro),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                          ),
+                          onPressed: onHome,
+                          child: const FittedBox(fit: BoxFit.scaleDown, child: Text('HOME')),
+                        )),
+                        const SizedBox(width: 8),
+                        Expanded(child: PulsanteOro('CONTINUA', dimensione: 15, onTap: confermato ? onContinua : null)),
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -674,7 +767,9 @@ class _SchermataDuelloState extends State<SchermataDuello> {
             child: Column(children: [
               Intestazione(gioco: g, titolo: widget.amichevole ? 'Duello amichevole' : widget.classificata ? 'Duello classificato' : 'Duello classico online'),
               Expanded(
-                child: ListView(padding: const EdgeInsets.all(16), children: [
+                child: ListView(
+                  key: PageStorageKey(widget.amichevole ? 'lobby-amichevole' : widget.classificata ? 'lobby-classificata' : 'lobby-classica'),
+                  padding: const EdgeInsets.all(16), children: [
                   if (!g.account.registrato) ...[
                     _ArenaDuello(amichevole: widget.amichevole, classificata: widget.classificata, abilita: g.progressi.livelloOnesto),
                     const SizedBox(height: 12),
@@ -743,6 +838,19 @@ class _SchermataDuelloState extends State<SchermataDuello> {
                             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 13)),
                       ]),
                     ),
+                  ] else if (_saltaLobby) ...[
+                    Pannello(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Ricerca avversario', style: serif(21)),
+                        const SizedBox(height: 8),
+                        const Text('La ricerca è terminata. Puoi riprovare o tornare alla Home.',
+                          style: TextStyle(color: kSmorto)),
+                        const SizedBox(height: 16),
+                        PulsanteOro('Riprova la ricerca', onTap: _cercaAvversario),
+                        TextButton(onPressed: _tornaAllaHome, child: const Text('HOME')),
+                      ],
+                    )),
                   ] else ...[
                     _ArenaDuello(amichevole: widget.amichevole, classificata: widget.classificata, abilita: g.progressi.livelloOnesto),
                     const SizedBox(height: 18),
