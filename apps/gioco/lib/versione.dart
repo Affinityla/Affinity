@@ -1,5 +1,8 @@
 import 'package:package_info_plus/package_info_plus.dart';
 
+const firmaAllusive = 'Allusive By Cindrime';
+const firmaSurrexi = 'Surrexi By Cindrime';
+
 /// Versione e numero di build del pacchetto installato sul dispositivo.
 class VersioneApp {
   final String versione;

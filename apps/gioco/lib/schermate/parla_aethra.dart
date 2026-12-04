@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../servizi/account.dart';
 import '../servizi/dati.dart';
 import '../tema.dart';
+import '../versione.dart' show firmaSurrexi;
 import '../widget/ritratto_vivo.dart';
 import 'benvenuto.dart';
 
@@ -177,6 +178,8 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
             const SizedBox(height: 200, child: RitrattoVivo(id: 'aehtra')),
             Pannello(opaco: true, child: Column(children: [
               Text('Surrexi è in viaggio', textAlign: TextAlign.center, style: serif(30)),
+              const SizedBox(height: 4),
+              const Text(firmaSurrexi, textAlign: TextAlign.center, style: TextStyle(color: kOroChiaro)),
               const SizedBox(height: 12),
               const Text(messaggioViaggioAethra, textAlign: TextAlign.center,
                 style: TextStyle(color: kTesto, fontSize: 17, height: 1.45)),
@@ -194,7 +197,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         flexibleSpace: Image.asset(kImgArte('osservatorio'), fit: BoxFit.cover, color: const Color(0xB814122D), colorBlendMode: BlendMode.srcATop),
-        title: Text('Surrexi', style: serif(22)),
+        title: Text(firmaSurrexi, style: serif(22)),
         actions: [
           if (parla)
             TextButton(

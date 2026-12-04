@@ -9,6 +9,7 @@ import 'package:affinity/schermate/fine.dart';
 import 'package:affinity/schermate/altre_modalita.dart';
 import 'package:affinity/schermate/negozio.dart';
 import 'package:affinity/schermate/club.dart';
+import 'package:affinity/schermate/crediti.dart';
 import 'package:affinity/schermate/rivali.dart';
 import 'package:affinity/schermate/online.dart' show SchermataClassifica;
 import 'package:affinity/widget/orbi.dart';
@@ -61,7 +62,7 @@ Future<Gioco> preparaGioco(WidgetTester tester, {MockClient? server}) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('I vecchi nomi della guida nei testi del servizio diventano Surrexi', () {
-    for (final nome in ['Aethra', 'Aehtra', 'Aetrha', 'Aertha', 'AETHRA']) {
+    for (final nome in ['Aethra', 'Aehtra', 'Aetrha', 'Aertha', 'AETHRA', 'SUREKSI']) {
       expect(testoDellaGuida('Il diario di $nome'), 'Il diario di Surrexi');
     }
     expect(testoDellaGuida('Surrexi ti aspetta su Allusive'), 'Surrexi ti aspetta su Allusive');
@@ -519,6 +520,13 @@ void main() {
     });
   }
 
+  testWidgets('I crediti distinguono il gioco dalla chatbot e mostrano entrambe le firme', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: const SchermataCrediti()));
+    expect(find.text('Allusive By Cindrime'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Surrexi By Cindrime'), 320);
+    expect(find.textContaining('Surrexi è la chatbot di Allusive.'), findsOneWidget);
+  });
+
   testWidgets('Il viaggio di Surrexi precede chat, pass e crediti', (tester) async {
     final richieste = <String>[];
     final server = MockClient((req) async {
@@ -530,6 +538,7 @@ void main() {
       g.account.token = token;
       await tester.pumpWidget(MaterialApp(theme: temaAffinity, home: SchermataParlaAethra(gioco: g)));
       expect(find.text('Surrexi è in viaggio'), findsOneWidget);
+      expect(find.text('Surrexi By Cindrime'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text('Continua a giocare'), findsOneWidget);
       expect(richieste.where((p) => p.contains('aethra-stato') || p.endsWith('/parla')), isEmpty);
