@@ -2,9 +2,9 @@ import 'progetto_avventura.dart';
 import '../widget/scena_destinazione.dart';
 import 'revisione_cieca.dart';
 import 'rivali.dart';
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:motore_gioco/motore_gioco.dart';
 import '../servizi/dati.dart';
@@ -1801,12 +1801,10 @@ class _RegaliState extends State<_Regali> with AutomaticKeepAliveClientMixin {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e ?? 'Esportazione non riuscita')));
       return;
     }
-    final dir = await getTemporaryDirectory();
-    final f = File('${dir.path}/affinity-giocatori-${Progressi.giorno(DateTime.now())}.csv');
-    await f.writeAsString(j['csv'].toString());
-    if (!mounted) return;
+    final nome = 'allusive-giocatori-${Progressi.giorno(DateTime.now())}.csv';
+    final file = XFile.fromData(Uint8List.fromList(utf8.encode(j['csv'].toString())), mimeType: 'text/csv', name: nome);
     final box = context.findRenderObject() as RenderBox?;
-    await Share.shareXFiles([XFile(f.path, mimeType: 'text/csv')],
+    await Share.shareXFiles([file], fileNameOverrides: [nome],
         subject: 'Giocatori Allusive', sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
   }
 

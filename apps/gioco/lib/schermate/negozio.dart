@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../servizi/disponibilita_aethra.dart';
 import 'package:flutter/material.dart';
 import '../servizi/effetti.dart';
@@ -439,6 +440,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   ),
                 ],
                 EspansioniNegozio(gioco: g),
+                if (!kIsWeb) ...[
                 _sezione('Premi'),
                 Pannello(
                   child: Row(children: [
@@ -465,6 +467,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                     ),
                   ]),
                 ),
+                ],
                 ],
                 if (_reparto == 1) ...[
                 _sezione('Aiuti'),
@@ -691,6 +694,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                 ],
                 if (_reparto == 3) ...[
                 _sezione('Pacchetti di monete'),
+                if (kIsWeb) const Pannello(child: Text('I pacchetti di monete si acquistano nell’app mobile. Con il tuo account puoi usare le stesse monete anche qui.')) else ...[
                 if (g.acquisti.modalitaProva)
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -718,6 +722,7 @@ class _SchermataNegozioState extends State<SchermataNegozio> {
                   mainAxisExtent: 195 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
                   children: [for (final p in Acquisti.pacchetti) _CartaPacchetto(p: p, onTap: () => _compra(p))],
                 ),
+                ],
                 if (aethraDisponibile) ...[
                 _sezione('Allusive Plus'),
                 Pannello(

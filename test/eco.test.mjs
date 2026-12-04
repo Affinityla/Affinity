@@ -1455,7 +1455,7 @@ test("web: risposte personali fuori dalla cache, risorse del gioco disponibili o
   let attivazione;
   eventi.activate({ waitUntil(p) { attivazione = p; } });
   await attivazione;
-  assert.deepEqual(eliminate, ["affinity-app-v1"]);
+  assert.deepEqual(eliminate, ["affinity-app-v1", "affinity-app-v2"]);
   const gestita = request => {
     let attesa;
     eventi.fetch({ request, respondWith(p) { attesa = p; } });

@@ -19,3 +19,6 @@ apps/gioco/test/foto/
 
 # Materiale editoriale privato (include soluzioni non pubblicate).
 /consegna/
+
+# Risorse condivise ricostruite da Wrangler.
+/gioco/assets/assets/

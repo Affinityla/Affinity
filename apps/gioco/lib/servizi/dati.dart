@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'feedback_gioco.dart';
 import 'dart:math' as math;
 import 'package:aehtra_core/aehtra_core.dart';
 import 'package:flutter/services.dart';
@@ -476,9 +478,9 @@ class Gioco {
   final Sasd sasd;
   final Catalogo catalogo;
   final Progressi progressi;
-  final CodaFeedback feedback;
+  final FeedbackGioco feedback;
   final Server server;
-  final Directory cartella;
+  final Directory? cartella;
   final SharedPreferences prefs;
   final Regista regista = Regista();
   bool affinitaPrivataAttiva = false;
@@ -608,9 +610,10 @@ class Gioco {
   Future<bool> _scaricaPercentuali(String parola) async {
     final archivio = sasd.percentuali!;
     final nome = base64Url.encode(utf8.encode(parola));
-    final file = File('${cartella.path}/percentuali-v1-${archivio.firma}-$nome');
+    final dir = cartella;
+    final file = dir == null ? null : File('${dir.path}/percentuali-v1-${archivio.firma}-$nome');
     try {
-      if (await file.exists()) {
+      if (file != null && await file.exists()) {
         final dati = await file.readAsBytes();
         if (dati.length == 2 * archivio.parole) { archivio.aggiungi(parola, dati); return true; }
       }
@@ -618,7 +621,7 @@ class Gioco {
           attesa: const Duration(seconds: 8));
       if (r.statusCode != 200 || r.headers['x-affinity-vocabolario'] != archivio.firma) return false;
       archivio.aggiungi(parola, r.bodyBytes);
-      await file.writeAsBytes(r.bodyBytes);
+      await file?.writeAsBytes(r.bodyBytes);
       return true;
     } catch (_) { return false; }
   }
@@ -1007,13 +1010,20 @@ class Gioco {
 
   static Future<Gioco> carica() async {
     final prefs = await SharedPreferences.getInstance();
-    final base = await getApplicationSupportDirectory();
-    final cartella = Directory('${base.path}/gioco');
-    await cartella.create(recursive: true);
+    final cartella = kIsWeb ? null : Directory('${(await getApplicationSupportDirectory()).path}/gioco');
+    await cartella?.create(recursive: true);
     Future<String> testo(String f) => rootBundle.loadString('assets/dati/$f', cache: false);
     final voc = await testo('vocabolario.txt');
     final vet = (await rootBundle.load('assets/dati/vettori.bin')).buffer.asUint8List();
-    final aff = (await rootBundle.load('assets/dati/affinita.bin')).buffer.asUint8List();
+    final Uint8List aff;
+    if (kIsWeb) {
+      final parti = await Future.wait([for (final n in [0, 1]) rootBundle.load('assets/dati/affinita.bin.$n')]);
+      final bytes = BytesBuilder(copy: false);
+      for (final parte in parti) { bytes.add(Uint8List.sublistView(parte)); }
+      aff = bytes.takeBytes();
+    } else {
+      aff = Uint8List.sublistView(await rootBundle.load('assets/dati/affinita.bin'));
+    }
     final motivi = await rootBundle.load('assets/dati/motivi_affinita.gz');
     final datiMotivi = Uint8List.sublistView(motivi);
     final plu = await testo('plurali.json');
@@ -1026,10 +1036,11 @@ class Gioco {
     Effetti.carica(prefs);
     GraficaVfx.carica(prefs);
     await Stagioni.carica();
-    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, motiviAffinita: datiMotivi, plurali: plu, sinonimi: sin));
+    Sasd preparaMotore() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, motiviAffinita: datiMotivi, plurali: plu, sinonimi: sin);
+    final sasd = kIsWeb ? preparaMotore() : await Isolate.run(preparaMotore);
     final catalogo = Catalogo.daJson(cat);
-    final server = Server();
-    final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
+    final server = kIsWeb ? Server(base: Uri.base.origin) : Server();
+    final g = Gioco._(sasd, catalogo, Progressi(prefs), FeedbackGioco.crea(cartella, prefs, ArchivioTelefono(prefs), server), server, cartella, prefs);
     g.temi.addAll(temi);
     g.categorie = await Categorie.carica(prefs);
     g._caricaEquivalenze();
@@ -1049,18 +1060,22 @@ class Gioco {
     return g;
   }
 
-  File get _fileAehtra => File('${cartella.path}/enigmi_aehtra.json');
+  File? get _fileAehtra => cartella == null ? null : File('${cartella!.path}/enigmi_aehtra.json');
+  static const _cacheEnigmi = 'allusive-enigmi-approvati';
 
   void _caricaAehtraLocali() {
     try {
+      final file = _fileAehtra;
       // dalla 0.5 valgono solo gli enigmi approvati: quelli scaricati prima si buttano una volta
       if (prefs.getBool('affinity-enigmi-optin') != true) {
-        if (_fileAehtra.existsSync()) _fileAehtra.deleteSync();
+        if (file != null && file.existsSync()) file.deleteSync();
+        if (kIsWeb) prefs.remove(_cacheEnigmi);
         prefs.setBool('affinity-enigmi-optin', true);
         return;
       }
-      if (!_fileAehtra.existsSync()) return;
-      final l = jsonDecode(_fileAehtra.readAsStringSync()) as List;
+      final testo = file == null ? prefs.getString(_cacheEnigmi) : (file.existsSync() ? file.readAsStringSync() : null);
+      if (testo == null) return;
+      final l = jsonDecode(testo) as List;
       catalogo.aggiungiAehtra([for (final e in l) Enigma.daJson(e as Map<String, dynamic>)]);
     } catch (_) {}
   }
@@ -1080,7 +1095,9 @@ class Gioco {
         } catch (_) {}
       }
       final n = catalogo.sostituisciAehtra(approvati);
-      await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
+      final testo = jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList());
+      final file = _fileAehtra;
+      if (file == null) { await prefs.setString(_cacheEnigmi, testo); } else { await file.writeAsString(testo); }
       return n;
     } catch (_) {
       return 0;

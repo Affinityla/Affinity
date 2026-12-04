@@ -276,6 +276,10 @@ class Account {
     final auth = await conto.authentication;
     final idToken = auth.idToken;
     if (idToken == null) return 'Accesso con Google non riuscito.';
+    return accediConTokenGoogle(idToken);
+  }
+
+  Future<String?> accediConTokenGoogle(String idToken) async {
     final (j, e) = await _chiama('google', {'credential': idToken});
     if (e != null) return e;
     token = j!['token'] as String;
@@ -306,7 +310,7 @@ class Account {
       // il telefono (per esempio il premio dei 7 giorni appena ritirato)
       final suo = (n['aggiornato'] as num? ?? 0).toInt();
       final piuRecente = suo > 0 ? suo > progressi.aggiornato : ((n['punti'] ?? 0) as int) > progressi.punti;
-      if (piuRecente) {
+      if (piuRecente || _p.getBool('allusive-web-ripristino') == true) {
         final mio = nick;
         final accesso = progressi.accessoUltimo, serie = progressi.accessoSerie, daily = progressi.ultimaDaily;
         progressi.applica(n);
@@ -335,6 +339,7 @@ class Account {
     _riprendi(j['salvataggio']);
     _economia(j['economia']);
     await _ricorda();
+    if (_p.containsKey('allusive-web-ripristino')) await _p.remove('allusive-web-ripristino');
     await progressi.salva();
     if (!economiaAttiva) {
       await salvaSulServer();
@@ -380,6 +385,7 @@ class Account {
 
   /// Manda i progressi all'account.
   Future<bool> salvaSulServer() async {
+    if (_p.getBool('allusive-web-ripristino') == true) return false;
     _attesa?.cancel();
     if (!registrato) return false;
     final (_, e) = await _richiesta('/api/acc/salva', {
@@ -435,6 +441,7 @@ class Account {
     _altri = {};
     ultimoSalvataggio = null;
     await _p.remove(_k);
+    if (_p.containsKey('allusive-web-ripristino')) await _p.remove('allusive-web-ripristino');
   }
 }
 

@@ -1,48 +1,46 @@
-/* AFFINITY — service worker: rete prima (sempre l'ultima versione), copia salvata solo se sei offline */
-const C = 'affinity-app-v2';
+// Memorizza solo i file pubblici del gioco. Le API e la sessione restano fuori dalla cache.
+const C = 'allusive-web-v1';
 function risorsaPubblica(url) {
   return url.origin === self.location.origin &&
-    (/^\/(modules|data|diz|neural|legale)\//.test(url.pathname) ||
-      ['/', '/index.html', '/manifest.json', '/app.webmanifest', '/apple-touch-icon.png',
-        '/icon-192.png', '/icon-512.png'].includes(url.pathname)) &&
+    (/^\/(gioco|modules|data|diz|neural|legale)\//.test(url.pathname) ||
+      ['/', '/index.html', '/app.webmanifest', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'].includes(url.pathname)) &&
     [...url.searchParams.keys()].every(k => k === 'v');
 }
-function salvabile(r) {
-  return r.status === 200 && !r.redirected && !/private|no-store/i.test(r.headers.get('cache-control') || '');
-}
-/* all'installazione salvo subito la pagina e i moduli, così funziona offline già dalla seconda apertura */
 self.addEventListener('install', e => {
-  self.skipWaiting();
   e.waitUntil((async () => {
-    const c = await caches.open(C), O = self.location.origin;
-    const put = async u => { try { const r = await fetch(u, { cache: 'reload' }); if (risorsaPubblica(new URL(u, O + '/')) && salvabile(r)) await c.put(O + new URL(u, O + '/').pathname, r.clone()); return r; } catch (x) { return null; } };
-    await put('index.html'); const r0 = await put('manifest.json');
-    try { const m = await (r0 ? r0.clone().json() : Promise.reject()); const fs = (m.modules || []).concat([].concat(...(m.blobs || []).map(b => b.files || [])));
-      for (const f of fs) { if (f[1] && f[1] < 30e6) await put(f[0]); } } catch (x) {}
+    const cache = await caches.open(C);
+    await cache.addAll(['/', '/gioco/migrazione.js', '/gioco/flutter_bootstrap.js']);
+    await self.skipWaiting();
   })());
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   await caches.delete('affinity-app-v1');
+  await caches.delete('affinity-app-v2');
   await self.clients.claim();
 })()));
-const key = r => { const u = new URL(r.url); return u.origin + u.pathname; };
 self.addEventListener('fetch', e => {
-  const r = e.request;
-  if (r.method !== 'GET' || r.headers.get('range') || r.headers.has('authorization') || !risorsaPubblica(new URL(r.url))) return;
+  const request = e.request;
+  if (request.method !== 'GET' || request.headers.has('range') || request.headers.has('authorization')) return;
+  const url = new URL(request.url);
+  if (!risorsaPubblica(url)) return;
+  const key = url.origin + url.pathname;
   e.respondWith((async () => {
+    const cache = await caches.open(C);
     try {
-      const res = await fetch(r);
-      if (res && salvabile(res)) {
-        const len = +res.headers.get('content-length') || 0;
-        if (len < 40e6) { const c = await caches.open(C); c.put(key(r), res.clone()).catch(() => {}); }
+      const response = await fetch(request);
+      if (response.status === 200 && !response.redirected && !/private|no-store/i.test(response.headers.get('cache-control') || '')) {
+        const saved = cache.put(key, response.clone()).catch(() => {});
+        if (e.waitUntil) e.waitUntil(saved); else await saved;
       }
-      return res;
-    } catch (err) {
-      const c = await caches.open(C);
-      const m = await c.match(key(r));
-      if (m) return m;
-      if (r.mode === 'navigate') { const i = (await c.match(self.location.origin + '/index.html')) || (await c.match(self.location.origin + '/')); if (i) return i; }
-      throw err;
+      return response;
+    } catch (error) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      if (request.mode === 'navigate') {
+        const home = await cache.match(url.origin + '/');
+        if (home) return home;
+      }
+      throw error;
     }
   })());
 });

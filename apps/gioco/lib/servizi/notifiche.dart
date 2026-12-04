@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -9,7 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 class Notifiche {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _pronto = false;
-  static final bool _prova = Platform.environment.containsKey('FLUTTER_TEST');
+  static final bool _prova = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
   static const _chiave = 'affinity-notifica-ora';
 
   /// Ora scelta (0-23), o null se spenta.
@@ -30,6 +31,7 @@ class Notifiche {
 
   /// Imposta (o spegne con null) la notifica giornaliera. Restituisce false se il permesso è negato.
   static Future<bool> imposta(SharedPreferences p, int? ora) async {
+    if (kIsWeb) return false;
     if (ora == null) {
       await p.remove(_chiave);
     } else {

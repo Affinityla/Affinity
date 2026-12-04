@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../servizi/dati.dart';
@@ -151,7 +152,7 @@ class _SchermataImpostazioniState extends State<SchermataImpostazioni> {
                   ),
                 ]),
               ),
-              Material(
+              if (!kIsWeb) Material(
                 color: const Color(0xFF1B1738),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF3F3578))),
                 clipBehavior: Clip.antiAlias,

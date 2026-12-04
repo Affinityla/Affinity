@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'schermate/benvenuto.dart';
@@ -28,7 +29,16 @@ class AffinityApp extends StatelessWidget {
         // idea 10: la modalità notte filtra tutta l'app
         builder: (c, figlio) => ValueListenableBuilder<String>(
           valueListenable: Notte.modo,
-          builder: (c, _, __) => Notte.attiva ? ColorFiltered(colorFilter: Notte.filtro, child: figlio!) : figlio!,
+          builder: (c, _, __) {
+            final gioco = Notte.attiva ? ColorFiltered(colorFilter: Notte.filtro, child: figlio!) : figlio!;
+            final media = MediaQuery.of(c);
+            if (!kIsWeb || media.size.width <= 640) return gioco;
+            return DecoratedBox(
+              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xff282449), Color(0xff090b18)], radius: 1.2)),
+              child: Center(child: SizedBox(width: 640, height: media.size.height,
+                child: ClipRect(child: MediaQuery(data: media.copyWith(size: Size(640, media.size.height)), child: gioco)))),
+            );
+          },
         ),
         home: _Avvio(gioco: gioco),
       );

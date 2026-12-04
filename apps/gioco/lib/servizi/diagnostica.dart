@@ -10,14 +10,15 @@ import 'dati.dart';
 
 /// Diagnostica dell’app: errori inviati da soli, statistiche d'uso, versione nuova, «Segnala un problema».
 class Diagnostica {
-  static final Server _s = Server();
-  static bool get _prova => Platform.environment.containsKey('FLUTTER_TEST');
+  static final Server _s = kIsWeb ? Server(base: Uri.base.origin) : Server();
+  static bool get _prova => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
   static final Map<String, int> _uso = {};
   static final Set<String> _errori = {};
   static Timer? _timer;
   static String _dove = '';
 
   static String get _sistema {
+    if (kIsWeb) return 'web';
     final v = Platform.operatingSystemVersion;
     return '${Platform.operatingSystem} ${v.length > 40 ? v.substring(0, 40) : v}';
   }
@@ -76,6 +77,7 @@ class Diagnostica {
 
   /// La versione più recente pubblicata dall'admin, se è più nuova di questa.
   static Future<Map<String, dynamic>?> versioneNuova() async {
+    if (kIsWeb) return null;
     if (_prova) return null;
     final versione = await VersioneApp.installata;
     if (versione == null) return null;

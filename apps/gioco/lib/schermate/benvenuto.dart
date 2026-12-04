@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widget/marchio.dart';
+import '../widget/google_web_stub.dart' if (dart.library.js_interop) '../widget/google_web.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../servizi/account.dart' show kGoogleWebClientId;
@@ -55,12 +57,13 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
     if (mounted) _apriHome();
   }
 
-  Future<void> _google() async {
+  Future<void> _google([String? tokenWeb]) async {
+    if (_googleOccupato) return;
     setState(() {
       _googleOccupato = true;
       _erroreGoogle = null;
     });
-    final e = await g.account.accediConGoogle();
+    final e = tokenWeb == null ? await g.account.accediConGoogle() : await g.account.accediConTokenGoogle(tokenWeb);
     if (!mounted) return;
     setState(() => _googleOccupato = false);
     if (e == null && g.account.registrato) {
@@ -213,7 +216,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
         _PulsanteBordo('Ho già un account', onTap: () => _vai(_Fase.entra)),
         if (kGoogleWebClientId.isNotEmpty) ...[
           const SizedBox(height: 10),
-          _PulsanteBordo('Continua con Google', icona: Icons.g_mobiledata_rounded, onTap: _googleOccupato ? null : _google),
+          if (kIsWeb) pulsanteGoogleWeb(_google) else _PulsanteBordo('Continua con Google', icona: Icons.g_mobiledata_rounded, onTap: _googleOccupato ? null : _google),
           if (_googleOccupato) const Padding(padding: EdgeInsets.only(top: 8), child: Center(child: CircularProgressIndicator())),
           if (_erroreGoogle != null)
             Padding(
@@ -226,7 +229,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
           onPressed: Navigator.canPop(context) ? () => Navigator.pop(context) : _ospite,
           child: Text(Navigator.canPop(context) ? 'Torna al gioco' : 'Entra come ospite', style: const TextStyle(color: kOroChiaro, fontSize: 16, fontWeight: FontWeight.w600)),
         ),
-        const Text('Da ospite i progressi restano solo su questo telefono.',
+        const Text(kIsWeb ? 'Da ospite i progressi si salvano in questo browser.' : 'Da ospite i progressi restano solo su questo telefono.',
             textAlign: TextAlign.center, style: TextStyle(color: kSmorto, fontSize: 12.5)),
       ]);
 

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:math' as math;
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../servizi/effetti.dart';
@@ -25,7 +27,7 @@ class Tastiera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final tastiera = Container(
       padding: EdgeInsets.fromLTRB(ampia ? 3 : 6, 7, ampia ? 3 : 6, 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -85,6 +87,22 @@ class Tastiera extends StatelessWidget {
         ]);
       }),
     );
+    if (!kIsWeb) return tastiera;
+    return Focus(autofocus: true, onKeyEvent: (_, evento) {
+      if (!attiva || evento is KeyUpEvent || ModalRoute.of(context)?.isCurrent != true) return KeyEventResult.ignored;
+      final hw = HardwareKeyboard.instance;
+      if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) return KeyEventResult.ignored;
+      if (evento.logicalKey == LogicalKeyboardKey.backspace) {
+        onCancella();
+      } else if (evento.logicalKey == LogicalKeyboardKey.enter || evento.logicalKey == LogicalKeyboardKey.numpadEnter) {
+        if (evento is KeyDownEvent) onInvio();
+      } else {
+        final lettera = evento.character?.toLowerCase();
+        if (lettera == null || !RegExp(r"^[a-zàèéìòù' ]$").hasMatch(lettera)) return KeyEventResult.ignored;
+        onLettera(lettera);
+      }
+      return KeyEventResult.handled;
+    }, child: tastiera);
   }
 }
 

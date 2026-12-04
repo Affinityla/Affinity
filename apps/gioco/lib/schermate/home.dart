@@ -7,6 +7,7 @@ import '../widget/sigillo_stellare.dart';
 import '../widget/marchio.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:math' as math;
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -326,11 +327,11 @@ class _SchermataHomeState extends State<SchermataHome> {
         if (g.prossimoSolo == null) await _apri(SchermataDuello(gioco: g, classificata: false, cercaSubito: true));
         if (!mounted) return;
       }
-      if (!Platform.environment.containsKey('FLUTTER_TEST') && SchermataTutorial.daMostrare(g)) {
+      if ((kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) && SchermataTutorial.daMostrare(g)) {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataTutorial(gioco: g)));
         if (mounted) setState(() {});
       }
-      if (!Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
+      if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) await _riepilogo();
       await sincronizzato;
       if (mounted) _sbloccaInHome();
     });
@@ -339,14 +340,14 @@ class _SchermataHomeState extends State<SchermataHome> {
     g.aggiornaEquivalenze();
     g.inviaSconosciute();
     g.scaricaModificheCatalogo();
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) {
       unawaited(_aggiornaTorneo());
       _inviti = Timer.periodic(const Duration(seconds: 15), (_) {
         _controllaInviti();
         if (mounted && ModalRoute.of(context)?.isCurrent == true) unawaited(_aggiornaTorneo());
       });
     }
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) {
       try {
         _link = AppLinks().uriLinkStream.listen(_apriLink, onError: (_) {});
       } catch (_) {}
