@@ -1,4 +1,4 @@
-Allusive · crediti dei dati usati per generare gli enigmi
+Allusive, un gioco di Cindrime · crediti dei dati usati per generare gli enigmi
 - Paesi, confini, capitali, superfici: "countries" di mledoze, licenza ODbL 1.0 (github.com/mledoze/countries). Chi riusa il database derivato deve mantenere la stessa licenza.
 - Regioni, province e comuni italiani: "comuni-italiani" di Michele Locati, dati ISTAT, licenza CC BY 4.0 (github.com/mlocati/comuni-italiani).
 - Frasi enciclopediche in italiano: SQuAD-it, Università di Roma Tor Vergata, licenza CC BY-SA 4.0 (github.com/crux82/squad-it).

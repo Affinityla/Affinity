@@ -17,7 +17,7 @@ class SchermataCrediti extends StatelessWidget {
     ('Paesi e capitali', '«countries» di mledoze, licenza ODbL 1.0.'),
     ('Comuni italiani', '«comuni-italiani» di Michele Locati, dati ISTAT, licenza CC BY 4.0.'),
     ('Lessico di informatica', 'MDN Web Docs in italiano (CC BY-SA 2.5), corso di C (CC BY 4.0) e documentazione di progetti con licenze MIT, BSD e Apache 2.0.'),
-    ('Surrexi', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per Allusive. Voce basata su Qwen3-TTS (Apache 2.0). Allusive non è affiliata né sponsorizzata da Alibaba Cloud.'),
+    ('Surrexi', 'Modello linguistico basato su Qwen3.5-9B (© Alibaba Cloud, licenza Apache 2.0), con ulteriore addestramento per Allusive. Voce basata su Qwen3-TTS (Apache 2.0). Cindrime non è affiliata né sponsorizzata da Alibaba Cloud.'),
   ];
 
   @override
@@ -25,7 +25,7 @@ class SchermataCrediti extends StatelessWidget {
         backgroundColor: kInchiostro,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text('Crediti e licenze', style: serif(21))),
         body: Cosmo(scena: 'atlante', child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Allusive usa dati e modelli di altri autori. Queste sono le attribuzioni richieste dalle loro licenze.',
+          const Text('Allusive è un gioco di Cindrime. Qui trovi gli autori e le licenze dei dati, dei modelli e della musica del gioco.',
               style: TextStyle(color: kSmorto, height: 1.4)),
           const SizedBox(height: 12),
           for (final (titolo, testo) in voci)
@@ -49,7 +49,7 @@ class SchermataCrediti extends StatelessWidget {
             onPressed: () async {
               final v = await VersioneApp.installata;
               if (!context.mounted) return;
-              showLicensePage(context: context, applicationName: 'Allusive', applicationVersion: v?.completa);
+              showLicensePage(context: context, applicationName: 'Allusive', applicationVersion: v?.completa, applicationLegalese: 'Un gioco di Cindrime');
             },
             child: const Text('Licenze dei componenti dell\'app'),
           ),
