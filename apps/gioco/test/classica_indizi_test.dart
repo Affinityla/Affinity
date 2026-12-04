@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:affinity/servizi/disponibilita_aethra.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:affinity/schermate/home.dart';
@@ -59,6 +60,12 @@ Future<Gioco> preparaGioco(WidgetTester tester, {MockClient? server}) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('I vecchi nomi della guida nei testi del servizio diventano Surrexi', () {
+    for (final nome in ['Aethra', 'Aehtra', 'Aetrha', 'Aertha', 'AETHRA']) {
+      expect(testoDellaGuida('Il diario di $nome'), 'Il diario di Surrexi');
+    }
+    expect(testoDellaGuida('Surrexi ti aspetta su Allusive'), 'Surrexi ti aspetta su Allusive');
+  });
   setUpAll(() async {
     for (final (famiglia, file) in [
       ('AffinitySans', 'DMSans'),

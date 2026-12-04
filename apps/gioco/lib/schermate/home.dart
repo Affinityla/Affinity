@@ -550,7 +550,7 @@ class _SchermataHomeState extends State<SchermataHome> {
                   const MarchioAffinity(altezza: 43),
                   const SizedBox(width: 10),
                   const Expanded(child: Align(alignment: Alignment.centerLeft,
-                    child: MarchioAffinity(altezza: 21, scritta: true))),
+                    child: MarchioAffinity(altezza: 29, scritta: true))),
                   const SizedBox(width: 8),
                   GestureDetector(
                     onTap: _negozio,

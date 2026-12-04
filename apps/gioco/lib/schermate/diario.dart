@@ -1,3 +1,4 @@
+import '../servizi/disponibilita_aethra.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../servizi/dati.dart';
@@ -76,10 +77,10 @@ class _SchermataDiarioState extends State<SchermataDiario> {
                     Text(_data(p['quando'] as String?).toUpperCase(), style: const TextStyle(color: kSmorto, fontSize: 11, letterSpacing: 2)),
                     if ('${p['titolo'] ?? ''}'.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text('${p['titolo']}', style: serif(19)),
+                      Text(testoDellaGuida(p['titolo'].toString()), style: serif(19)),
                     ],
                     const SizedBox(height: 8),
-                    Text('${p['testo']}', style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.5, fontStyle: FontStyle.italic)),
+                    Text(testoDellaGuida(p['testo'].toString()), style: const TextStyle(color: kTesto, fontSize: 15.5, height: 1.5, fontStyle: FontStyle.italic)),
                   ]),
                 ),
             ]),

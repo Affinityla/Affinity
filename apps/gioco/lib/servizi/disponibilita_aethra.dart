@@ -4,5 +4,5 @@ const messaggioViaggioAethra = 'Dalla stella più lontana, Surrexi ha visto acce
     'Sta seguendo quella luce. Continua a giocare: potresti essere tra i primi a incontrarla.';
 
 // I servizi precedenti possono ancora firmare una battuta con il vecchio nome.
-final _nomiPrecedenti = RegExp(r'\b(?:Aethra|Aehtra|Aertha|Aetra|Ahetra|Aeithra|Aehthra)\b', caseSensitive: false);
+final _nomiPrecedenti = RegExp(r'\b(?:Aethra|Aehtra|Aetrha|Aertha|Aetra|Ahetra|Aeithra|Aehthra)\b', caseSensitive: false);
 String testoDellaGuida(String testo) => testo.replaceAll(_nomiPrecedenti, 'Surrexi');

@@ -1,3 +1,4 @@
+import '../servizi/disponibilita_aethra.dart';
 import 'benvenuto.dart' show InvitoAccount;
 import '../widget/scena_destinazione.dart';
 import '../widget/figura_atlante.dart';
@@ -538,7 +539,7 @@ class _SchermataClubState extends State<SchermataClub> {
         _riga(Icons.emoji_events_outlined, '${i + 1}° ${x['nome']}', destra: '${x['punti']}'),
       if ((c['aethra'] as Map?)?['commento'].toString().isNotEmpty == true) ...[
         _titolo('Il commento di Surrexi'),
-        Text('«${(c['aethra'] as Map)['commento']}»', style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
+        Text('«${testoDellaGuida((c['aethra'] as Map)['commento'].toString())}»', style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic)),
       ],
       if ((c['onori'] as List? ?? const []).isNotEmpty) ...[
         _titolo('Onori della settimana scorsa'),
@@ -609,7 +610,7 @@ class _SchermataClubState extends State<SchermataClub> {
           padding: const EdgeInsets.only(top: 10),
           child: Text.rich(TextSpan(children: [
             const TextSpan(text: 'SURREXI  ', style: TextStyle(color: kOro, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
-            TextSpan(text: ((c['aethra'] as Map?)?['motto'] ?? '').toString()),
+            TextSpan(text: testoDellaGuida(((c['aethra'] as Map?)?['motto'] ?? '').toString())),
           ]), style: const TextStyle(color: kCiano, fontStyle: FontStyle.italic, fontSize: 13.5)),
         ),
       _titolo('Classifica interna', destra: SegmentedButton<bool>(

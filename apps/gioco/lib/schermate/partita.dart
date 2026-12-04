@@ -243,6 +243,7 @@ class _SchermataPartitaState extends State<SchermataPartita> {
         massimo: 60,
         attesa: const Duration(seconds: 10),
         temperatura: .7);
+    if (t != null) t = testoDellaGuida(t);
     if (t != null && !AehtraGioco.nonSvela(t, e.parola, e.forme)) t = null;
     if (t == null && tentati.isNotEmpty) {
       // senza Surrexi: una parola ponte calcolata dal gioco tra il tentativo migliore e la soluzione

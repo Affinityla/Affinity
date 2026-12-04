@@ -147,7 +147,7 @@ class _SchermataParlaAethraState extends State<SchermataParlaAethra> {
             child: ListTile(
               leading: Icon((e.value as Map)['tipo'] == 'pass' ? Icons.workspace_premium_outlined : (e.value as Map)['tipo'] == 'tempo' ? Icons.timer_outlined : Icons.chat_bubble_outline,
                   color: kOro),
-              title: Text((e.value as Map)['nome'].toString(), style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
+              title: Text(testoDellaGuida((e.value as Map)['nome'].toString()), style: const TextStyle(color: kTesto, fontWeight: FontWeight.w700)),
               trailing: Text('${(e.value as Map)['monete']} 🪙', style: const TextStyle(color: kOroChiaro, fontWeight: FontWeight.w800)),
               onTap: _occupato || s['scritture'] == false ? null : () => _compra(e.key, e.value as Map),
             ),
