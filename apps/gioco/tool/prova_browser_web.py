@@ -31,7 +31,7 @@ with sync_playwright() as p:
     if u.path.endswith('/io'):return r.fulfill(status=503,body='{}')
     return r.fulfill(status=403 if '/gestione/' in u.path and not admin else 200,json=d)
    if u.hostname=='127.0.0.1':return r.continue_()
-   if '/canvaskit/' in u.path:
+   if u.hostname == 'www.gstatic.com' and u.path.startswith('/flutter-canvaskit/'):
     path=root/'canvaskit'/('chromium' if '/chromium/' in u.path else '')/Path(u.path).name
     if path.is_file():return r.fulfill(path=path,headers={'access-control-allow-origin':'*','content-type':'application/wasm' if path.suffix=='.wasm' else 'application/javascript'})
    return r.abort()
