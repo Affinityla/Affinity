@@ -741,6 +741,12 @@ function chiaveEnigma(id) {
   return c ? "cb:" + c : null;
 }
 
+function feedbackAllusive(tipo) { return ["indizio_corretto", "caso_corretto", "caso_sbagliato"].includes(tipo); }
+function inoltraFeedbackAllusive(v, id, destinazione) {
+  if (!feedbackAllusive(v.tipo)) return destinazione === "allusive" ? null : { ...v, id };
+  if (destinazione === "allusive") return { ...v, id, destinazione: "allusive", prontoAddestramento: false };
+  return { id, tipo: "feedback_riservato_allusive", destinazione: "allusive" };
+}
 export class Raccolta extends DurableObject {
   // Separazione di Aethra (1/12/2026): il server di Aethra copia da qui i suoi dati, a pagine,
   // con RPC (così passano anche i Float32Array). Si chiama solo dall'ingresso «Verifica».
@@ -939,7 +945,7 @@ export class Raccolta extends DurableObject {
       if (!v) return Response.json({ errore: "Caso non trovato." }, { status: 404 });
       if (!["ok", "no", "nuovo"].includes(b.stato)) return Response.json({ errore: "Stato non valido." }, { status: 400 });
       v.stato = b.stato; v.deciso = { chi: String(b.chi || "admin").slice(0, 30), quando: new Date().toISOString() }; await st.put(k, v);
-      if (b.stato === "ok" && v.tornato) await this.evento({ tipo: "caso_corretto", caso: v.id, titolo: v.titolo, storia: (v.storia || []).slice(-1) });
+      if (b.stato === "ok" && v.tornato) await this.evento({ tipo: "caso_corretto", caso: v.id, titolo: v.titolo, storia: (v.storia || []).slice(-1), dopo: this.constructor.pulisciCaso(v) });
       return Response.json({ ok: true });
     }
     if (pth === "/api/casi-segnala" && req.method === "POST") {
@@ -1545,7 +1551,7 @@ export class Raccolta extends DurableObject {
       if (req.method === "POST") {
         let arr; try { arr = await req.json(); } catch (e) { return new Response("json", { status: 400 }); }
         if (!Array.isArray(arr)) arr = [arr];
-        arr = arr.filter(x => x && typeof x === "object").slice(0, 300);
+        arr = arr.filter((x) => x && typeof x === "object" && !feedbackAllusive(x.tipo)).slice(0, 300);
         let n = (await st.get("eN")) || 0; const ora = new Date().toISOString();
         for (let i = 0; i < arr.length; i += 100) {
           const lotto = {};
@@ -1557,12 +1563,14 @@ export class Raccolta extends DurableObject {
         try { await this.aggiornaMappa(arr); } catch (e) {}
         return Response.json({ n, salvati: arr.length });
       }
-      const da = +(new URL(req.url).searchParams.get("da") || 0);
+      const parametri = new URL(req.url).searchParams;
+      const destinazione = parametri.get("destinazione") === "allusive" ? "allusive" : "surrexi";
+      const da = +(parametri.get("da") || 0);
       const m = await st.list({ prefix: "e:", start: "e:" + String(da + 1).padStart(9, "0"), limit: 1000 });
       const out = []; let ult = da;
       // "id" è il numero progressivo dell'evento: serve al pannello admin
       // per poterlo etichettare dopo (vedi /api/aehtra/feedback-tag).
-      for (const [k, v] of m) { out.push({ ...v, id: +k.slice(2) }); ult = +k.slice(2); }
+      for (const [k, v] of m) { const evento = inoltraFeedbackAllusive(v, +k.slice(2), destinazione); if (evento) out.push(evento); ult = +k.slice(2); }
       return Response.json({ n: ult, totale: (await st.get("eN")) || 0, eventi: out });
     }
     // Personalità di Aethra (30/11/2026): carattere (istruzioni aggiunte a ogni
@@ -2639,6 +2647,7 @@ export class Raccolta extends DurableObject {
       const chiave = "e:" + String(id).padStart(9, "0");
       const e = await st.get(chiave);
       if (!e) return J({ errore: "Evento non trovato." }, 404);
+      if (feedbackAllusive(e.tipo)) return J({ errore: "Feedback riservato ad Allusive." }, 409);
       if (e.approv) return J({ errore: "Già valutato." }, 409);
       if (j.azione === "scarta") {
         await st.put(chiave, { ...e, approv: "no" });
@@ -2662,7 +2671,7 @@ export class Raccolta extends DurableObject {
       for (const [k, id] of m) {
         ult = +k.slice(3);
         const e = await st.get("e:" + String(id).padStart(9, "0"));
-        if (e) out.push({ ...e, id });
+        if (e && !feedbackAllusive(e.tipo)) out.push({ ...e, id });
       }
       return Response.json({ n: ult, eventi: out });
     }
