@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Un pacchetto di monete in vendita.
 class Pacchetto {
   final String id;
@@ -28,6 +30,7 @@ class Acquisti {
 
   /// Compra un pacchetto. Restituisce le monete ricevute (0 se annullato).
   Future<int> compra(Pacchetto p) async {
+    if (kIsWeb) return 0;
     if (modalitaProva) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       return p.totale;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -12,7 +13,7 @@ class Pubblicita {
   static const _unitaAndroid = 'ca-app-pub-3940256099942544/5224354917';
 
   /// Vero sul telefono; nelle prove automatiche si simula il video.
-  final bool reale = (Platform.isIOS || Platform.isAndroid) && !Platform.environment.containsKey('FLUTTER_TEST');
+  final bool reale = !kIsWeb && (Platform.isIOS || Platform.isAndroid) && !Platform.environment.containsKey('FLUTTER_TEST');
   bool _avviata = false;
   RewardedAd? _pronto;
 
@@ -81,6 +82,7 @@ class Pubblicita {
 
   /// Mostra un video. Restituisce true se il giocatore l'ha guardato fino al premio.
   Future<bool> guarda() async {
+    if (kIsWeb) return false;
     if (!reale) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       return true;

@@ -1,0 +1,36 @@
+name: Allusive Web Preview
+on:
+  push:
+    branches: [allusive-web-parita]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dipendenza aehtra_core (sola lettura)
+        env:
+          CHIAVE: ${{ secrets.AEHTRA_DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s' "$CHIAVE" | tr -d ' \r\n' | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Test dell'archivio e della coda feedback
+        run: |
+          (cd packages/motore_gioco && dart pub get && dart test)
+          (cd apps/gioco && flutter pub get && flutter test test/web_feedback_test.dart)
+      - name: Compila il client Flutter web senza pubblicare
+        working-directory: apps/gioco
+        run: bash tool/build_web.sh /app/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Allusive-web-preview
+          path: apps/gioco/build/web
+          if-no-files-found: error
+          retention-days: 7

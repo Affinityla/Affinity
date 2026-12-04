@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'schermate/benvenuto.dart';
@@ -11,8 +12,10 @@ import 'widget/intro_animata.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostica.avvia();
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (!kIsWeb) {
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   runApp(const AffinityApp());
 }
 
@@ -28,7 +31,25 @@ class AffinityApp extends StatelessWidget {
         // idea 10: la modalità notte filtra tutta l'app
         builder: (c, figlio) => ValueListenableBuilder<String>(
           valueListenable: Notte.modo,
-          builder: (c, _, __) => Notte.attiva ? ColorFiltered(colorFilter: Notte.filtro, child: figlio!) : figlio!,
+          builder: (c, _, __) {
+            final gioco = Notte.attiva ? ColorFiltered(colorFilter: Notte.filtro, child: figlio!) : figlio!;
+            final media = MediaQuery.of(c);
+            if (!kIsWeb || media.size.width <= 430) return gioco;
+            // Keep the iPhone layout on desktop; don't stretch buttons and clues.
+            return ColoredBox(
+              color: const Color(0xFF090B17),
+              child: Center(
+                child: SizedBox(
+                  width: 430,
+                  height: media.size.height,
+                  child: MediaQuery(
+                    data: media.copyWith(size: Size(430, media.size.height)),
+                    child: gioco,
+                  ),
+                ),
+              ),
+            );
+          },
         ),
         home: _Avvio(gioco: gioco),
       );

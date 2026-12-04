@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
@@ -16,7 +17,7 @@ class SonoroSblocco {
     if (_avviato) return;
     _avviato = true;
     unawaited(Effetti.primoPianoSblocco(true));
-    if (!Effetti.suoni || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!Effetti.suoni || (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'))) return;
     final audio = _audio = AudioPlayer();
     try {
       await audio.setSource(AssetSource('suoni/$asset'));

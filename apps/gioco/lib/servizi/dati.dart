@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -15,10 +16,15 @@ import 'categorie.dart';
 import 'missioni.dart';
 import 'pubblicita.dart';
 import 'effetti.dart';
+import 'web_feedback.dart';
 import 'qualita_vfx.dart';
 import 'stagioni.dart';
 import '../tema.dart';
 import '../widget/collezione.dart';
+
+/// Le chiamate web restano sullo stesso dominio dell'app per preservare
+/// autorizzazioni e sessione senza esporre chiavi nel JavaScript.
+Server serverGioco() => kIsWeb ? Server(base: Uri.base.origin) : Server();
 
 /// Archivio sul telefono.
 class ArchivioTelefono implements Archivio {
@@ -476,9 +482,9 @@ class Gioco {
   final Sasd sasd;
   final Catalogo catalogo;
   final Progressi progressi;
-  final CodaFeedback feedback;
+  final FeedbackGioco feedback;
   final Server server;
-  final Directory cartella;
+  final Directory? cartella;
   final SharedPreferences prefs;
   final Regista regista = Regista();
   bool affinitaPrivataAttiva = false;
@@ -608,9 +614,10 @@ class Gioco {
   Future<bool> _scaricaPercentuali(String parola) async {
     final archivio = sasd.percentuali!;
     final nome = base64Url.encode(utf8.encode(parola));
-    final file = File('${cartella.path}/percentuali-v1-${archivio.firma}-$nome');
+    final dir = cartella;
+    final file = dir == null ? null : File('${dir.path}/percentuali-v1-${archivio.firma}-$nome');
     try {
-      if (await file.exists()) {
+      if (file != null && await file.exists()) {
         final dati = await file.readAsBytes();
         if (dati.length == 2 * archivio.parole) { archivio.aggiungi(parola, dati); return true; }
       }
@@ -618,7 +625,7 @@ class Gioco {
           attesa: const Duration(seconds: 8));
       if (r.statusCode != 200 || r.headers['x-affinity-vocabolario'] != archivio.firma) return false;
       archivio.aggiungi(parola, r.bodyBytes);
-      await file.writeAsBytes(r.bodyBytes);
+      if (file != null) await file.writeAsBytes(r.bodyBytes);
       return true;
     } catch (_) { return false; }
   }
@@ -1005,15 +1012,43 @@ class Gioco {
     progressi.movimentoMonete = (voce, n, rif) => account.movimento(voce, n, rif: rif);
   }
 
+  static Future<Uint8List> _caricaArchivioPercentuali() async {
+    const asset = 'assets/dati/affinita.bin';
+    if (!kIsWeb || !const bool.fromEnvironment('ALLUSIVE_ASSET_CHUNKS')) {
+      return Uint8List.sublistView(await rootBundle.load(asset));
+    }
+    final manifest = jsonDecode(await rootBundle.loadString('$asset.chunks.json')) as Map;
+    final n = manifest['parti'] as int;
+    final lunghezza = manifest['byte'] as int;
+    if (n < 1 || n > 20 || lunghezza < 1 || lunghezza > 150 * 1024 * 1024) {
+      throw const FormatException('Archivio percentuali web non valido');
+    }
+    final parti = await Future.wait([
+      for (var i = 0; i < n; i++) rootBundle.load('$asset.part$i'),
+    ]);
+    final byte = Uint8List(lunghezza);
+    var offset = 0;
+    for (final parte in parti) {
+      final dati = Uint8List.sublistView(parte);
+      if (offset + dati.length > lunghezza) throw const FormatException('Archivio percentuali web troppo grande');
+      byte.setAll(offset, dati);
+      offset += dati.length;
+    }
+    if (offset != lunghezza) throw const FormatException('Archivio percentuali web incompleto');
+    return byte;
+  }
+
   static Future<Gioco> carica() async {
     final prefs = await SharedPreferences.getInstance();
-    final base = await getApplicationSupportDirectory();
-    final cartella = Directory('${base.path}/gioco');
-    await cartella.create(recursive: true);
+    Directory? cartella;
+    if (!kIsWeb) {
+      final base = await getApplicationSupportDirectory();
+      cartella = await Directory('${base.path}/gioco').create(recursive: true);
+    }
     Future<String> testo(String f) => rootBundle.loadString('assets/dati/$f', cache: false);
     final voc = await testo('vocabolario.txt');
     final vet = (await rootBundle.load('assets/dati/vettori.bin')).buffer.asUint8List();
-    final aff = (await rootBundle.load('assets/dati/affinita.bin')).buffer.asUint8List();
+    final aff = await _caricaArchivioPercentuali();
     final motivi = await rootBundle.load('assets/dati/motivi_affinita.gz');
     final datiMotivi = Uint8List.sublistView(motivi);
     final plu = await testo('plurali.json');
@@ -1026,10 +1061,13 @@ class Gioco {
     Effetti.carica(prefs);
     GraficaVfx.carica(prefs);
     await Stagioni.carica();
-    final sasd = await Isolate.run(() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, motiviAffinita: datiMotivi, plurali: plu, sinonimi: sin));
+    Sasd prepara() => Sasd.daDati(vocabolario: voc, vettori: vet, archivioPercentuali: aff, motiviAffinita: datiMotivi, plurali: plu, sinonimi: sin);
+    final sasd = kIsWeb ? prepara() : await Isolate.run(prepara);
     final catalogo = Catalogo.daJson(cat);
-    final server = Server();
-    final g = Gioco._(sasd, catalogo, Progressi(prefs), CodaFeedback(cartella, ArchivioTelefono(prefs), server), server, cartella, prefs);
+    final server = serverGioco();
+    final archivio = ArchivioTelefono(prefs);
+    final feedback = cartella == null ? FeedbackGioco.web(archivio, server) : FeedbackGioco.nativo(CodaFeedback(cartella, archivio, server));
+    final g = Gioco._(sasd, catalogo, Progressi(prefs), feedback, server, cartella, prefs);
     g.temi.addAll(temi);
     g.categorie = await Categorie.carica(prefs);
     g._caricaEquivalenze();
@@ -1049,18 +1087,25 @@ class Gioco {
     return g;
   }
 
-  File get _fileAehtra => File('${cartella.path}/enigmi_aehtra.json');
+  static const _cacheEnigmiWeb = 'allusive-web-enigmi-v1';
+  File? get _fileAehtra {
+    final dir = cartella;
+    return dir == null ? null : File('${dir.path}/enigmi_aehtra.json');
+  }
 
   void _caricaAehtraLocali() {
     try {
       // dalla 0.5 valgono solo gli enigmi approvati: quelli scaricati prima si buttano una volta
+      final file = _fileAehtra;
       if (prefs.getBool('affinity-enigmi-optin') != true) {
-        if (_fileAehtra.existsSync()) _fileAehtra.deleteSync();
+        if (file?.existsSync() == true) file!.deleteSync();
+        if (file == null) prefs.remove(_cacheEnigmiWeb);
         prefs.setBool('affinity-enigmi-optin', true);
         return;
       }
-      if (!_fileAehtra.existsSync()) return;
-      final l = jsonDecode(_fileAehtra.readAsStringSync()) as List;
+      final testo = file == null ? prefs.getString(_cacheEnigmiWeb) : (file.existsSync() ? file.readAsStringSync() : null);
+      if (testo == null) return;
+      final l = jsonDecode(testo) as List;
       catalogo.aggiungiAehtra([for (final e in l) Enigma.daJson(e as Map<String, dynamic>)]);
     } catch (_) {}
   }
@@ -1080,7 +1125,13 @@ class Gioco {
         } catch (_) {}
       }
       final n = catalogo.sostituisciAehtra(approvati);
-      await _fileAehtra.writeAsString(jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList()));
+      final dati = jsonEncode(catalogo.aehtra.map((e) => e.toJson()).toList());
+      final file = _fileAehtra;
+      if (file == null) {
+        await prefs.setString(_cacheEnigmiWeb, dati);
+      } else {
+        await file.writeAsString(dati);
+      }
       return n;
     } catch (_) {
       return 0;

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:archive/archive.dart';
 import 'dart:typed_data';
 
 /// Righe precalcolate dal Worker, nello stesso ordine del vocabolario mobile.
@@ -28,7 +28,7 @@ class Percentuali {
     _righe = j['righe'] as Map<String, dynamic>;
     firma = j['vocabolario'] as String;
     if (motivi != null) {
-      final dati = jsonDecode(utf8.decode(gzip.decode(motivi))) as Map;
+      final dati = jsonDecode(utf8.decode(GZipDecoder().decodeBytes(motivi))) as Map;
       if (dati['firma'] == firma) {
         _motivi = dati['motivi'] as Map<String, dynamic>;
         _relazioni = dati['relazioni'] as Map<String, dynamic>? ?? const {};
@@ -115,7 +115,7 @@ class Percentuali {
       if (loc == null) return null;
       final start = _inizio + (loc[0] as int);
       final blob = Uint8List.sublistView(archivio,start,start+(loc[1] as int));
-      aggiungi(parola, Uint8List.fromList(gzip.decode(blob)));
+      aggiungi(parola, Uint8List.fromList(GZipDecoder().decodeBytes(blob)));
     }
     return _recenti[parola]!.getUint16(2*tentativo,Endian.little) / 100;
   }

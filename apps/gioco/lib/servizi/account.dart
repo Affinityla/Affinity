@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:aehtra_core/aehtra_core.dart';
@@ -261,6 +262,7 @@ class Account {
   /// Accesso/registrazione con Google: verifica l'id_token sul server (rotta /api/acc/google),
   /// che crea l'account al primo accesso o collega quello già esistente con la stessa email.
   Future<String?> accediConGoogle() async {
+    if (kIsWeb) return 'Sul web entra con nome utente o email e password.';
     final google = GoogleSignIn(
       scopes: const ['email'],
       clientId: kGoogleIosClientId.isNotEmpty ? kGoogleIosClientId : null,

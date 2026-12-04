@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -13,7 +14,7 @@ class Effetti {
   static bool suoni = true, vibrazioni = true, musica = false;
 
   /// Nelle prove automatiche non c'è audio.
-  static final bool _prova = Platform.environment.containsKey('FLUTTER_TEST');
+  static final bool _prova = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   static final _voci = List<AudioPlayer?>.filled(2, null);
   static int _voce = 0;
