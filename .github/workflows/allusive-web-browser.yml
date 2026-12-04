@@ -1,0 +1,28 @@
+name: Prova in Chrome del pacchetto web
+on:
+  push:
+    branches: [allusive-web-parita]
+    paths:
+      - 'apps/gioco/tool/prova_browser_web.py'
+      - '.github/workflows/allusive-web-browser.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Allusive-web-preview
+          run-id: 47357213156
+          github-token: ${{ github.token }}
+          path: apps/gioco/build/web
+      - name: Verifica l'artefatto in Chrome
+        working-directory: apps/gioco
+        run: |
+          python3 -m pip install playwright==1.55.0
+          python3 tool/prova_browser_web.py
