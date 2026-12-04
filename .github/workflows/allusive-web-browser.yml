@@ -1,7 +1,7 @@
 name: Prova in Chrome del pacchetto web
 on:
   push:
-    branches: [allusive-web-parita]
+    branches: [allusive-web-prove-15853473095]
     paths:
       - 'apps/gioco/tool/prova_browser_web.py'
       - '.github/workflows/allusive-web-browser.yml'
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Allusive-web-preview
-          run-id: 47357213156
+          run-id: 47359911679
           github-token: ${{ github.token }}
           path: apps/gioco/build/web
       - name: Verifica l'artefatto in Chrome
