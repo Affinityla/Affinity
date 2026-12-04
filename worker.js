@@ -5180,7 +5180,7 @@ export class Verifica extends WorkerEntrypoint {
 
 const Principale = {
   // Controllo periodico (ogni 2 ore, vedi wrangler.jsonc) se il repo
-  // Affinityla/Affinity è pubblico (idea "avviso repo pubblico da troppo
+  // Cindrime/Affinity è pubblico (idea "avviso repo pubblico da troppo
   // tempo"): usa l'API pubblica di GitHub senza nessuna chiave, perché la
   // visibilità di un repo pubblico si vede senza autenticazione (un repo
   // privato risponde 404 alla stessa chiamata, che trattiamo come "non
@@ -5195,7 +5195,7 @@ const Principale = {
     ctx.waitUntil((async () => {
       let pubblico = false;
       try {
-        const r = await fetch("https://api.github.com/repos/Affinityla/Affinity", {
+        const r = await fetch("https://api.github.com/repos/Cindrime/Affinity", {
           headers: { "user-agent": "affinity-worker-scheduled", accept: "application/vnd.github+json" },
           signal: AbortSignal.timeout(10000),
         });

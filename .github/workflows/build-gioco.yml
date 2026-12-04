@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # surrexi_core sta nella repo Cindrime/surrexi (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
       # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
@@ -61,7 +61,7 @@ jobs:
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
-      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # surrexi_core sta nella repo Cindrime/surrexi (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
       # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
@@ -123,7 +123,7 @@ jobs:
     defaults: { run: { working-directory: apps/gioco } }
     steps:
       - uses: actions/checkout@v4
-      # aehtra_core sta nella repo Affinityla/Aehtra (privata): la deploy key
+      # surrexi_core sta nella repo Cindrime/surrexi (privata): la deploy key
       # di sola lettura permette a "flutter pub get" di scaricarlo via SSH
       # qualunque sia la visibilità di Surrexi in quel momento. Il segreto è la
       # chiave in base64 su una riga sola, così sopravvive a qualsiasi incolla.
