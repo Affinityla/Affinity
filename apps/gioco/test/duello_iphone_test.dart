@@ -9,6 +9,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'classica_indizi_test.dart' show preparaGioco;
 
+Finder nelRisultato(String testo) => find.descendant(
+  of: find.byKey(const ValueKey('risultato-duello')), matching: find.text(testo));
+
 void main() {
   proveDuello();
   for (final classificata in [false, true]) {
@@ -46,8 +49,8 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await t.pump(const Duration(milliseconds: 90));
       }
-      expect(find.text('CONTINUA').hitTestable(), findsOneWidget);
-      final posizione = t.getCenter(find.text('CONTINUA'));
+      expect(nelRisultato('CONTINUA').hitTestable(), findsOneWidget);
+      final posizione = t.getCenter(nelRisultato('CONTINUA'));
       await t.tapAt(posizione);
       await t.tapAt(posizione);
       for (var i = 0; i < 12; i++) {
@@ -159,7 +162,7 @@ void proveDuello({bool suDispositivo = false}) {
         expect(rese,0);
         await t.tap(find.text('Abbandona')); await tempo();
         await t.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Abbandona'))); await tempo();
-        for (var i=0; i<30 && find.text('HOME').evaluate().isEmpty; i++) {
+        for (var i=0; i<30 && nelRisultato('HOME').evaluate().isEmpty; i++) {
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds:80)));
           await tempo();
         }
@@ -168,21 +171,21 @@ void proveDuello({bool suDispositivo = false}) {
           expect(find.text('Risultato in attesa di conferma'),findsOneWidget);
           expect(find.text('LATTUGA'),findsNothing);
           expect(SchermataDuello.salvato(g)?['resaInAttesa'],true);
-          await t.tap(find.text('HOME')); await tempo();
+          await t.tap(nelRisultato('HOME')); await tempo();
           await apri(); await tempo();
         }
       }
       expect(find.text('LATTUGA').hitTestable(),findsOneWidget);
       expect(find.text('Rivincita amichevole'), findsNothing);
-      expect(find.text('HOME').hitTestable(), findsOneWidget);
-      expect(find.text('CONTINUA').hitTestable(), findsOneWidget);
-      expect(t.getCenter(find.text('HOME')).dx, lessThan(t.getCenter(find.text('CONTINUA')).dx));
+      expect(nelRisultato('HOME').hitTestable(), findsOneWidget);
+      expect(nelRisultato('CONTINUA').hitTestable(), findsOneWidget);
+      expect(t.getCenter(nelRisultato('HOME')).dx, lessThan(t.getCenter(nelRisultato('CONTINUA')).dx));
       if (!giaConcluso && !differita) {
         expect(find.ancestor(of: find.text('LATTUGA'), matching: find.byType(SchermataPartita)), findsOneWidget);
       }
       await tempo();
       expect(find.text('LATTUGA').hitTestable(),findsOneWidget);
-      await t.tap(find.text('HOME')); await tempo();
+      await t.tap(nelRisultato('HOME')); await tempo();
       expect(find.text('LATTUGA'),findsNothing);
       expect(rese,giaConcluso ? 0 : 1);
       await t.pumpWidget(const SizedBox.shrink());

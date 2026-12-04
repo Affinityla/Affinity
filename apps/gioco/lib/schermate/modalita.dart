@@ -703,6 +703,7 @@ class _SchermataDuelloState extends State<SchermataDuello> {
         : esito == '-' ? 'Nessun vincitore'
         : vinto ? 'Hai vinto il duello' : 'Hai perso il duello';
     return SafeArea(
+          key: const ValueKey('risultato-duello'),
           top: false,
           minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           child: FractionallySizedBox(
