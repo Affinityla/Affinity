@@ -42,18 +42,19 @@ with sync_playwright() as p:
   sem=page.locator('flt-semantics-placeholder')
   sem.wait_for(state='attached',timeout=45000)
   sem.dispatch_event('click')
-  menu=page.get_by_role('button',name='Menu',exact=True)
+  menu=page.get_by_role('button',name='Menu',exact=False)
   try:
    menu.wait_for(timeout=60000)
   except Exception:
    print(page.locator('body').aria_snapshot()[:3500], flush=True)
    raise
   menu.click()
-  page.get_by_role('menuitem', name='Profilo').or_(page.get_by_text('Profilo',exact=True)).first.wait_for()
-  accesso=page.get_by_role('menuitem',name='Admin').or_(page.get_by_text('Admin',exact=True)).first
+  print('Menu', page.locator('body').aria_snapshot()[:1800], flush=True)
+  page.get_by_label('Profilo',exact=True).or_(page.get_by_text('Profilo',exact=True)).first.wait_for()
+  accesso=page.get_by_label('Admin', exact=True).or_(page.get_by_text('Admin',exact=True)).first
   if admin:
    accesso.click()
-   page.get_by_text('Centro di controllo', exact=False).first.wait_for()
+   page.get_by_label('Centro di controllo', exact=False).or_(page.get_by_text('Centro di controllo', exact=False)).first.wait_for()
   else:
    assert accesso.count()==0
   print('Home e menu verificati. Ruolo amministratore:', admin, flush=True)
