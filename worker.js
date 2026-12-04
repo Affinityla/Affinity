@@ -6074,6 +6074,34 @@ a.b{display:block;margin:14px 0;padding:16px;border-radius:14px;background:linea
       }
       return J({ risposta: ris.testo, accesso: pj });
     }
+    // Anteprima Qwen4: non passa dal motore, dalla memoria o dallo scheduler della chat normale.
+    if (u.pathname === "/api/aehtra/chat-qwen4" && req.method === "POST") {
+      const chiave = String(env.SURREXI2_TOKEN || "");
+      if (!chiave) return J({ errore: "Surrexi 2.0 non è ancora attiva." }, 503);
+      if (!await adminLabValido(env, req.headers.get("x-aehtra-admin"))) {
+        return J({ errore: "Surrexi 2.0 è in prova per l’amministratore." }, 403);
+      }
+      const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
+      const manutenzione = await (await stub.fetch(new Request("https://x/api/aehtra/manutenzione"))).json().catch(() => ({}));
+      if (manutenzione?.messaggio) return J({ errore: manutenzione.messaggio }, 503);
+      const info = await (await stub.fetch(new Request("https://x/api/aehtra/pod"))).json();
+      if (!info.url) return J({ errore: "Il pod con Qwen4 è spento." }, 503);
+      try {
+        const r = await fetch(info.url + "/v1/surrexi2/completions", {
+          method: "POST", redirect: "error", body: req.body,
+          headers: { "content-type": "application/json", "x-surrexi2-token": chiave },
+          signal: AbortSignal.timeout(60000),
+        });
+        if (r.ok && r.headers.get("x-surrexi-personalita") !== "surrexi2") {
+          return J({ errore: "Il pod non ha confermato il modello Qwen4." }, 503);
+        }
+        const headers = new Headers({ "content-type": r.headers.get("content-type") || "application/json", "cache-control": "no-store" });
+        if (r.ok) headers.set("x-surrexi-personalita", "surrexi2");
+        return new Response(r.body, { status: r.status, headers });
+      } catch {
+        return J({ errore: "Qwen4 non è raggiungibile sul pod." }, 503);
+      }
+    }
     if (u.pathname === "/api/aehtra/chat" && req.method === "POST") {
       const stub = env.RACCOLTA.get(env.RACCOLTA.idFromName("principale"));
       // Manutenzione programmata (vedi /api/aehtra/manutenzione, pannello
