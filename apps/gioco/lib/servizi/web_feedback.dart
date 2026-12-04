@@ -47,8 +47,9 @@ class FeedbackGioco {
     if (nativo != null) return nativo.aggiungi(evento);
     return _modifica(() async {
       final id = dispositivo;
-      await _archivio!.scrivi(_identita, id);
-      final utente = _archivio.leggi('aehtra-nome-utente') ?? '';
+      final archivio = _archivio!;
+      await archivio.scrivi(_identita, id);
+      final utente = archivio.leggi('aehtra-nome-utente') ?? '';
       final righe = _leggi();
       righe.add({
         ...evento,
