@@ -19,7 +19,7 @@ with sync_playwright() as p:
  for admin in (False,True):
   c=b.new_context(viewport={'width':414,'height':896},service_workers='block')
   account={'nick':'Fixture','token':'fixture','codice':'fixture','admin':admin}
-  c.add_init_script("localStorage.setItem('flutter.affinity-intro','true'); localStorage.setItem('flutter.affinity-account-v1',"+json.dumps(json.dumps(json.dumps(account)))+");")
+  c.add_init_script("localStorage.setItem('flutter.affinity-intro','true'); localStorage.setItem('flutter.affinity-tutorial','true'); localStorage.setItem('flutter.affinity-account-v1',"+json.dumps(json.dumps(json.dumps(account)))+");")
   calls=[]
   def route(r):
    u=urlparse(r.request.url)
@@ -49,11 +49,11 @@ with sync_playwright() as p:
    print(page.locator('body').aria_snapshot()[:3500], flush=True)
    raise
   menu.click()
-  page.get_by_text('Profilo', exact=True).wait_for()
-  accesso=page.get_by_text('Admin', exact=True)
+  page.get_by_role('menuitem', name='Profilo').or_(page.get_by_text('Profilo',exact=True)).first.wait_for()
+  accesso=page.get_by_role('menuitem',name='Admin').or_(page.get_by_text('Admin',exact=True)).first
   if admin:
    accesso.click()
-   page.get_by_text('Centro di controllo', exact=True).wait_for()
+   page.get_by_text('Centro di controllo', exact=False).first.wait_for()
   else:
    assert accesso.count()==0
   print('Home e menu verificati. Ruolo amministratore:', admin, flush=True)
